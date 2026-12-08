@@ -9,10 +9,15 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 
 ### Fixed
 
-- The bundle ships Thebe's assets, as the lecture theme's does
-  (`npm run build:thebe`). A stored output that carries HTML, such as a
-  pandas table, is drawn; it was left empty. No page asks for a missing
-  `thebe-core.min.js` any more
+- The bundle ships Thebe's assets with their licence notices, and loads
+  Thebe's stylesheet, as the lecture theme does (`npm run build:thebe`). A
+  stored output that carries HTML, such as a pandas table, is drawn in
+  JupyterLab's styles, legible in light and dark; it was left empty. No page
+  asks for a missing `thebe-core.min.js` any more, and the build fails if
+  Thebe's bundles or their notices are missing. The cost: about 3.8 MB of
+  assets in each of the bundle's two builds, and `thebe-core.min.js`
+  (1.31 MB) fetched once by every article page, with outputs or without.
+  Without JavaScript such an output still reads "Loading..."
   ([#376](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/376)).
 
 ## [0.1.0] - unreleased

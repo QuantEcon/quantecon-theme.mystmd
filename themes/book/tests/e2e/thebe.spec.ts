@@ -1,9 +1,13 @@
 import { test, expect, type Page } from '@playwright/test';
+import { readdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, resolve } from 'node:path';
 
 /**
  * Thebe's assets ship with the book theme (`npm run build:thebe`, as in the
- * lecture theme's build), so no page asks for a file the site does not have,
- * and a stored HTML output is drawn.
+ * lecture theme's build), with their licence notices, so no page asks for a
+ * file the site does not have, and a stored HTML output is drawn, in
+ * JupyterLab's styles (thebe-core.css), legibly in either scheme.
  *
  * `@myst-theme/jupyter` 2.1.1 asks Thebe's loader for thebe-core.min.js on
  * every page that renders an article. The article's `ExecuteScopeProvider`
@@ -14,6 +18,43 @@ import { test, expect, type Page } from '@playwright/test';
 
 /** Every page of the fixture book, in toc order. */
 const PAGES = ['/', '/contents/', '/preface/', '/ch-one/', '/ch-two/', '/notebook/'];
+
+/**
+ * The pages that fetch thebe-core.min.js (1.31 MB): every page that renders an
+ * article, with outputs or without. The fixture's contents page has no body,
+ * so it renders no article. Loading thebe-core only for pages with outputs
+ * would leave only the notebook here.
+ */
+const FETCH_THEBE = ['/', '/preface/', '/ch-one/', '/ch-two/', '/notebook/'];
+
+/** The stored outputs of the fixture's `sim-table` cell. */
+const SIM_TABLE = '#sim-table [data-name="outputs-container"]';
+
+/** The licence notices in Thebe's packages, beside the bundles that point to them. */
+function notices() {
+  const require = createRequire(import.meta.url);
+  const folders = [
+    resolve(dirname(require.resolve('thebe-core')), '..', 'lib'),
+    dirname(require.resolve('thebe-lite')),
+  ];
+  return folders.flatMap((folder) => readdirSync(folder).filter((f) => f.endsWith('.LICENSE.txt')));
+}
+
+/** An `rgb()` / `rgba()` colour as [r, g, b, a]. */
+type RGBA = [number, number, number, number];
+
+/** WCAG contrast of two opaque colours. */
+function contrast(a: RGBA, b: RGBA) {
+  const lum = ([r, g, b]: RGBA) => {
+    const [R, G, B] = [r, g, b].map((v) => {
+      const c = v / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * R + 0.7152 * G + 0.0722 * B;
+  };
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
 
 /** Every response on the page, as `<status> <path>`. */
 function watchResponses(page: Page) {
@@ -51,25 +92,79 @@ test.describe('Thebe assets', () => {
       ).toEqual([]);
       const thebe = seen.filter((s) => s.endsWith('/thebe-core.min.js'));
       for (const s of thebe) expect(s, `on ${path}`).toBe('200 /thebe-core.min.js');
-      // The page with a stored HTML output needs thebe-core to draw it.
-      if (path === '/notebook/') expect(thebe.length, `thebe-core.min.js on ${path}`).toBeGreaterThan(0);
+      expect(thebe.length > 0, `${path} fetches thebe-core.min.js`).toBe(FETCH_THEBE.includes(path));
       page.removeAllListeners('response');
     }
   });
 
-  test('a stored HTML output draws its table', async ({ page }) => {
-    // The fixture's `sim-table` cell stores a table as text/html with a
-    // text/plain fallback, as pandas stores a DataFrame.
-    const errors = watchErrors(page);
-    await page.goto('/notebook/');
-    await hydrated(page);
-    const output = page.locator('#sim-table [data-name="outputs-container"]');
-    const table = output.locator('table');
-    await expect(table).toBeVisible();
-    await expect(table.locator('tbody tr')).toHaveCount(3);
-    await expect(table.locator('tbody td')).toHaveText(['0.2', '0.5', '0.8']);
-    await expect(output).not.toContainText('Loading');
-    expect((await output.boundingBox())!.height).toBeGreaterThan(0);
-    expect(errors).toEqual([]);
+  test("the licence notices go with the bundles, and the bundles' pointers name them", async ({ request }) => {
+    const shipped = notices();
+    expect(shipped.length).toBeGreaterThan(0);
+    for (const notice of shipped) {
+      const res = await request.get(`/${notice}`);
+      expect(res.status(), notice).toBe(200);
+      expect((await res.text()).length, notice).toBeGreaterThan(0);
+    }
+    for (const bundle of ['thebe-core.min.js', 'thebe-lite.min.js']) {
+      const head = (await (await request.get(`/${bundle}`)).text()).slice(0, 512);
+      expect(shipped, `the notice ${bundle} points to`).toContain(/please see (\S+\.LICENSE\.txt)/.exec(head)?.[1]);
+    }
   });
+
+  test('with JavaScript off, a stored HTML output is a placeholder', async ({ browser }) => {
+    // What a static build serves before hydration, and all that a reader
+    // without JavaScript, or a crawler, gets: upstream's placeholder, not the
+    // table nor the text/plain fallback the cell also stores. thebe-core draws
+    // the table in the browser only.
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const page = await context.newPage();
+    await page.goto('/notebook/');
+    await expect(page.locator(SIM_TABLE)).toHaveText('Loading...');
+    await context.close();
+  });
+
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`a stored HTML output draws its table, legibly, in ${scheme}`, async ({ page }) => {
+      // The fixture's `sim-table` cell stores a table as text/html with a
+      // text/plain fallback, as pandas stores a DataFrame.
+      await page.addInitScript((s) => localStorage.setItem('myst:theme', s), scheme);
+      const errors = watchErrors(page);
+      await page.goto('/notebook/');
+      await hydrated(page);
+      const output = page.locator(SIM_TABLE);
+      const table = output.locator('table');
+      await expect(table).toBeVisible();
+      await expect(table.locator('tbody tr')).toHaveCount(3);
+      await expect(table.locator('tbody td')).toHaveText(['0.2', '0.5', '0.8']);
+      await expect(output).not.toContainText('Loading');
+      expect((await output.boundingBox())!.height).toBeGreaterThan(0);
+      expect(errors).toEqual([]);
+      // Each cell's text against the ground it is drawn on: its own and its
+      // ancestors' backgrounds, composited from the page down.
+      const cells = await table.locator('th, td').evaluateAll((els) => {
+        const rgba = (c: string) => {
+          const m = /^rgba?\(([^)]*)\)$/.exec(c);
+          if (!m) throw new Error(`not an rgb() colour: ${c}`);
+          const [r, g, b, a = 1] = m[1]
+            .split(/[\s,/]+/)
+            .filter(Boolean)
+            .map(Number);
+          return [r, g, b, a] as [number, number, number, number];
+        };
+        const over = (top: number[], under: number[]) =>
+          [0, 1, 2].map((i) => top[i] * top[3] + under[i] * (1 - top[3])).concat(1);
+        return els.map((el) => {
+          const grounds: string[] = [];
+          for (let n: Element | null = el; n; n = n.parentElement) grounds.push(getComputedStyle(n).backgroundColor);
+          const ground = grounds.reverse().reduce((under, c) => over(rgba(c), under), [255, 255, 255, 1]);
+          return { text: el.textContent, ink: over(rgba(getComputedStyle(el).color), ground), ground };
+        });
+      });
+      expect(cells.length).toBeGreaterThan(0);
+      for (const c of cells) {
+        const ratio = contrast(c.ink as RGBA, c.ground as RGBA);
+        expect(ratio, `"${c.text}" in ${scheme}: ${c.ink} on ${c.ground}`).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+  }
 });

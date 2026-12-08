@@ -11,7 +11,7 @@
   "scripts": {
     "compile": "react-router typegen && tsc --noEmit --skipLibCheck",
     "build:css": "tailwindcss -m -i ./styles/app.css -o app/styles/app.css",
-    "build:thebe": "copy-thebe-assets ./public",
+    "build:thebe": "copy-thebe-assets ./public && node scripts/thebe-notices.mjs ./public",
     "build:pre": "npm run build:thebe && npm run build:css",
     "build:server": "react-router build",
     "build:renderer": "cross-env VITE_BUILD_HTML=1 react-router build",
