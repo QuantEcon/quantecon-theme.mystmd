@@ -1,5 +1,5 @@
 import { type ThemeCssOptions, themeCSS, cssResponse } from "@myst-theme/site";
-import { getConfig } from "~/backend/loaders.server";
+import { getConfig } from "@quantecon/theme-common/backend/loaders.server";
 
 export async function loader(): Promise<Response> {
   const site = await getConfig();

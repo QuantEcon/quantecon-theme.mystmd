@@ -12,7 +12,7 @@ import { test, expect, type Page } from "@playwright/test";
  * Pressing Back after an in-page anchor removes the hash, which React Router
  * does not treat as a hash-only navigation, so the loaders re-run, the host
  * cannot answer the loader request, and the page falls into an error screen.
- * Guarded by the `shouldRevalidate` exports in app/revalidate.ts.
+ * Guarded by the `shouldRevalidate` exports in packages/common/revalidate.ts.
  *
  * React Router requests a route's loader data at `<path>.data`, or at
  * `<path>/_.data` when the path ends in a slash (`/_.data` for the site root).

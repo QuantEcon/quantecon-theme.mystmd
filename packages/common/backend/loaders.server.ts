@@ -18,11 +18,6 @@ import {
 import type { MystSearchIndex } from "@myst-theme/search";
 import { slugToUrl } from "myst-common";
 import { migrate } from "myst-migrate";
-// Inlined into the build as a data URL, so the default favicon needs no file
-// lookup at run time -- the server, the renderer and the dev server each find
-// their files in a different place.
-import defaultFaviconDataUrl from "../../public/logos/lectures-favicon.png?inline";
-
 const CONTENT_CDN_PORT = process.env.CONTENT_CDN_PORT ?? "3100";
 const CONTENT_CDN = normalizeBaseURL(
   process.env.CONTENT_CDN ?? `http://localhost:${CONTENT_CDN_PORT}`
@@ -174,17 +169,14 @@ export async function getMystSearchJson(): Promise<MystSearchIndex | null> {
 }
 
 /**
- * The QuantEcon lectures favicon, served when no `favicon` option is set.
- * It lives under public/logos/ rather than at public/favicon.ico: a static
- * file at that path is served ahead of the `[favicon.ico]` route, so the
- * `favicon` site option would never take effect.
+ * The site's favicon. `defaultDataUrl` is the theme's own icon, served when
+ * no `favicon` option is set: each theme inlines its image into its build as
+ * a data URL (a `?inline` import in its `[favicon.ico]` route), so there is
+ * no file lookup at run time -- the server, the renderer and the dev server
+ * each find their files in a different place. A theme that passes none falls
+ * back to mystmd's icon.
  */
-const DEFAULT_FAVICON = {
-  contentType: "image/png",
-  buffer: Buffer.from(defaultFaviconDataUrl.split(",")[1], "base64"),
-};
-
-export async function getFavicon(): Promise<{
+export async function getFavicon(defaultDataUrl?: string): Promise<{
   contentType: string | null;
   buffer: Buffer;
 } | null> {
@@ -193,7 +185,14 @@ export async function getFavicon(): Promise<{
   // A declared `file` option: the CLI copied the site's file into its public
   // folder and getConfig rewrote the path onto the content server.
   const url = config.options?.favicon;
-  if (!url) return DEFAULT_FAVICON;
+  if (!url) {
+    if (!defaultDataUrl) return fetchFavicon("https://mystmd.org/favicon.ico");
+    const [header, body] = defaultDataUrl.split(",");
+    return {
+      contentType: header.match(/^data:([^;]+)/)?.[1] ?? "image/png",
+      buffer: Buffer.from(body, "base64"),
+    };
+  }
   return fetchFavicon(url);
 }
 
@@ -204,4 +203,19 @@ async function fetchFavicon(url: string) {
     contentType: response.headers.get("Content-Type"),
     buffer: await response.buffer(),
   };
+}
+
+/**
+ * The stylesheet a site names in `site.options.style` (upstream book-theme's
+ * option), for the `/myst-theme.css` route. Fetched at run time from the
+ * content server, so the links are not rewritten for the static folder.
+ * Themes that do not declare `style` in their template.yml never receive it.
+ */
+export async function getCustomStyleSheet(): Promise<string | undefined> {
+  const config = await getConfig({ rewriteStaticFolder: false });
+  const url = (config.options as Record<string, unknown> | undefined)?.style;
+  if (typeof url !== 'string' || !url) return undefined;
+  const response = await fetch(url).catch(() => null);
+  if (!response || response.status === 404) return undefined;
+  return response.text();
 }

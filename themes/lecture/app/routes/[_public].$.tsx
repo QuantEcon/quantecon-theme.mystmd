@@ -1,5 +1,5 @@
 import type { LoaderFunctionArgs } from "react-router";
-import { getCDNUrl } from "~/backend/loaders.server";
+import { getCDNUrl } from "@quantecon/theme-common/backend/loaders.server";
 
 /**
  * `/_public/<file>`: a page's static file (an image, a download), proxied from

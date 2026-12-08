@@ -25,6 +25,8 @@ import {
 } from '@myst-theme/site';
 import { useScrollToCellFragment } from 'myst-to-react';
 import classNames from 'classnames';
+import type { DefaultColorScheme } from '../colorScheme';
+import { DefaultThemeLoader, useDefaultTheme } from '../colorScheme';
 
 /**
  * The document shell: `<html>`, `<head>` and `<body>`.
@@ -48,14 +50,20 @@ import classNames from 'classnames';
  *
  * Two more differences, both the theme's own styling rather than markup:
  * the `<body>` classes (upstream's `bg-myst-bg` is the same white and
- * stone-900, but the theme keeps the colour transition, and CRITICAL_CSS in
- * app/root.tsx mirrors these classes), and the base-aware favicon and
- * `/myst-theme.css` links in the head (see below).
+ * stone-900, but the lecture theme keeps the colour transition, and
+ * CRITICAL_CSS in its app/root.tsx mirrors these classes), and the base-aware
+ * favicon and `/myst-theme.css` links in the head (see below).
  *
  * And on a static build, a `navigate` that adds the base URL (see below):
  * upstream provides none there, and the providers' fallback sets
  * `window.location` to the bare path, which drops the base on a site served
  * under a sub-path.
+ *
+ * Two further props are for themes other than the lecture theme, and change
+ * nothing when unset: `bodyClassName` replaces the <body> classes, and
+ * `defaultColorScheme` swaps upstream's theme hook and blocking loader for
+ * the ones in ../colorScheme.tsx, which fall back to a site default rather
+ * than the OS preference.
  *
  * Everything else is upstream's, unchanged, so a future upstream `lang` /
  * `dir` prop (see UPSTREAM-CANDIDATES.yml) lets this file be deleted.
@@ -74,6 +82,8 @@ export function Document({
   head,
   lang,
   dir,
+  bodyClassName,
+  defaultColorScheme,
 }: {
   children: React.ReactNode;
   scripts?: React.ReactNode;
@@ -87,6 +97,8 @@ export function Document({
   head?: React.ReactNode;
   lang?: string;
   dir?: 'ltr' | 'rtl';
+  bodyClassName?: string;
+  defaultColorScheme?: DefaultColorScheme;
 }) {
   const navigate = useNavigate();
   const links = staticBuild
@@ -106,17 +118,28 @@ export function Document({
         navigate,
       };
 
-  // (Local) theme state, persisted in localStorage on every kind of site
-  const [theme, setTheme] = useTheme({
-    overrideMediaTheme: overrideMediaTheme ?? undefined,
-    useLocalStorage: true,
-  });
+  // (Local) theme state, persisted in localStorage on every kind of site.
+  // `defaultColorScheme` is fixed for the life of the app (a theme passes a
+  // site option or nothing), so the same hook runs on every render; a theme
+  // that leaves it unset runs upstream's hook exactly as before.
+  const [theme, setTheme] = defaultColorScheme
+    ? // eslint-disable-next-line react-hooks/rules-of-hooks
+      useDefaultTheme({ defaultScheme: defaultColorScheme })
+    : // eslint-disable-next-line react-hooks/rules-of-hooks
+      useTheme({
+        overrideMediaTheme: overrideMediaTheme ?? undefined,
+        useLocalStorage: true,
+      });
 
   // Inject blocking element to set proper pre-hydration state
   const headAndLoader = (
     <>
       {head}
-      <BlockingThemeLoader useLocalStorage={true} />
+      {defaultColorScheme ? (
+        <DefaultThemeLoader defaultScheme={defaultColorScheme} />
+      ) : (
+        <BlockingThemeLoader useLocalStorage={true} />
+      )}
     </>
   );
 
@@ -139,6 +162,7 @@ export function Document({
         top={top}
         lang={lang}
         dir={dir}
+        bodyClassName={bodyClassName}
       />
     </ThemeProvider>
   );
@@ -154,6 +178,7 @@ export function DocumentWithoutProviders({
   top = DEFAULT_NAV_HEIGHT,
   lang = 'en',
   dir,
+  bodyClassName = 'm-0 transition-colors duration-500 bg-white dark:bg-stone-900',
 }: {
   children: React.ReactNode;
   scripts?: React.ReactNode;
@@ -164,6 +189,7 @@ export function DocumentWithoutProviders({
   top?: number;
   lang?: string;
   dir?: 'ltr' | 'rtl';
+  bodyClassName?: string;
 }) {
   // Theme value from theme context; the server renders none, and the
   // BlockingThemeLoader sets the stored or preferred one before hydration.
@@ -198,7 +224,7 @@ export function DocumentWithoutProviders({
         />
         {head}
       </head>
-      <body className="m-0 transition-colors duration-500 bg-white dark:bg-stone-900">
+      <body className={bodyClassName}>
         <BaseUrlProvider baseurl={baseurl}>
           <SiteProvider config={config}>{children}</SiteProvider>
         </BaseUrlProvider>
