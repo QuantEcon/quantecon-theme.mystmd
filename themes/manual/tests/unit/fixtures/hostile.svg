@@ -34,6 +34,10 @@
   <rect x="60" y="100" width="40" height="40" style="fill: url(#arrow); stroke: url('https://evil.example/stroke')"/>
   <rect x="110" y="100" width="40" height="40" style="fill: \75 rl(https://evil.example/escaped)"/>
   <rect x="160" y="100" width="40" height="40" style="stroke: var(--qm-rule)" class="d-node"/>
+  <rect x="210" y="100" width="40" height="40" cursor='image-set("https://evil.example/cursor.png" 1x), auto'/>
+  <rect x="260" y="100" width="40" height="40" mask='-webkit-image-set("https://evil.example/mask.png" 1x)'/>
+  <rect x="310" y="100" width="40" height="40" filter="src('https://evil.example/filter.svg')" style="fill: image('https://evil.example/fill.png')"/>
+  <rect x="360" y="100" width="40" height="40" cursor="pointer" mask="url(#arrow)"/>
   <set attributeName="href" to="javascript:alert('set')"/>
   <animate attributeName="xlink:href" values="javascript:alert('animate')"/>
   <p>An HTML paragraph, which an HTML parser would lift out of the SVG.</p>

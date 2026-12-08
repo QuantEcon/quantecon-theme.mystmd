@@ -135,16 +135,22 @@ test('the sanitiser keeps only links to fragments: no external or javascript: hr
   }
 });
 
-test('the sanitiser removes CSS that could load a file, and keeps the rest', () => {
+test('the sanitiser removes CSS that could load a file, in style or a presentation attribute, and keeps the rest', () => {
   const root = parseSvg(inline(HOSTILE));
   const rects = elements(root).filter((el) => el.name === 'rect' && Number(attr(el, 'y')) === 100);
   assert.deepEqual(
-    rects.map((r) => [attr(r, 'fill'), attr(r, 'style')]),
+    rects.map((r) => ['fill', 'style', 'cursor', 'mask', 'filter'].map((name) => attr(r, name))),
     [
-      [undefined, undefined],
-      [undefined, undefined],
-      [undefined, undefined],
-      [undefined, 'stroke: var(--qm-rule)'],
+      [undefined, undefined, undefined, undefined, undefined],
+      [undefined, undefined, undefined, undefined, undefined],
+      [undefined, undefined, undefined, undefined, undefined],
+      [undefined, 'stroke: var(--qm-rule)', undefined, undefined, undefined],
+      // image-set() in cursor, and in mask, the mask shorthand.
+      [undefined, undefined, undefined, undefined, undefined],
+      [undefined, undefined, undefined, undefined, undefined],
+      // src() in filter, image() in style.
+      [undefined, undefined, undefined, undefined, undefined],
+      [undefined, undefined, 'pointer', 'url(#p-arrow)', undefined],
     ],
   );
 });

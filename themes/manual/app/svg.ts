@@ -256,14 +256,19 @@ function elementsOf(el: SvgElement): SvgElement[] {
   return out;
 }
 
-/** Whether CSS in an attribute could load something from outside the page. */
-function loadsOutside(name: string, value: string): boolean {
+/**
+ * Whether CSS in an attribute could load something from outside the page.
+ * The image functions and `src()` take a URL as a bare string, so they are
+ * refused in `style` and in every presentation attribute alike: `cursor`
+ * takes an image, and so does `mask`, which is the `mask` shorthand.
+ */
+function loadsOutside(value: string): boolean {
   // An escape can spell `url(` so that no plain-text check sees it.
   if (value.includes('\\')) return true;
   const urls = [...value.matchAll(URL_FN)];
   if (urls.length !== (value.match(/url\(/gi) ?? []).length) return true;
   if (urls.some(([, , target]) => !target.trim().startsWith('#'))) return true;
-  return name === 'style' && /(?:image-set|image|cross-fade|element)\s*\(|@import/i.test(value);
+  return /(?:image-set|image|cross-fade|element|src)\s*\(|@import/i.test(value);
 }
 
 /**
@@ -287,7 +292,7 @@ function cleanAttr(name: string, value: string, ids: Set<string>): Piece[] | nul
     return ids.has(target.slice(1)) ? ['#', PREFIX, target.slice(1)] : [target];
   }
   if (CSS_URLS.has(lower)) {
-    if (loadsOutside(lower, value)) return null;
+    if (loadsOutside(value)) return null;
     const out: Piece[] = [];
     let last = 0;
     for (const m of value.matchAll(URL_FN)) {
@@ -369,10 +374,11 @@ function rootAttrs(attrs: [string, string][], alt: string | undefined): [string,
  * `<foreignObject>` and the other elements ELEMENTS leaves out, with their
  * content; every `on*` attribute; an `href` or `xlink:href` that is not a
  * reference to a fragment (`#id`), so no link, `javascript:` URL or file
- * outside the page; namespaced attributes other than NAMESPACED; and CSS
- * that could load anything (`url()` other than `url(#id)`, an escape,
- * `image-set()`, `@import`). Kept: the rest, including `role`, the `aria-*`
- * attributes, `<title>` and `<desc>`.
+ * outside the page; namespaced attributes other than NAMESPACED; and CSS,
+ * in `style` or a presentation attribute, that could load anything
+ * (`url()` other than `url(#id)`, an escape, `image-set()` and the other
+ * image functions, `@import`). Kept: the rest, including `role`, the
+ * `aria-*` attributes, `<title>` and `<desc>`.
  *
  * A file with a `<style>` element is not placed inline: its rules would
  * apply to the whole page, so it is shown as an image, as it was drawn.
