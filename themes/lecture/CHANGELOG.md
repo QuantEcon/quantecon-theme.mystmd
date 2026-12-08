@@ -33,7 +33,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   root-relative, under the base URL and in the trailing-slash form a static
   build serves, so they load without a redirect, whether or not `site_url` is
   set. There is no visible previous / next control, as on the Sphinx sites
-  ([#293](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/293)).
+  ([#293](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/293))
+  ([#340](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/340)).
 
 ### Changed
 - **The theme moves from Remix 1.17 to React Router 8 and Vite 8, and from
