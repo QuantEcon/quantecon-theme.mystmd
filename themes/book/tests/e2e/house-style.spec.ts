@@ -1,8 +1,8 @@
 import { test, expect, type Page, type Locator } from '@playwright/test';
 
 /**
- * House defaults for QuantEcon's books (#297), settled by the first web/PDF
- * read-through: centred figure and table captions, and an epigraph style.
+ * House defaults for QuantEcon's books: centred figure and table captions,
+ * as in the books' PDFs, and an epigraph style after LaTeX's package.
  * The fixture's preface opens with a plain epigraph, which takes the rule by
  * default, its second chapter with one that opts out of it (`no-rule`), then
  * a captioned figure and table.

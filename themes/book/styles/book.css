@@ -839,8 +839,8 @@ details.qb-env[open] > summary::after {
   color: var(--qb-ink-soft);
   font-weight: 600;
 }
-/* A house default for QuantEcon's books (#297): figure and table captions
-   are centred under (or over) what they caption, as in the books' PDFs.
+/* A house default for QuantEcon's books: figure and table captions are
+   centred under (or over) what they caption, as in the books' PDFs.
    By kind, so a quotation's attribution and a code block's caption keep
    their own alignment. */
 .qb-article figure.fig-figure > figcaption,
@@ -849,15 +849,14 @@ details.qb-env[open] > summary::after {
 }
 
 /* ---------- Epigraphs (MyST `epigraph`) ----------
-   A house default for QuantEcon's books (#297), after LaTeX's epigraph
-   package: a narrow block set flush right, the quotation in italic, the
-   attribution set right beneath it. mystmd makes the attribution (a last
-   paragraph that opens with a dash) the figure's caption and drops the
-   dash; upstream's figures.css draws an em dash back before it. A hairline
-   separates the two by default, as the package's `\epigraphrule` does;
-   `:class: no-rule` leaves it out, as setting that length to 0pt does in
-   LaTeX. A quotation that is not an epigraph keeps the article's
-   blockquote. */
+   A house default for QuantEcon's books, after LaTeX's epigraph package:
+   a narrow block set flush right, the quotation in italic, the attribution
+   set right beneath it. mystmd makes the attribution (a last paragraph that
+   opens with a dash) the figure's caption and drops the dash; upstream's
+   figures.css draws an em dash back before it. A hairline separates the two
+   by default, as the package's `\epigraphrule` does; `:class: no-rule`
+   leaves it out, as setting that length to 0pt does in LaTeX. A quotation
+   that is not an epigraph keeps the article's blockquote. */
 .qb-article figure.fig-quote.epigraph {
   width: min(100%, 24rem);
   margin: 0 0 2.4em auto;
