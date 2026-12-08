@@ -1,24 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
-
-/** Collects uncaught errors, including React hydration errors (#418/#423). */
-function watchErrors(page: Page) {
-  const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(String(e)));
-  return errors;
-}
-
-/**
- * Waits until React has hydrated the page, so that `errors` holds any
- * hydration error. `page.goto` returns at `load`, before hydration: the client
- * entry is a dynamic import and hydrates in a transition. React Router's
- * <ScrollRestoration> (in the shared Document) sets `history.scrollRestoration`
- * to "manual" in an effect, and React runs effects only after it has committed
- * the hydrated tree and reported any mismatch. A `__reactFiber$` key on an
- * element comes too early: React adds it while rendering, before that report.
- */
-async function hydrated(page: Page) {
-  await page.waitForFunction(() => history.scrollRestoration === 'manual');
-}
+import { test, expect } from '@playwright/test';
+import { hydrated, watchErrors } from './hydrated';
 
 test('the index page: its title, heading and body, hydrated without errors', async ({ page }) => {
   const errors = watchErrors(page);
