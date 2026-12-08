@@ -12,13 +12,14 @@ import {
   useSiteManifest,
   withBaseurl,
 } from '@myst-theme/providers';
-import { Bibliography, Footnotes } from '@myst-theme/site';
+import { Bibliography } from '@myst-theme/site';
 import {
   BusyScopeProvider,
   ComputeOptionsProvider,
   ExecuteScopeProvider,
   ThebeLoaderAndServer,
 } from '@myst-theme/jupyter';
+import { Notes } from './Notes';
 import { MyST } from 'myst-to-react';
 import { copyNode, slugToUrl, toText, type GenericNode, type GenericParent } from 'myst-common';
 import { PageProvider } from '@quantecon/theme-common/components/PageProvider';
@@ -136,7 +137,7 @@ function Chapter({ page }: { page: PageLoader }) {
               {!fm.subtitle && fm.description && <p className="qb-lede">{fm.description}</p>}
             </header>
             <MyST ast={tree} />
-            <Footnotes containerClassName="qb-notes qb-footnotes" />
+            <Notes containerClassName="qb-notes qb-footnotes" />
             <Bibliography containerClassName="qb-notes qb-bibliography" />
             <ChapterNav book={book} slug={page.slug} />
           </article>
@@ -201,7 +202,7 @@ function Contents({ page }: { page: PageLoader }) {
           <Article page={page}>
             <div className="qb-toc-intro">
               <MyST ast={tree} />
-              <Footnotes containerClassName="qb-notes qb-footnotes" />
+              <Notes containerClassName="qb-notes qb-footnotes" />
               <Bibliography containerClassName="qb-notes qb-bibliography" />
             </div>
           </Article>
@@ -375,7 +376,7 @@ function Cover({ page }: { page: PageLoader }) {
               <h2>About this book</h2>
               <div className={`qb-article ${GRID}`}>
                 <MyST ast={tree} />
-                <Footnotes containerClassName="qb-notes qb-footnotes" />
+                <Notes containerClassName="qb-notes qb-footnotes" />
                 <Bibliography containerClassName="qb-notes qb-bibliography" />
               </div>
             </section>
