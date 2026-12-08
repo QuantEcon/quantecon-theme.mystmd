@@ -1,66 +1,112 @@
-import classNames from 'classnames';
-import { CircleMinus, CirclePlus } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
+import { CircleMinus, CirclePlus, type LucideIcon } from 'lucide-react';
+import { useSyncExternalStore } from 'react';
 import { Tooltip } from '@quantecon/theme-common/components/Tooltip';
+import {
+  DEFAULT_FONT_SCALE_STEP,
+  LARGEST_FONT_SCALE_STEP,
+  getFontScaleStep,
+  setFontScaleStep,
+  subscribeFontScale,
+} from './fontScale';
+
+// Both sets of controls read the one store (see fontScale.ts), so a step taken
+// in either shows in the other. The server, and hydration, render the default
+// step; the stored one follows straight after.
+function useFontScaleStep(): number {
+  return useSyncExternalStore(
+    subscribeFontScale,
+    getFontScaleStep,
+    () => DEFAULT_FONT_SCALE_STEP
+  );
+}
+
+// In the toolbar, at either end of the range the icon is drawn larger and
+// fully opaque.
+function ScaleIcon({ Icon, atLimit, size }: { Icon: LucideIcon; atLimit: boolean; size: number }) {
+  return (
+    <Icon
+      className={atLimit ? 'opacity-100' : 'opacity-70 hover:scale-110 '}
+      width={atLimit ? 1.2 * size : size}
+      height={atLimit ? 1.2 * size : size}
+    />
+  );
+}
 
 export function FontScaleListItems({ className, size }: { className: string; size: number }) {
-  const fontSizes = useMemo(() => {
-    if (typeof document === 'undefined') return [] as string[];
-    return ['0.9rem', document.documentElement.style.fontSize, '1.1rem'];
-  }, []);
-  const [current, setCurrent] = useState(1);
-
-  const increment = () => {
-    if (current < 2) {
-      if (typeof document === 'undefined') return;
-      const root = document.documentElement;
-      root.style.fontSize = fontSizes[current + 1];
-      setCurrent(current + 1);
-    }
-  };
-
-  const decrement = () => {
-    if (current > 0) {
-      if (typeof document === 'undefined') return;
-      const root = document.documentElement;
-      root.style.fontSize = fontSizes[current - 1];
-      setCurrent(current - 1);
-    }
-  };
+  const step = useFontScaleStep();
+  const largest = step === LARGEST_FONT_SCALE_STEP;
+  const smallest = step === 0;
 
   return (
     <>
       <li className={className}>
         <Tooltip label="Increase font size" asChild>
           <button
-            onClick={increment}
+            onClick={() => setFontScaleStep(step + 1)}
             aria-label="Increase font size"
             className="flex items-center cursor-pointer"
-            disabled={current === 2}
+            disabled={largest}
           >
-            <CirclePlus
-              className={current === 2 ? 'opacity-100' : 'opacity-70 hover:scale-110 '}
-              width={current === 2 ? 1.2 * size : size}
-              height={current === 2 ? 1.2 * size : size}
-            />
+            <ScaleIcon Icon={CirclePlus} atLimit={largest} size={size} />
           </button>
         </Tooltip>
       </li>
       <li className={className}>
         <Tooltip label="Reduce font size" asChild>
           <button
-            onClick={decrement}
+            onClick={() => setFontScaleStep(step - 1)}
             aria-label="Reduce font size"
             className="flex items-center cursor-pointer"
-            disabled={current === 0}
+            disabled={smallest}
           >
-            <CircleMinus
-              className={current === 0 ? 'opacity-100' : 'opacity-70 hover:scale-110 '}
-              width={current === 0 ? 1.2 * size : size}
-              height={current === 0 ? 1.2 * size : size}
-            />
+            <ScaleIcon Icon={CircleMinus} atLimit={smallest} size={size} />
           </button>
         </Tooltip>
+      </li>
+    </>
+  );
+}
+
+/**
+ * The same two controls as items of the "More actions" menu, below `md`.
+ * Menu items, unlike the menu's other entries, so the arrow keys reach them.
+ * Choosing one keeps the menu open, so a reader can take a second step. The
+ * icons keep one size, so the labels stay aligned with the other entries'; an
+ * item at the end of the range is dimmed instead.
+ */
+export function FontScaleMenuItems({ size }: { size: number }) {
+  const step = useFontScaleStep();
+  const largest = step === LARGEST_FONT_SCALE_STEP;
+  const smallest = step === 0;
+
+  return (
+    <>
+      <li>
+        <DropdownMenu.Item
+          className="flex items-center cursor-pointer data-[disabled]:cursor-default data-[disabled]:opacity-50"
+          disabled={largest}
+          onSelect={(event) => {
+            event.preventDefault();
+            setFontScaleStep(step + 1);
+          }}
+        >
+          <CirclePlus className="opacity-90" width={size} height={size} />
+          <span className="ms-2">Increase font size</span>
+        </DropdownMenu.Item>
+      </li>
+      <li>
+        <DropdownMenu.Item
+          className="flex items-center cursor-pointer data-[disabled]:cursor-default data-[disabled]:opacity-50"
+          disabled={smallest}
+          onSelect={(event) => {
+            event.preventDefault();
+            setFontScaleStep(step - 1);
+          }}
+        >
+          <CircleMinus className="opacity-90" width={size} height={size} />
+          <span className="ms-2">Reduce font size</span>
+        </DropdownMenu.Item>
       </li>
     </>
   );

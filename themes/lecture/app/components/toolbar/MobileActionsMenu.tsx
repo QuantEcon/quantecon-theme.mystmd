@@ -4,6 +4,7 @@ import { Tooltip } from '@quantecon/theme-common/components/Tooltip';
 import { DownloadsButton } from './DownloadButton';
 import { LaunchButton } from './LaunchButton';
 import { GitHubButton } from './GitHubButton';
+import { FontScaleMenuItems } from './FontScaleListItems';
 
 export function MobileActionsMenu({ sizeClasses, size }: { sizeClasses: string; size: number }) {
   return (
@@ -41,6 +42,7 @@ export function MobileActionsMenu({ sizeClasses, size }: { sizeClasses: string; 
             <li>
               <GitHubButton sizeClasses={sizeClasses} showLabel />
             </li>
+            <FontScaleMenuItems size={size} />
           </ul>
         </DropdownMenu.Content>
       </DropdownMenu.Portal>

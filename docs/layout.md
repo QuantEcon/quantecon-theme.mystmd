@@ -10,8 +10,15 @@ right: the search trigger, the full-screen toggle, the font-size control, the
 dark-mode toggle, downloads, and — each only when the site configures it — the
 live-compute control, the launch button and the language switcher, with a
 GitHub link beside them. The toolbar carries no site title. Below `md` the
-full-screen toggle and the font-size control are hidden, and downloads, launch
-and GitHub move into an overflow menu.
+full-screen toggle is hidden, and downloads, launch, GitHub and the font-size
+control move into an overflow menu.
+
+The font-size control has three steps for the root size: `0.9rem`, the
+browser's own size and `1.1rem`, so a reader's browser text-size setting still
+applies. The choice is kept in the browser's `localStorage`
+(`quantecon:font-size`) and applies on every page of the site and on later
+visits, from the first paint; choosing the middle step again clears it. In the
+overflow menu its two steps are menu items, which the arrow keys reach.
 
 Below the toolbar, the page header carries the title, the author line, the
 translator credit and the "Last changed" control, above a QuantEcon blue rule.

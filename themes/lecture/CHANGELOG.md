@@ -67,6 +67,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   there until the move to React Router 8 landed; the holds on `tailwindcss`,
   `typescript` and `katex` stay
   ([#283](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/283)).
+- **The font-size choice is kept.** The toolbar's font-size control stores the
+  reader's step in `localStorage` (`quantecon:font-size`), so it applies on
+  every page of the site and on later visits, from the first paint, where it
+  used to reset on every load. Below `md`, where the toolbar's buttons are
+  hidden, the control is now in the "More actions" menu. The steps are
+  unchanged: `0.9rem`, the browser's own size and `1.1rem`
+  ([#220](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/220))
+  ([#355](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/355)).
 - Dependabot no longer proposes `node-fetch` 3, which is ESM-only and fails
   the typecheck in the loaders; the theme stays on 2.x
   ([#301](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/301)).

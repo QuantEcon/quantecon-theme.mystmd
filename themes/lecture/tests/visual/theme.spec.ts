@@ -1248,3 +1248,142 @@ test.describe("Long cells", () => {
     });
   });
 });
+
+// The font-size control: three steps, the middle one the browser's own size,
+// kept in localStorage and applied by an inline script in <head> before first
+// paint (app/components/toolbar/fontScale.ts). At `md` and up it is two toolbar
+// buttons; below, two items in "More actions".
+test.describe("Font size", () => {
+  const STORAGE_KEY = "quantecon:font-size";
+  // Chromium's default is 16px, so the steps are 14.4px, 16px and 17.6px.
+  const rootSize = (page: Page) =>
+    page.evaluate(() => getComputedStyle(document.documentElement).fontSize);
+
+  test("font-size-persists", async ({ page }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== "desktop-chrome",
+      "the toolbar buttons are hidden below md; font-size-mobile covers the menu"
+    );
+    await page.goto("/notebook", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    expect(await rootSize(page)).toBe("16px");
+    const increase = page.getByRole("button", { name: "Increase font size" });
+    const reduce = page.getByRole("button", { name: "Reduce font size" });
+    await increase.click();
+    await expect.poll(() => rootSize(page)).toBe("17.6px");
+
+    // The control shows the top step (disabled, its icon enlarged) after a
+    // reload, a client-side navigation and a fresh load of another page.
+    const atTop = async () => {
+      expect(await rootSize(page)).toBe("17.6px");
+      await expect(increase).toBeDisabled();
+      await expect(increase.locator("svg")).toHaveAttribute("width", "24");
+      await expect(reduce).toBeEnabled();
+    };
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await settle(page);
+    await atTop();
+    await page.getByRole("link", { name: "Home" }).click();
+    await page.waitForURL((url) => url.pathname === "/");
+    await atTop();
+    await page.goto("/features", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    await atTop();
+
+    // Back at the middle step nothing is stored, so the browser's own size
+    // (and a reader's text-size setting there) applies again.
+    await reduce.click();
+    await expect.poll(() => rootSize(page)).toBe("16px");
+    expect(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).toBeNull();
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await settle(page);
+    expect(await rootSize(page)).toBe("16px");
+  });
+
+  // With the app's JavaScript aborted, only the inline <head> script can apply
+  // the stored size: no component runs, so the control keeps the default
+  // step the server rendered.
+  test("font-size-applied-before-hydration", async ({ page }) => {
+    await page.goto("/notebook", { waitUntil: "domcontentloaded" });
+    await page.evaluate((key) => localStorage.setItem(key, "small"), STORAGE_KEY);
+    let aborted = 0;
+    await page.route(/\.m?js(\?|$)/, (route) => {
+      aborted++;
+      return route.abort();
+    });
+    await page.reload({ waitUntil: "load" });
+    expect(aborted, "the app's bundles were requested and aborted").toBeGreaterThan(0);
+    expect(await rootSize(page)).toBe("14.4px");
+    await expect(
+      page.getByRole("button", { name: "Reduce font size", includeHidden: true })
+    ).toBeEnabled();
+  });
+
+  // Every read and write of the key throws, as storage does when the browser
+  // blocks it, with a value stored beforehand: the page loads at the default
+  // size, and the control still works on the page. Only this key throws: the
+  // colour theme (upstream's) reads localStorage unguarded, so with all of it
+  // blocked the page fails before this control is reached.
+  test("font-size-storage-throws", async ({ page }, testInfo) => {
+    await page.addInitScript((key) => {
+      localStorage.setItem(key, "large");
+      for (const name of ["getItem", "setItem", "removeItem"] as const) {
+        const original = Storage.prototype[name] as (...args: unknown[]) => unknown;
+        Storage.prototype[name] = function (this: Storage, ...args: unknown[]) {
+          if (args[0] === key) throw new DOMException("Blocked", "SecurityError");
+          return original.apply(this, args);
+        } as never;
+      }
+    }, STORAGE_KEY);
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.goto("/notebook", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    expect(await rootSize(page)).toBe("16px");
+
+    if (testInfo.project.name === "mobile-chrome") {
+      await page.getByRole("button", { name: "More actions" }).click();
+      await page.getByRole("menuitem", { name: "Increase font size" }).click();
+    } else {
+      await page.getByRole("button", { name: "Increase font size" }).click();
+    }
+    await expect.poll(() => rootSize(page)).toBe("17.6px");
+    expect(errors).toEqual([]);
+  });
+
+  test("font-size-mobile", async ({ page }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== "mobile-chrome",
+      "the menu is the control below md; font-size-persists covers the toolbar"
+    );
+    await page.goto("/notebook", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    await page.getByRole("button", { name: "More actions" }).click();
+    const menu = page.getByRole("menu");
+    const increase = menu.getByRole("menuitem", { name: "Increase font size" });
+    const reduce = menu.getByRole("menuitem", { name: "Reduce font size" });
+    await increase.click();
+    await expect.poll(() => rootSize(page)).toBe("17.6px");
+    // The menu stays open at the new step, and the toolbar's own (hidden)
+    // buttons follow it.
+    await expect(increase).toHaveAttribute("aria-disabled", "true");
+    await expect(
+      page.getByRole("button", { name: "Increase font size", includeHidden: true })
+    ).toBeDisabled();
+
+    // The arrow keys reach the items; Enter takes a step.
+    await page.keyboard.press("ArrowDown");
+    await expect(reduce).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect.poll(() => rootSize(page)).toBe("16px");
+    await page.keyboard.press("Enter");
+    await expect.poll(() => rootSize(page)).toBe("14.4px");
+
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await settle(page);
+    expect(await rootSize(page)).toBe("14.4px");
+    await page.getByRole("button", { name: "More actions" }).click();
+    await expect(reduce).toHaveAttribute("aria-disabled", "true");
+    await expect(increase).not.toHaveAttribute("aria-disabled", "true");
+  });
+});
