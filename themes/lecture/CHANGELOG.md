@@ -87,6 +87,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   match ([#283](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/283)).
 
 ### Dependencies
+- `sanitize-html` 2.17.5 → 2.18.2, with its root `overrides` entry now the
+  range `^2.18.2` instead of an exact pin, and `@jupyterlab/apputils` 4.6.5 →
+  4.7.7. It reaches the bundle through the Jupyter output renderers. The pin
+  held it below 2.17.6, which needs Node 22.12; the theme's floor is now Node
+  22.22. Advisories (all medium): GHSA-jxwj-j7wr-gfrw, GHSA-g8qq-57p8-ggw5,
+  GHSA-cv27-6wvh-8x7j and GHSA-x3q4-9hxx-gx8m.
 - `@myst-theme/*` and `myst-to-react` 1.3.0 → 2.1.1, `@myst-theme/prerender`
   0.3.0 (new), `myst-common` / `myst-config` 1.9.5 → 1.11.0, `myst-migrate`
   (new), `react` / `react-dom` 18.3 → 19.3 (one copy for the whole tree, by
