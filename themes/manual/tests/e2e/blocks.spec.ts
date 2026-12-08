@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { BLOCK_COLOURS } from '../block-colours';
+import { BLOCK_COLOURS, type BlockColours } from '../block-colours';
 import { DARK_SITE, SITE } from './sites';
 
 /**
@@ -56,7 +56,13 @@ async function open(page: Page, url: string, scheme: string) {
 
 /** Each `--qm-*` token the blocks use, as a computed colour in the page's current mode. */
 function tokens(page: Page) {
-  const names = [...new Set(Object.values(BLOCK_COLOURS).flatMap((c) => Object.values(c)))];
+  const names = [
+    ...new Set(
+      (Object.values(BLOCK_COLOURS) as BlockColours[]).flatMap((c) =>
+        [c.text, c.background, c.border, c.tint?.colour].filter((n): n is string => !!n),
+      ),
+    ),
+  ];
   return page.evaluate((names) => {
     const probe = document.createElement('span');
     document.body.append(probe);
@@ -412,7 +418,35 @@ for (const { scheme, site } of SCHEMES) {
       const numbers = block.locator('.react-syntax-highlighter-line-number');
       await expect(numbers).toHaveText(['1', '2', '3']);
       for (const n of await numbers.all()) await expect(n).toHaveCSS('color', t[BLOCK_COLOURS.lineNumber.text]);
-      await expect(block.locator('[data-highlight="true"]')).toHaveCount(1);
+      // The emphasised line, under the accent's tint across the whole line,
+      // its number and code included: the pair the contrast test mixes.
+      const emphasised = block.locator('[data-highlight="true"]');
+      await expect(emphasised).toHaveCount(1);
+      const { tint } = BLOCK_COLOURS.emphasisedLineNumber;
+      expect(BLOCK_COLOURS.emphasisedLine.tint).toEqual(tint);
+      await expect(emphasised.locator('.react-syntax-highlighter-line-number')).toHaveCSS(
+        'color',
+        t[BLOCK_COLOURS.emphasisedLineNumber.text],
+      );
+      await expect(emphasised).toHaveCSS('color', t[BLOCK_COLOURS.emphasisedLine.text]);
+      const overlay = await emphasised.evaluate((line) => {
+        const s = getComputedStyle(line, '::after');
+        const box = line.getBoundingClientRect();
+        const number = line.querySelector('.react-syntax-highlighter-line-number')!.getBoundingClientRect();
+        const left = box.left + parseFloat(s.left);
+        return {
+          colour: s.backgroundColor,
+          opacity: s.opacity,
+          coversNumber: left <= number.left,
+          coversLine: left + parseFloat(s.width) >= box.right,
+        };
+      });
+      expect(overlay).toEqual({
+        colour: t[tint.colour],
+        opacity: String(tint.opacity),
+        coversNumber: true,
+        coversLine: true,
+      });
       const caption = figure.locator('> figcaption');
       await expect(caption).toHaveText('A code cell with its comment translated into Japanese.');
       await expect(caption).toHaveCSS('color', t[BLOCK_COLOURS.tableCaption.text]);

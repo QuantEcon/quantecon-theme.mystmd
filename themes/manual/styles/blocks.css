@@ -239,8 +239,9 @@
 /* `:linenos:` and `:emphasize-lines:`. Once highlighted, each line
    carries its own number, which @myst-theme/styles colours grey, or blue
    on an emphasised line. An emphasised line is tinted with the accent at
-   10% opacity, over its text too: its number is then 4.86:1 (light) and
-   5.61:1 (dark) on the tint. */
+   10% opacity (upstream's opacity), over its number and code too; the
+   contrast test checks both, mixed with the tint, on the tinted
+   background (emphasisedLine in tests/block-colours.ts). */
 .qm-code .react-syntax-highlighter-line-number,
 .qm-code pre > code > span > .linenumber {
   color: var(--qm-muted);
