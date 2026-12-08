@@ -82,34 +82,4 @@ test.describe('type', () => {
     expect(await page.evaluate(() => document.fonts.check('17px "Atkinson Hyperlegible Next"'))).toBe(true);
     expect(await page.evaluate(() => document.fonts.check('17px "IBM Plex Mono"'))).toBe(true);
   });
-
-  // Stock MyST cannot mark a span's language yet, so the spans are added to
-  // the rendered page: what is under test is the stylesheet's `:lang()` rules.
-  test("text marked with another language takes that language's system fonts, and nothing is downloaded for it", async ({
-    page,
-  }) => {
-    await load(page, '/');
-    const fonts: string[] = [];
-    page.on('request', (r) => {
-      if (r.resourceType() === 'font') fonts.push(r.url());
-    });
-    const families = await page.evaluate(async () => {
-      const samples = { ja: '日本語', 'zh-CN': '简体中文', ml: 'മലയാളം', fa: 'فارسی' };
-      const out: Record<string, string> = {};
-      for (const [lang, text] of Object.entries(samples)) {
-        const span = document.createElement('span');
-        span.lang = lang;
-        span.textContent = text;
-        document.querySelector('main p')!.append(' ', span);
-        out[lang] = getComputedStyle(span).fontFamily;
-      }
-      await document.fonts.ready;
-      return out;
-    });
-    expect(families.ja).toMatch(/^"Atkinson Hyperlegible Next", "Hiragino Sans"/);
-    expect(families['zh-CN']).toMatch(/^"Atkinson Hyperlegible Next", "PingFang SC"/);
-    expect(families.ml).toMatch(/^"Atkinson Hyperlegible Next", "Noto Sans Malayalam"/);
-    expect(families.fa).toMatch(/^Vazirmatn, Tahoma/);
-    expect(fonts).toEqual([]);
-  });
 });

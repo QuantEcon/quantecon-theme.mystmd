@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { MIN_OUTLINE_ENTRIES, type OutlineEntry } from '~/outline';
+import { showsOutline, type OutlineEntry } from '~/outline';
 import { HEADER_HEIGHT } from './Header';
 
 /**
@@ -36,7 +36,7 @@ export function Outline({ entries }: { entries: OutlineEntry[] }) {
     return () => observer.disconnect();
   }, [entries]);
 
-  if (entries.length < MIN_OUTLINE_ENTRIES) return null;
+  if (!showsOutline(entries)) return null;
   return (
     <nav className="qm-outline" aria-label="On this page">
       <p className="qm-outline__title">On this page</p>

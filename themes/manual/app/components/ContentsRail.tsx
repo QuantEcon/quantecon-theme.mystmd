@@ -1,12 +1,37 @@
-import { useBaseurl, useLinkProvider, withBaseurl } from '@myst-theme/providers';
-import type { ManualNav } from '~/nav';
+import { useLinkProvider } from '@myst-theme/providers';
+import { isLink, type ManualNav, type NavLink } from '~/nav';
+import { ExternalArrow } from './ExternalArrow';
 import { CONTENTS_ID } from './Header';
 
 /**
+ * A toc `url:` entry: a plain link out of the site, which opens in a new tab
+ * unless the toc says `open_in_same_tab`, marked with an arrow as the stock
+ * theme's contents mark one.
+ */
+function ExternalLink({ link, onNavigate }: { link: NavLink; onNavigate: () => void }) {
+  const newTab = !link.sameTab;
+  return (
+    <a
+      href={link.url}
+      className="qm-nav-external"
+      onClick={onNavigate}
+      {...(newTab ? { target: '_blank', rel: 'noreferrer' } : {})}
+    >
+      <span>
+        {link.title}
+        {newTab && <span className="qm-visually-hidden"> (opens in a new tab)</span>}
+      </span>
+      <ExternalArrow />
+    </a>
+  );
+}
+
+/**
  * The contents rail: every page of the manual in toc order, under its toc
- * group's title, with the current page marked (`aria-current="page"`). The
- * index leads, in a group without a title. Below 900px wide it is a drawer
- * that the header's menu button opens (styles/shell.css).
+ * group's title, with the current page marked (`aria-current="page"`), and
+ * any toc `url:` entry where it stands. The index leads, in a group without
+ * a title. Below 900px wide it is a drawer that the header's menu button
+ * opens (styles/shell.css).
  */
 export function ContentsRail({
   nav,
@@ -20,7 +45,6 @@ export function ContentsRail({
   onNavigate: () => void;
 }) {
   const Link = useLinkProvider();
-  const baseurl = useBaseurl();
   return (
     <nav id={CONTENTS_ID} className="qm-rail" aria-label="Manual contents">
       {nav.groups.map((group, i) => {
@@ -33,17 +57,24 @@ export function ContentsRail({
               </p>
             )}
             <ul className="qm-nav-list" aria-labelledby={titleId}>
-              {group.pages.map((page) => (
-                <li key={page.slug}>
-                  <Link
-                    to={withBaseurl(page.path, baseurl)}
-                    onClick={onNavigate}
-                    {...({ 'aria-current': page.slug === slug ? 'page' : undefined } as object)}
-                  >
-                    {page.title}
-                  </Link>
-                </li>
-              ))}
+              {group.items.map((item, j) =>
+                isLink(item) ? (
+                  <li key={`link-${j}`}>
+                    <ExternalLink link={item} onNavigate={onNavigate} />
+                  </li>
+                ) : (
+                  <li key={item.slug}>
+                    {/* A router link: the router adds the base URL. */}
+                    <Link
+                      to={item.path}
+                      onClick={onNavigate}
+                      {...({ 'aria-current': item.slug === slug ? 'page' : undefined } as object)}
+                    >
+                      {item.title}
+                    </Link>
+                  </li>
+                ),
+              )}
             </ul>
           </div>
         );
