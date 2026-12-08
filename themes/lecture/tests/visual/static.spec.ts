@@ -102,3 +102,39 @@ test.describe("Static build -- in-page anchors", () => {
     });
   }
 });
+
+/**
+ * `<link rel="prev">` / `<link rel="next">` in the head, from the fixture's toc
+ * (intro, the home page; features; lists; notebook). Checked here because the
+ * hrefs must name pages as a static host serves them: this server, like the
+ * hosts sites deploy to, answers a slashless directory URL with a 301, so a
+ * 200 proves each href loads without a redirect.
+ */
+test.describe("Static build -- prev / next links", () => {
+  const HOME = { href: "/", title: "QuantEcon Theme — Visual Fixture" };
+  const FEATURES = { href: "/features/", title: "Features" };
+  const LISTS = { href: "/lists/", title: "Fancy ordered lists" };
+  const cases = [
+    { path: "/", prev: undefined, next: FEATURES },
+    { path: "/features/", prev: HOME, next: LISTS },
+    { path: "/notebook/", prev: LISTS, next: undefined },
+  ];
+
+  for (const { path, prev, next } of cases) {
+    test(`the head names the page's neighbours (${path})`, async ({ page, request }) => {
+      await page.goto(path, { waitUntil: "load" });
+      for (const [rel, expected] of [["prev", prev], ["next", next]] as const) {
+        const link = page.locator(`head link[rel="${rel}"]`);
+        if (!expected) {
+          await expect(link, `no ${rel} on ${path}`).toHaveCount(0);
+          continue;
+        }
+        await expect(link).toHaveCount(1);
+        await expect(link).toHaveAttribute("href", expected.href);
+        await expect(link).toHaveAttribute("title", expected.title);
+        const response = await request.get(expected.href, { maxRedirects: 0 });
+        expect(response.status(), `${rel} ${expected.href} must load without a redirect`).toBe(200);
+      }
+    });
+  }
+});

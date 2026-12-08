@@ -5,6 +5,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { getFooterLinks, getProjectHeadings } from '@myst-theme/common';
+
 import {
   absoluteImage,
   canonicalLink,
@@ -12,6 +14,7 @@ import {
   normalizeBaseurl,
   ogLocale,
   pageUrl,
+  prevNextLinks,
   siteOrigin,
   socialMetaTags,
 } from '../../seo.ts';
@@ -250,4 +253,132 @@ test('og:url comes from the same URL the canonical link uses', () => {
   const tags = byKey(socialMetaTags({ url, options: { site_url: 'https://quantecon.github.io' } }));
   assert.equal(tags['og:url'], url);
   assert.equal(canonicalLink(url)[0].href, url);
+});
+
+// A lecture site's manifest, shaped like test-lecture-theme-mystmd's: a home
+// page at the `index` slug, part titles with no page, numbered lectures, and
+// one lecture whose slug is two segments deep.
+const LECTURES = {
+  projects: [
+    {
+      index: 'index',
+      title: 'Theme Parity Test Lectures',
+      pages: [
+        { title: 'Text and Structure', level: 1 },
+        { slug: 'typography', title: 'Text and Page Structure', enumerator: '1', level: 2 },
+        { slug: 'references', title: 'Cross-References and Citations', enumerator: '3', level: 2 },
+        { title: 'Executable Content', level: 1 },
+        { slug: 'code-cells', title: 'Code Cells', enumerator: '4', level: 2 },
+        { slug: 'long-cells', title: 'Long Cells', enumerator: '5', level: 2 },
+        { slug: 'tools.status', title: 'Status', enumerator: '16', level: 2 },
+      ],
+    },
+  ],
+};
+
+/** The links the lecture routes write for a page, from the loader's own data. */
+const linksFor = (slug, site = {}) =>
+  prevNextLinks({
+    footer: getFooterLinks(LECTURES, undefined, slug),
+    headings: getProjectHeadings(LECTURES, undefined),
+    indexSlug: 'index',
+    ...site,
+  });
+
+test('prevNextLinks: a middle page names both neighbours, numbered as the Sphinx builds title them', () => {
+  // Sphinx writes, for code_cells.html:
+  //   <link rel="prev" title="3. Cross-References and Citations" href="references.html">
+  //   <link rel="next" title="5. Long Cells" href="long_cells.html">
+  // The part title between them ("Executable Content") has no page, so it is
+  // not a neighbour.
+  assert.deepEqual(linksFor('code-cells'), [
+    { tagName: 'link', rel: 'prev', href: '/references/', title: '3. Cross-References and Citations' },
+    { tagName: 'link', rel: 'next', href: '/long-cells/', title: '5. Long Cells' },
+  ]);
+});
+
+test('prevNextLinks: the home page has only a next, and the first lecture points back at the site root', () => {
+  assert.deepEqual(linksFor('index'), [
+    { tagName: 'link', rel: 'next', href: '/typography/', title: '1. Text and Page Structure' },
+  ]);
+  // The home page is named by the root, never by its index slug (`/index/`
+  // is not served), and carries the project's title unnumbered, as Sphinx's
+  // `title="Theme Parity Test Lectures" href="intro.html"`.
+  assert.deepEqual(linksFor('typography')[0], {
+    tagName: 'link',
+    rel: 'prev',
+    href: '/',
+    title: 'Theme Parity Test Lectures',
+  });
+});
+
+test('prevNextLinks: the last page has only a prev; a nested slug keeps its path', () => {
+  assert.deepEqual(linksFor('tools.status'), [
+    { tagName: 'link', rel: 'prev', href: '/long-cells/', title: '5. Long Cells' },
+  ]);
+  assert.equal(linksFor('long-cells')[1].href, '/tools/status/');
+});
+
+test('prevNextLinks: under a base URL, applied once whether or not it ends in a slash', () => {
+  for (const baseurl of ['/lecture-wasm', '/lecture-wasm/']) {
+    assert.deepEqual(
+      linksFor('code-cells', { baseurl }).map((l) => l.href),
+      ['/lecture-wasm/references/', '/lecture-wasm/long-cells/'],
+    );
+    // The home page is the base itself, slashed: what the host serves.
+    assert.equal(linksFor('typography', { baseurl })[0].href, '/lecture-wasm/');
+    assert.equal(linksFor('index', { baseurl })[0].href, '/lecture-wasm/typography/');
+  }
+});
+
+test('prevNextLinks: a neighbour whose slug equals the base segment is not taken for the root', () => {
+  // The footer's urls never carry the base, so nothing is stripped from them:
+  // `/notebook` under base `/notebook` is the page, not the site root.
+  const footer = { navigation: { next: { title: 'Notebook', url: '/notebook' } } };
+  assert.equal(prevNextLinks({ footer, baseurl: '/notebook' })[0].href, '/notebook/notebook/');
+});
+
+test('prevNextLinks: a project with its own slug keeps its links inside the project', () => {
+  const config = {
+    projects: [
+      {
+        slug: 'alpha',
+        index: 'index',
+        title: 'Alpha',
+        pages: [
+          { slug: 'page1', title: 'One', level: 1 },
+          { slug: 'page2', title: 'Two', level: 1 },
+        ],
+      },
+    ],
+  };
+  const links = (slug) =>
+    prevNextLinks({
+      footer: getFooterLinks(config, 'alpha', slug),
+      headings: getProjectHeadings(config, 'alpha'),
+      baseurl: '/lecture-wasm',
+      projectSlug: 'alpha',
+      indexSlug: 'index',
+    });
+  assert.deepEqual(
+    links('page1').map(({ rel, href }) => [rel, href]),
+    [
+      ['prev', '/lecture-wasm/alpha/'],
+      ['next', '/lecture-wasm/alpha/page2/'],
+    ],
+  );
+});
+
+test('prevNextLinks: no neighbours, no footer, or no headings to number them', () => {
+  assert.deepEqual(prevNextLinks({ footer: { navigation: {} } }), []);
+  assert.deepEqual(prevNextLinks({ footer: {} }), []);
+  assert.deepEqual(prevNextLinks({}), []);
+  // A page the toc does not list gets no footer from getFooterLinks.
+  assert.deepEqual(linksFor('not-in-the-toc'), []);
+  // Without headings the titles are unnumbered, and the links still render.
+  const footer = getFooterLinks(LECTURES, undefined, 'code-cells');
+  assert.deepEqual(
+    prevNextLinks({ footer }).map((l) => l.title),
+    ['Cross-References and Citations', 'Long Cells'],
+  );
 });

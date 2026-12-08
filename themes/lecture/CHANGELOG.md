@@ -24,6 +24,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > off Remix v1 at last. Consumers need **mystmd 1.11.0 or later** (QuantEcon/mystmd
 > from `qe-v11`) for `myst build --html`, and **Node 22.22 or later**.
 
+### Added
+- Each page's head names its neighbours in the series, as the Sphinx lecture
+  builds' heads do: `<link rel="prev">` and `<link rel="next">`, titled with the
+  neighbour's title and, when the toc numbers it, its number ("3.
+  Cross-References and Citations"). The home page, first in the series, has
+  only a `next` (the first lecture), and the last page only a `prev`. Hrefs are
+  root-relative, under the base URL and in the trailing-slash form a static
+  build serves, so they load without a redirect, whether or not `site_url` is
+  set. There is no visible previous / next control, as on the Sphinx sites
+  ([#293](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/293)).
+
 ### Changed
 - **The theme moves from Remix 1.17 to React Router 8 and Vite 8, and from
   `@myst-theme/*` 1.3.0 to 2.1.1**, following upstream's book theme
