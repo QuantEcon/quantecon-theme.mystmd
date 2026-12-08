@@ -89,12 +89,26 @@ test.describe("Static build -- in-page anchors", () => {
       const top = page.locator(".qe-back-to-top a");
       await expect(top).toHaveAttribute("href", "#top");
 
-      await page.evaluate(() => window.scrollTo(0, 600));
+      // The theme sets `html { scroll-behavior: smooth }`, so every scroll
+      // here animates. Scroll instantly (an explicit `behavior` overrides the
+      // CSS) and read back where the page stopped: a short page clamps below
+      // 600, and "Top" only shows once the page is past 80px.
+      const from = await page.evaluate(() => {
+        window.scrollTo({ top: 600, behavior: "instant" });
+        return window.scrollY;
+      });
+      expect(from, '"Top" shows only past 80px of scroll').toBeGreaterThan(80);
       await expect(top).toHaveCSS("opacity", "1");
       await top.click();
       await expect(page).toHaveURL(/#top$/);
       expect(await markerSurvives(page), '"Top" must not reload the document').toBe(true);
-      expect(await page.evaluate(() => window.scrollY)).toBeLessThan(600);
+      // The fragment scroll "Top" starts is smooth too, and its first frame
+      // can land after a single read of scrollY, so poll for it.
+      await expect
+        .poll(() => page.evaluate(() => window.scrollY), {
+          message: '"Top" must scroll the page up',
+        })
+        .toBeLessThan(from);
 
       await page.goBack();
       await expect(page).not.toHaveURL(/#/);
