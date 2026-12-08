@@ -51,7 +51,7 @@ export function ManualPage() {
   const { page: here, prev, next } = locate(nav, page.slug);
   const { title, subtitle } = page.frontmatter;
   const updated = lastUpdated(page.frontmatter.date, project?.date);
-  // The home page's title is set larger (styles/document.css).
+  // The home page's header is narrower and its title larger (styles/document.css).
   const home = !!project?.index && page.slug === project.index;
   return (
     <ManualShell slug={page.slug} outline={outline}>

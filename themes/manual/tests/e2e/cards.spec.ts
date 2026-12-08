@@ -353,4 +353,14 @@ test.describe("the home page's title", () => {
       await expect(page.locator('main h1')).toHaveCSS('font-size', '34px');
     });
   }
+
+  test('its header is no wider than 46rem, where the column is wider on a wide window', async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await page.goto(HOME);
+    const width = (selector: string) => page.locator(selector).evaluate((el) => el.getBoundingClientRect().width);
+    expect(await width('main .qm-doc-header')).toBe(46 * 16);
+    expect(await width('main .qm-doc-body')).toBeGreaterThan(46 * 16);
+    await page.goto('/review-round/');
+    expect(await width('main .qm-doc-header')).toBe(await width('main .qm-doc-body'));
+  });
 });
