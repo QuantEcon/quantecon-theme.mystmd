@@ -71,7 +71,7 @@ packages/
     components/      #   Document, Search, LanguageSwitcher, Tooltip, ProjectFrontmatter,
                      #   PageHeaderHistory, PageProvider, LongCell
     renderers/       #   lists.tsx (fancy ordered lists)
-    styles/          #   lists.css, rtl.css
+    styles/          #   lists.css, rtl.css, code-palette.css
     i18n.ts seo.ts longCell.ts revalidate.ts colorScheme.tsx
     tests/unit/      #   unit tests for the helpers above
 themes/

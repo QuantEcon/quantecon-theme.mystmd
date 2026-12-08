@@ -856,10 +856,13 @@ details.qb-env[open] > summary::after {
    figures.css draws an em dash back before it. A hairline separates the two
    by default, as the package's `\epigraphrule` does; `:class: no-rule`
    leaves it out, as setting that length to 0pt does in LaTeX. A quotation
-   that is not an epigraph keeps the article's blockquote. */
+   that is not an epigraph keeps the article's blockquote. The block sits at
+   the line's end and the attribution aligns to it, in logical terms, so a
+   right-to-left book (root.tsx sets `dir`) mirrors both. */
 .qb-article figure.fig-quote.epigraph {
   width: min(100%, 24rem);
-  margin: 0 0 2.4em auto;
+  margin-block: 0 2.4em;
+  margin-inline: auto 0;
 }
 .qb-article figure.epigraph > blockquote {
   margin: 0;
@@ -877,7 +880,7 @@ details.qb-env[open] > summary::after {
   margin-top: 0.6em;
   padding-top: 0.6em;
   border-top: 1px solid var(--qb-rule);
-  text-align: right;
+  text-align: end;
   font-style: normal;
 }
 .qb-article figure.epigraph.no-rule > figcaption {

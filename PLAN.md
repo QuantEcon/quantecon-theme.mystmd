@@ -429,7 +429,7 @@ between custom QuantEcon token colours and any built-in Pygments style.
       the async build inlines nothing, so the `hljs-*` classes are themable in CSS. The QE
       Pygments palette is mapped scope by scope, light and dark; the mapping and its two
       gaps (Pygments `.o` operators and `.nn` module names have no highlight.js scope) are
-      in the stylesheet's CODE HIGHLIGHTING comment.
+      in the CODE HIGHLIGHTING comment of `packages/common/styles/code-palette.css`.
 - [ ] *Deferred:* a `myst.yml` option to select a scheme, rendered as a root class the way
       the book-theme does. Not built because no consumer sets one; when asked for, it is a
       class that re-points the four tokens.

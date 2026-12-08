@@ -47,7 +47,8 @@ book has more than one titled part.
 Two defaults for QuantEcon's books, settled by the first read-through of a
 book against its PDF:
 
-- **Captions** of figures and tables are centred.
+- **Captions** of figures and tables are centred. A code block's caption
+  keeps its start alignment.
 - **Epigraphs.** The `epigraph` directive sets the quotation as a narrow
   italic block flush right, with its attribution (a last paragraph that
   opens with `--` or an em dash) set right beneath it, below a hairline, as
@@ -61,7 +62,9 @@ book against its PDF:
   :::
   ```
 
-  `:class: no-rule` leaves the hairline out.
+  `:class: no-rule` leaves the hairline out. In a right-to-left book the
+  block and its attribution mirror to the left. On a phone the block takes
+  the column's full width.
 
 A quotation that is not an epigraph keeps the plain style, with a rule down
 its left.
