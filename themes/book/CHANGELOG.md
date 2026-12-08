@@ -13,7 +13,7 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   a book against its PDF: figure and table captions are centred, and the
   `epigraph` directive is set as a narrow italic block flush right with its
   attribution beneath, and, with `:class: rule`, a hairline between the two
-  ([#297](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/297)).
+  ([#330](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/330)).
 
 ## [0.1.0] - unreleased
 
