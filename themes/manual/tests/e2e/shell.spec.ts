@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Request } from '@playwright/test';
+import { hydrated, watchErrors } from './hydrated';
 import { CONTENTS, DARK_SITE, ORDER, PAGES, SITE } from './sites';
 
 /**
@@ -14,20 +15,13 @@ const DRAWER_BELOW = 900;
 /** From this width the outline is shown. */
 const OUTLINE_FROM = 1200;
 
-/** Fails the test on any uncaught error, including React hydration errors (#418/#423). */
-function watchErrors(page: Page) {
-  const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(String(e)));
-  return errors;
-}
-
-/** Opens a page and waits for React to hydrate it, so its handlers are attached. */
+/**
+ * Opens a page and waits for React to hydrate it (tests/e2e/hydrated.ts), so
+ * its handlers are attached and any hydration error has been reported.
+ */
 async function open(page: Page, path: string) {
   await page.goto(path);
-  await page.waitForFunction(() => {
-    const link = document.querySelector('.qm-skip-link');
-    return !!link && Object.keys(link).some((k) => k.startsWith('__reactProps'));
-  });
+  await hydrated(page);
 }
 
 /** A link's path, with the trailing slash the fixture's page paths have. */
