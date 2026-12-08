@@ -166,11 +166,11 @@ const Table: NodeRenderer = ({ node, className }) => {
       <table className={cls || undefined} style={node.style}>
         {head.length > 0 && (
           <thead>
-            <MyST ast={head} />
+            <MyST ast={head as GenericNode[]} />
           </thead>
         )}
         <tbody>
-          <MyST ast={body} />
+          <MyST ast={body as GenericNode[]} />
         </tbody>
       </table>
     </div>

@@ -43,7 +43,7 @@ export function opensWithStrong(item: BlockNode): boolean {
  * `:header-rows:`) and its body. A table with no other rows keeps them all
  * in its body.
  */
-export function tableSections<Row extends BlockNode>(table: { children?: Row[] }): { head: Row[]; body: Row[] } {
+export function tableSections(table: BlockNode): { head: BlockNode[]; body: BlockNode[] } {
   const rows = table.children ?? [];
   let n = 0;
   while (n < rows.length && isHeaderRow(rows[n])) n++;

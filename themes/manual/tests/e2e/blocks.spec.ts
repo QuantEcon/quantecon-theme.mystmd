@@ -1,0 +1,484 @@
+import { test, expect, type Page } from '@playwright/test';
+import { BLOCK_COLOURS } from '../block-colours';
+import { DARK_SITE, SITE } from './sites';
+
+/**
+ * Procedures and reference blocks (styles/blocks.css, and the list, table
+ * and code renderers in app/renderers.tsx) on the fixture's element pages,
+ * elements/steps.md and elements/reference.md, in light (the fixture under
+ * `myst start`) and in dark (its dark-default static build): step lists,
+ * tables, definition lists, code, keys, block quotes and thematic breaks,
+ * against the tokens in tests/block-colours.ts, and no overflow on a phone.
+ */
+
+const STEPS = '/steps/';
+const REFERENCE = '/reference/';
+
+/**
+ * The numbers each step list on the steps page shows, in page order. The
+ * last list continues the procedure after a note, from 3.
+ */
+const STEP_NUMBERS = [
+  ['1', '2', '3', '4'],
+  ['1', '2', '3'],
+  ['1', '2', '3'],
+  ['1', '2'],
+  ['3', '4'],
+];
+
+const SCHEMES = [
+  { scheme: 'light', site: SITE },
+  { scheme: 'dark', site: DARK_SITE },
+] as const;
+
+/** A transparent background, as the computed style gives it. */
+const NONE = 'rgba(0, 0, 0, 0)';
+const MONO = /^"?IBM Plex Mono"?,/;
+const px = (rem: number) => `${rem * 16}px`;
+
+/** Fails the test on any uncaught error, including React hydration errors (#418/#423). */
+function watchErrors(page: Page) {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  return errors;
+}
+
+/** Opens a page in the given mode and waits for React to hydrate it. */
+async function open(page: Page, url: string, scheme: string) {
+  await page.goto(url);
+  await page.waitForFunction(() => {
+    const link = document.querySelector('.qm-skip-link');
+    return !!link && Object.keys(link).some((k) => k.startsWith('__reactProps'));
+  });
+  await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${scheme}\\b`));
+}
+
+/** Each `--qm-*` token the blocks use, as a computed colour in the page's current mode. */
+function tokens(page: Page) {
+  const names = [...new Set(Object.values(BLOCK_COLOURS).flatMap((c) => Object.values(c)))];
+  return page.evaluate((names) => {
+    const probe = document.createElement('span');
+    document.body.append(probe);
+    const out: Record<string, string> = {};
+    for (const name of names) {
+      probe.style.color = `var(--qm-${name})`;
+      out[name] = getComputedStyle(probe).color;
+    }
+    probe.remove();
+    return out;
+  }, names);
+}
+
+/**
+ * The text each list item's marker shows, as Chromium lays it out, for every
+ * list in the page's text: the `::before` of a step list's items (a CSS
+ * counter, whose value no DOM API gives) and the `::marker` of any other
+ * list's. Read from a DOM snapshot, in page order.
+ */
+async function renderedMarkers(page: Page) {
+  const client = await page.context().newCDPSession(page);
+  const { documents, strings } = await client.send('DOMSnapshot.captureSnapshot', { computedStyles: [] });
+  await client.detach();
+  const { nodes, layout } = documents[0];
+  const str = (i: number | undefined) => (i === undefined || i < 0 ? '' : strings[i]);
+  const parent = nodes.parentIndex!;
+  const name = (n: number) => str(nodes.nodeName![n]);
+  const classes = (n: number) => {
+    const attrs = nodes.attributes![n] ?? [];
+    for (let i = 0; i < attrs.length; i += 2) if (str(attrs[i]) === 'class') return str(attrs[i + 1]).split(/\s+/);
+    return [];
+  };
+  const pseudo = new Map(nodes.pseudoType!.index.map((n, k) => [n, str(nodes.pseudoType!.value[k])]));
+  const text = new Map<number, string>();
+  layout.nodeIndex.forEach((n, k) => text.set(n, (text.get(n) ?? '') + str(layout.text[k])));
+  const inDoc = (n: number): boolean => n >= 0 && (classes(n).includes('qm-doc-body') || inDoc(parent[n]));
+  type Entry = { list: string; steps: boolean; before: string[]; marker: string[] };
+  const lists: Entry[] = [];
+  const byNode = new Map<number, Entry>();
+  for (const [n, type] of pseudo) {
+    const li = parent[n];
+    const list = parent[li];
+    if (name(li) !== 'LI' || !inDoc(list)) continue;
+    if (!byNode.has(list)) {
+      const entry = {
+        list: name(list),
+        steps: classes(parent[list]).includes('steps'),
+        before: [] as string[],
+        marker: [] as string[],
+      };
+      byNode.set(list, entry);
+      lists.push(entry);
+    }
+    if (type === 'before') byNode.get(list)!.before.push(text.get(n) ?? '');
+    if (type === 'marker') byNode.get(list)!.marker.push(text.get(n) ?? '');
+  }
+  return lists;
+}
+
+for (const { scheme, site } of SCHEMES) {
+  test.describe(`step lists in ${scheme} mode`, () => {
+    test('each step shows its number in a round marker on the accent tint', async ({ page }) => {
+      const errors = watchErrors(page);
+      await open(page, `${site}${STEPS}`, scheme);
+      const t = await tokens(page);
+      const c = BLOCK_COLOURS.stepMarker;
+      const lists = (await renderedMarkers(page)).filter((l) => l.steps);
+      expect(lists.map((l) => l.before)).toEqual(STEP_NUMBERS);
+      // No list-item marker of their own.
+      expect(lists.flatMap((l) => l.marker)).toEqual([]);
+      const steps = page.locator('main .steps > ol > li');
+      await expect(steps).toHaveCount(STEP_NUMBERS.flat().length);
+      const markers = await steps.evaluateAll((items) =>
+        items.map((li) => {
+          const s = getComputedStyle(li, '::before');
+          return [s.content, s.color, s.backgroundColor, s.borderTopColor, s.borderRadius, s.width, s.height];
+        }),
+      );
+      for (const marker of markers) {
+        expect(marker).toEqual(['counter(step)', t[c.text], t[c.background], t[c.border], '50%', px(2), px(2)]);
+      }
+      // The continued list carries its start, and its counter starts there.
+      const continued = page.locator('main .steps > ol').last();
+      await expect(continued).toHaveAttribute('start', '3');
+      await expect(continued).toHaveCSS('counter-reset', 'step 2');
+      await expect(page.locator('main .steps > ol').first()).toHaveCSS('counter-reset', 'step 0');
+      expect(errors).toEqual([]);
+    });
+
+    test('a line joins each marker to the next, and none follows the last step', async ({ page }) => {
+      await open(page, `${site}${STEPS}`, scheme);
+      const t = await tokens(page);
+      for (const list of await page.locator('main .steps > ol').all()) {
+        const items = await list.locator(':scope > li').evaluateAll((lis) =>
+          lis.map((li) => {
+            const box = li.getBoundingClientRect();
+            const marker = getComputedStyle(li, '::before');
+            const line = getComputedStyle(li, '::after');
+            const markerTop = box.top + parseFloat(marker.top);
+            return {
+              content: line.content,
+              colour: line.backgroundColor,
+              width: line.width,
+              markerTop,
+              markerBottom: markerTop + parseFloat(marker.height),
+              markerCentre: box.left + parseFloat(marker.left) + parseFloat(marker.width) / 2,
+              lineTop: box.top + parseFloat(line.top),
+              lineBottom: box.bottom - parseFloat(line.bottom),
+              lineCentre: box.left + parseFloat(line.left) + parseFloat(line.width) / 2,
+            };
+          }),
+        );
+        const last = items.pop()!;
+        expect(last.content).toBe('none');
+        for (const [i, item] of items.entries()) {
+          expect([item.content, item.colour, item.width]).toEqual(['""', t[BLOCK_COLOURS.stepLine.border], '2px']);
+          // From just under this marker to just above the next, centred on both.
+          const next = i + 1 < items.length ? items[i + 1] : last;
+          expect(item.lineTop).toBeGreaterThan(item.markerBottom);
+          expect(item.lineTop - item.markerBottom).toBeLessThan(8);
+          expect(item.lineBottom).toBeLessThan(next.markerTop);
+          expect(next.markerTop - item.lineBottom).toBeLessThan(4);
+          expect(Math.abs(item.lineCentre - item.markerCentre)).toBeLessThan(0.5);
+        }
+      }
+    });
+  });
+}
+
+test.describe('step lists', () => {
+  test("a step's opening bold text is its title, on a line of its own", async ({ page }) => {
+    await page.goto(STEPS);
+    const titles = page.locator('main .steps > ol > li.qm-li--titled > p:first-child > strong:first-child');
+    // Every step but one opens with its title.
+    await expect(titles).toHaveCount(STEP_NUMBERS.flat().length - 1);
+    for (const title of await titles.all()) {
+      await expect(title).toHaveCSS('display', 'block');
+      // The text after the title starts on the next line.
+      const [bottom, next] = await title.evaluate((strong) => {
+        const range = document.createRange();
+        range.setStart(strong.nextSibling!, 1);
+        range.setEnd(strong.nextSibling!, 2);
+        return [strong.getBoundingClientRect().bottom, range.getBoundingClientRect().top];
+      });
+      expect(next).toBeGreaterThanOrEqual(bottom - 1);
+    }
+    // A step that does not open with bold text keeps its bold words inline.
+    const untitled = page.locator('main .steps > ol > li:not(.qm-li--titled)');
+    await expect(untitled).toHaveCount(1);
+    await expect(untitled.locator('strong')).toHaveText('Insert a suggestion');
+    await expect(untitled.locator('strong')).toHaveCSS('display', 'inline');
+  });
+
+  test('a list inside a step keeps ordinary markers and numbers itself', async ({ page }) => {
+    await page.goto(STEPS);
+    const nested = (await renderedMarkers(page)).filter((l) => !l.steps);
+    expect(nested).toEqual([
+      { list: 'OL', steps: false, before: [], marker: ['1. ', '2. ', '3. '] },
+      { list: 'UL', steps: false, before: [], marker: ['• ', '• ', '• '] },
+    ]);
+    const ol = page.locator('main .steps > ol > li ol');
+    await expect(ol).toHaveAttribute('start', '1');
+    await expect(ol).toHaveCSS('list-style-type', 'decimal');
+    await expect(page.locator('main .steps > ol > li ul')).toHaveCSS('list-style-type', 'disc');
+    // The step after the one with the list carries on from it.
+    const step = page.locator('main .steps > ol').nth(1).locator(':scope > li').nth(2);
+    await expect(step.locator('strong').first()).toHaveText('Ask if you are still unsure.');
+  });
+});
+
+for (const { scheme, site } of SCHEMES) {
+  test.describe(`reference blocks in ${scheme} mode`, () => {
+    test('a table sits in a framed box, with its header row uppercase on the surface', async ({ page }) => {
+      const errors = watchErrors(page);
+      await open(page, `${site}${REFERENCE}`, scheme);
+      const t = await tokens(page);
+      const frames = page.locator('main .qm-table');
+      await expect(frames).toHaveCount(2);
+      for (const frame of await frames.all()) {
+        await expect(frame).toHaveCSS('overflow-x', 'auto');
+        await expect(frame).toHaveCSS('border-top', `1px solid ${t[BLOCK_COLOURS.table.border]}`);
+        await expect(frame).toHaveCSS('border-bottom', `1px solid ${t[BLOCK_COLOURS.table.border]}`);
+        await expect(frame).toHaveCSS('border-radius', '10px');
+        // The header row in the head, the rest in the body.
+        await expect(frame.locator('thead tr')).toHaveCount(1);
+        await expect(frame.locator('tbody th')).toHaveCount(0);
+        await expect(frame.locator('tbody tr')).toHaveCount(4);
+        // The table fills its frame, the captioned one included, and its
+        // cells take the theme's padding, not upstream's.
+        const table = frame.locator('> table');
+        await expect(table).toHaveCSS('margin-top', '0px');
+        const [box, head] = [(await frame.boundingBox())!, (await frame.locator('thead').boundingBox())!];
+        expect(head.y - box.y).toBeLessThanOrEqual(1);
+        const pads = await frame
+          .locator('th, td')
+          .evaluateAll((cells) => [...new Set(cells.map((c) => getComputedStyle(c).padding))]);
+        expect(pads).toEqual(['9.6px 13.6px']);
+        // No tint under the pointer.
+        const cell = frame.locator('tbody td').first();
+        await cell.hover();
+        await expect(cell).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+        for (const th of await frame.locator('thead th').all()) {
+          await expect(th).toHaveCSS('text-transform', 'uppercase');
+          await expect(th).toHaveCSS('background-color', t[BLOCK_COLOURS.tableHeader.background]);
+          await expect(th).toHaveCSS('color', t[BLOCK_COLOURS.tableHeader.text]);
+          await expect(th).toHaveCSS('text-align', 'start');
+        }
+        // A rule under every row but the last.
+        const rules = await frame
+          .locator('tr')
+          .evaluateAll((rows) => rows.map((r) => getComputedStyle(r.lastElementChild!).borderBottomWidth));
+        expect(rules).toEqual(['1px', '1px', '1px', '1px', '0px']);
+      }
+      expect(errors).toEqual([]);
+    });
+
+    test("a table's caption stands above its frame", async ({ page }) => {
+      await open(page, `${site}${REFERENCE}`, scheme);
+      const t = await tokens(page);
+      const figure = page.locator('main figure.fig-table');
+      await expect(figure).toHaveAttribute('id', 'tbl-pr-sections');
+      const caption = figure.locator('> figcaption');
+      await expect(caption).toHaveText(/^Table\s1:\s*The sections of a review pull request.s description$/);
+      await expect(caption).toHaveCSS('color', t[BLOCK_COLOURS.tableCaption.text]);
+      await expect(caption).toHaveCSS('font-size', '14px');
+      const [c, f] = [(await caption.boundingBox())!, (await figure.locator('.qm-table').boundingBox())!];
+      expect(c.y + c.height).toBeLessThanOrEqual(f.y);
+      expect(f.y - (c.y + c.height)).toBeLessThan(16);
+    });
+
+    test('a definition list has bold terms, each followed by its definition', async ({ page }) => {
+      await open(page, `${site}${REFERENCE}`, scheme);
+      const t = await tokens(page);
+      const dl = page.locator('main dl');
+      await expect(dl.locator('dt')).toHaveText(['Meaning', 'Term', 'Preference', 'Question']);
+      const pairs = await dl.locator('dt').evaluateAll((terms) =>
+        terms.map((dt) => {
+          const dd = dt.nextElementSibling!;
+          const style = getComputedStyle(dt);
+          return {
+            next: dd.tagName,
+            weight: Number(style.fontWeight),
+            colour: [style.color, getComputedStyle(dt.querySelector('strong') ?? dt).color],
+            below: dd.getBoundingClientRect().top >= dt.getBoundingClientRect().bottom - 1,
+            indent: dd.getBoundingClientRect().left - dt.getBoundingClientRect().left,
+          };
+        }),
+      );
+      for (const pair of pairs) {
+        expect(pair).toEqual({
+          next: 'DD',
+          weight: 720,
+          colour: [t[BLOCK_COLOURS.term.text], t[BLOCK_COLOURS.term.text]],
+          below: true,
+          indent: 0,
+        });
+      }
+      // A definition in two paragraphs.
+      await expect(dl.locator('dd').nth(2).locator('> p')).toHaveCount(2);
+    });
+
+    test('a code block sits in the frame, in the mono face on the code background, with no syntax colours', async ({
+      page,
+    }) => {
+      await open(page, `${site}${REFERENCE}`, scheme);
+      const t = await tokens(page);
+      const c = BLOCK_COLOURS.code;
+      const blocks = page.locator('main .qm-code');
+      await expect(blocks).toHaveCount(3);
+      for (const block of await blocks.all()) {
+        await expect(block).toHaveCSS('background-color', t[c.background]);
+        for (const side of ['top', 'right', 'bottom', 'left']) {
+          await expect(block).toHaveCSS(`border-${side}`, `1px solid ${t[c.border]}`);
+        }
+        await expect(block).toHaveCSS('border-radius', '10px');
+        await expect(block).toHaveCSS('box-shadow', 'none');
+        // The highlighter's body and <pre> let the frame's background show.
+        await expect(block.locator('.myst-code-body')).toHaveCSS('background-color', NONE);
+        await expect(block.locator('.myst-code-body')).toHaveCSS('padding', `${px(0.95)} ${px(1.1)}`);
+        const pre = block.locator('pre');
+        await expect(pre).toHaveCSS('background-color', NONE);
+        await expect(pre).toHaveCSS('font-family', MONO);
+        await expect(pre).toHaveCSS('color', t[c.text]);
+        await expect(pre).toHaveCSS('font-size', px(0.9));
+      }
+      // Once the highlighter has marked the tokens, each is in the code's
+      // own colour and weight.
+      const tokensInCode = page.locator('main .qm-code [class*="hljs-"]');
+      await expect(tokensInCode.first()).toBeAttached();
+      const looks = await tokensInCode.evaluateAll((spans) =>
+        spans.map((s) => {
+          const style = getComputedStyle(s);
+          return [style.color, style.fontWeight, style.fontStyle];
+        }),
+      );
+      expect(looks.length).toBeGreaterThan(3);
+      for (const look of looks) expect(look).toEqual([t[c.text], '400', 'normal']);
+    });
+
+    test("a code block's file name, line numbers and caption", async ({ page }) => {
+      await open(page, `${site}${REFERENCE}`, scheme);
+      const t = await tokens(page);
+      const figure = page.locator('main figure.fig-code');
+      const block = figure.locator('.qm-code');
+      const filename = block.locator('.myst-code-filename-title');
+      await expect(filename).toHaveText('lectures/python_by_example.md');
+      await expect(filename).toHaveCSS('color', t[BLOCK_COLOURS.filename.text]);
+      await expect(filename).toHaveCSS('font-family', MONO);
+      await expect(filename.locator('..')).toHaveCSS('background-color', t[BLOCK_COLOURS.filename.background]);
+      const numbers = block.locator('.react-syntax-highlighter-line-number');
+      await expect(numbers).toHaveText(['1', '2', '3']);
+      for (const n of await numbers.all()) await expect(n).toHaveCSS('color', t[BLOCK_COLOURS.lineNumber.text]);
+      await expect(block.locator('[data-highlight="true"]')).toHaveCount(1);
+      const caption = figure.locator('> figcaption');
+      await expect(caption).toHaveText('A code cell with its comment translated into Japanese.');
+      await expect(caption).toHaveCSS('color', t[BLOCK_COLOURS.tableCaption.text]);
+      const [b, c] = [(await block.boundingBox())!, (await caption.boundingBox())!];
+      expect(c.y).toBeGreaterThanOrEqual(b.y + b.height);
+    });
+
+    test('inline code and keys are in the mono face, and a key has its deeper bottom border', async ({ page }) => {
+      await open(page, `${site}${REFERENCE}`, scheme);
+      const t = await tokens(page);
+      const inline = page.locator('main .qm-doc-body p > code');
+      await expect(inline.first()).toBeVisible();
+      for (const code of await inline.all()) {
+        await expect(code).toHaveCSS('font-family', MONO);
+        await expect(code).toHaveCSS('background-color', t[BLOCK_COLOURS.inlineCode.background]);
+        await expect(code).toHaveCSS('border-top', `1px solid ${t[BLOCK_COLOURS.inlineCode.border]}`);
+        await expect(code).toHaveCSS('color', t[BLOCK_COLOURS.inlineCode.text]);
+      }
+      // Inside a link, code takes the link's colour.
+      const linked = page.locator('main .qm-doc-body p a code');
+      await expect(linked).toHaveText('glossary/ml.json');
+      await expect(linked).toHaveCSS('color', t[BLOCK_COLOURS.linkedCode.text]);
+      const keys = page.locator('main kbd');
+      await expect(keys).toHaveText(['Ctrl', 'G', 'Command', 'G']);
+      for (const key of await keys.all()) {
+        await expect(key).toHaveCSS('font-family', MONO);
+        await expect(key).toHaveCSS('background-color', t[BLOCK_COLOURS.kbd.background]);
+        await expect(key).toHaveCSS('border-top', `1px solid ${t[BLOCK_COLOURS.kbd.border]}`);
+        await expect(key).toHaveCSS('border-bottom', `2px solid ${t[BLOCK_COLOURS.kbd.border]}`);
+        await expect(key).toHaveCSS('box-shadow', 'none');
+      }
+    });
+
+    test('a block quote has a rule at its start and muted text; a thematic break is a rule', async ({ page }) => {
+      await open(page, `${site}${REFERENCE}`, scheme);
+      const t = await tokens(page);
+      const quote = page.locator('main .qm-doc-body > blockquote');
+      await expect(quote).toHaveCount(1);
+      await expect(quote).toHaveCSS('border-left', `3px solid ${t[BLOCK_COLOURS.quote.border]}`);
+      await expect(quote).toHaveCSS('border-right-width', '0px');
+      await expect(quote).toHaveCSS('padding-left', px(1));
+      await expect(quote).toHaveCSS('margin-left', '0px');
+      for (const p of await quote.locator('p').all()) {
+        await expect(p).toHaveCSS('color', t[BLOCK_COLOURS.quote.text]);
+        await expect(p).toHaveCSS('font-style', 'normal');
+      }
+      const hr = page.locator('main .qm-doc-body > hr');
+      await expect(hr).toHaveCSS('border-top', `1px solid ${t[BLOCK_COLOURS.break.border]}`);
+      await expect(hr).toHaveCSS('border-bottom-width', '0px');
+      await expect(hr).toHaveCSS('margin-top', px(2));
+    });
+  });
+}
+
+test.describe('definition lists on the vocabulary page', () => {
+  test('every term is bold, in the text colour, and followed by its definition', async ({ page }) => {
+    await page.goto('/vocabulary/');
+    const terms = page.locator('main dt');
+    expect(await terms.count()).toBeGreaterThan(20);
+    const looks = await terms.evaluateAll((dts) =>
+      dts.map((dt) => [
+        getComputedStyle(dt).fontWeight,
+        getComputedStyle(dt).color,
+        getComputedStyle(dt.querySelector('strong') ?? dt).color,
+        dt.nextElementSibling?.tagName,
+      ]),
+    );
+    for (const look of looks) expect(look).toEqual(['720', 'rgb(22, 32, 42)', 'rgb(22, 32, 42)', 'DD']);
+  });
+});
+
+test.describe('blocks at 390px', () => {
+  test.use({ viewport: { width: 390, height: 900 } });
+
+  for (const { scheme, site } of SCHEMES) {
+    test(`in ${scheme} mode, the wide table scrolls inside its frame and the pages do not`, async ({ page }) => {
+      for (const path of [STEPS, REFERENCE]) {
+        await open(page, `${site}${path}`, scheme);
+        await page.evaluate(() => document.fonts.ready);
+        const [scrollWidth, innerWidth] = await page.evaluate(() => [
+          document.documentElement.scrollWidth,
+          window.innerWidth,
+        ]);
+        expect(scrollWidth, path).toBeLessThanOrEqual(innerWidth);
+      }
+      const frame = page.locator('main .qm-table').first();
+      await expect(frame).toHaveCSS('overflow-x', 'auto');
+      expect(await frame.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+      const box = (await frame.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(390);
+      // A frame that scrolls is a named region in the tab order, so a
+      // keyboard can scroll it.
+      await expect(frame).toHaveAttribute('role', 'region');
+      await expect(frame).toHaveAttribute('tabindex', '0');
+      await expect(frame).toHaveAttribute('aria-label', 'Scrollable table');
+      // Every code block, and the steps' markers, stay inside the window.
+      for (const block of await page.locator('main .qm-code').all()) {
+        const b = (await block.boundingBox())!;
+        expect(b.x + b.width).toBeLessThanOrEqual(390);
+      }
+    });
+  }
+});
+
+test('at 1280px, a table that fits the column is not a scrolling region', async ({ page }) => {
+  await open(page, `${SITE}${REFERENCE}`, 'light');
+  for (const frame of await page.locator('main .qm-table').all()) {
+    expect(await frame.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await expect(frame).not.toHaveAttribute('role');
+    await expect(frame).not.toHaveAttribute('tabindex');
+  }
+});

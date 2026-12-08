@@ -73,13 +73,17 @@
 
 /* ---------- tables ----------
    The frame (the table renderer in app/renderers.tsx) scrolls sideways
-   when the table is wider than the column, so the page never does. */
-.qm-table {
+   when the table is wider than the column, so the page never does. The
+   rules start from `.qm-doc` to win over upstream's `.prose table td` and
+   `.prose figure table` (typography.css in @myst-theme/styles), which set
+   a cell's padding and push a captioned table 1.25rem down inside its
+   frame. */
+.qm-doc .qm-table {
   overflow-x: auto;
   border: 1px solid var(--qm-rule);
   border-radius: var(--qm-radius);
 }
-.qm-table > table {
+.qm-doc .qm-table > table {
   width: 100%;
   margin: 0;
   border-collapse: collapse;
@@ -87,10 +91,10 @@
   line-height: 1.5;
   font-variant-numeric: tabular-nums;
 }
-.qm-table :where(thead, tbody, tr) {
+.qm-doc .qm-table :where(thead, tbody, tr) {
   border: 0;
 }
-.qm-table :where(th, td) {
+.qm-doc .qm-table :where(th, td) {
   padding: 0.6rem 0.85rem;
   border-bottom: 1px solid var(--qm-rule);
   vertical-align: top;
@@ -99,9 +103,9 @@
    pipe table, which the stock cell renderer writes as `text-center` and
    `text-right`) wins. */
 :where(.qm-table) :where(th, td) {
-  text-align: left;
+  text-align: start;
 }
-.qm-table thead th {
+.qm-doc .qm-table thead th {
   background: var(--qm-surface);
   color: var(--qm-muted);
   font-size: 0.78rem;
@@ -110,16 +114,21 @@
   text-transform: uppercase;
   white-space: nowrap;
 }
-.qm-table tbody tr:last-child > * {
+/* Upstream tints a row under the pointer; the prototype does not, and the
+   cells' text is checked for contrast on the page's background only. */
+.qm-doc .qm-table tr:hover > td {
+  background: none;
+}
+.qm-doc .qm-table tbody tr:last-child > * {
   border-bottom: 0;
 }
-.qm-table td code {
+.qm-doc .qm-table td code {
   white-space: nowrap;
 }
-.qm-table :where(th, td) > p {
+.qm-doc .qm-table :where(th, td) > p {
   margin: 0;
 }
-.qm-table :where(th, td) > p + p {
+.qm-doc .qm-table :where(th, td) > p + p {
   margin-top: 0.5rem;
 }
 
@@ -205,8 +214,13 @@
   font-style: inherit;
   text-decoration: none;
 }
-/* `:linenos:` and `:emphasize-lines:`. */
-.qm-code .react-syntax-highlighter-line-number {
+/* `:linenos:` and `:emphasize-lines:`. Once highlighted, each line
+   carries its own number, which @myst-theme/styles colours grey, or blue
+   on an emphasised line. An emphasised line is tinted with the accent at
+   10% opacity, over its text too: its number is then 4.86:1 (light) and
+   5.61:1 (dark) on the tint. */
+.qm-code .react-syntax-highlighter-line-number,
+.qm-code pre > code > span > .linenumber {
   color: var(--qm-muted);
 }
 .qm-code pre > code > span[data-highlight='true']::after {
