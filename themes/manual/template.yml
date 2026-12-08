@@ -1,0 +1,40 @@
+jtex: v1
+title: QuantEcon Manual Theme
+description: The QuantEcon manual theme for MyST, for manuals that readers follow step by step
+version: 0.1.0
+license: MIT
+source: https://github.com/QuantEcon/quantecon-theme.mystmd
+authors:
+  - name:
+      literal: QuantEcon
+    website: https://quantecon.org
+tags:
+  - manual
+# Site options (`site.options` in myst.yml). The CLI validates against this
+# list and drops any key not declared here, so every option the theme reads
+# is declared below. No `default:` on any option: a declared default is
+# written into every page's validated `site:` block and overrides the site
+# value. Defaults live in code.
+options:
+  - id: favicon
+    type: file
+    description: Favicon file, relative to myst.yml.
+  - id: analytics_google
+    type: string
+    description: Google Analytics key.
+  - id: analytics_plausible
+    type: string
+    description: Plausible Analytics domain.
+# How mystmd runs the theme, as the lecture and book themes do: two
+# self-contained bundles (every dependency compiled in), so the `install` step
+# only has to succeed. `start` is the server `myst start` runs; `render` is the
+# pre-renderer `myst build --html` runs on mystmd 1.11.0 and later.
+build:
+  install: npm install --no-audit --no-fund
+  start: node --env-file=./.env.prod server/server/index.js
+  render: node --env-file=./.env.prod renderer/server/index.js
+files:
+  - server/**/*
+  - renderer/**/*
+  - .env.prod
+  - package.json
