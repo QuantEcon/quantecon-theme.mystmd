@@ -462,6 +462,29 @@ To test the bundle/artifact locally without cutting a release, use
 by the visual test harness) or `make build-zip` (also produces the
 release-equivalent zip).
 
+### Releasing the manual theme
+
+The manual theme (`themes/manual`) follows the same steps on its own files and
+tags: its changelog is `themes/manual/CHANGELOG.md`, its version
+`themes/manual/package.json`, and its tag `manual-vX.Y.Z`. The tag triggers
+[`release-manual.yml`](./.github/workflows/release-manual.yml), which attaches
+`quantecon-theme-manual.zip` to a release that is **not** marked latest, so the
+repository's latest release stays the lecture theme's. The three tag patterns
+cannot overlap (each matches from the start of the tag name, and `v*.*.*`,
+`book-v*.*.*` and `manual-v*.*.*` start differently);
+`themes/manual/tests/unit/release.test.mjs` checks them. The manual theme's
+README gives its `site.template` URL with the tag series (`manual-vX.Y.Z`)
+rather than a version, so there is no pinned URL to bump. A failed run is
+recovered as above, with the `manual-vX.Y.Z` tag.
+
+To test the bundle/artifact locally without cutting a release, use
+`make build-manual` (assembles the bundle into `.deploy/quantecon-theme-manual`)
+or `make build-manual-zip` (also produces the release-equivalent zip).
+`npm run test:release -w themes/manual` runs the release workflow's guard, build
+and zip steps on your checkout without a tag: it checks both guards, compares
+the zip with `make build-manual-zip`'s, and builds the fixture manual from the
+zip served at a release URL. CI's `manual` job runs it on every pull request.
+
 ## Notes
 
 - The theme is built on [React Router 8](https://reactrouter.com/) with [Vite](https://vite.dev/), and [@myst-theme](https://github.com/jupyter-book/myst-theme) 2.x.
