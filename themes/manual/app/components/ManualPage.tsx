@@ -6,6 +6,7 @@ import { ArticleProvider, ProjectProvider } from '@myst-theme/providers';
 import { Bibliography, Footnotes, getMetaTagsForArticle } from '@myst-theme/site';
 import { MyST } from 'myst-to-react';
 import { copyNode, type GenericParent } from 'myst-common';
+import { lastUpdated } from '~/date';
 import { locate } from '~/nav';
 import { outlineOf } from '~/outline';
 import { documentTitle } from '~/title';
@@ -38,8 +39,9 @@ export function pageMeta(data: PageData | undefined, pathname: string) {
 
 /**
  * A page of the manual in the page shell: the page header (the toc group's
- * title as an eyebrow, the title, and the frontmatter `subtitle` as the
- * lede), the body in the reading column, then the previous and next links.
+ * title as an eyebrow, the title, the frontmatter `subtitle` as the lede,
+ * and the frontmatter `date` as "Last updated"), the body in the reading
+ * column, then the previous and next links.
  */
 export function ManualPage() {
   const { page, project } = useLoaderData() as PageData;
@@ -48,6 +50,7 @@ export function ManualPage() {
   const outline = useMemo(() => outlineOf(page.mdast), [page]);
   const { page: here, prev, next } = locate(nav, page.slug);
   const { title, subtitle } = page.frontmatter;
+  const updated = lastUpdated(page.frontmatter.date, project?.date);
   return (
     <ManualShell slug={page.slug} outline={outline}>
       <ProjectProvider project={project}>
@@ -61,6 +64,11 @@ export function ManualPage() {
               {here?.group && <p className="qm-eyebrow">{here.group}</p>}
               <h1>{title}</h1>
               {subtitle && <p className="qm-lede">{subtitle}</p>}
+              {updated && (
+                <p className="qm-page-meta">
+                  Last updated <time dateTime={updated}>{updated}</time>
+                </p>
+              )}
             </header>
             <div className="qm-doc-body">
               <MyST ast={tree} />
