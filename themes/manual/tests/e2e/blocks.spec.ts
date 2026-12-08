@@ -502,6 +502,46 @@ test.describe('blocks at 390px', () => {
         expect(b.x + b.width).toBeLessThanOrEqual(390);
       }
     });
+
+    test(`in ${scheme} mode, a code block that scrolls shows its focus ring, around its frame`, async ({ page }) => {
+      for (const path of [STEPS, REFERENCE]) {
+        await open(page, `${site}${path}`, scheme);
+        const t = await tokens(page);
+        // The stock CodeBlock makes the body of a code block wider than its
+        // frame a region in the tab order.
+        const body = page.locator('main .qm-code > .myst-code-body[role="region"]').first();
+        await expect(body).toHaveAttribute('tabindex', '0');
+        await body.focus();
+        expect(await body.evaluate((el) => el.matches(':focus-visible')), path).toBe(true);
+        const frame = body.locator('..');
+        await expect(frame).toHaveCSS('outline', `2px solid ${t.accent}`);
+        await expect(frame).toHaveCSS('outline-offset', '2px');
+        // The body's own ring, which the frame would clip, is not drawn.
+        await expect(body).toHaveCSS('outline-style', 'none');
+        // No ancestor that clips its content cuts into the ring.
+        const clipped = await frame.evaluate((el) => {
+          const ring = el.getBoundingClientRect();
+          const [top, right, bottom, left] = [ring.top - 4, ring.right + 4, ring.bottom + 4, ring.left - 4];
+          const cuts: string[] = [];
+          for (let a = el.parentElement; a && a !== document.documentElement; a = a.parentElement) {
+            const s = getComputedStyle(a);
+            if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
+            const box = a.getBoundingClientRect();
+            const inner = {
+              top: box.top + parseFloat(s.borderTopWidth),
+              right: box.right - parseFloat(s.borderRightWidth),
+              bottom: box.bottom - parseFloat(s.borderBottomWidth),
+              left: box.left + parseFloat(s.borderLeftWidth),
+            };
+            if (top < inner.top || right > inner.right || bottom > inner.bottom || left < inner.left) {
+              cuts.push(`${a.tagName}.${a.className}`);
+            }
+          }
+          return cuts;
+        });
+        expect(clipped, path).toEqual([]);
+      }
+    });
   }
 });
 

@@ -192,6 +192,19 @@
   padding: 0.95rem 1.1rem;
   color: var(--qm-fg);
 }
+/* While the code is wider than the frame, the stock CodeBlock makes its
+   body a region in the tab order. The body fills the frame, whose
+   `overflow: hidden` would clip away the body's own focus ring, so the
+   frame draws the ring around itself instead, as a table's frame does.
+   Where `:has()` is not supported, neither rule applies and the body keeps
+   its own ring. */
+.qm-code:has(> .myst-code-body:focus-visible) {
+  outline: 2px solid var(--qm-accent);
+  outline-offset: 2px;
+}
+.qm-code:has(> .myst-code-body:focus-visible) > .myst-code-body {
+  outline: none;
+}
 /* @myst-theme/styles paints the highlighter's body in dark mode with
    `.dark .hljs { background: #1e1e1e !important }`, which only another
    `!important` rule overrides. */
