@@ -238,6 +238,10 @@ test.describe('callouts on the page', () => {
     await expect(page.locator('[id="rule-no-ai"]')).toHaveCount(1);
     const link = page.locator('main a[href="#rule-no-ai"]');
     await expect(link).toHaveText('rule above');
+    // The link's hover preview draws the callout again, without a second id.
+    await link.hover();
+    await expect(page.locator('[data-radix-popper-content-wrapper] .qm-callout--rule')).toBeVisible();
+    await expect(page.locator('[id="rule-no-ai"]')).toHaveCount(1);
     await link.click();
     await expect(page).toHaveURL(/#rule-no-ai$/);
     await expect(rule).toBeInViewport();
