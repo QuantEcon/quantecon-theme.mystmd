@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { BLOCK_COLOURS } from '../block-colours.ts';
 import { CALLOUT_COLOURS } from '../callout-colours.ts';
+import { CARD_COLOURS } from '../card-colours.ts';
 import { DIAGRAM_BACKGROUNDS, DIAGRAM_CLASSES, DIAGRAM_FRAME } from '../diagram-colours.ts';
 
 const css = readFileSync(new URL('../../styles/tokens.css', import.meta.url), 'utf8').replace(
@@ -108,6 +109,13 @@ const BLOCK_TEXT = [
     'blocks: a block quote inside a callout',
   ]),
 ];
+// Cards' text on the card: the title, a second name, the rest of the text
+// and a step's label, and a header's or footer's on its band: the tokens
+// tests/e2e/cards.spec.ts finds on the home page's cards
+// (tests/card-colours.ts).
+const CARD_TEXT = Object.entries(CARD_COLOURS)
+  .filter(([, c]) => c.text)
+  .map(([part, c]) => [c.text, c.background, `cards: ${part}`]);
 // A diagram's text classes on everything a diagram draws them on, and
 // its caption on the frame (tests/diagram-colours.ts).
 const DIAGRAM_TEXT = [
@@ -131,6 +139,7 @@ for (const [mode, t] of Object.entries(MODES)) {
     [TEXT, 4.5],
     [CALLOUT_TEXT, 4.5],
     [BLOCK_TEXT, 4.5],
+    [CARD_TEXT, 4.5],
     [DIAGRAM_TEXT, 4.5],
     [NON_TEXT, 3],
     [DIAGRAM_MARKS, 3],
