@@ -7,6 +7,15 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 
 ## [Unreleased]
 
+### Fixed
+
+- `sitemap.xml` and `robots.txt` name the book by its `site_url` and base
+  path, as the canonical link does, and list each page in the trailing-slash
+  form, so every entry is its page's canonical href. They named the host that
+  rendered them, without the base path
+  ([#248](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/248))
+  ([#341](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/341)).
+
 ## [0.1.0] - unreleased
 
 > The theme runs on React Router 8 and Vite with `@myst-theme/*` 2.1.1, as the

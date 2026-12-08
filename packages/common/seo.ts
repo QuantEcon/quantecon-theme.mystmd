@@ -70,22 +70,6 @@ export interface PageUrlInput {
 }
 
 /**
- * The page's public URL. The canonical link and og:url are both built here, so
- * that the two rules below apply to both and they cannot drift apart.
- *
- * The home page resolves to the site root, also when it is rendered at the
- * index slug's own path (as older mystmd static exports did): that URL is not
- * served as a page of its own, so naming it would point every home page at a
- * 404.
- *
- * Every URL takes the trailing-slash form, which is what the export writes
- * (`<slug>/index.html`) and what a host redirects the slashless form to; a URL
- * taken straight from the render-time path would name a redirect.
- *
- * Returns undefined when the site sets no `site_url`, as Sphinx emits nothing
- * without `html_baseurl`.
- */
-/**
  * The base URL in the one shape the rest of the app can append to: trimmed,
  * with any trailing slashes removed, and undefined when there is nothing left.
  *
@@ -101,23 +85,24 @@ export function normalizeBaseurl(value?: string): string | undefined {
   return base || undefined;
 }
 
-export function pageUrl({
-  origin,
-  pathname,
-  baseurl,
-  projectSlug,
-  indexSlug,
-}: PageUrlInput): string | undefined {
-  if (!origin) return undefined;
-  const base = normalizeBaseurl(baseurl) ?? '';
+type SitePathOptions = Pick<PageUrlInput, 'baseurl' | 'projectSlug' | 'indexSlug'>;
 
-  // The base is stripped only where it is a real prefix -- `<base>/...` -- and
-  // never on an exact match. A router with a basename hands over paths
-  // without it, so usually there is nothing to strip; a page whose own slug
-  // happens to equal the base segment would otherwise be mistaken for the
-  // site root and canonicalised onto it.
-  let path = pathname || '/';
-  if (base && path.startsWith(`${base}/`)) path = path.slice(base.length);
+/**
+ * A page's site-relative path -- `/`, `/<slug>` or `/<project>/<slug>`, with no
+ * base URL -- as the site serves it, under the base URL. The canonical link,
+ * og:url and sitemap.xml's entries all name pages through this, so the two
+ * rules below apply to all of them.
+ *
+ * The home page resolves to the project's root, also when it is named by the
+ * index slug's own path (as older mystmd static exports rendered it): that URL
+ * is not served as a page of its own, so naming it would point at a 404.
+ *
+ * Every path takes the trailing-slash form, which is what the export writes
+ * (`<slug>/index.html`) and what a host redirects the slashless form to; a
+ * path taken straight from the router or the manifest would name a redirect.
+ */
+function servedPath(path: string, { baseurl, projectSlug, indexSlug }: SitePathOptions): string {
+  const base = normalizeBaseurl(baseurl) ?? '';
   const slug = trim(path);
 
   // The project's root, which serves the index page. Rendered at the index
@@ -130,7 +115,28 @@ export function pageUrl({
   if (slug === '') tail = '/';
   else if (indexSlug && slug === home) tail = project ? `/${project}/` : '/';
   else tail = `/${slug}/`;
-  return `${origin}${base}${tail}`;
+  return `${base}${tail}`;
+}
+
+/**
+ * The page's public URL, from its render-time path. The canonical link and
+ * og:url are both built here, so they cannot drift apart.
+ *
+ * Returns undefined when the site sets no `site_url`, as Sphinx emits nothing
+ * without `html_baseurl`.
+ */
+export function pageUrl({ origin, pathname, ...site }: PageUrlInput): string | undefined {
+  if (!origin) return undefined;
+  const base = normalizeBaseurl(site.baseurl) ?? '';
+
+  // The base is stripped only where it is a real prefix -- `<base>/...` -- and
+  // never on an exact match. A router with a basename hands over paths
+  // without it, so usually there is nothing to strip; a page whose own slug
+  // happens to equal the base segment would otherwise be mistaken for the
+  // site root and canonicalised onto it.
+  let path = pathname || '/';
+  if (base && path.startsWith(`${base}/`)) path = path.slice(base.length);
+  return `${origin}${servedPath(path, site)}`;
 }
 
 export interface CanonicalLink {
@@ -181,6 +187,46 @@ export function siteOrigin(siteUrl?: string, domains?: string[]): string | undef
   if (!host) return undefined;
   const h = host.trim().replace(/\/+$/, '');
   return /^https?:\/\//i.test(h) ? h : `https://${h}`;
+}
+
+export interface SiteRootInput {
+  /** The request's own origin (`getDomainFromRequest`), for a site that names none. */
+  requestOrigin: string;
+  /** The `site_url` option. */
+  siteUrl?: string;
+  /** `site.domains`, as `siteOrigin` takes it. */
+  domains?: string[];
+  /** The site's base URL (`BASE_URL`), with or without a trailing slash. */
+  baseurl?: string;
+}
+
+/**
+ * The site's root URL as the prefix sitemap.xml and robots.txt put before every
+ * path they name (each page, the sitemap's stylesheet, the `Sitemap:` line):
+ * the origin the canonical link takes, then the base URL, with no trailing
+ * slash.
+ *
+ * The origin is `siteOrigin`'s, else the request's own, which is all a site
+ * without `site_url` has. On a static build that request comes from the
+ * renderer, not a reader, so without `site_url` the two files name no real
+ * host. The base comes from the base URL, not from `site_url`, whose path
+ * `siteOrigin` drops: the same two sources as the canonical link, so every
+ * sitemap entry is its page's canonical href.
+ */
+export function siteRootUrl({ requestOrigin, siteUrl, domains, baseurl }: SiteRootInput): string {
+  return `${siteOrigin(siteUrl, domains) ?? requestOrigin}${normalizeBaseurl(baseurl) ?? ''}`;
+}
+
+/**
+ * sitemap.xml's entries: the paths `getSiteSlugs` lists, in the trailing-slash
+ * form the canonical link names each page by, since a host redirects the
+ * slashless form. `getSiteSlugs` names a project's home by its root (`''`, or
+ * `/<project>`), so the site root becomes `/`. No base URL here: `siteRootUrl`
+ * carries it, because `createSitemap` puts that one prefix before the
+ * stylesheet's href as well as each entry.
+ */
+export function sitemapPaths(paths: string[]): string[] {
+  return paths.map((path) => servedPath(path, {}));
 }
 
 const trim = (value: string): string => value.replace(/^\/+|\/+$/g, '');
