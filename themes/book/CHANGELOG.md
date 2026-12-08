@@ -14,7 +14,8 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   (`/base/base/ch-one`), so the links in the masthead, the breadcrumb's
   menus, the drawer, the contents, the cover and previous / next led to
   missing pages. The icon is no longer also linked at the host's root,
-  where it 404s under a base URL.
+  where it 404s under a base URL
+  ([#375](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/375)).
 
 ## [0.1.0] - unreleased
 
