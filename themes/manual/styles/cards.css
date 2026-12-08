@@ -101,10 +101,6 @@
 .qm-doc :is(.qm-card__header, .qm-card__footer) > * {
   margin: 0;
 }
-.qm-doc .qm-card img {
-  max-width: 100%;
-  height: auto;
-}
 
 /* ---------- reading paths ----------
    `:class: path` on a grid: an ordered list of cards (the grid renderer),
