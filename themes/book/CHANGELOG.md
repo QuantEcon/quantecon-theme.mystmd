@@ -7,6 +7,14 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 
 ## [Unreleased]
 
+### Added
+
+- Two house defaults for QuantEcon's books, from the first read-through of
+  a book against its PDF: figure and table captions are centred, and the
+  `epigraph` directive is set as a narrow italic block flush right with its
+  attribution beneath, and, with `:class: rule`, a hairline between the two
+  ([#297](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/297)).
+
 ## [0.1.0] - unreleased
 
 > The theme runs on React Router 8 and Vite with `@myst-theme/*` 2.1.1, as the

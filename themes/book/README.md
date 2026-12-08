@@ -42,8 +42,32 @@ appendix group in letters (unless the pages carry enumerators, as in book
 mode), anything else is a part. "Part I", "Part II" labels appear only when a
 book has more than one titled part.
 
+## House style
+
+Two defaults for QuantEcon's books, settled by the first read-through of a
+book against its PDF:
+
+- **Captions** of figures and tables are centred.
+- **Epigraphs.** The `epigraph` directive sets the quotation as a narrow
+  italic block flush right, with its attribution (a last paragraph that
+  opens with `--` or an em dash) set right beneath it. `:class: rule` draws a
+  hairline between the two, as LaTeX's epigraph package does:
+
+  ```markdown
+  :::{epigraph}
+  :class: rule
+  The purpose of computing is insight, not numbers.
+
+  -- Richard Hamming
+  :::
+  ```
+
+A quotation that is not an epigraph keeps the plain style, with a rule down
+its left.
+
 ## What a book no longer needs
 
+- **A `book.css` rule centring captions.** The theme centres them.
 - **`fancy-lists.mjs` and `fancy-lists.css`.** `(i)`, `(a)` and `iv.` lists
   render with their markers natively (the lecture theme's list renderer, now
   shared).

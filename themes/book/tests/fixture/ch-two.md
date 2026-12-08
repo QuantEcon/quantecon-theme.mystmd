@@ -2,6 +2,33 @@
 title: Computation
 ---
 
+% `rule` draws the epigraph's optional hairline (tests/e2e: "epigraphs").
+:::{epigraph}
+:class: rule
+The purpose of computing is insight, not numbers.
+
+-- Richard Hamming
+:::
+
+```{figure} cover.png
+:label: fig-cover
+:width: 120px
+
+The fixture's cover art, with a caption long enough to wrap onto a second line at the width of the page's measure.
+```
+
+```{list-table} Doubling a number
+:label: tbl-double
+:header-rows: 1
+
+* - Language
+  - Code
+* - Python
+  - `2 * x`
+* - Julia
+  - `2x`
+```
+
 ## Code
 
 ```python

@@ -839,6 +839,48 @@ details.qb-env[open] > summary::after {
   color: var(--qb-ink-soft);
   font-weight: 600;
 }
+/* A house default for QuantEcon's books (#297): figure and table captions
+   are centred under (or over) what they caption, as in the books' PDFs.
+   By kind, so a quotation's attribution and a code block's caption keep
+   their own alignment. */
+.qb-article figure.fig-figure > figcaption,
+.qb-article figure.fig-table > figcaption {
+  text-align: center;
+}
+
+/* ---------- Epigraphs (MyST `epigraph`) ----------
+   A house default for QuantEcon's books (#297), after LaTeX's epigraph
+   package: a narrow block set flush right, the quotation in italic, the
+   attribution set right beneath it. mystmd makes the attribution (a last
+   paragraph that opens with a dash) the figure's caption and drops the
+   dash; upstream's figures.css draws an em dash back before it.
+   `:class: rule` adds the package's hairline between the two. A quotation
+   that is not an epigraph keeps the article's blockquote. */
+.qb-article figure.fig-quote.epigraph {
+  width: min(100%, 24rem);
+  margin: 0 0 2.4em auto;
+}
+.qb-article figure.epigraph > blockquote {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 0.94em;
+  line-height: 1.55;
+  font-style: italic;
+  color: var(--qb-ink-soft);
+}
+.qb-article figure.epigraph > blockquote > :last-child {
+  margin-bottom: 0;
+}
+.qb-article figure.epigraph > figcaption {
+  margin-top: 0.6em;
+  text-align: right;
+  font-style: normal;
+}
+.qb-article figure.epigraph.rule > figcaption {
+  padding-top: 0.6em;
+  border-top: 1px solid var(--qb-rule);
+}
 
 /* ---------- Margin notes (MyST `aside` / `margin`) ---------- */
 .qb-article .myst-aside {
