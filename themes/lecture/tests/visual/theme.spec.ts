@@ -1039,6 +1039,189 @@ test.describe("Multilingual editions", () => {
   });
 });
 
+/**
+ * The colour scheme a page opens in. The main fixture leaves
+ * `default_color_scheme` unset, so it follows the operating system through
+ * upstream's own loader; the no-thebe fixture sets `light`, so it opens light
+ * whatever the operating system prefers, while the toggle and a stored choice
+ * still win. Each test starts with empty storage, in a fresh context.
+ */
+test.describe("Colour scheme", () => {
+  const noThebeBase = `http://localhost:${process.env.NO_THEBE_PORT || "3112"}`;
+  const scheme = (page: Page) =>
+    page.evaluate(() => {
+      const c = document.documentElement.classList;
+      return c.contains("dark") ? "dark" : c.contains("light") ? "light" : "(none)";
+    });
+  const stored = (page: Page) => page.evaluate(() => localStorage.getItem("myst:theme"));
+  const toggle = (page: Page) => page.getByRole("button", { name: "Change contrast" });
+
+  /**
+   * Records, from inside the page, every scheme the root element carries from
+   * the moment one is first set: whether that was before the body was parsed
+   * (the blocking loader in the head), the scheme at DOMContentLoaded, and the
+   * sequence of distinct schemes after it, so a flash of the other scheme on
+   * the way to hydration shows as a second entry. Read at DOMContentLoaded
+   * for the same reason as the FOUC guard's sampler (fouc.spec.ts).
+   */
+  const recordScheme = (page: Page) =>
+    page.addInitScript(() => {
+      const log = {
+        beforeBody: null as boolean | null,
+        atLoaded: null as string | null,
+        seen: [] as string[],
+      };
+      (window as any).__qeScheme = log;
+      const read = () => {
+        const c = document.documentElement?.classList;
+        return c?.contains("dark") ? "dark" : c?.contains("light") ? "light" : "";
+      };
+      const note = () => {
+        const s = read();
+        if (!s) return;
+        if (log.beforeBody === null) log.beforeBody = !document.body;
+        if (log.seen[log.seen.length - 1] !== s) log.seen.push(s);
+      };
+      new MutationObserver(note).observe(document, {
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["class"],
+      });
+      document.addEventListener(
+        "DOMContentLoaded",
+        () => {
+          note();
+          log.atLoaded = read();
+        },
+        { once: true }
+      );
+    });
+  const record = async (page: Page) => {
+    await page.waitForFunction(() => (window as any).__qeScheme?.atLoaded !== null);
+    return page.evaluate(
+      () => (window as any).__qeScheme as { beforeBody: boolean; atLoaded: string; seen: string[] }
+    );
+  };
+
+  test.describe("unset, under a dark operating system", () => {
+    test.use({ colorScheme: "dark" });
+    test("color-scheme-unset-dark", async ({ page }) => {
+      await page.goto("/features", { waitUntil: "domcontentloaded" });
+      expect(await scheme(page)).toBe("dark");
+      await settle(page);
+      expect(await scheme(page)).toBe("dark");
+    });
+  });
+
+  test.describe("unset, under a light operating system", () => {
+    test.use({ colorScheme: "light" });
+    test("color-scheme-unset-light", async ({ page }) => {
+      await page.goto("/features", { waitUntil: "domcontentloaded" });
+      expect(await scheme(page)).toBe("light");
+      await settle(page);
+      expect(await scheme(page)).toBe("light");
+    });
+  });
+
+  test.describe("set to light, under a dark operating system", () => {
+    test.use({ colorScheme: "dark" });
+
+    test("color-scheme-default-light", async ({ page }) => {
+      await recordScheme(page);
+      await page.goto(`${noThebeBase}/outline`, { waitUntil: "domcontentloaded" });
+      const first = await record(page);
+      expect(first.atLoaded, "at DOMContentLoaded").toBe("light");
+      expect(first.beforeBody, "set by the loader in the head").toBe(true);
+      await settle(page);
+      expect(await scheme(page)).toBe("light");
+      // Light throughout, with no dark frame before or after hydration.
+      expect((await record(page)).seen).toEqual(["light"]);
+      // The site default is not stored as though the reader had chosen it.
+      expect(await stored(page)).toBeNull();
+
+      // The toggle still switches, and the reader's choice is kept.
+      await toggle(page).click();
+      await expect.poll(() => scheme(page)).toBe("dark");
+      await expect.poll(() => stored(page)).toBe("dark");
+      await page.reload({ waitUntil: "domcontentloaded" });
+      const again = await record(page);
+      expect(again.atLoaded, "after a reload").toBe("dark");
+      await settle(page);
+      expect(await scheme(page)).toBe("dark");
+      expect((await record(page)).seen).toEqual(["dark"]);
+    });
+  });
+
+  test.describe("set to light, with a stored choice", () => {
+    test.use({ colorScheme: "light" });
+
+    test("color-scheme-stored-wins", async ({ page }) => {
+      // Stored before the first load, as a choice from an earlier visit would be.
+      await page.addInitScript(() => {
+        try {
+          localStorage.setItem("myst:theme", "dark");
+        } catch {
+          // about:blank has no storage
+        }
+      });
+      await recordScheme(page);
+      await page.goto(`${noThebeBase}/outline`, { waitUntil: "domcontentloaded" });
+      expect((await record(page)).atLoaded).toBe("dark");
+      await settle(page);
+      expect(await scheme(page)).toBe("dark");
+      expect((await record(page)).seen).toEqual(["dark"]);
+    });
+  });
+
+  /**
+   * In dark mode the content's images sit on white: figures, plots and
+   * diagrams are drawn for a white page, and the fixture's drawing is black
+   * on a transparent background. The theme's own images keep theirs.
+   */
+  test("figures-on-white-in-dark", async ({ page }) => {
+    const background = (locator: Locator) =>
+      locator.evaluate((el) => getComputedStyle(el).backgroundColor);
+    const white = "rgb(255, 255, 255)";
+    const none = "rgba(0, 0, 0, 0)";
+    const figure = page.locator(".article figure img");
+    const directive = page.getByAltText("An image drawn for a white page", { exact: true });
+    const markdown = page.getByAltText("A markdown image drawn for a white page", { exact: true });
+    const logo = page.getByAltText("QuantEcon Logo (dark-mode)", { exact: true });
+    const toolbarLogo = page.locator('a[href="https://quantecon.org/"] img');
+
+    await page.goto(`${noThebeBase}/outline`, { waitUntil: "domcontentloaded" });
+    await settle(page);
+    // Light: no ground is added.
+    expect(await background(figure)).toBe(none);
+
+    await toggle(page).click();
+    await expect.poll(() => scheme(page)).toBe("dark");
+    expect(await background(figure), "a figure").toBe(white);
+    expect(await background(directive), "an image directive").toBe(white);
+    expect(await background(markdown), "a markdown image").toBe(white);
+    expect(await background(logo), "the outline's dark-mode logo").toBe(none);
+    expect(await background(toolbarLogo), "the toolbar logo").toBe(none);
+
+    // A plot output; the choice made above carries to the next page.
+    await page.goto(`${noThebeBase}/notebook`, { waitUntil: "domcontentloaded" });
+    await settle(page);
+    expect(await scheme(page)).toBe("dark");
+    const plot = page.locator("[data-name='outputs-container'] img").first();
+    await expect(plot).toHaveCount(1);
+    expect(await background(plot), "a plot output").toBe(white);
+
+    // The licence badge in the site footer, on the main fixture, which has one.
+    await page.goto("/features", { waitUntil: "domcontentloaded" });
+    await page.evaluate(() => {
+      document.documentElement.classList.remove("light");
+      document.documentElement.classList.add("dark");
+    });
+    const badge = page.locator(".qe-site-footer img");
+    await expect(badge).toHaveCount(1);
+    expect(await background(badge), "the footer's licence badge").toBe(none);
+  });
+});
+
 test.describe("Landing-page table of contents", () => {
   // The `{tableofcontents}` on the no-thebe fixture's home page, rebuilt from
   // the site manifest by ProjectTOCBlock (app/components/ProjectTOC.tsx) to

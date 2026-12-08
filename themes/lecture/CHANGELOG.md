@@ -24,6 +24,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > off Remix v1 at last. Consumers need **mystmd 1.11.0 or later** (QuantEcon/mystmd
 > from `qe-v11`) for `myst build --html`, and **Node 22.22 or later**.
 
+### Added
+- **A `default_color_scheme` site option**: `light`, `dark` or `system`, the
+  scheme a page opens in until the reader chooses one with the toggle. A
+  reader's stored choice still wins, and the toggle still works. Unset, the
+  theme follows the operating system exactly as before. The book theme reads
+  the same option under the same name
+  ([#268](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/268),
+  [#363](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/363)).
+- **Images in the content sit on white in dark mode**: figures, `{image}` and
+  markdown images, and plot outputs. They are drawn for a white page, and one
+  with a transparent background, such as a TikZ drawing, a commutative
+  diagram or a plot saved with `transparent=True`, lost its black lines and
+  labels on the dark ground. The theme's own images, the "On this page" logo
+  and the footer's licence badge, are left as they are
+  ([#268](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/268),
+  [#363](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/363)).
+
 ### Changed
 - **The theme moves from Remix 1.17 to React Router 8 and Vite 8, and from
   `@myst-theme/*` 1.3.0 to 2.1.1**, following upstream's book theme

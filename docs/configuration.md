@@ -23,6 +23,7 @@ below.
 | `favicon` | file | site | the QuantEcon lectures favicon | served at `/favicon.ico` |
 | `analytics_google` | string | site | — | Google Analytics measurement ID |
 | `analytics_plausible` | string | site | — | Plausible domain |
+| `default_color_scheme` | string | site | the operating system's | `light`, `dark` or `system`: the scheme a page opens in until the reader chooses ([dark mode](dark-mode.md)) |
 | `hide_toc` | boolean | site or page | `false` | hide the contents drawer and its toggle |
 | `hide_search` | boolean | site or page | `false` | hide the search control |
 | `launch_notebook_repo` | string | site | — | notebook repository (full URL or `org/repo`); no Launch control without it |

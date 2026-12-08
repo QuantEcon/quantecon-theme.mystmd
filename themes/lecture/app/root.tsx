@@ -31,6 +31,7 @@ import {
   TOC_RENDERERS,
 } from './renderers';
 import { Document } from '@quantecon/theme-common/components/Document';
+import { normaliseColorScheme } from '@quantecon/theme-common/colorScheme';
 import { htmlDir, htmlLang } from '@quantecon/theme-common/i18n';
 import { normalizeBaseurl } from '@quantecon/theme-common/seo';
 import type { TemplateOptions } from './types';
@@ -245,6 +246,12 @@ export default function App() {
   // Edition language and direction, from the declared site options (see
   // app/i18n.ts). Set on <html> in the server render by the local Document.
   const options: TemplateOptions = (config as any)?.options ?? {};
+  // The colour scheme a reader sees before choosing one, when the site sets
+  // `default_color_scheme`. Unset, nothing is passed and the Document runs
+  // upstream's theme hook and loader, which follow the operating system.
+  const defaultColorScheme = options.default_color_scheme
+    ? normaliseColorScheme(options.default_color_scheme)
+    : undefined;
 
   return (
     <SearchFactoryProvider factory={searchFactory}>
@@ -263,6 +270,7 @@ export default function App() {
         head={<style dangerouslySetInnerHTML={{ __html: CRITICAL_CSS }} />}
         lang={htmlLang(options)}
         dir={htmlDir(options)}
+        defaultColorScheme={defaultColorScheme}
       >
         <SkipTo
           targets={[
