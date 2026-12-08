@@ -10,7 +10,7 @@ import { createRequestHandler } from '@react-router/express';
 import compression from 'compression';
 import express from 'express';
 import morgan from 'morgan';
-import getPort from 'get-port';
+import getPort, { portNumbers } from 'get-port';
 import path from 'node:path';
 
 // mystmd before 1.11.0 has no `build.render` support: its `myst build --html`
@@ -36,7 +36,7 @@ const HOST = process.env.HOST || 'localhost';
 const PORT =
   process.env.PORT !== undefined
     ? Number.parseInt(process.env.PORT)
-    : await getPort({ port: getPort.makeRange(3000, 3100) });
+    : await getPort({ port: portNumbers(3000, 3100) });
 
 const viteDevServer = IS_PRODUCTION
   ? undefined
@@ -79,6 +79,9 @@ app.use(createRequestHandler({ build }));
 
 // mystmd reads the port from the first line of output that contains a URL, so
 // nothing before this may print one.
-app.listen(PORT, HOST, () => {
+app.listen(PORT, HOST, (error?: Error) => {
+  // Express 5 hands a listen failure (a port already in use) to this callback
+  // instead of throwing; without the check the URL would print regardless.
+  if (error) throw error;
   console.log(`Server started at http://${HOST}:${PORT}`);
 });
