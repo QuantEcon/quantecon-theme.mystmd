@@ -157,10 +157,10 @@ body.qb-body {
   border-radius: 8px;
   border: 1px solid var(--qb-rule);
   background: var(--qb-paper-2);
-  /* The design's `faint`. Its contrast (3.24:1 light, 3.40:1 dark) is an
-     open decision on QuantEcon/workspace-themes#48, which may move text a
-     reader has to read to `muted`. */
-  color: var(--qb-faint);
+  /* `muted`, not the design's `faint`: the label is read, and `faint` is
+     for rules and ornaments only (QuantEcon/workspace-themes#48, decision
+     4). */
+  color: var(--qb-muted);
   font-family: var(--qb-font-body);
   font-size: 13px;
   line-height: 1;

@@ -152,6 +152,16 @@ test.describe('masthead search', () => {
   /** A computed style of the first match. */
   const css = (page: Page, selector: string, prop: string) =>
     page.locator(selector).first().evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), prop);
+  /** A theme token's computed value, as a colour the browser reports. */
+  const token = (page: Page, name: string) =>
+    page.evaluate((n) => {
+      const probe = document.createElement('span');
+      probe.style.color = `var(${n})`;
+      document.body.appendChild(probe);
+      const value = getComputedStyle(probe).color;
+      probe.remove();
+      return value;
+    }, name);
   const trigger = '.qb-masthead__search .myst-search-bar';
 
   test('a field with a / hint on a wide screen, and / opens the dialog', async ({ page }) => {
@@ -168,6 +178,10 @@ test.describe('masthead search', () => {
     expect(box.height).toBe(34);
     expect(box.width).toBeGreaterThanOrEqual(180);
     expect(await css(page, trigger, 'font-size')).toBe('13px');
+    // The label and the key in `muted`: text a reader reads is not `faint`
+    // (workspace-themes#48, decision 4).
+    expect(await css(page, `${trigger} .myst-search-bar__label`, 'color')).toBe(await token(page, '--qb-muted'));
+    expect(await css(page, `${trigger} .myst-search-bar__key`, 'color')).toBe(await token(page, '--qb-muted'));
     await expect(field).toHaveAttribute('aria-label', 'Search');
     await expect(field).toHaveAttribute('aria-keyshortcuts', '/');
 
