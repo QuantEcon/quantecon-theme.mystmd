@@ -217,10 +217,12 @@
     font-weight: 400;
     color: var(--qe-literal-color, #af5f5f);
     /* No `font-family` on purpose: the lectures set inline literals in Source
-       Code Pro, monospace, so the monospace stack that Tailwind's preflight
-       and JupyterLab's stylesheet already put on `code` is the right one --
-       the same stack the code blocks use. Self-hosting Source Code Pro so the
-       first family in that stack resolves is a separate change. */
+       Code Pro, monospace, so the monospace stack already on `code` is the
+       right one -- the same stack the code blocks use. It is JupyterLab's,
+       from the `tt, code, kbd, samp, pre` rule in `thebe-core.css`, which
+       loads after the Tailwind bundle (see app/root.tsx) and so overrides
+       preflight's. Self-hosting Source Code Pro so the first family in the
+       lectures' stack resolves is a separate change. */
     /* Root-relative on purpose: this must NOT scale with `.article`. Inline
        code is a fixed 16px regardless of the surrounding text -- including
        inside headings. `1em` would inherit the heading scale and blow code in
