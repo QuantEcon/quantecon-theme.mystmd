@@ -22,6 +22,8 @@ const project = {
     { level: 1, title: 'Reference' },
     { slug: 'vocabulary', title: 'Vocabulary', level: 2 },
     { slug: 'changes', title: "What's changed", level: 2 },
+    { level: 1, title: 'Elements' },
+    { slug: 'callouts', title: 'Callouts', level: 2 },
   ],
 };
 
@@ -35,6 +37,7 @@ test('the index leads, without a group title; each toc group follows with its pa
       ['Getting started', ['Access and set-up']],
       ['Reviewing a lecture', ['How a review round works', 'Reviewing on GitHub']],
       ['Reference', ['Vocabulary', "What's changed"]],
+      ['Elements', ['Callouts']],
     ],
   );
 });
@@ -51,6 +54,7 @@ test('every page in reading order, with its path and its group', () => {
       ['reviewing-on-github', '/reviewing-on-github', 'Reviewing a lecture'],
       ['vocabulary', '/vocabulary', 'Reference'],
       ['changes', '/changes', 'Reference'],
+      ['callouts', '/callouts', 'Elements'],
     ],
   );
 });
@@ -93,8 +97,8 @@ test('locate: a page and its neighbours; the first and last have one', () => {
   assert.equal(first.next?.slug, 'how-it-works');
   const middle = locate(nav, 'getting-started');
   assert.deepEqual([middle.prev?.slug, middle.page?.slug, middle.next?.slug], ['how-it-works', 'getting-started', 'review-round']);
-  const last = locate(nav, 'changes');
-  assert.equal(last.prev?.slug, 'vocabulary');
+  const last = locate(nav, 'callouts');
+  assert.equal(last.prev?.slug, 'changes');
   assert.equal(last.next, undefined);
   assert.deepEqual(locate(nav, 'not-a-page'), {});
   assert.deepEqual(locate(nav, undefined), {});
