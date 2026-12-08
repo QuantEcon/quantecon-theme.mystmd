@@ -311,6 +311,62 @@ test.describe("QuantEcon theme — visual regression", () => {
     }
   });
 
+  // Downloads come from the project's and the page's `downloads`, and the
+  // main fixture declares none, so there is no control to open an empty menu,
+  // and its slot takes no space: computed `display`, for the reason given in
+  // launch-absent-without-config. In "More actions" the slot is the first
+  // item, so the check there is that the first visible item starts at the
+  // top of the list rather than a spacing step below it.
+  test("downloads-absent-without-config", async ({ page }, testInfo) => {
+    await page.goto("/notebook", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    await expect(page.getByRole("button", { name: "Downloads" })).toHaveCount(0);
+
+    if (testInfo.project.name === "mobile-chrome") {
+      // Below `md` the toolbar slot is display:none regardless, so the mobile
+      // case is only really tested inside the overflow menu.
+      await page.getByRole("button", { name: "More actions" }).click();
+      const menu = page.getByRole("menu");
+      await expect(menu).toBeVisible();
+      await expect(menu.getByRole("button", { name: "Downloads" })).toHaveCount(0);
+      await expect(menu.locator(".qe-downloads-slot")).toHaveCSS("display", "none");
+      // Its top margin as well as its offset: a top margin on the first item
+      // collapses through the list's own top and moves the list down with
+      // it, so the offset within the list alone would miss it.
+      const first = await menu.locator("ul").evaluate((ul) => {
+        const li = [...ul.children].find((el) => getComputedStyle(el).display !== "none")!;
+        return {
+          offset: li.getBoundingClientRect().top - ul.getBoundingClientRect().top,
+          marginTop: getComputedStyle(li).marginTop,
+        };
+      });
+      expect(Math.abs(first.offset), "space above the first visible item").toBeLessThanOrEqual(1);
+      expect(first.marginTop).toBe("0px");
+    } else {
+      const slot = page.locator(".qe-downloads-slot");
+      expect(await slot.count()).toBeGreaterThan(0);
+      await expect(slot.first()).toHaveCSS("display", "none");
+    }
+  });
+
+  // A page that declares downloads keeps the control at both widths, and its
+  // menu lists them by title: the no-thebe fixture's outline page carries one.
+  test("downloads-listed", async ({ page }, testInfo) => {
+    const noThebeBase = `http://localhost:${process.env.NO_THEBE_PORT || "3112"}`;
+    await page.goto(`${noThebeBase}/outline`, { waitUntil: "domcontentloaded" });
+    await settle(page);
+    if (testInfo.project.name === "mobile-chrome") {
+      await page.getByRole("button", { name: "More actions" }).click();
+      await expect(page.getByRole("menu")).toBeVisible();
+    }
+    const trigger = page.getByRole("button", { name: "Downloads" });
+    await expect(trigger).toBeVisible();
+    await trigger.click();
+    const items = page.getByRole("menu").last().getByRole("menuitem");
+    await expect(items).toHaveCount(1);
+    await expect(items).toHaveText("Outline page (PDF)");
+  });
+
   // Live compute: the fixture sets `project.thebe: { lite: true }`, which
   // surfaces the @myst-theme/jupyter NotebookToolbar. It's portaled into the
   // desktop header toolbar (next to Launch), so assert the Power toggle

@@ -1,5 +1,11 @@
 ---
 title: Outline page
+# The one page in the fixtures that declares downloads, for the
+# `downloads-listed` test; every other page has none, so its Downloads
+# control is absent.
+downloads:
+  - url: https://example.org/outline-page.pdf
+    title: Outline page (PDF)
 ---
 
 # Outline page

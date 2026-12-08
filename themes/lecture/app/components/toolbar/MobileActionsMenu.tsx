@@ -29,12 +29,18 @@ export function MobileActionsMenu({ sizeClasses, size }: { sizeClasses: string; 
             `}
         >
           <DropdownMenu.Arrow className="shadow-md stroke-2 fill-white dark:fill-qepage-dark" />
-          <ul className="mt-0 space-y-2">
-            <li>
+          {/* Spaced with `gap`, not `space-y`: `space-y` puts a top margin on
+              every item that follows one without the `hidden` attribute, so
+              an empty first item hidden by `empty:hidden` would still push
+              the next one down. A flex item with `display: none` takes no
+              gap. */}
+          <ul className="mt-0 flex flex-col gap-2">
+            {/* Empty when neither the project nor the page declares
+                downloads. */}
+            <li className="qe-downloads-slot empty:hidden">
               <DownloadsButton size={size} showLabel />
             </li>
-            {/* Empty when the site configures no launch; `empty:hidden` keeps
-                it from taking a row in the menu's spacing. */}
+            {/* Empty when the site configures no launch. */}
             <li className="qe-launch-slot empty:hidden">
               <LaunchButton size={size} showLabel />
             </li>

@@ -76,6 +76,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   explicit range rather than `$katex`, which npm 10 rejects (the root package
   does not depend on `katex`) and npm 11 silently skipped
   ([#283](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/283)).
+- The Downloads control is hidden when neither the project nor the page
+  declares any downloads, in the toolbar and in the "More actions" menu,
+  instead of opening an empty menu. Its empty slot takes no space in either
+  ([#212](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/212))
+  ([#353](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/353)).
 
 ### Security
 - Moving off Remix v1 clears every deferred Remix-family advisory

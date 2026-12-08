@@ -7,11 +7,11 @@ The page chrome, matched to the deployed Sphinx lecture sites.
 A fixed 50px toolbar. On the left: the contents-drawer toggle, a Home link to
 the site root, and the QuantEcon logo, which links to quantecon.org. On the
 right: the search trigger, the full-screen toggle, the font-size control, the
-dark-mode toggle, downloads, and — each only when the site configures it — the
-live-compute control, the launch button and the language switcher, with a
-GitHub link beside them. The toolbar carries no site title. Below `md` the
-full-screen toggle and the font-size control are hidden, and downloads, launch
-and GitHub move into an overflow menu.
+dark-mode toggle, and — each only when it is configured — downloads (when the
+project or the page declares any), the live-compute control, the launch button
+and the language switcher, with a GitHub link beside them. The toolbar carries
+no site title. Below `md` the full-screen toggle and the font-size control are
+hidden, and downloads, launch and GitHub move into an overflow menu.
 
 Below the toolbar, the page header carries the title, the author line, the
 translator credit and the "Last changed" control, above a QuantEcon blue rule.

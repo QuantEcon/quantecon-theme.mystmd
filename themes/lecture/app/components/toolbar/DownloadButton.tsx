@@ -39,6 +39,10 @@ export function DownloadsButton({ size, showLabel }: { size: number; showLabel?:
     ...(project?.downloads ?? []),
     ...(page?.frontmatter?.downloads ?? []),
   ];
+  // Nothing to download, no control, as LaunchButton does: a trigger here
+  // would open an empty menu. Both mounts (the desktop toolbar and "More
+  // actions") hide the slot this leaves empty with `empty:hidden`.
+  if (downloads.length === 0) return null;
 
   return (
     <DropdownMenu.Root>

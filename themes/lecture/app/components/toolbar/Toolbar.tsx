@@ -36,7 +36,7 @@ export function Toolbar() {
         every item after the first, which a right-to-left edition does not
         mirror, so the first two icons touch and the margin lands on the
         outer edge. `gap` is direction-neutral. An empty <li> still takes a
-        gap, hence the `empty:hidden` on the two slots that may render nothing.
+        gap, hence the `empty:hidden` on the slots that may render nothing.
       */}
       <ul className="flex items-center w-full gap-x-3 lg:gap-x-5 text-qetext-light dark:text-qetext-dark">
         <li>
@@ -71,7 +71,10 @@ export function Toolbar() {
         <li className="flex items-center md:pe-4 lg:pe-[36px]">
           <ThemeButton className="w-5 h-5 opacity-60" />
         </li>
-        <li className="hidden md:block">
+        {/* Empty when neither the project nor the page declares downloads.
+            `empty:hidden` (`.class:empty`, which outranks `md:block` on
+            specificity) keeps it from taking a gap, as on the launch slot. */}
+        <li className="qe-downloads-slot hidden md:block empty:hidden">
           <DownloadsButton size={iconSize} />
         </li>
         {/* Portal target for the live-compute toggle (see ComputeToolbarSlot).
