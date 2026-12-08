@@ -1,4 +1,5 @@
-# PR preview on GitHub Pages — self-contained (GITHUB_TOKEN only, no org secrets).
+# PR preview on GitHub Pages. GITHUB_TOKEN deploys it; the one other token
+# reads the private operations manual, in that checkout step alone.
 #
 # Builds a real lecture site (QuantEcon/lecture-python-programming) with the
 # PR's theme via a static `myst build --html` — the production export path,
@@ -17,6 +18,15 @@
 # teardown removes both. The book is built with the renderer its edition
 # deploys with, the QuantEcon mystmd fork, for book-mode numbering and the
 # (i)/(a) list parser.
+#
+# It also builds the manual theme (themes/manual) on the operations manual,
+# QuantEcon/manual, a legacy Jupyter Book like the lectures, with the released
+# mystmd, and stages it at manual/. That repository is private: it is checked
+# out with a token passed to its checkout step alone, without persisting it,
+# so no later step can read it. A run that has no such token (Dependabot's,
+# for one) skips the manual and the sticky comment says so. A manual that
+# fails to build does not hold back the other two previews, but a check after
+# the deploy then fails the job.
 name: PR Preview
 
 on:
@@ -37,6 +47,9 @@ env:
   BOOK_REPO: QuantEcon/book-networks.mystmd
   # The fork tag the book's own deploy.yml builds with; move the two together.
   MYSTMD_FORK_REF: qe-v14
+  MANUAL_REPO: QuantEcon/manual
+  # The book's folder in MANUAL_REPO (its _config.yml `path_to_book`).
+  MANUAL_DIR: manual
 
 jobs:
   preview:
@@ -177,6 +190,93 @@ jobs:
         if: github.event.action != 'closed'
         run: cp -R preview-book/_build/html "preview-content/${CONTENT_DIR}/_build/html/book"
 
+      # The manual theme's preview. A step's `if:` cannot read secrets, so
+      # this step turns "is there a token for the manual?" into true or false
+      # in its own env, and the manual's steps test that output. The token
+      # itself appears only in the checkout below.
+      - name: Check for a token that reads the operations manual
+        id: manual
+        if: github.event.action != 'closed'
+        env:
+          HAS_TOKEN: ${{ secrets.QUANTECON_SERVICES_PAT != '' }}
+        run: |
+          echo "enabled=$HAS_TOKEN" >> "$GITHUB_OUTPUT"
+          if [ "$HAS_TOKEN" != "true" ]; then
+            echo "::notice::No token for ${MANUAL_REPO} in this run, so the manual preview is skipped."
+          fi
+      # Builds the candidate manual theme into .deploy/quantecon-theme-manual.
+      - name: Build manual theme template
+        if: github.event.action != 'closed' && steps.manual.outputs.enabled == 'true'
+        run: make build-manual
+      # From here on each manual step goes on only if the one before it
+      # succeeded, and none of them can fail the job before the deploy.
+      - name: Checkout the operations manual
+        id: manual-checkout
+        if: github.event.action != 'closed' && steps.manual.outputs.enabled == 'true'
+        continue-on-error: true
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ env.MANUAL_REPO }}
+          path: preview-manual
+          token: ${{ secrets.QUANTECON_SERVICES_PAT }}
+          persist-credentials: false
+      - name: Convert the manual to MyST and point it at the PR's manual theme
+        id: manual-config
+        if: github.event.action != 'closed' && steps.manual-checkout.outcome == 'success'
+        continue-on-error: true
+        working-directory: preview-manual/${{ env.MANUAL_DIR }}
+        env:
+          THEME_DIR: ${{ github.workspace }}/.deploy/quantecon-theme-manual
+        run: |
+          # As for the lectures: `myst init` writes myst.yml from _config.yml
+          # and _toc.yml (renaming those two to hidden .bak files), then exits
+          # non-zero on its "run myst start now?" prompt.
+          printf 'y\nn\n' | myst init || true
+          test -f myst.yml
+          yq -i '.site.template = env(THEME_DIR)' myst.yml
+          # What the upgrade changed in this working copy, for the log.
+          git status --short || true
+      - name: Build manual site
+        id: manual-build
+        if: github.event.action != 'closed' && steps.manual-config.outcome == 'success'
+        continue-on-error: true
+        working-directory: preview-manual/${{ env.MANUAL_DIR }}
+        env:
+          # Must match where the next step stages it under the lecture site.
+          BASE_URL: /quantecon-theme.mystmd/pr-preview/pr-${{ github.event.number }}/manual
+        run: myst build --html
+      - name: Stage the manual inside the lecture site
+        id: manual-stage
+        if: github.event.action != 'closed' && steps.manual-build.outcome == 'success'
+        run: cp -R "preview-manual/${MANUAL_DIR}/_build/html" "preview-content/${CONTENT_DIR}/_build/html/manual"
+      # One line for the sticky comment: the manual's link, or why there is none.
+      - name: Describe the manual preview for the comment
+        id: manual-status
+        if: github.event.action != 'closed'
+        env:
+          ENABLED: ${{ steps.manual.outputs.enabled }}
+          CHECKOUT: ${{ steps.manual-checkout.outcome }}
+          CONFIG: ${{ steps.manual-config.outcome }}
+          BUILD: ${{ steps.manual-build.outcome }}
+          STAGED: ${{ steps.manual-stage.outcome }}
+          MANUAL_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/pr-preview/pr-${{ github.event.number }}/manual/
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ "$ENABLED" != "true" ]; then
+            line=":blue_book: **Manual theme preview:** skipped. This run has no token that can read the private ${MANUAL_REPO} (Dependabot's pull requests, for one, have none)."
+          elif [ "$STAGED" = "success" ]; then
+            line=":blue_book: **Manual theme preview** (*QuantEcon Operations Manual*): ${MANUAL_URL}"
+          else
+            if [ "$CHECKOUT" != "success" ]; then failed="checking out ${MANUAL_REPO}"
+            elif [ "$CONFIG" != "success" ]; then failed="converting it to MyST"
+            elif [ "$BUILD" != "success" ]; then failed="building it"
+            else failed="staging it"
+            fi
+            line=":blue_book: **Manual theme preview:** failed while ${failed}; the lecture and book previews are up. See the [run log](${RUN_URL})."
+          fi
+          echo "line=$line" >> "$GITHUB_OUTPUT"
+          echo "$line"
+
       # Deploy on opened/reopened/synchronize, tear down on closed, and keep one
       # sticky comment. These are the two actions rossjrw/pr-preview-action@v1
       # wrapped, called directly at their Node 24 majors (its own pins are still
@@ -203,8 +303,79 @@ jobs:
           message: |
             :rocket: **PR preview:** https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/pr-preview/pr-${{ github.event.number }}/
             :books: **Book theme preview** (*Economic Networks*): https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/pr-preview/pr-${{ github.event.number }}/book/
+            ${{ steps.manual-status.outputs.line }}
 
             Built from ${{ github.event.pull_request.head.sha }} to the [`gh-pages`](${{ github.server_url }}/${{ github.repository }}/tree/gh-pages) branch. It is live once the [GitHub Pages deployment](${{ github.server_url }}/${{ github.repository }}/deployments) completes.
+      # After the deploy and the comment, so a broken manual fails the job
+      # without holding back the other previews. The pages to check come from
+      # the manual's _toc.yml (from git, since `myst init` renamed the file):
+      # the root page and the first page of each caption group. Each must be
+      # staged as a page of the manual theme, with a heading; then GitHub
+      # Pages must serve the same bytes, which it does a minute or two after
+      # the push, so the second half retries for up to ten minutes.
+      - name: Check the manual preview
+        if: github.event.action != 'closed' && steps.manual.outputs.enabled == 'true'
+        env:
+          SITE: preview-content/${{ env.CONTENT_DIR }}/_build/html/manual
+          PAGES_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/pr-preview/pr-${{ github.event.number }}/manual
+        run: |
+          if [ ! -f "$SITE/index.html" ]; then
+            echo "::error::The manual preview was not built: see the manual's steps above."
+            exit 1
+          fi
+          toc="$RUNNER_TEMP/manual-toc.yml"
+          git -C preview-manual show "HEAD:${MANUAL_DIR}/_toc.yml" > "$toc"
+          # "group|file" lines: the root page, then each group's first page.
+          {
+            echo "Home page|$(yq '.root' "$toc")"
+            yq '.parts[] | .caption + "|" + ([.chapters[] | select(has("file"))] | .[0].file)' "$toc"
+          } > "$RUNNER_TEMP/manual-pages.txt"
+          paths=()
+          failed=0
+          while IFS='|' read -r group file; do
+            source="${file%.md}"
+            source="${source%.ipynb}"
+            # mystmd records each page's source file and URL slug in its JSON.
+            slug=$(jq -r --arg source "/$source" \
+              'select(type == "object" and ((.location // "") | sub("\\.(md|ipynb)$"; "")) == $source) | .slug' \
+              "$SITE"/*.json)
+            slug="${slug%%$'\n'*}"
+            if [ -z "$slug" ]; then
+              echo "::error::${group}: no page was built from ${file}"
+              failed=1
+              continue
+            fi
+            path=""
+            [ "$slug" = "index" ] || path="${slug//.//}/"
+            page="$SITE/${path}index.html"
+            if [ -f "$page" ] && grep -q '<h1' "$page" && grep -q 'aria-label="Manual contents"' "$page"; then
+              echo "${group}: ${file} is staged at manual/${path}"
+              paths+=("$path")
+            else
+              echo "::error::${group}: manual/${path}index.html is missing, or is not a page of the manual theme"
+              failed=1
+            fi
+          done < "$RUNNER_TEMP/manual-pages.txt"
+          [ "$failed" = 0 ] || exit 1
+
+          for attempt in $(seq 1 30); do
+            served=0
+            for path in "${paths[@]}"; do
+              want=$(sha256sum < "$SITE/${path}index.html" | cut -d ' ' -f 1)
+              # The query string asks Pages' cache for a fresh copy.
+              got=$(curl -fsSL "${PAGES_URL}/${path}?check=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${attempt}" | sha256sum | cut -d ' ' -f 1) || got=""
+              [ "$got" = "$want" ] || break
+              served=$((served + 1))
+            done
+            if [ "$served" = "${#paths[@]}" ]; then
+              echo "GitHub Pages serves this run's ${served} pages under ${PAGES_URL}/"
+              exit 0
+            fi
+            echo "Attempt ${attempt}: Pages does not serve this run's manual/${path} yet"
+            sleep 20
+          done
+          echo "::error::GitHub Pages did not serve this run's manual preview at ${PAGES_URL}/ within ten minutes."
+          exit 1
       # Deploying an empty directory over the preview's folder removes it.
       - name: Make an empty directory for the teardown
         if: github.event.action == 'closed'
