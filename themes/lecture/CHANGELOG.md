@@ -25,6 +25,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > from `qe-v11`) for `myst build --html`, and **Node 22.22 or later**.
 
 ### Changed
+- **The code palette moves to `packages/common/styles/code-palette.css`**, out
+  of `styles/quantecon.css`, so that any QuantEcon theme can import it. The
+  lecture theme imports it straight after `quantecon.css`; its pages render as
+  before ([#297](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/297)).
 - **The theme moves from Remix 1.17 to React Router 8 and Vite 8, and from
   `@myst-theme/*` 1.3.0 to 2.1.1**, following upstream's book theme
   ([#28](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/28))

@@ -406,7 +406,8 @@ the scoping pass on #89 found that no lecture repo sets `qetheme_code_style` or
 `color_scheme`: every live site runs the defaults, so parity is the default rendering,
 applied unconditionally, and the switch surface (Pygments toggle, `gruvbox` / `none`,
 the custom-CSS hook) has no user and is deferred until one appears. Both goals ship as
-CSS in `styles/quantecon.css`, where the token mapping is documented.
+CSS in `styles/quantecon.css`; the code palette, where the token mapping is documented,
+has since moved to `packages/common/styles/code-palette.css` (#297).
 
 Two related theming features; bundle together since both touch the CSS/token layer.
 
