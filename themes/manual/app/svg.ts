@@ -375,8 +375,13 @@ const textOf = (el: SvgElement): string =>
   el.children.map((c) => (typeof c === 'string' ? c : textOf(c))).join('');
 
 /**
- * The attributes of the root `<svg>`:
+ * The attributes of the root `<svg>`, the one element of a diagram that
+ * takes part in the page's layout:
  *
+ * - Its `style` and `class` are dropped, so it cannot place itself over the
+ *   page (`position: fixed`) or take the page's own classes. Inside the
+ *   SVG, CSS positioning does not apply, so an element's `style` and
+ *   `class` reach only the drawing.
  * - It keeps its own accessible name: a nonblank `aria-label`, an
  *   `aria-labelledby` that names an element with text, or a `<title>` of
  *   its own with text. An `aria-label` or `aria-labelledby` that names
@@ -413,6 +418,7 @@ function rootAttrs(root: SvgElement, alt: string | undefined): [string, string][
 
   const out = root.attrs.filter(([k]) => {
     const name = k.toLowerCase();
+    if (name === 'style' || name === 'class') return false;
     if (name === 'aria-label') return labelled;
     if (name === 'aria-labelledby') return labelledBy;
     return true;
@@ -433,10 +439,11 @@ function rootAttrs(root: SvgElement, alt: string | undefined): [string, string][
  * content; every `on*` attribute; an `href` or `xlink:href` that is not a
  * reference to a fragment (`#id`), so no link, `javascript:` URL or file
  * outside the page; a link's `ping`; namespaced attributes other than
- * NAMESPACED; and CSS, in `style` or a presentation attribute, that could
- * load anything (`url()` other than `url(#id)`, an escape, `image-set()`
- * and the other image functions, `@import`). Kept: the rest, including
- * `role`, the `aria-*` attributes, `<title>` and `<desc>`.
+ * NAMESPACED; CSS, in `style` or a presentation attribute, that could load
+ * anything (`url()` other than `url(#id)`, an escape, `image-set()` and the
+ * other image functions, `@import`); and the root's `style` and `class`
+ * (rootAttrs). Kept: the rest, including `role`, the `aria-*` attributes,
+ * `<title>` and `<desc>`.
  *
  * A file with a `<style>` element is not placed inline: its rules would
  * apply to the whole page, so it is shown as an image, as it was drawn.

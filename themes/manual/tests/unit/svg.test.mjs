@@ -185,6 +185,22 @@ test('the sanitiser escapes text, so markup in it stays text', () => {
   assert.ok(sub.includes('<b>bold</b> & plain'));
 });
 
+test("the root's style and class are dropped, so a diagram cannot draw itself over the page", () => {
+  const root = parseSvg(
+    inline(
+      '<svg viewBox="0 0 10 10" STYLE="position:fixed;inset:0;z-index:9999" Class="fixed inset-0 z-50">' +
+        '<rect class="d-node" style="stroke-width: 2"/></svg>',
+    ),
+  );
+  assert.deepEqual(root.attrs.map(([k]) => k), ['viewBox', 'role']);
+  // Inside the SVG, where positioning does not apply, they are kept.
+  const rect = elements(root).find((el) => el.name === 'rect');
+  assert.deepEqual(rect.attrs, [
+    ['class', 'd-node'],
+    ['style', 'stroke-width: 2'],
+  ]);
+});
+
 test('a file with a <style> element is shown as an image, not placed inline', () => {
   const result = sanitizeSvg('<svg><style>.st0 { fill: red }</style><rect class="st0"/></svg>');
   assert.deepEqual(result, {
