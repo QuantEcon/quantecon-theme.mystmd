@@ -232,7 +232,9 @@ for (const width of WIDTHS) {
         await open(page, '/reviewing-on-github/');
         const nav = outline(page);
         const box = (await nav.boundingBox())!;
-        expect(box.y + box.height).toBeLessThanOrEqual(320);
+        // As high as the window less the header's 3.5rem; the header's 1px
+        // border puts the outline 1px lower until it sticks.
+        expect(box.y + box.height).toBeLessThanOrEqual(321);
         // Its last entry comes into view by scrolling the outline, not the page.
         const last = nav.getByRole('link').last();
         expect((await last.boundingBox())!.y).toBeGreaterThan(320);
