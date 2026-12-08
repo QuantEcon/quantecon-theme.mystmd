@@ -241,6 +241,15 @@ for (const width of WIDTHS) {
         const end = (await last.boundingBox())!;
         expect(end.y + end.height).toBeLessThanOrEqual(320);
       });
+
+      test('a page without two h2s has no outline', async ({ page }) => {
+        // A missing page has no h2s; its shell has the rail beside it.
+        const response = await page.goto('/no-such-page/');
+        expect(response?.status()).toBe(404);
+        await hydrated(page);
+        await expect(rail(page)).toBeVisible();
+        await expect(outline(page)).toHaveCount(0);
+      });
     } else {
       test('the outline is not shown', async ({ page }) => {
         await open(page, '/reviewing-on-github/');
