@@ -141,6 +141,31 @@ for (const width of WIDTHS) {
         expect(errors).toEqual([]);
       });
 
+      test('Escape in the search dialog over the drawer closes only the dialog', async ({ page }) => {
+        const errors = watchErrors(page);
+        await open(page, '/review-round/');
+        const nav = rail(page);
+        const menu = menuButton(page);
+        await menu.click();
+        await expect(nav).toBeVisible();
+        const search = page.getByRole('banner').getByRole('button', { name: 'Search' });
+        await search.click();
+        const dialog = page.getByRole('dialog');
+        await expect(dialog.getByRole('searchbox')).toBeFocused();
+
+        await page.keyboard.press('Escape');
+        await expect(dialog).toBeHidden();
+        await expect(nav).toBeVisible();
+        await expect(menu).toHaveAttribute('aria-expanded', 'true');
+        await expect(search).toBeFocused();
+
+        // The next Escape closes the drawer.
+        await page.keyboard.press('Escape');
+        await expect(nav).toBeHidden();
+        await expect(menu).toBeFocused();
+        expect(errors).toEqual([]);
+      });
+
       test('following a link in the drawer closes it', async ({ page }) => {
         const errors = watchErrors(page);
         await open(page, '/review-round/');
