@@ -6,7 +6,9 @@
  *                  `myst build --html` (the theme's static renderer) and
  *                  served as a static host serves it
  *   SYSTEM_SITE    the same, with `default_color_scheme: system`
- *   MISSPELT_SITE  the same, with a misspelt `default_color_scheme`
+ *   MISSPELT_SITE  the same, with a misspelt `default_color_scheme`, and
+ *                  with no project `date` and NO_LEDE's page without its
+ *                  `subtitle`
  *   BASE_SITE      the fixture built by `myst build --html` for the base URL
  *                  BASE_PATH, as the preview is, and served under it
  */
@@ -24,6 +26,11 @@ export const BASE_SITE = `http://localhost:${BASE_PORT}`;
 export const BASE_PATH = '/some/base';
 /** The misspelt value MISSPELT_SITE is built with. */
 export const MISSPELT_SCHEME = 'ligth';
+/**
+ * The page MISSPELT_SITE is built without the `subtitle` of: a page with a
+ * `date` of its own whose header has no lede.
+ */
+export const NO_LEDE = { file: 'vocabulary.md', path: '/vocabulary/' };
 
 /** The repository the fixture names as the project's `github` (tests/fixture/myst.yml.in). */
 export const GITHUB = 'https://github.com/QuantEcon/quantecon-theme.mystmd';

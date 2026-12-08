@@ -15,6 +15,10 @@
 #   BASE_URL              with STATIC=1, the path the site is built for and
 #                         served under (`/some/base`), as a site deployed
 #                         below a host's root is
+#   NO_PROJECT_DATE       if 1, drop the project's `date` from myst.yml, so
+#                         a page that sets no `date` has none in its JSON
+#   NO_LEDE               a fixture page (`vocabulary.md`) whose frontmatter
+#                         `subtitle` is dropped, so its header has no lede
 #
 # The fixture is copied into tests/.fixture-build-<port> first, so the build
 # output stays out of the fixture itself and two servers can run at once.
@@ -31,6 +35,18 @@ sed "s|__THEME__|${esc}|" "$work/myst.yml.in" > "$work/myst.yml"
 # `site` is the last block of myst.yml.in, so its options can be appended.
 if [ -n "${DEFAULT_COLOR_SCHEME:-}" ]; then
   printf '  options:\n    default_color_scheme: %s\n' "$DEFAULT_COLOR_SCHEME" >> "$work/myst.yml"
+fi
+# Runs a sed script that deletes lines over a file and writes the file back,
+# without `sed -i`, whose flags differ between GNU and BSD sed.
+drop() {
+  sed "$1" "$2" > "$2.new"
+  mv "$2.new" "$2"
+}
+if [ "${NO_PROJECT_DATE:-}" = 1 ]; then
+  drop '/^  date: /d' "$work/myst.yml"
+fi
+if [ -n "${NO_LEDE:-}" ]; then
+  drop '/^subtitle: /d' "$work/$NO_LEDE"
 fi
 cd "$work"
 if [ "${STATIC:-}" = 1 ]; then

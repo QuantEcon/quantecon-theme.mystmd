@@ -8,6 +8,7 @@ import {
   MISSPELT_PORT,
   MISSPELT_SCHEME,
   MISSPELT_SITE,
+  NO_LEDE,
   PORT,
   SITE,
   SYSTEM_PORT,
@@ -22,8 +23,9 @@ import {
  * Five servers (tests/e2e/sites.ts): the fixture under `myst start`;
  * three static builds of it whose site default is dark, `system` and a
  * misspelt value, for the colour-scheme tests, the dark one also for the
- * request checks on what a static host serves; and a static build for a
- * base URL, served under it, for the link checks.
+ * request checks on what a static host serves, the misspelt one also with
+ * no project date and a dated page with no lede, for the page-date tests;
+ * and a static build for a base URL, served under it, for the link checks.
  */
 const timeout = 300 * 1000;
 
@@ -47,12 +49,12 @@ export default defineConfig({
     // The file servers start only once their static build is done.
     ...(
       [
-        [DARK_PORT, 'dark', DARK_SITE],
-        [SYSTEM_PORT, 'system', SYSTEM_SITE],
-        [MISSPELT_PORT, MISSPELT_SCHEME, MISSPELT_SITE],
+        [DARK_PORT, 'dark', DARK_SITE, ''],
+        [SYSTEM_PORT, 'system', SYSTEM_SITE, ''],
+        [MISSPELT_PORT, MISSPELT_SCHEME, MISSPELT_SITE, `NO_PROJECT_DATE=1 NO_LEDE=${NO_LEDE.file} `],
       ] as const
-    ).map(([port, scheme, site]) => ({
-      command: `PORT=${port} DEFAULT_COLOR_SCHEME=${scheme} STATIC=1 bash tests/serve.sh`,
+    ).map(([port, scheme, site, env]) => ({
+      command: `${env}PORT=${port} DEFAULT_COLOR_SCHEME=${scheme} STATIC=1 bash tests/serve.sh`,
       url: `${site}/`,
       reuseExistingServer: !process.env.CI,
       timeout,

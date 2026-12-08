@@ -9,7 +9,8 @@ project:
   description: The process and procedures for the translators and editors who review the translated editions of QuantEcon's lectures.
   # mystmd copies this into every page that sets no `date` of its own. The
   # theme shows only a page's own date as "Last updated", so the element
-  # pages show none. No page sets this day.
+  # pages show none. No page sets this day. tests/serve.sh drops this line
+  # for one test site (NO_PROJECT_DATE).
   date: 2026-10-01
   # The repository the fixture is in. From it, mystmd gives each page an
   # edit URL, its file there, which the theme shows as "Edit this page".
