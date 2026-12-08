@@ -21,7 +21,9 @@ translator credit and the "Last changed" control, above a QuantEcon blue rule.
 The site table of contents is an off-canvas drawer, toggled from the header. It
 is built on the native Popover API, so it opens without JavaScript and closes
 when the search dialog opens. `hide_toc: true` (site-wide or on a page) removes
-it and its toggle.
+it and its toggle. The entry for the page being read is marked
+`aria-current="page"` and shown at full opacity, one weight step heavier than
+the entries beside it.
 
 ## "On this page"
 

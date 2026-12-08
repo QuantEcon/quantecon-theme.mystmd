@@ -102,3 +102,24 @@ test.describe("Static build -- in-page anchors", () => {
     });
   }
 });
+
+test.describe("Static build -- contents drawer", () => {
+  // A static page lives at `/features/`, with the trailing slash its file
+  // path gives it. The drawer matches the current page by slug, not by URL,
+  // so its link (to `/features`) is marked here as under `myst start`: in the
+  // pre-rendered HTML and still after hydration.
+  test("the current page is marked at a trailing-slash URL", async ({ page }) => {
+    const html = await (await page.request.get("/features/")).text();
+    const marked = html.match(/<a [^>]*aria-current="page"[^>]*>/g) ?? [];
+    expect(marked, "pre-rendered HTML").toHaveLength(1);
+    expect(marked[0]).toContain('href="/features"');
+
+    // The outline is built after mount, so its presence proves hydration.
+    await page.goto("/features/", { waitUntil: "load" });
+    await expect(page.locator('nav:has-text("On this page") ul a').first()).toBeVisible();
+    const current = page.locator(".qe-toc [aria-current]");
+    await expect(current).toHaveCount(1);
+    await expect(current).toHaveAttribute("aria-current", "page");
+    await expect(current).toHaveText("Features");
+  });
+});

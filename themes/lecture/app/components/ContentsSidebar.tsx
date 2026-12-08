@@ -3,12 +3,24 @@ import { getProjectHeadings } from '@myst-theme/common';
 import { useLinkProvider, useProjectManifest, useSiteManifest } from '@myst-theme/providers';
 import { slugToUrl } from 'myst-common';
 import { useEffect } from 'react';
+import { usePage } from '@quantecon/theme-common/components/PageProvider';
 import { TOC_HEADING_ID, TOC_POPOVER_ID } from './contentsDrawer';
 
 type StrictHeading = Omit<Heading, 'level'> & { level: number };
 type HeadingGroup = StrictHeading[];
 
-function Section({ group }: { group: HeadingGroup }) {
+/**
+ * `aria-current="page"` for the entry of the page being read. Matched on the
+ * page's slug, not the URL: the slug is the same under `myst start`, on a
+ * static build (where the URL carries a trailing slash) and under a base URL,
+ * and it is in the loader data, so the server HTML carries the attribute
+ * before hydration. `.qe-toc` styles the entry from it (styles/app.css).
+ */
+function ariaCurrent(heading: StrictHeading, pageSlug?: string) {
+  return heading.slug && heading.slug === pageSlug ? ('page' as const) : undefined;
+}
+
+function Section({ group, pageSlug }: { group: HeadingGroup; pageSlug?: string }) {
   const Link = useLinkProvider();
   return (
     <ul>
@@ -18,7 +30,7 @@ function Section({ group }: { group: HeadingGroup }) {
           key={heading.slug ?? heading.title}
         >
           {heading.slug ? (
-            <Link to={`/${slugToUrl(heading.slug)}`}>
+            <Link to={`/${slugToUrl(heading.slug)}`} aria-current={ariaCurrent(heading, pageSlug)}>
               {heading.enumerator ? `${heading.enumerator}. ` : ''}
               {heading.title}
             </Link>
@@ -72,6 +84,7 @@ export function ContentsSidebar() {
   useCloseOnDialogOpen(TOC_POPOVER_ID);
   const config = useSiteManifest();
   const project = useProjectManifest();
+  const pageSlug = usePage()?.slug;
   const Link = useLinkProvider();
 
   if (!config) return null;
@@ -122,6 +135,7 @@ export function ContentsSidebar() {
               <Section
                 key={headingOrGroup[0].slug ?? headingOrGroup[0].title}
                 group={headingOrGroup}
+                pageSlug={pageSlug}
               />
             );
           // A top-level entry with a slug is a real page (e.g. a flat TOC) and
@@ -132,7 +146,10 @@ export function ContentsSidebar() {
               key={headingOrGroup.slug ?? headingOrGroup.title}
             >
               {headingOrGroup.slug ? (
-                <Link to={`/${slugToUrl(headingOrGroup.slug)}`}>
+                <Link
+                  to={`/${slugToUrl(headingOrGroup.slug)}`}
+                  aria-current={ariaCurrent(headingOrGroup, pageSlug)}
+                >
                   {headingOrGroup.title}
                 </Link>
               ) : (

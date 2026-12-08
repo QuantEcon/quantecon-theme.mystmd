@@ -235,6 +235,20 @@ test.describe("QuantEcon theme — visual regression", () => {
       await expect(drawer).toBeVisible();
       await expect(page.getByText("Contents", { exact: true })).toBeInViewport({ ratio: 1 });
     });
+
+    // The drawer's current-page mark is in the server HTML, so a reader has
+    // it before hydration and without a script.
+    test("drawer-current-page-without-javascript", async ({ page }, testInfo) => {
+      test.skip(
+        testInfo.project.name !== "desktop-chrome",
+        "asserts a server-render property; one engine is enough"
+      );
+      await page.goto("/features", { waitUntil: "domcontentloaded" });
+      const current = page.locator(".qe-toc [aria-current]");
+      await expect(current).toHaveCount(1);
+      await expect(current).toHaveAttribute("aria-current", "page");
+      await expect(current).toHaveText("Features");
+    });
   });
 
   // A popover paints in the top layer, above the search dialog's backdrop and
@@ -255,6 +269,46 @@ test.describe("QuantEcon theme — visual regression", () => {
     await page.keyboard.press("Control+k");
     await expect(page.getByRole("dialog")).toBeVisible();
     await expect(drawer).toBeHidden();
+  });
+
+  // The drawer marks the page being read with `aria-current="page"` on its
+  // link, and styles the entry from that attribute: full opacity and one
+  // weight step above its siblings. The main fixture's toc is flat, so its
+  // pages are top-level `font-semibold` entries; the no-thebe fixture nests
+  // its notebook under a section title, as a `font-light opacity-80` entry.
+  // The index page is not in the drawer, so nothing is marked on `/`.
+  test("drawer-current-page", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chrome", "not viewport-dependent");
+    const marked = page.locator(".qe-toc [aria-current]");
+    const entry = (name: string) => page.locator(".qe-toc nav a", { hasText: name });
+
+    await page.goto("/features", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    await expect(entry("Features")).toHaveAttribute("aria-current", "page");
+    await expect(marked).toHaveCount(1);
+    await expect(entry("Features")).toHaveCSS("font-weight", "700");
+    await expect(entry("Fancy ordered lists")).toHaveCSS("font-weight", "600");
+
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    await expect(marked).toHaveCount(0);
+
+    const noThebeBase = `http://localhost:${process.env.NO_THEBE_PORT || "3112"}`;
+    const notebook = entry("Notebook outputs");
+    const notebookItem = page.locator(".qe-toc nav li", {
+      has: page.locator("a", { hasText: "Notebook outputs" }),
+    });
+    await page.goto(`${noThebeBase}/notebook`, { waitUntil: "domcontentloaded" });
+    await settle(page);
+    await expect(notebook).toHaveAttribute("aria-current", "page");
+    await expect(marked).toHaveCount(1);
+    await expect(notebook).toHaveCSS("font-weight", "400");
+    await expect(notebookItem).toHaveCSS("opacity", "1");
+    await page.goto(`${noThebeBase}/outline`, { waitUntil: "domcontentloaded" });
+    await settle(page);
+    await expect(notebook).not.toHaveAttribute("aria-current");
+    await expect(notebook).toHaveCSS("font-weight", "300");
+    await expect(notebookItem).toHaveCSS("opacity", "0.8");
   });
 
   // Launch is a direct link to Colab, the only launch target by design: Binder

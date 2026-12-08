@@ -72,6 +72,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ([#301](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/301)).
 
 ### Fixed
+- The contents drawer marks the page being read: its link carries
+  `aria-current="page"`, and the entry is shown at full opacity and one weight
+  step heavier than the others. Before, every entry looked the same and none
+  was marked for a screen reader. The mark is in the server HTML, so it holds
+  without JavaScript, on a static build and under a base URL
+  ([#289](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/289))
+  ([#352](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/352)).
 - `npm ci` works with npm 10 as well as 11: the root `katex` override is an
   explicit range rather than `$katex`, which npm 10 rejects (the root package
   does not depend on `katex`) and npm 11 silently skipped
