@@ -155,8 +155,9 @@ Set `date` on each page, as a plain `YYYY-MM-DD`:
 
 ### Callouts
 
-Callouts are MyST admonitions. Each starts with a label naming its kind and
-takes the colours of one of three families:
+Callouts are MyST admonitions. A callout of a kind starts with a label that
+names the kind, and takes the colours of one of three families, the accent,
+the surface or caution:
 
 | Markup | Drawn as |
 | ------ | -------- |
@@ -435,8 +436,8 @@ A diagram is drawn into the page when its SVG file:
 - has no `<style>` element, whose rules would reach the whole page.
 
 Any other diagram is shown as an ordinary image, in the colours it was drawn
-in, inside the same frame, and the build logs one warning for it, such as `The
-diagram diagrams/x.svg is shown as an image: it is larger than 256 KiB.`
+in, inside the same frame, and the build logs one warning for it, such as
+`The diagram diagrams/x.svg is shown as an image: it is larger than 256 KiB.`
 
 Before drawing a diagram, the theme keeps only the SVG elements and attributes
 it knows. Scripts, event handlers, `<foreignObject>`, animation, links out of
@@ -535,8 +536,8 @@ site:
     noindex: [drafts/, /guides/new/]
 ```
 
-- A page at or below a listed path carries `<meta name="robots"
-  content="noindex">` and is left out of `sitemap.xml`. It stays in the
+- A page at or below a listed path is left out of `sitemap.xml` and carries
+  this tag: `<meta name="robots" content="noindex">`. It stays in the
   contents, the previous and next links, link previews and the manual's own
   search: only search engines are asked to leave it out.
 - A path is the one in the page's URL, matched by whole segments and by case:
@@ -572,8 +573,9 @@ open.
   stock MyST's ([#347]).
 - **A dark-mode file for a diagram** that cannot be drawn into the page: it
   keeps its own colours ([#354]).
-- **A `date` for the whole project**, from `myst.yml` ([#356]); nor dates from
-  git history, which a build step could write into each page's `date` ([#356]).
+- **Dates from `myst.yml` or from git history.** A `date` set for the whole
+  project is not shown, and dates from git history need a build step that
+  writes each page's `date` ([#356]).
 - **Margin notes.** There is no margin column, so `{margin}` content sits in
   the text ([#338]).
 - **A `logo` option.** The header shows the QuantEcon mark and the manual's
@@ -609,7 +611,7 @@ shared search follow both modes.
 | `--qm-accent-rule` | the border of a note callout and of a step marker | `#97bed9` | `#38576e` |
 | `--qm-caution` | a rule callout's title and the warning callouts' labels | `#7a4a00` | `#f0c06a` |
 | `--qm-caution-soft` | rule and warning callouts | `#fcf1da` | `#2a2211` |
-| `--qm-caution-rule` | their border | `#e0ad55` | `#7a5f27` |
+| `--qm-caution-rule` | the border of rule and warning callouts | `#e0ad55` | `#7a5f27` |
 | `--qm-code-bg` | code blocks and inline code | `#eef2f6` | `#17212b` |
 | `--qm-header-bg` | the header, over the page as it scrolls | `rgb(251 252 253 / 0.9)` | `rgb(14 20 26 / 0.88)` |
 | `--qm-shadow` | a linked card under the pointer | `0 1px 2px rgb(16 32 42 / 0.06), 0 6px 20px rgb(16 32 42 / 0.07)` | `0 1px 2px rgb(0 0 0 / 0.4), 0 6px 20px rgb(0 0 0 / 0.35)` |
@@ -639,7 +641,7 @@ The faces, type steps and measures are the same in both modes:
 - **Contrast.** `tests/unit/contrast.test.mjs` computes WCAG 2 contrast from
   `styles/tokens.css`, in both modes, for every pair the theme draws: text
   and links at 4.5:1 or more (WCAG 1.4.3), and the lines and marks a reader
-  must see, the focus ring and a diagram's flows, arrowheads and points, at
+  must see (the focus ring, and a diagram's flows, arrowheads and points) at
   3:1 or more (WCAG 1.4.11). The pairs include each callout's label, title and
   links, each block's text, each card's text and each diagram class on
   everything it is drawn on. Borders that only frame (`--qm-rule`,
@@ -685,9 +687,10 @@ npm run test:e2e -w themes/manual
 `make build-manual-zip` also writes `.deploy/quantecon-theme-manual.zip`, the
 file a release will attach.
 
-- **Unit tests** (`tests/unit`, on Node 24, which `.nvmrc` pins): the contents, the
-  outline, the title, callouts, blocks, cards, dates, `noindex`, the diagram
-  loader and the SVG sanitiser, the font files, contrast, and this README.
+- **Unit tests** (`tests/unit`, on Node 24, which `.nvmrc` pins): the
+  contents, the outline, the title, callouts, blocks, cards, dates, `noindex`,
+  the diagram loader and the SVG sanitiser, the font files, contrast, and this
+  README.
   `readme.test.mjs` fails unless every option and part in `template.yml` has
   a row under [Site options](#site-options), every token in
   `styles/tokens.css` is in the tables above with its values, and every
