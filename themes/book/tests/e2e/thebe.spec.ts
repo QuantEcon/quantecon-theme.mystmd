@@ -26,9 +26,13 @@ function watch404s(page: Page) {
 
 test.describe('Thebe assets, as they are today', () => {
   test('which pages request a file the bundle does not ship', async ({ page }, info) => {
-    // Today: every page that renders an article asks for thebe-core.min.js
-    // (thebe-react adds the script tag after hydration); the contents page,
-    // which has no article, does not.
+    // Today: every page that renders an article asks for thebe-core.min.js,
+    // whether or not it has an output. The article's `ExecuteScopeProvider`
+    // always renders `ServerMonitor` (`@myst-theme/jupyter` 2.1.1, compute
+    // off or not), which calls the Thebe loader's `load()` as it mounts, and
+    // thebe-react then adds the script tag. The fixture's contents page has
+    // no body, so it renders no article and asks for nothing; a contents
+    // page with a body renders one, and would ask too.
     const today: Record<string, string[]> = {
       '/': ['/thebe-core.min.js'],
       '/contents/': [],
