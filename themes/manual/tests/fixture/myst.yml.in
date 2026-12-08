@@ -19,6 +19,10 @@ project:
     - title: Reviewing a lecture
       children:
         - file: review-round.md
+        # A page that is not here, as a toc `url:` entry: the rail lists it
+        # as a link out of the site, and the previous and next links skip it.
+        - title: Reading a review pull request
+          url: https://quantecon.github.io/project-translation/reading-a-pr.html
         - file: reviewing-on-github.md
     - title: Reference
       children:

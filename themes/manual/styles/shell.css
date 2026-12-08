@@ -12,9 +12,10 @@
      below 900px    one column; the rail is a drawer under the header,
                     opened by the menu button
      below 600px    the previous and next links stack
-     below 480px    the brand drops "QuantEcon", and the menu button and
-                    the toggle their words, which leaves room for the
-                    manual's name beside the search button at 360px
+     below 480px    the brand hides "QuantEcon", and the menu button and
+                    the toggle their words, on screen only, which leaves
+                    room for the manual's name beside the search button at
+                    360px
    ============================================================ */
 
 /* ---------- skip link ---------- */
@@ -168,10 +169,13 @@
   min-width: 0;
   padding-block: 2.75rem 4rem;
 }
+/* A long outline scrolls within the window, as the rail does. */
 .qm-outline {
   position: sticky;
   top: calc(var(--qm-header-h) + env(safe-area-inset-top, 0px));
   align-self: start;
+  max-height: calc(100vh - var(--qm-header-h));
+  overflow-y: auto;
   padding-block: 2.9rem 2rem;
   font-size: var(--qm-step--1);
 }
@@ -215,6 +219,14 @@
   background: var(--qm-accent-soft);
   color: var(--qm-accent-strong);
   font-weight: 650;
+}
+/* A toc `url:` entry's arrow, at the end of its line. */
+.qm-nav-external svg {
+  flex: none;
+  align-self: center;
+  width: 0.85em;
+  height: 0.85em;
+  color: var(--qm-muted);
 }
 
 /* on-page outline */
@@ -324,11 +336,9 @@
   .qm-header__inner {
     gap: 0.5rem;
   }
-  .qm-brand__org {
-    display: none;
-  }
-  /* The buttons' words are hidden on screen but stay in their accessible
-     names. */
+  /* "QuantEcon" and the buttons' words are hidden on screen but stay in
+     the brand link's and the buttons' accessible names. */
+  .qm-brand__org,
   .qm-menu-button__label,
   .qm-theme-toggle__label {
     position: absolute;

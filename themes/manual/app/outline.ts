@@ -20,7 +20,10 @@ type Node = {
 };
 
 /** The outline is shown only when it has at least this many entries. */
-export const MIN_OUTLINE_ENTRIES = 2;
+const MIN_OUTLINE_ENTRIES = 2;
+
+/** Whether a page with these entries shows the outline. */
+export const showsOutline = (entries: OutlineEntry[]) => entries.length >= MIN_OUTLINE_ENTRIES;
 
 /** A node's text, as myst-common's `toText` gives it. */
 function textOf(node: Node): string {

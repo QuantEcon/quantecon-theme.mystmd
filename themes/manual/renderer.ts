@@ -16,14 +16,14 @@ import { prerender } from '@myst-theme/prerender';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import * as build from 'virtual:react-router/server-build';
-import { clearableOutputDirectory } from './rendererOutput';
+import { clearableOutputDirectory } from '@quantecon/theme-common/rendererOutput';
 
 const CLIENT_PATH = path.join(path.dirname(import.meta.dirname), 'client');
 // The theme bundle this runs from: <bundle>/renderer/server/index.js, beside
 // <bundle>/server (`myst start`), template.yml and .env.prod.
 const BUNDLE_PATH = path.dirname(path.dirname(import.meta.dirname));
 // Emptied below, so it is checked first: a build output, not the project, the
-// home directory or any part of this bundle (see rendererOutput.ts).
+// home directory or any part of this bundle (see packages/common/rendererOutput.ts).
 const OUT_PATH = clearableOutputDirectory(process.env.BUILD_DIRECTORY, { keep: [BUNDLE_PATH] });
 const CONCURRENCY = parseInt(process.env.RENDERER_CONCURRENCY ?? '4');
 

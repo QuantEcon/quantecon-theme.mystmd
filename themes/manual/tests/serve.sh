@@ -12,6 +12,9 @@
 #   STATIC                if 1, build the site with `myst build --html` (the
 #                         theme's renderer) and serve the output as a static
 #                         host does; otherwise serve it with `myst start`
+#   BASE_URL              with STATIC=1, the path the site is built for and
+#                         served under (`/some/base`), as a site deployed
+#                         below a host's root is
 #
 # The fixture is copied into tests/.fixture-build-<port> first, so the build
 # output stays out of the fixture itself and two servers can run at once.
@@ -31,8 +34,17 @@ if [ -n "${DEFAULT_COLOR_SCHEME:-}" ]; then
 fi
 cd "$work"
 if [ "${STATIC:-}" = 1 ]; then
+  # mystmd reads BASE_URL from the environment.
   myst build --html
+  root="$work/_build/html"
+  if [ -n "${BASE_URL:-}" ]; then
+    # Serve the build at its base URL: a root with the build at that path.
+    base="${BASE_URL%/}"
+    root="$work/_serve"
+    mkdir -p "$root$(dirname "$base")"
+    ln -s "$work/_build/html" "$root$base"
+  fi
   # The lecture theme's file server: no dependencies, serves a static build.
-  exec node "$here/../../lecture/tests/visual/static-server.mjs" "$work/_build/html" "$port"
+  exec node "$here/../../lecture/tests/visual/static-server.mjs" "$root" "$port"
 fi
 exec myst start --port "$port"
