@@ -23,7 +23,7 @@
     "myst-config": "^1.13.0",
     "myst-frontmatter": "^1.11.0",
     "react": "^19.2.7",
-    "react-router": "^8.5.1",
+    "react-router": "^8.5.3",
     "yaml": "^2.9.1"
   },
   "engines": {
