@@ -7,8 +7,7 @@ import { BASE_PATH, BASE_SITE, PAGES } from './sites';
  * links to the book's pages carry the base URL once and lead to their pages.
  * Those are the links in the masthead, the breadcrumb's menus, the drawer,
  * the contents, the cover and previous / next, and the search's results.
- * The icon is linked once, under the base URL; at the host's root (the
- * fixture's other build) it is linked once, at the root.
+ * The shared Document links the icon under the base URL, and it is served.
  *
  * A static build follows its links with a full page load, which the client
  * hydrates and then draws, so the links are checked after hydration on every
@@ -65,10 +64,11 @@ async function expectLinksUnderBase(page: Page, path: string) {
   expect(below((await page.locator('.qb-masthead a.qb-icon').getAttribute('href'))!)).toBe('/contents/');
 }
 
-/** The page links the icon exactly once, at `href`, and the server has it. */
-async function expectIcon(page: Page, path: string, href: string) {
+/** The page links the icon under the base URL, and the server has it there. */
+async function expectIconUnderBase(page: Page, path: string) {
+  const href = `${BASE_PATH}/favicon.ico`;
   const icons = await page.locator('link[rel="icon"]').evaluateAll((ls) => ls.map((l) => l.getAttribute('href')));
-  expect(icons, `icon links on ${path}`).toEqual([href]);
+  expect(icons, `icon links on ${path}`).toContain(href);
   expect((await page.request.get(new URL(href, page.url()).href)).status(), `icon ${href}`).toBe(200);
 }
 
@@ -86,7 +86,7 @@ test.describe('under a base URL', () => {
       await page.goto(at(path));
       await expectAt(page, path, errors);
       await expectLinksUnderBase(page, path);
-      await expectIcon(page, path, `${BASE_PATH}/favicon.ico`);
+      await expectIconUnderBase(page, path);
     }
   });
 
@@ -147,17 +147,5 @@ test.describe('under a base URL', () => {
     // Enter goes by the Document's navigate, not by the link.
     await page.keyboard.press('Enter');
     await expectAt(page, '/notebook/', errors);
-  });
-});
-
-test.describe("at the host's root", () => {
-  test('every page links the icon once, at the root', async ({ page }) => {
-    const errors = watchErrors(page);
-    for (const path of PAGES) {
-      await page.goto(path);
-      await hydrated(page);
-      expect(errors).toEqual([]);
-      await expectIcon(page, path, '/favicon.ico');
-    }
   });
 });

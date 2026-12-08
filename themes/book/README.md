@@ -89,7 +89,8 @@ The behavioural suite builds the fixture book in `tests/fixture` with the
 environments, the code cards, the colour-scheme default and a clean
 hydration (no pixel snapshots). It also builds the fixture for a base URL
 (`/some/base`), as the previews are, serves it under that path, and checks
-that every link to a page and the icon carry the base once:
+that every link to a page carries the base once, and that the icon under
+the base is served:
 
 ```sh
 make build-book
