@@ -7,6 +7,15 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 
 ## [Unreleased]
 
+### Fixed
+
+- Under a base URL, as on the previews, the theme's links to the book's
+  pages carry the base once. They carried it twice
+  (`/base/base/ch-one`), so the links in the masthead, the breadcrumb's
+  menus, the drawer, the contents, the cover and previous / next led to
+  missing pages. The icon is no longer also linked at the host's root,
+  where it 404s under a base URL.
+
 ## [0.1.0] - unreleased
 
 > The theme runs on React Router 8 and Vite with `@myst-theme/*` 2.1.1, as the

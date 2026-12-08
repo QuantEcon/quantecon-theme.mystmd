@@ -10,7 +10,6 @@ import {
   useLinkProvider,
   useProjectManifest,
   useSiteManifest,
-  withBaseurl,
 } from '@myst-theme/providers';
 import { Bibliography, Footnotes } from '@myst-theme/site';
 import {
@@ -82,14 +81,13 @@ function Article({ page, children }: { page: PageLoader; children: React.ReactNo
 
 function ChapterNav({ book, slug }: { book: Book; slug?: string }) {
   const Link = useLinkProvider();
-  const baseurl = useBaseurl();
   const { prev, next } = neighbours(book, slug);
   if (!prev && !next) return null;
   const label = (c: BookChapter) => (c.num && c.num !== '·' ? `${c.num} · ${c.title}` : c.title);
   return (
     <nav className="qb-chap-nav" aria-label="Previous and next">
       {prev ? (
-        <Link to={withBaseurl(`/${slugToUrl(prev.slug)}`, baseurl)} className="qb-chap-nav__prev">
+        <Link to={`/${slugToUrl(prev.slug)}`} className="qb-chap-nav__prev">
           <span className="qb-chap-nav__dir">← Previous</span>
           <span className="qb-chap-nav__ttl">{label(prev)}</span>
         </Link>
@@ -97,7 +95,7 @@ function ChapterNav({ book, slug }: { book: Book; slug?: string }) {
         <span />
       )}
       {next && (
-        <Link to={withBaseurl(`/${slugToUrl(next.slug)}`, baseurl)} className="qb-chap-nav__next">
+        <Link to={`/${slugToUrl(next.slug)}`} className="qb-chap-nav__next">
           <span className="qb-chap-nav__dir">Next →</span>
           <span className="qb-chap-nav__ttl">{label(next)}</span>
         </Link>
@@ -150,7 +148,6 @@ function Chapter({ page }: { page: PageLoader }) {
 
 function ContentsList({ book }: { book: Book }) {
   const Link = useLinkProvider();
-  const baseurl = useBaseurl();
   return (
     <div className="qb-toc">
       {book.groups.map((g) => (
@@ -166,7 +163,7 @@ function ContentsList({ book }: { book: Book }) {
             {g.chapters.map((c) => (
               <li key={c.slug}>
                 <Link
-                  to={withBaseurl(`/${slugToUrl(c.slug)}`, baseurl)}
+                  to={`/${slugToUrl(c.slug)}`}
                   className={`qb-toc__item${g.kind === 'matter' ? ' qb-toc__item--minor' : ''}`}
                 >
                   <span className="qb-toc__num">{c.num}</span>
@@ -236,7 +233,6 @@ function Cover({ page }: { page: PageLoader }) {
   const project: any = useProjectManifest();
   const options = ((config as any)?.options ?? {}) as BookOptions;
   const Link = useLinkProvider();
-  const baseurl = useBaseurl();
   const contentsHref = useContentsHref();
   const hasContents = hasContentsPage(project);
   const tree = useMemo(() => copyNode(page.mdast) as GenericParent, [page]);
@@ -287,10 +283,7 @@ function Cover({ page }: { page: PageLoader }) {
               {/* As in the design: to the contents page when the book has one,
                   else into the first page. */}
               <Link
-                to={withBaseurl(
-                  hasContents || !first ? contentsHref : `/${slugToUrl(first.slug)}`,
-                  baseurl,
-                )}
+                to={hasContents || !first ? contentsHref : `/${slugToUrl(first.slug)}`}
                 className="qb-btn qb-btn--primary"
               >
                 <Icon d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M4 19.5V5a2 2 0 0 1 2-2h14v14M6.5 17H20" />
@@ -387,7 +380,7 @@ function Cover({ page }: { page: PageLoader }) {
           <div className="qb-ov-grid">
             {book.groups.flatMap((g) =>
               g.chapters.map((c) => (
-                <Link key={c.slug} to={withBaseurl(`/${slugToUrl(c.slug)}`, baseurl)} className="qb-ov-card">
+                <Link key={c.slug} to={`/${slugToUrl(c.slug)}`} className="qb-ov-card">
                   <span className="qb-ov-card__pn">{[g.label, g.title].filter(Boolean).join(' · ') || ' '}</span>
                   <span className="qb-ov-card__title">
                     <span className="qb-num">{c.num}</span> {c.title}

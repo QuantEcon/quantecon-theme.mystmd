@@ -1,4 +1,4 @@
-import type { LinksFunction, MetaArgs } from 'react-router';
+import type { MetaArgs } from 'react-router';
 // Stylesheets are imported for their side effect, not as URLs for `links()`:
 // Vite then lists them as this route's CSS, which the static renderer re-bases
 // onto the site's BASE_URL. Order is cascade order: the Tailwind bundle, then
@@ -65,11 +65,6 @@ const CRITICAL_CSS = `
 :where(body){margin:0}
 `;
 
-// The root-absolute icon is the fallback for the root ErrorBoundary; the
-// shared Document adds the base-aware one after it. The stylesheets are this
-// route's CSS (the imports at the top of the file).
-export const links: LinksFunction = () => [{ rel: 'icon', href: '/favicon.ico' }];
-
 export async function loader(): Promise<SiteLoader> {
   const baseURL = normalizeBaseurl(process.env.BASE_URL);
   const config = await getConfig().catch(() => null);
@@ -111,7 +106,15 @@ export default function App() {
         baseurl={BASE_URL}
         renderers={RENDERERS}
         top={MASTHEAD_HEIGHT}
-        head={<style dangerouslySetInnerHTML={{ __html: CRITICAL_CSS }} />}
+        head={
+          <>
+            <style dangerouslySetInnerHTML={{ __html: CRITICAL_CSS }} />
+            {/* The icon is served at the site's root. Under a base URL the
+                shared Document links it with the base, and a root-absolute
+                link would 404, so this links it only without one. */}
+            {!BASE_URL && <link rel="icon" href="/favicon.ico" />}
+          </>
+        }
         lang={htmlLang(options as any)}
         dir={htmlDir(options as any)}
         bodyClassName="qb-body"

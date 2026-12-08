@@ -87,7 +87,9 @@ QuantEcon fork's and upstream mystmd's manifest shapes) and the citation meta
 The behavioural suite builds the fixture book in `tests/fixture` with the
 `myst` on `PATH` and checks each page type, the breadcrumb, the drawer, the
 environments, the code cards, the colour-scheme default and a clean
-hydration (no pixel snapshots):
+hydration (no pixel snapshots). It also builds the fixture for a base URL
+(`/some/base`), as the previews are, serves it under that path, and checks
+that every link to a page and the icon carry the base once:
 
 ```sh
 make build-book

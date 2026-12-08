@@ -6,7 +6,9 @@
 
 /app/styles/app.css
 
-# Playwright (tests/serve.sh builds the fixture into tests/.fixture-build)
+# Playwright (tests/serve.sh builds the fixture into tests/.fixture-build, and
+# into tests/.fixture-build-base for a base URL)
 /playwright-report
 /test-results
+/tests/.fixture-build-base
 /tests/.fixture-build
