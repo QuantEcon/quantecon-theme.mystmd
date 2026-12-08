@@ -234,6 +234,10 @@ jobs:
           printf 'y\nn\n' | myst init || true
           test -f myst.yml
           yq -i '.site.template = env(THEME_DIR)' myst.yml
+          # `myst init` sets project.github from the manual's repository,
+          # which is private. Without it, the public preview's pages carry no
+          # source or edit URLs into that repository.
+          yq -i 'del(.project.github)' myst.yml
           # What the upgrade changed in this working copy, for the log.
           git status --short || true
       - name: Build manual site
