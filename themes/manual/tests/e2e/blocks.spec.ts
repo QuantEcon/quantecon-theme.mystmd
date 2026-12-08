@@ -138,6 +138,10 @@ for (const { scheme, site } of SCHEMES) {
       for (const marker of markers) {
         expect(marker).toEqual(['counter(step)', t[c.text], t[c.background], t[c.border], '50%', px(2), px(2)]);
       }
+      // Each list keeps its list role where its markers are hidden.
+      for (const list of await page.locator('main .steps > ol').all()) {
+        await expect(list).toHaveAttribute('role', 'list');
+      }
       // The continued list carries its start, and its counter starts there.
       const continued = page.locator('main .steps > ol').last();
       await expect(continued).toHaveAttribute('start', '3');
