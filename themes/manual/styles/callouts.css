@@ -20,6 +20,9 @@
 
    After styles/document.css, unlayered: the rules here must win over the
    typography plugin's `.prose` margins and the reading column's lists.
+   The family selectors are wrapped in :where(), so a kind's own rules
+   (important's border and pill, the rule's title) win over its family's
+   by coming later.
    ============================================================ */
 
 .qm-callout {
@@ -28,11 +31,11 @@
   background: var(--qm-surface);
   padding: 0.9rem 1.1rem;
 }
-.qm-callout[data-family='accent'] {
+.qm-callout:where([data-family='accent']) {
   border-color: var(--qm-accent-rule);
   background: var(--qm-accent-soft);
 }
-.qm-callout[data-family='caution'] {
+.qm-callout:where([data-family='caution']) {
   border-color: var(--qm-caution-rule);
   background: var(--qm-caution-soft);
 }
@@ -64,10 +67,10 @@
   text-transform: uppercase;
   color: var(--qm-muted);
 }
-.qm-callout[data-family='accent'] .qm-callout__pill {
+.qm-callout:where([data-family='accent']) .qm-callout__pill {
   color: var(--qm-accent-strong);
 }
-.qm-callout[data-family='caution'] .qm-callout__pill {
+.qm-callout:where([data-family='caution']) .qm-callout__pill {
   color: var(--qm-caution);
 }
 .qm-callout--important .qm-callout__pill {
