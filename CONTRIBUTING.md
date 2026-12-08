@@ -73,6 +73,7 @@ packages/
     renderers/       #   lists.tsx (fancy ordered lists)
     styles/          #   lists.css, rtl.css
     i18n.ts seo.ts longCell.ts revalidate.ts colorScheme.tsx
+    copyMath.ts copyMathFormat.ts
     tests/unit/      #   unit tests for the helpers above
 themes/
   book/              # @quantecon/book-theme — ships as quantecon-theme-book.zip (book-v* tags)

@@ -924,6 +924,234 @@ test.describe("Content typography", () => {
 });
 
 /**
+ * Copying maths. KaTeX renders each expression twice, as MathML for screen
+ * readers and as HTML for the eye, so the browser's own copy pastes both.
+ * The theme's copy handler (packages/common/copyMath.ts) puts each
+ * expression on the clipboard once, as its TeX: `$…$` inline and `$$…$$`
+ * for display maths. Each test makes a selection, presses the real copy
+ * shortcut, and reads what a later copy listener saw as well as what reached
+ * the clipboard. A bare number (`$500$` copied as `500`) is covered by the
+ * unit tests in packages/common: the mystmd that builds the fixture rewrites
+ * `$500$` before the theme sees it.
+ */
+test.describe("Copying maths", () => {
+  test.use({ permissions: ["clipboard-read", "clipboard-write"] });
+
+  const EULER = "$e^{i\\pi} + 1 = 0$";
+  const SENTENCE =
+    `Some prose with emphasis, inline code, and an inline equation ${EULER}.` +
+    " Here is a link and a footnote reference.[1]";
+  const count = (text: string, part: string) => text.split(part).length - 1;
+
+  type Copied = { prevented: boolean; plain: string; html: string };
+
+  test.beforeEach(async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chrome", "not viewport-dependent");
+    // A listener on window runs after the handler on document, so it sees
+    // what the handler put on the clipboard and whether it took over the copy.
+    await page.addInitScript(() => {
+      const copies: Copied[] = [];
+      (window as unknown as { copies: Copied[] }).copies = copies;
+      window.addEventListener("copy", (event) => {
+        copies.push({
+          prevented: event.defaultPrevented,
+          plain: event.clipboardData?.getData("text/plain") ?? "",
+          html: event.clipboardData?.getData("text/html") ?? "",
+        });
+      });
+    });
+  });
+
+  /**
+   * Run `select` in the page, press the copy shortcut, and return what the
+   * copy event carried, the clipboard's text afterwards, and whether the
+   * selection was left as it was.
+   */
+  async function copy(page: Page, select: () => void) {
+    await page.evaluate(select);
+    const before = await page.evaluate(() => getSelection()!.toString());
+    await page.evaluate(() => navigator.clipboard.writeText("(not copied)"));
+    const seen = await page.evaluate(
+      () => (window as unknown as { copies: Copied[] }).copies.length
+    );
+    await page.keyboard.press("ControlOrMeta+C");
+    await page.waitForFunction(
+      (n) => (window as unknown as { copies: Copied[] }).copies.length > n,
+      seen
+    );
+    return page.evaluate(async (before) => {
+      const copies = (window as unknown as { copies: Copied[] }).copies;
+      return {
+        ...copies[copies.length - 1],
+        clipboard: await navigator.clipboard.readText(),
+        selectionKept: getSelection()!.toString() === before,
+      };
+    }, before);
+  }
+
+  // Selections, run in the page. The intro paragraph with Euler's identity:
+  const sentence = () => {
+    const p = Array.from(document.querySelectorAll(".article p")).find((el) =>
+      el.textContent!.startsWith("Some prose")
+    )!;
+    getSelection()!.selectAllChildren(p);
+  };
+
+  test("inline-sentence", async ({ page }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    const copied = await copy(page, sentence);
+    expect(copied.prevented, "the handler takes over the copy").toBe(true);
+    expect(copied.plain).toBe(SENTENCE);
+    expect(copied.clipboard, "what reaches the clipboard").toBe(SENTENCE);
+    // Neither rendering of the expression: no MathML 𝜋, no HTML π.
+    expect(copied.clipboard).not.toMatch(/[π\u{1d70b}]/u);
+    expect(copied.selectionKept, "the user's selection is not widened").toBe(true);
+  });
+
+  // A selection that starts or ends part-way through an expression copies the
+  // whole expression, never a fragment of its glyphs.
+  test("partial-expression", async ({ page }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    const startInside = await copy(page, () => {
+      const p = Array.from(document.querySelectorAll(".article p")).find((el) =>
+        el.textContent!.startsWith("Some prose")
+      )!;
+      // From the `=` glyph to the end of the paragraph.
+      const rel = p.querySelector(".katex-html .mrel")!;
+      getSelection()!.setBaseAndExtent(rel.firstChild!, 0, p, p.childNodes.length);
+    });
+    expect(startInside.plain).toBe(`${EULER}. Here is a link and a footnote reference.[1]`);
+    expect(startInside.clipboard).toBe(startInside.plain);
+    expect(startInside.selectionKept).toBe(true);
+
+    const endInside = await copy(page, () => {
+      const p = Array.from(document.querySelectorAll(".article p")).find((el) =>
+        el.textContent!.startsWith("Some prose")
+      )!;
+      // From "prose" to the middle of the `+` glyph.
+      const bin = p.querySelector(".katex-html .mbin")!;
+      getSelection()!.setBaseAndExtent(p.firstChild!, 5, bin.firstChild!, 1);
+    });
+    expect(endInside.plain).toBe(
+      `prose with emphasis, inline code, and an inline equation ${EULER}`
+    );
+    expect(endInside.clipboard).toBe(endInside.plain);
+    expect(endInside.selectionKept).toBe(true);
+  });
+
+  // Blocks keep their line breaks, as the browser's own copy lays them out: a
+  // blank line after a paragraph and a single break after a heading.
+  test("multi-paragraph", async ({ page }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    const copied = await copy(page, () => {
+      const ps = Array.from(document.querySelectorAll(".article p"));
+      const from = ps.find((el) => el.textContent!.startsWith("This is a"))!;
+      const to = ps.find((el) => el.textContent!.startsWith("Some prose"))!;
+      getSelection()!.setBaseAndExtent(from, 0, to, to.childNodes.length);
+    });
+    expect(copied.plain).toBe(
+      "This is a visual-regression fixture for the QuantEcon MyST theme. It exercises" +
+        " the main rendering surfaces so we can diff the theme across versions.\n\n" +
+        `A section\n${SENTENCE}`
+    );
+    expect(copied.clipboard).toBe(copied.plain);
+  });
+
+  // Display maths as `$$…$$` on lines of its own, without the equation
+  // numbers beside it: "(2)" appears once, from the cross-reference.
+  test("display", async ({ page }) => {
+    await page.goto("/features", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    const INTEGRAL = "$$\\int_{-\\infty}^{\\infty} e^{-x^2}\\,dx = \\sqrt{\\pi}$$";
+    const EULER_EQ = "$$A_{t+1} = (1 + r)\\,(A_t - c_t)$$";
+    const copied = await copy(page, () => {
+      const ps = Array.from(document.querySelectorAll(".article p"));
+      const from = ps.find((el) => el.textContent === "Display math:")!;
+      const to = ps.find((el) => el.textContent!.startsWith("See "))!;
+      getSelection()!.setBaseAndExtent(from, 0, to, to.childNodes.length);
+    });
+    expect(copied.plain).toBe(
+      `Display math:\n\n${INTEGRAL}\nA numbered equation:\n\n${EULER_EQ}\nSee (2).`
+    );
+    expect(copied.clipboard).toBe(copied.plain);
+    // The rich-text copy leaves the numbers out too.
+    expect(count(copied.html, INTEGRAL)).toBe(1);
+    expect(count(copied.html, "(2)"), "only the cross-reference").toBe(1);
+    expect(copied.html).not.toContain("(1)");
+
+    // Starting inside a display expression widens to the whole of it.
+    const fromInside = await copy(page, () => {
+      const rel = document.querySelector("#euler .katex-html .mrel")!;
+      const to = Array.from(document.querySelectorAll(".article p")).find((el) =>
+        el.textContent!.startsWith("See ")
+      )!;
+      getSelection()!.setBaseAndExtent(rel.firstChild!, 0, to, to.childNodes.length);
+    });
+    expect(fromInside.plain).toBe(`${EULER_EQ}\nSee (2).`);
+    expect(fromInside.selectionKept).toBe(true);
+  });
+
+  // A selection with no maths in it is the browser's to copy.
+  test("no-maths", async ({ page }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    const copied = await copy(page, () => {
+      const from = Array.from(document.querySelectorAll(".article p")).find((el) =>
+        el.textContent!.startsWith("This is a")
+      )!;
+      const to = Array.from(document.querySelectorAll(".article h2")).find((el) =>
+        el.textContent!.includes("A section")
+      )!;
+      getSelection()!.setBaseAndExtent(from, 0, to, to.childNodes.length);
+    });
+    expect(copied.prevented, "the default copy goes ahead").toBe(false);
+    expect(copied.plain, "nothing set on the clipboard data").toBe("");
+    expect(copied.html).toBe("");
+    expect(copied.clipboard).toMatch(/across versions\.\s+A section/);
+  });
+
+  // The HTML flavour keeps the markup around the maths and carries each
+  // expression once as TeX, so a rich-text paste reads the same as plain text.
+  test("html-flavour", async ({ page }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    const copied = await copy(page, sentence);
+    expect(count(copied.html, EULER), "TeX once in the HTML").toBe(1);
+    expect(copied.html).not.toContain("katex");
+    expect(copied.html).not.toContain("<math");
+    expect(copied.html, "the surrounding markup is kept").toMatch(/<em\b[^>]*>emphasis<\/em>/);
+
+    await page.evaluate(() => {
+      const box = document.createElement("div");
+      box.id = "paste-target";
+      box.contentEditable = "true";
+      document.body.append(box);
+      box.focus();
+    });
+    await page.keyboard.press("ControlOrMeta+V");
+    const box = page.locator("#paste-target");
+    await expect(box).toContainText(EULER);
+    const pasted = await box.innerText();
+    expect(count(pasted, EULER), "TeX once in the paste").toBe(1);
+    expect(pasted).not.toMatch(/[π\u{1d70b}]/u);
+    await expect(box.locator("em")).toHaveText("emphasis");
+  });
+
+  // The deployed shape: a `myst build --html` behind a plain file server.
+  test("static-build", async ({ page }) => {
+    const staticBase = `http://localhost:${process.env.STATIC_PORT || "3114"}`;
+    await page.goto(`${staticBase}/`, { waitUntil: "domcontentloaded" });
+    await settle(page);
+    const copied = await copy(page, sentence);
+    expect(copied.plain).toBe(SENTENCE);
+    expect(copied.clipboard).toBe(SENTENCE);
+  });
+});
+
+/**
  * Multilingual editions: the language switcher and hreflang alternates,
  * right-to-left layout and translator credit. The main fixture configures
  * two editions (en current) and a project-level translator with a

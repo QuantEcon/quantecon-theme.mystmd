@@ -24,6 +24,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > off Remix v1 at last. Consumers need **mystmd 1.11.0 or later** (QuantEcon/mystmd
 > from `qe-v11`) for `myst build --html`, and **Node 22.22 or later**.
 
+### Added
+- **Copied maths pastes once, as its TeX.** KaTeX renders each expression
+  twice, as MathML for screen readers and as HTML for the eye, and the
+  browser's own copy took both, so every expression in a copied sentence
+  pasted twice, split across lines. The theme's copy handler puts each one on
+  the clipboard once: inline maths as `$…$`, display maths as `$$…$$` on a
+  line of its own, and a bare number such as `$500$` as `500`. A selection that
+  starts or ends inside an expression takes the whole of it, paragraph breaks
+  are kept, and equation numbers are left out. The rich-text copy carries the
+  same TeX, so a paste into a document or an email reads the same. Macros are
+  copied as written, not expanded. A selection with no maths in it, and a copy
+  from a form field, is left to the browser. Find-in-page still cannot match a
+  phrase that runs across an expression
+  ([#247](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/247),
+  [#364](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/364)).
+
 ### Changed
 - **The theme moves from Remix 1.17 to React Router 8 and Vite 8, and from
   `@myst-theme/*` 1.3.0 to 2.1.1**, following upstream's book theme

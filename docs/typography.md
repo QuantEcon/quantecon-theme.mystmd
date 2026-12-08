@@ -52,3 +52,28 @@ text, short of the 3:1 WCAG 1.4.1 asks before colour alone may mark a link,
 and no link colour clears both that and 4.5:1 on white. That residue is the
 cost of matching the lecture builds; closing it means a non-colour resting
 cue, not a different blue.
+
+## Copying maths
+
+KaTeX renders each expression twice, as MathML for screen readers and as HTML
+for the eye, so a browser's own copy pastes both, split across lines. The
+theme puts each expression on the clipboard once, as its TeX:
+
+| Selected | Pasted |
+| --- | --- |
+| inline maths, `$\beta = 0.96$` | `$\beta = 0.96$` |
+| a bare number, `$500$` | `500` |
+| display maths | `$$…$$` on a line of its own, without its equation number |
+
+A bare number is digits, with an optional sign and decimal point, and nothing
+else: `$10^{-4}$`, `$x = 1$` and `$50{,}000$` keep their dollar signs. A
+selection that starts or ends inside an expression takes the whole of it, and
+paragraph breaks are kept. Macros are copied as written, so `$\EE x$` pastes
+as `$\EE x$`, not as their expansion; see
+[maths macros](migrating.md#maths-macros). A rich-text paste, into a document
+or an email, carries the same TeX. A selection with no maths in it is copied
+by the browser as before.
+
+Find-in-page still cannot match a phrase that runs across an expression,
+because of the way KaTeX lays maths out. It cannot on the Sphinx sites
+either.
