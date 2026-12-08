@@ -1133,9 +1133,6 @@ details.qb-env[open] > summary::after {
 .qb-notes .myst-footnotes-item:is(:target, :focus) .myst-footnote-content {
   color: var(--qb-ink);
 }
-.qb-notes .myst-footnotes-item:focus {
-  outline: none;
-}
 .qb-notes .myst-footnote-content p {
   margin: 0 !important;
 }
