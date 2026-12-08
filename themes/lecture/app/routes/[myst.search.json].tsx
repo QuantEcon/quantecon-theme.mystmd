@@ -1,5 +1,5 @@
 import { data } from "react-router";
-import { getMystSearchJson } from "~/backend/loaders.server";
+import { getMystSearchJson } from "@quantecon/theme-common/backend/loaders.server";
 
 // A route of its own, not a case of the page-JSON route: the static renderer
 // writes out every fixed (non-dynamic) route, so this is how the search index

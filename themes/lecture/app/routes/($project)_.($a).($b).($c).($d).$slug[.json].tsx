@@ -1,6 +1,6 @@
 import { isFlatSite } from "@myst-theme/common";
 import { data, type LoaderFunctionArgs } from "react-router";
-import { getConfig, getPage } from "~/backend/loaders.server";
+import { getConfig, getPage } from "@quantecon/theme-common/backend/loaders.server";
 
 function api404(message = "No API route found at this URL") {
   return data(

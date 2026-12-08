@@ -1,5 +1,5 @@
 import { data } from "react-router";
-import { getMystXrefJson } from "~/backend/loaders.server";
+import { getMystXrefJson } from "@quantecon/theme-common/backend/loaders.server";
 
 // A route of its own, like `/myst.search.json`, so the static renderer writes
 // it out.

@@ -1,0 +1,10 @@
+{
+  "name": "@quantecon/book-theme",
+  "version": "VERSION",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.22.0"
+  },
+  "description": "The QuantEcon book theme for MyST (Manuscript). Built bundle; see https://github.com/QuantEcon/quantecon-theme.mystmd"
+}
