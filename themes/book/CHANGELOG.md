@@ -13,9 +13,17 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   kinds; the rest (parameters, decorators and prompts, interpolations,
   variables, regular expressions, YAML bullets, links, tags in comments and
   others) fell through to upstream's XCode and VS 2015 palettes, as did the
-  dark code ground. Each added colour passes WCAG AA on the code ground in
-  light and dark
+  dark code ground
   ([#343](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/343)).
+  - Every token now passes WCAG AA on the code ground and on an emphasised
+    line, in light and dark. Code has its own colours for this
+    (`--qb-code-*`). In light, strings, function and class names,
+    decorators and literals are a shade darker than their prose hues.
+    Comments move from `faint` to `muted` in both schemes, a shade darker
+    still in light.
+  - Line numbers are quiet, as comments are, where upstream drew them gray
+    and blue. An emphasised line no longer also lays a faint band across the
+    top of the page.
 
 ## [0.1.0] - unreleased
 

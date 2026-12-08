@@ -53,12 +53,22 @@
   --qb-ink-soft: #3a362e;
   --qb-muted: #6f6a5f;
   /* As designed, 3.24:1 on the paper (3.40:1 for the dark value): under AA
-     for the small labels and code comments that use it. Raising it to pass
-     would make it the same colour as --qb-muted; left for a design decision. */
+     for the small labels that use it. Raising it to pass would make it the
+     same colour as --qb-muted; left for a design decision. */
   --qb-faint: #908a7c;
   --qb-rule: #e4dece;
   --qb-link: var(--qb-blue);
   --qb-code-bg: #f4f1ea;
+  /* Token colours for code cards only. Each must pass WCAG AA (4.5:1) on
+     --qb-code-bg and on an emphasised line, which the accent tints. In light
+     the design's string, name, muted, proof and clay colours do not, so
+     these are the same hues made darker until they do, by 0.01 to 0.05 in
+     OKLab lightness. Prose keeps the design's colours. */
+  --qb-code-string: #20704f;
+  --qb-code-name: #875904;
+  --qb-code-muted: #676257;
+  --qb-code-meta: #66625c;
+  --qb-code-clay: #a24737;
   --qb-shadow: 0 1px 2px rgba(40, 34, 20, 0.05), 0 8px 30px rgba(40, 34, 20, 0.06);
   /* Figures are drawn for white paper; dark mode keeps them on this. */
   --qb-figure-bg: transparent;
@@ -78,6 +88,12 @@
   --qb-clay: #db8a64;
   --qb-link: #6fb0e0;
   --qb-code-bg: #1c1d22;
+  /* The dark colours already pass on both grounds. */
+  --qb-code-string: var(--qb-c-example);
+  --qb-code-name: var(--qb-c-remark);
+  --qb-code-muted: var(--qb-muted);
+  --qb-code-meta: var(--qb-c-proof);
+  --qb-code-clay: var(--qb-clay);
   --qb-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 36px rgba(0, 0, 0, 0.35);
   --qb-c-theorem: #5fa3d6;
   --qb-c-definition: #db8a64;
