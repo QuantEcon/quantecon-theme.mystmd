@@ -31,6 +31,8 @@ const CALLOUTS: [kind: string, pill: string | null, title: string | null][] = [
   ['admonition', null, 'Where to ask'],
   ['tip', 'Tip', 'Keep your suggestions in one review'],
   ['note', 'Note', 'When sync starts'],
+  // An untitled `{admonition}` with `:class: dropdown`.
+  ['admonition', null, 'Details'],
   ['hint', 'Hint', null],
   ['caution', 'Caution', null],
   ['attention', 'Attention', null],
@@ -248,7 +250,7 @@ test.describe('callouts on the page', () => {
 
   test('`:class: dropdown` is a native details element, opened by its title row', async ({ page }) => {
     await open(page, PAGE);
-    const dropdown = page.locator('main details.qm-callout');
+    const dropdown = page.locator('main details.qm-callout--note');
     await expect(dropdown).toHaveCount(1);
     await expect(dropdown).toHaveClass(/\bqm-callout--note\b/);
     const summary = dropdown.locator(':scope > summary.qm-callout__title');
@@ -261,6 +263,25 @@ test.describe('callouts on the page', () => {
     await expect(dropdown).toHaveAttribute('open', '');
     await expect(body).toBeVisible();
     await expect(body).toContainText('Once an edition is complete');
+  });
+
+  test('an untitled plain dropdown opens from a title row of its own, labelled "Details"', async ({ page }) => {
+    await open(page, PAGE);
+    const dropdown = page.locator('main details.qm-callout--admonition');
+    await expect(dropdown).toHaveCount(1);
+    const summary = dropdown.locator(':scope > summary');
+    await expect(summary).toHaveCount(1);
+    await expect(summary).toHaveClass('qm-callout__title');
+    await expect(summary).toHaveText('Details');
+    await expect(summary.locator('.qm-callout__pill')).toHaveCount(0);
+    // The row's own chevron, not the browser's disclosure marker.
+    await expect(summary).toHaveCSS('list-style-type', 'none');
+    expect(await summary.evaluate((el) => getComputedStyle(el, '::after').borderRightStyle)).toBe('solid');
+    const body = dropdown.locator('.qm-callout__body');
+    await expect(body).toBeHidden();
+    await summary.click();
+    await expect(dropdown).toHaveAttribute('open', '');
+    await expect(body).toContainText('is in the first line of each draft');
   });
 
   test('a labelled callout has its label as its id, and a link to it lands on it', async ({ page }) => {
@@ -287,7 +308,7 @@ test.describe('callouts at 390px', () => {
     test(`in ${scheme} mode, no callout and nothing on the page is wider than the window`, async ({ page }) => {
       await open(page, `${site}${PAGE}`);
       await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${scheme}\\b`));
-      await page.locator('main details.qm-callout > summary').click();
+      for (const summary of await page.locator('main details.qm-callout > summary').all()) await summary.click();
       await page.evaluate(() => document.fonts.ready);
       const [scrollWidth, innerWidth] = await page.evaluate(() => [
         document.documentElement.scrollWidth,

@@ -100,6 +100,13 @@ A callout with the class `dropdown` shows only its title until you open it.
 Once an edition is complete and runs on a stable release of the engine, sync pull requests carry later changes from the English lectures to it. See [How a review round works](../review-round.md).
 :::
 
+An admonition with no title and no kind opens from a row labelled "Details".
+
+:::{admonition}
+:class: dropdown
+The engine's version is in the first line of each draft's front matter.
+:::
+
 ## Other kinds
 
 MyST has five more kinds of admonition. Each is drawn in the family closest to it: a hint as a tip, and the others as a warning.

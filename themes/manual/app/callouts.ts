@@ -15,7 +15,8 @@
  *     `rule` overrides it (`{warning}` with `:class: rule` shows its pill,
  *     "Rule", alone);
  *   - a plain `{admonition}` shows its title alone, with no pill, and has no
- *     title row when it has no title.
+ *     title row when it has no title, unless it is a dropdown: its row,
+ *     which opens it, then reads "Details".
  *
  * Plain TypeScript with no imports, so tests/unit runs it under `node --test`.
  */
@@ -119,10 +120,13 @@ export function calloutOf(node: CalloutNode): Callout {
   const body = titled ? rest : (node.children ?? []);
   const text = titled ? textOf(first).trim() : '';
 
+  const dropdown = lower.includes('dropdown');
   let pill: string | undefined;
   let title: CalloutNode[] | undefined;
   if (kind === 'admonition') {
     if (text) title = first.children ?? [];
+    // A dropdown opens from its title row, so it always has one.
+    else if (dropdown) title = [{ type: 'text', value: 'Details' }];
   } else {
     pill = CALLOUT_KINDS[kind].label;
     // mystmd's default title is the directive's name, which `rule` replaces.
@@ -136,7 +140,7 @@ export function calloutOf(node: CalloutNode): Callout {
     pill,
     title,
     body,
-    dropdown: lower.includes('dropdown'),
+    dropdown,
     open: node.open === true,
     id: node.html_id || node.identifier || undefined,
     classes: classes.filter((_, i) => lower[i] !== 'dropdown' && !isKind(lower[i])),

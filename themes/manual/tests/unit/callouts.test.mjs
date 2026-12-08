@@ -157,6 +157,20 @@ test('`:class: dropdown` and `:open:`', () => {
   assert.equal(calloutOf(admonition({ kind: 'note' }, title(text('Note')))).dropdown, false);
 });
 
+test('an untitled plain dropdown has a title row of its own, "Details", to open it by', () => {
+  const c = calloutOf(admonition({ class: 'dropdown' }, para('Body')));
+  assert.deepEqual([c.kind, c.dropdown, ...row(c)], ['admonition', true, undefined, 'Details']);
+  assert.deepEqual(c.body, [para('Body')]);
+  // A titled one keeps its title; one that is not a dropdown still has no row.
+  assert.deepEqual(row(calloutOf(admonition({ class: 'dropdown' }, title(text('More')), para('Body')))), [
+    undefined,
+    'More',
+  ]);
+  assert.deepEqual(row(calloutOf(admonition({}, para('Body')))), [undefined, undefined]);
+  // A kind's dropdown opens from its pill.
+  assert.deepEqual(row(calloutOf(admonition({ class: 'tip dropdown' }, para('Body')))), ['Tip', undefined]);
+});
+
 test("a label is the callout's id", () => {
   const node = admonition(
     { kind: 'note', label: 'my-note', identifier: 'my-note', html_id: 'my-note' },
