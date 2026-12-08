@@ -66,6 +66,8 @@ test.describe('furniture', () => {
       const label = box.locator('.myst-admonition-header-text');
       expect(await css(label, 'color')).toBe(colour);
       expect(await css(label, 'font-style')).toBe('italic');
+      // A title is free text, so nothing is appended to it ("Why?." would read wrong).
+      expect(await label.first().evaluate((el) => getComputedStyle(el, '::after').content)).toBe('none');
       await expect(box.locator('.myst-admonition-header svg').first()).toBeHidden();
     }
     // A generic admonition keeps its own title, and takes the neutral grey
@@ -96,6 +98,8 @@ test.describe('furniture', () => {
     const dropdown = page.locator('.qb-article details.myst-dropdown');
     await expect(dropdown).toHaveCount(1);
     expect(await css(dropdown.locator('.myst-dropdown-header-title'), 'font-style')).toBe('italic');
+    // A dropdown has no kind: its rule takes the proof's grey, as a generic admonition's does.
+    expect(await css(dropdown, 'border-left-color')).toBe(await token(page, '--qb-c-proof'));
     await dropdown.locator('summary').click();
     await expect(dropdown.locator('.myst-dropdown-body')).toContainText('Its body.');
     await dropdown.locator('summary').click();
@@ -136,6 +140,17 @@ test.describe('furniture', () => {
     expect(await css(refs.locator('.myst-bibliography-header'), 'color')).toBe(await token(page, '--qb-muted'));
     await expect(refs.locator('.myst-bibliography-item')).toHaveCount(3);
     expect(await css(refs.locator('.myst-bibliography-item'), 'text-indent')).not.toBe('0px');
+    expect(await css(refs.locator('.myst-bibliography-list ol'), 'list-style-type')).toBe('none');
+    // The ¶ upstream shows on a hovered kicker keeps the kicker's colour, not the article's link.
+    await refs.locator('.myst-bibliography-header').hover();
+    const pilcrow = refs.locator('.myst-bibliography-header > a');
+    expect(await css(pilcrow, 'color')).toBe(await token(page, '--qb-muted'));
+    expect(await css(pilcrow, 'text-decoration-line')).toBe('none');
+    // With `numbered_references` on, Pages.tsx adds `qb-bibliography--numbered` (the
+    // fixture runs with it off): the entries are numbered, without the hanging indent.
+    await refs.evaluate((el) => el.classList.add('qb-bibliography--numbered'));
+    expect(await css(refs.locator('.myst-bibliography-list ol'), 'list-style-type')).toBe('decimal');
+    expect(await css(refs.locator('.myst-bibliography-item'), 'text-indent')).toBe('0px');
     expect(errors).toEqual([]);
   });
 
@@ -211,6 +226,13 @@ test.describe('furniture', () => {
     expect(ruled).toBe(1);
     // The notes stay within the page: no sideways scroll.
     expect(await page.evaluate(() => document.scrollingElement!.scrollWidth)).toBeLessThanOrEqual(1360);
+    // A clicked mark takes the reader to its note, set in ink. The HashLink
+    // focuses the note and replaces the URL's fragment, which leaves `:target` unset.
+    const first = notes.locator('.myst-footnotes-item').first();
+    expect(await css(first.locator('.myst-footnote-content'), 'color')).toBe(await token(page, '--qb-muted'));
+    await mark.click();
+    await expect(first).toBeFocused();
+    await expect.poll(() => css(first.locator('.myst-footnote-content'), 'color')).toBe(await token(page, '--qb-ink'));
     expect(errors).toEqual([]);
   });
 
@@ -242,6 +264,17 @@ test.describe('furniture', () => {
     await expect(cardBack).toBeVisible();
     const [cardBox, cardBackBox] = await Promise.all([card.boundingBox(), cardBack.boundingBox()]);
     expect(cardBackBox!.y).toBeGreaterThanOrEqual(cardBox!.y + cardBox!.height - 1);
+    // A note of two paragraphs keeps the break between them, and the ↩ runs
+    // on after the second.
+    const paras = notes.locator('#fn-b .myst-footnote-content > p');
+    await expect(paras).toHaveCount(2);
+    const [p1, p2, back2] = await Promise.all([
+      paras.nth(0).boundingBox(),
+      paras.nth(1).boundingBox(),
+      notes.locator('#fn-b .myst-footnote-backlinks a').boundingBox(),
+    ]);
+    expect(p2!.y - (p1!.y + p1!.height)).toBeGreaterThan(4);
+    expect(Math.abs(back2!.y - p2!.y)).toBeLessThan(8);
     // A note of one paragraph still runs its ↩ on after the text.
     const text = notes.locator('#fn-a .myst-footnote-content > p');
     expect(await css(text, 'display')).toBe('inline');

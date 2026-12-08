@@ -107,6 +107,18 @@ function ChapterNav({ book, slug }: { book: Book; slug?: string }) {
   );
 }
 
+/**
+ * Upstream's references under the theme's notes rules. With
+ * `numbered_references` on, a citation prints its entry's number, so the
+ * list is numbered too (styles/book.css `.qb-bibliography--numbered`).
+ */
+function References() {
+  const config = useSiteManifest();
+  const options = ((config as any)?.options ?? {}) as BookOptions;
+  const numbered = options.numbered_references ? ' qb-bibliography--numbered' : '';
+  return <Bibliography containerClassName={`qb-notes qb-bibliography${numbered}`} />;
+}
+
 /* ------------------------------------------------------------------ chapter */
 
 function Chapter({ page }: { page: PageLoader }) {
@@ -138,7 +150,7 @@ function Chapter({ page }: { page: PageLoader }) {
             </header>
             <MyST ast={tree} />
             <Notes containerClassName="qb-notes qb-footnotes" />
-            <Bibliography containerClassName="qb-notes qb-bibliography" />
+            <References />
             <ChapterNav book={book} slug={page.slug} />
           </article>
         </Article>
@@ -203,7 +215,7 @@ function Contents({ page }: { page: PageLoader }) {
             <div className="qb-toc-intro">
               <MyST ast={tree} />
               <Notes containerClassName="qb-notes qb-footnotes" />
-              <Bibliography containerClassName="qb-notes qb-bibliography" />
+              <References />
             </div>
           </Article>
         )}
@@ -377,7 +389,7 @@ function Cover({ page }: { page: PageLoader }) {
               <div className={`qb-article ${GRID}`}>
                 <MyST ast={tree} />
                 <Notes containerClassName="qb-notes qb-footnotes" />
-                <Bibliography containerClassName="qb-notes qb-bibliography" />
+                <References />
               </div>
             </section>
           </Article>

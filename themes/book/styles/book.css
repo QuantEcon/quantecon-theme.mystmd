@@ -769,9 +769,6 @@ details.qb-env[open] > summary::after {
   color: var(--qb-c) !important;
   overflow: visible;
 }
-.qb-article .myst-admonition-header-text::after {
-  content: '.';
-}
 .qb-article .myst-admonition-header svg {
   display: none;
 }
@@ -793,7 +790,7 @@ details.qb-env[open] > summary::after {
   background: transparent !important;
   box-shadow: none !important;
   border: 0 !important;
-  border-left: 1.5px solid var(--qb-rule) !important;
+  border-left: 1.5px solid var(--qb-c) !important;
   border-radius: 0 !important;
   padding: 2px 0 2px 20px !important;
   margin: 1.5em 0 !important;
@@ -1094,6 +1091,13 @@ details.qb-env[open] > summary::after {
   color: var(--qb-muted) !important;
   margin: 0 0 0.8em;
 }
+/* The ¶ that upstream shows when a kicker is hovered: in the kicker's colour,
+   not the article's underlined link. */
+.qb-notes .myst-footnotes-header > a,
+.qb-notes .myst-bibliography-header > a {
+  color: inherit !important;
+  text-decoration: none !important;
+}
 .qb-notes .myst-footnotes-list,
 .qb-notes .myst-bibliography-list {
   padding-left: 0 !important;
@@ -1117,11 +1121,22 @@ details.qb-env[open] > summary::after {
 .qb-notes .myst-footnotes-item::marker {
   color: var(--qb-muted);
 }
-.qb-notes .myst-footnotes-item:target .myst-footnote-content {
+/* The note a reader jumped to, in ink. A footnote mark's HashLink scrolls
+   with history.replaceState, which leaves `:target` unchanged, and focuses
+   the note instead; `:target` still covers a loaded `#fn-…` URL. */
+.qb-notes .myst-footnotes-item:is(:target, :focus) .myst-footnote-content {
   color: var(--qb-ink);
+}
+.qb-notes .myst-footnotes-item:focus {
+  outline: none;
 }
 .qb-notes .myst-footnote-content p {
   margin: 0 !important;
+}
+/* A note of several paragraphs keeps the break between them; the last one
+   runs on into the ↩ below, so the gap is the earlier paragraphs' margin. */
+.qb-notes .myst-footnote-content > p:not(:last-child) {
+  margin-bottom: 0.5em !important;
 }
 /* As the design's `.footnotes li`: the back-link is a plain ↩ (`a.plain`)
    running on after the note, in the note's face and colour, always shown.
@@ -1144,7 +1159,10 @@ details.qb-env[open] > summary::after {
   font: inherit;
   text-decoration: none !important;
 }
-/* The references: author–year entries with a hanging indent, unnumbered. */
+/* The references: author–year entries with a hanging indent, unnumbered.
+   With `numbered_references` on, a citation prints its entry's number, so
+   the list is numbered as the notes are (`qb-bibliography--numbered`, set
+   from the option in app/components/Pages.tsx). */
 .qb-notes .myst-bibliography-list ol {
   list-style: none;
   margin: 0;
@@ -1156,16 +1174,23 @@ details.qb-env[open] > summary::after {
   text-indent: -1.6em;
   scroll-margin-top: calc(var(--qb-masthead-h) + 16px);
 }
+.qb-notes.qb-bibliography--numbered .myst-bibliography-list ol {
+  list-style: decimal;
+  padding-left: 1.4em;
+}
+.qb-notes.qb-bibliography--numbered .myst-bibliography-item {
+  padding-left: 0;
+  text-indent: 0;
+}
+.qb-notes.qb-bibliography--numbered .myst-bibliography-item::marker {
+  color: var(--qb-muted);
+}
 .qb-notes .myst-bibliography-item:target {
   color: var(--qb-ink);
 }
+/* Links in an entry take the article's link style (colour and underline). */
 .qb-notes .myst-bibliography-item a {
-  color: var(--qb-link);
-  text-decoration: none;
   overflow-wrap: anywhere;
-}
-.qb-notes .myst-bibliography-item a:hover {
-  text-decoration: underline;
 }
 .qb-notes .myst-bibliography-toggle {
   font-family: var(--qb-font-mono);

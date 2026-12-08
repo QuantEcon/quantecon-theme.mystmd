@@ -78,6 +78,8 @@ An aside, set in the gutter like a margin note.
 [^a]: The footnote.
 [^b]: A second footnote, with a [link](https://quantecon.org).
 
+    Its second paragraph, after a break (tests/e2e: "footnotes").
+
 [^c]: A note with a parenthesised list:
 
     % fancy: lower-alpha parens
