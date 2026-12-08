@@ -184,11 +184,14 @@ jobs:
           path: themes/book/playwright-report/
           retention-days: 7
 
-  # The manual theme (themes/manual): builds its bundle, serves the fixture
-  # manual with `myst start` from that bundle and checks the index page
-  # (tests/smoke.sh), then runs the theme's Playwright tests against the
-  # fixture. On ubuntu-24.04, the book job's image, so the two theme jobs
-  # build and serve their fixtures on the same system.
+  # The manual theme (themes/manual): builds its bundle into
+  # .deploy/quantecon-theme-manual, runs the theme's unit tests
+  # (tests/unit), serves the fixture manual with `myst start` from the bundle
+  # and checks its index page (tests/smoke.sh), then runs the Playwright tests
+  # (tests/e2e) on the fixture, both under `myst start` and as a static build.
+  # The `build` job type-checks the workspace (`npm run compile`). On
+  # ubuntu-24.04, the book job's image, so the two theme jobs build and serve
+  # their fixtures on the same system.
   manual:
     name: Manual theme
     runs-on: ubuntu-24.04
@@ -203,6 +206,8 @@ jobs:
         run: npm install -g mystmd
       - name: Build the manual theme
         run: make build-manual
+      - name: Run the manual theme's unit tests
+        run: npm run test:unit -w themes/manual
       - name: Serve the fixture's index page with myst start
         run: npm run test:smoke -w themes/manual
         env:
