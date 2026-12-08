@@ -26,6 +26,9 @@
     "react-router": "^8.5.3",
     "yaml": "^2.9.1"
   },
+  "devDependencies": {
+    "typescript": "~7.0.2"
+  },
   "engines": {
     "node": ">=22.22.0"
   }

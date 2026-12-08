@@ -61,13 +61,10 @@ updates:
           - ">=0.17.0"
       # Majors that are migrations rather than bumps, so Dependabot cannot
       # land them. Tailwind 4 moves its CLI to @tailwindcss/cli and its config
-      # into CSS (#281), and TypeScript 7 removes the `baseUrl` setting
-      # themes/lecture/tsconfig.json uses (#280), so each needs its own
-      # change. Minor and patch updates still arrive in the npm-dependencies
-      # group. Drop an entry once its migration lands.
+      # into CSS (#281), so it needs its own change. Minor and patch updates
+      # still arrive in the npm-dependencies group. Drop an entry once its
+      # migration lands.
       - dependency-name: tailwindcss
-        update-types: ["version-update:semver-major"]
-      - dependency-name: typescript
         update-types: ["version-update:semver-major"]
       # node-fetch 3 is ESM-only and types Response.json() as unknown, which
       # fails the typecheck in themes/lecture/app/backend/loaders.server.ts;
