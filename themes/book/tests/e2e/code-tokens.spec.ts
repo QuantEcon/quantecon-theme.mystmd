@@ -1,12 +1,11 @@
 import { test, expect, type Browser } from '@playwright/test';
 
 /**
- * Code tokens (QuantEcon/quantecon-theme.mystmd#336). The book keeps the
- * Manuscript design's code colours and does not import the shared palette,
- * so every highlight.js token in a code card has to take one of the design's
- * colours, never upstream's XCode (light) or VS 2015 (dark) ones. The
- * fixture's second chapter has a block per grammar, so every kind of token
- * the book's grammars emit appears at least once.
+ * Code tokens. The book keeps the Manuscript design's code colours and does
+ * not import the shared palette, so every highlight.js token in a code card
+ * has to take one of the design's colours, never upstream's XCode (light) or
+ * VS 2015 (dark) ones. The fixture's second chapter has enough code blocks
+ * that every kind of token the book's grammars emit appears at least once.
  */
 
 /** The Manuscript colours a token may take. */

@@ -789,9 +789,9 @@ details.qb-env[open] > summary::after {
 /* Tokens: the design's highlight.js palette, then every other kind the
    book's nine grammars emit (highlight.js 10) and the rest of the shared
    palette's list, so no token falls through to upstream's XCode and VS 2015
-   colours (QuantEcon/quantecon-theme.mystmd#336). Each added kind takes a
-   Manuscript colour at the regular weight and passes WCAG AA (4.5:1) on
-   --qb-code-bg in both schemes (tests/e2e: "code tokens").
+   colours. Each added kind takes a Manuscript colour at the regular weight
+   and passes WCAG AA (4.5:1) on --qb-code-bg in both schemes (tests/e2e:
+   "code tokens").
    Order matters: with wrapped lines, react-syntax-highlighter flattens the
    tree and gives each span its enclosing kinds' classes too
    (`hljs-function hljs-title`, `hljs-string hljs-subst hljs-literal`), so
