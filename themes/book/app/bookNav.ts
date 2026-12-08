@@ -22,13 +22,10 @@
  */
 
 /**
- * The slug of the optional contents page. A page with this slug renders the
- * full table of contents; it is listed in `myst.yml` so mystmd builds it, but
- * is left out of the structure here so it does not list itself or take a
- * number. The navigation knows the contents page only by this slug: the
- * manifest's page list carries no frontmatter, so a page that asks for the
- * layout with `site: { layout: contents }` under another name renders as one
- * but is still counted as a chapter.
+ * The slug of the optional contents page, and the one way to name it
+ * (QuantEcon/workspace-themes#48). The page with this slug renders the full
+ * table of contents; it is listed in `myst.yml` so mystmd builds it, but is
+ * left out of the structure here so it does not list itself or take a number.
  */
 export const CONTENTS_SLUG = 'contents';
 

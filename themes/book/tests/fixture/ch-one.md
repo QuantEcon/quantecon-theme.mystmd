@@ -1,4 +1,8 @@
 ---
+# The old `site: { layout: contents }` no longer does anything: only the page
+# with the slug `contents` is the contents page (tests/e2e: "contents").
+site:
+  layout: contents
 title: Operators
 description: Metric spaces and contractions.
 ---

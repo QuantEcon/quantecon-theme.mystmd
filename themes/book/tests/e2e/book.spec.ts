@@ -47,6 +47,21 @@ test.describe('contents', () => {
     await expect(page.locator('.qb-toc')).not.toContainText('Contents');
     expect(errors).toEqual([]);
   });
+
+  test('only the page with the slug `contents` is the contents page', async ({ page }) => {
+    // The slug is the one convention (QuantEcon/workspace-themes#48).
+    const errors = watchErrors(page);
+    await page.goto('/contents/');
+    await expect(page.locator('.qb-toc-head')).toHaveCount(1);
+    await expect(page.locator('.qb-chapter-head')).toHaveCount(0);
+    // The first chapter sets `site: { layout: contents }`, which has no effect:
+    // it is still a chapter, and still in the contents page's list.
+    await page.goto('/ch-one/');
+    await expect(page.locator('.qb-chapter-head h1')).toContainText('Operators');
+    await expect(page.locator('.qb-toc-head')).toHaveCount(0);
+    await expect(page.locator('.qb-toc')).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
 });
 
 test.describe('chapter', () => {

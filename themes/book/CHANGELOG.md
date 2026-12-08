@@ -7,6 +7,15 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 
 ## [Unreleased]
 
+### Changed
+
+- The contents page is the page with the slug `contents`, and nothing else
+  makes one: a page's `site: { layout: contents }` no longer has any effect,
+  and `layout` is gone from the template's options. The navigation finds the
+  contents page by its slug, so the page and the navigation now always agree
+  (QuantEcon/workspace-themes#48;
+  [#337](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/337)).
+
 ## [0.1.0] - unreleased
 
 > The theme runs on React Router 8 and Vite with `@myst-theme/*` 2.1.1, as the

@@ -81,12 +81,6 @@ options:
   - id: hide_search
     type: boolean
     description: Hide the search control.
-  - id: layout
-    type: string
-    description: >
-      Per page (under `site:` in a page's frontmatter): `contents` renders the
-      page as the full table of contents. A page with the slug `contents` does
-      so without it.
 # How mystmd runs the theme, as the lecture theme does: two self-contained
 # bundles (every dependency compiled in), so the `install` step only has to
 # succeed. `start` is the server `myst start` runs; `render` is the
