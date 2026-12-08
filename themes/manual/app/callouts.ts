@@ -93,8 +93,15 @@ function textOf(node: CalloutNode): string {
   return (node.children ?? []).map(textOf).join('');
 }
 
-/** Letters only, in lower case, so "See Also" is the pill "See also". */
-const letters = (text: string) => text.toLowerCase().replace(/[^\p{L}]/gu, '');
+/**
+ * Two names read the same: alike but for letter case and white space, so
+ * "See Also" is the pill "See also". Digits and punctuation count, so
+ * "Rule 1" and "Warning!" are titles of their own.
+ */
+const sameName = (a: string, b: string) => {
+  const plain = (text: string) => text.toLowerCase().replace(/\s+/g, ' ').trim();
+  return plain(a) === plain(b);
+};
 
 export function calloutOf(node: CalloutNode): Callout {
   const classes = [...new Set((node.class ?? '').split(/\s+/).filter(Boolean))];
@@ -116,7 +123,7 @@ export function calloutOf(node: CalloutNode): Callout {
     if (text) title = first.children ?? [];
   } else {
     pill = CALLOUT_KINDS[kind].label;
-    if (text && letters(text) !== letters(pill)) title = first.children ?? [];
+    if (text && !sameName(text, pill)) title = first.children ?? [];
   }
 
   return {
