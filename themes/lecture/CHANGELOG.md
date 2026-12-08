@@ -24,6 +24,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > off Remix v1 at last. Consumers need **mystmd 1.11.0 or later** (QuantEcon/mystmd
 > from `qe-v11`) for `myst build --html`, and **Node 22.22 or later**.
 
+### Added
+- The visual tests check the contents drawer's entries, their text and links in
+  order, against the fixture's toc (`sidebar-toc-entries`). A page added to the
+  toc is one more row in the `sidebar-open` snapshot, well inside its 1% diff
+  budget, which is how those baselines once went stale without failing
+  ([#113](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/113))
+  ([#348](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/348)).
+
 ### Changed
 - **The theme moves from Remix 1.17 to React Router 8 and Vite 8, and from
   `@myst-theme/*` 1.3.0 to 2.1.1**, following upstream's book theme
