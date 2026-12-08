@@ -125,8 +125,15 @@
   gap: 0.25rem;
   padding: 0.95rem 1rem 1rem;
 }
+/* The label is for the eye: its empty alternative text (after the `/`)
+   keeps it out of the link's accessible name, where Chromium would put
+   "STEP" without its number. A screen reader has the step's number from
+   the list instead ("1 of 4"). A browser that does not know the
+   alternative-text syntax drops the second declaration and keeps the
+   first. */
 .qm-doc .path .qm-card__body::before {
   content: 'Step ' counter(path);
+  content: 'Step ' counter(path) / '';
   font-size: 0.72rem;
   font-weight: 750;
   letter-spacing: 0.09em;
