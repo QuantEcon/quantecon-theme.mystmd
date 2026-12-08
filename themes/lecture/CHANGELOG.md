@@ -24,6 +24,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > off Remix v1 at last. Consumers need **mystmd 1.11.0 or later** (QuantEcon/mystmd
 > from `qe-v11`) for `myst build --html`, and **Node 22.22 or later**.
 
+### Added
+- **Each "On this page" entry has a "Copy link to section" button**, the
+  clipboard icon the Sphinx lecture sites show in that panel. It copies the
+  page's address with the entry's `#anchor`, at every level from h2 to h4.
+  Unlike the Sphinx icon it is a real button: it appears when its entry is
+  hovered and when it has keyboard focus, it shows a tick after a copy and a
+  cross when the browser refuses one, and a polite live region announces
+  both. Copying does not scroll the page, change the address or move the
+  marked entry, and the button takes no room in the outline: no entry moves
+  or rewraps. Like the outline, it appears only from 1280px
+  ([#215](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/215),
+  [#365](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/365)).
+
 ### Changed
 - **The theme moves from Remix 1.17 to React Router 8 and Vite 8, and from
   `@myst-theme/*` 1.3.0 to 2.1.1**, following upstream's book theme

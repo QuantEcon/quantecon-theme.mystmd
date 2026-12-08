@@ -782,6 +782,15 @@
   }
   .qe-outline__list li {
     margin: 0;
+    /* The entry's link and its copy-link button share the first row's one
+       cell, so the button takes no room of its own and the link lays out
+       exactly as it would alone; a sub-list takes the next row. */
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .qe-outline__list li > a,
+  .qe-outline__copy {
+    grid-area: 1 / 1;
   }
   .qe-outline__list a {
     /* The 3px inline-start rule is reserved on every entry so the active
@@ -839,6 +848,59 @@
        rest. */
     color: #6cb6ff;
     border-inline-start-color: #6cb6ff;
+  }
+  /* "Copy link to section": a 24px button at the inline end of the entry's
+     last line, where a ragged last line leaves room most often. Hidden with
+     opacity, not `display` or `visibility`, so it stays in the tab order; it
+     shows while the entry is hovered, while it has keyboard focus, and while
+     it reports a copy. Logical alignment, so it mirrors in RTL editions. It
+     is painted in the panel's own ground, so a last line long enough to run
+     under it is covered rather than overprinted. */
+  .qe-outline__copy {
+    justify-self: end;
+    align-self: end;
+    /* Centred on the last line: the link's 0.2rem block padding, plus half
+       the difference between the 1.5 line and the button. */
+    margin-block-end: calc(0.2rem + (1.5em - 24px) / 2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    font: inherit;
+    color: inherit;
+    background-color: #fff;
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .qe-outline__list a:hover + .qe-outline__copy,
+  .qe-outline__copy:hover,
+  .qe-outline__copy:focus-visible,
+  .qe-outline__copy[data-state] {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .qe-outline__copy:hover,
+  .qe-outline__copy:focus-visible,
+  .qe-outline__copy[data-state] {
+    color: var(--qe-link-color);
+  }
+  /* The button meets the panel's inline-end edge, where the panel clips its
+     overflow, so the focus ring is drawn inside it. */
+  .qe-outline__copy:focus-visible {
+    outline-offset: -2px;
+  }
+  .dark .qe-outline__copy {
+    background-color: #222;
+  }
+  .dark .qe-outline__copy:hover,
+  .dark .qe-outline__copy:focus-visible,
+  .dark .qe-outline__copy[data-state] {
+    color: #6cb6ff;
   }
 
   /* Collapsible stderr: a stderr stream folded in a native <details>,

@@ -505,6 +505,241 @@ test.describe("On this page outline", () => {
       }
     }
   });
+
+  // "Copy link to section": a button after each entry's link, at every
+  // level, hidden until the entry is hovered or the button has keyboard
+  // focus. Copying reports its outcome on the button and in a polite live
+  // region, and leaves the page where it is. The clipboard is Chromium's own.
+  test.describe("copy link", () => {
+    test.use({ permissions: ["clipboard-read", "clipboard-write"] });
+    const NAME = "Copy link to section";
+    const link = (page: Page, id: string) => nav(page).locator(`a[href$="#${id}"]`);
+    const button = (page: Page, id: string) => link(page, id).locator("+ button");
+    const status = (page: Page) => nav(page).getByRole("status");
+    const where = (page: Page) =>
+      page.evaluate(() => ({
+        y: window.scrollY,
+        url: location.href,
+        current: document
+          .querySelector('.qe-outline a[aria-current="location"]')
+          ?.getAttribute("href"),
+      }));
+
+    test.beforeEach(async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== "desktop-chrome", "the margin column is desktop-only");
+      await page.goto(`${noThebeBase}/outline`, { waitUntil: "domcontentloaded" });
+      await settle(page);
+    });
+
+    test("outline-copy-link", async ({ page, context }) => {
+      // Every entry, h4s included, has the control straight after its link.
+      await expect(nav(page).locator("ul a")).toHaveCount(7);
+      await expect(nav(page).locator("ul a + button")).toHaveCount(7);
+      // Only the three sections are shown at the top of the page.
+      await expect(nav(page).getByRole("button", { name: NAME })).toHaveCount(3);
+
+      // Hidden at rest, shown while its entry is hovered.
+      const second = button(page, "second-section");
+      await expect(second).toHaveCSS("opacity", "0");
+      await link(page, "second-section").hover();
+      await expect(second).toHaveCSS("opacity", "1");
+
+      // Be inside the first section, so that an entry is current. Instantly,
+      // past the page's smooth scrolling, so the position is final when read.
+      await page.evaluate(() => {
+        const el = document.getElementById("first-section")!;
+        const top = el.getBoundingClientRect().top + window.scrollY - 100;
+        window.scrollTo({ top, behavior: "instant" });
+      });
+      await expect(current(page)).toHaveAttribute("href", /#first-section$/);
+      const before = await where(page);
+      await link(page, "second-section").hover();
+      await second.click();
+      const copied = await page.evaluate(() => navigator.clipboard.readText());
+      expect(copied).toBe(`${noThebeBase}/outline#second-section`);
+      await expect(second.locator("svg")).toHaveClass(/\blucide-clipboard-check\b/);
+      await expect(second).toHaveAttribute("title", "Link copied");
+      await expect(status(page)).toHaveText("Copied link to 2. Second section");
+      // No scroll, no new URL, no change to the current entry.
+      expect(await where(page)).toEqual(before);
+      // The icon reverts.
+      await expect(second.locator("svg")).toHaveClass(/\blucide-clipboard\b(?!-)/);
+
+      // An h4 entry copies its own anchor.
+      await page.evaluate(() => {
+        const el = document.getElementById("first-subsection")!;
+        const top = el.getBoundingClientRect().top + window.scrollY - 100;
+        window.scrollTo({ top, behavior: "instant" });
+      });
+      const h4 = button(page, "a-level-four-subsection");
+      await link(page, "a-level-four-subsection").hover();
+      await h4.click();
+      await expect(h4.locator("svg")).toHaveClass(/\blucide-clipboard-check\b/);
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+        `${noThebeBase}/outline#a-level-four-subsection`
+      );
+
+      // Opening the copied URL lands on the section.
+      const opened = await context.newPage();
+      await opened.goto(copied, { waitUntil: "domcontentloaded" });
+      await settle(opened);
+      const top = await opened.evaluate(
+        () => document.getElementById("second-section")!.getBoundingClientRect().top
+      );
+      expect(top).toBeGreaterThanOrEqual(0);
+      expect(top).toBeLessThanOrEqual(120);
+      await expect(current(opened)).toHaveAttribute("href", /#second-section$/);
+    });
+
+    test("outline-copy-link-keyboard", async ({ page }) => {
+      // Tab from the entry's link reaches its button, which then shows.
+      await link(page, "second-section").focus();
+      await page.keyboard.press("Tab");
+      const second = button(page, "second-section");
+      await expect(second).toBeFocused();
+      await expect(second).toHaveAccessibleName(NAME);
+      await expect(second).toHaveCSS("opacity", "1");
+      const before = await where(page);
+      await page.keyboard.press("Enter");
+      await expect(status(page)).toHaveText("Copied link to 2. Second section");
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+        `${noThebeBase}/outline#second-section`
+      );
+      expect(await where(page)).toEqual(before);
+    });
+
+    test("outline-copy-link-failure", async ({ page }) => {
+      // A refused write: the button shows the failure, stays shown while it
+      // does, and the live region says so.
+      await page.evaluate(() => {
+        navigator.clipboard.writeText = () =>
+          Promise.reject(new DOMException("Write permission denied.", "NotAllowedError"));
+      });
+      const second = button(page, "second-section");
+      await link(page, "second-section").hover();
+      await second.click();
+      await expect(second.locator("svg")).toHaveClass(/\blucide-clipboard-x\b/);
+      await expect(second).toHaveAttribute("title", "Could not copy the link");
+      await expect(status(page)).toHaveText("Could not copy the link to 2. Second section");
+      await page.mouse.move(0, 0);
+      await expect(second).toHaveCSS("opacity", "1");
+      // ...then reverts and hides again.
+      await expect(second).not.toHaveAttribute("data-state");
+      await expect(second).toHaveCSS("opacity", "0");
+
+      // No Clipboard API at all, as on an insecure origin: the same report.
+      await page.evaluate(() =>
+        Object.defineProperty(navigator, "clipboard", { value: undefined })
+      );
+      const first = button(page, "first-section");
+      await link(page, "first-section").hover();
+      await first.click();
+      await expect(first.locator("svg")).toHaveClass(/\blucide-clipboard-x\b/);
+      await expect(status(page)).toHaveText("Could not copy the link to 1. First section");
+    });
+
+    test("outline-copy-link-contrast", async ({ page }) => {
+      // At least 3:1 against the panel whenever the icon shows (WCAG 1.4.11),
+      // and the button's own ground is the panel's, so a long last line under
+      // it is covered rather than overprinted.
+      const measure = (control: Locator) =>
+        control.evaluate((btn) => {
+          const canvas = document.createElement("canvas").getContext("2d")!;
+          const rgba = (colour: string) => {
+            canvas.clearRect(0, 0, 1, 1);
+            canvas.fillStyle = colour;
+            canvas.fillRect(0, 0, 1, 1);
+            return Array.from(canvas.getImageData(0, 0, 1, 1).data);
+          };
+          let ground = [255, 255, 255];
+          for (let el = btn.parentElement; el; el = el.parentElement) {
+            const bg = rgba(getComputedStyle(el).backgroundColor);
+            if (bg[3] > 0) {
+              ground = bg.slice(0, 3);
+              break;
+            }
+          }
+          const lum = (rgb: number[]) => {
+            const f = (c: number) => {
+              const s = c / 255;
+              return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+            };
+            return 0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2]);
+          };
+          const style = getComputedStyle(btn);
+          const [hi, lo] = [lum(rgba(style.color)), lum(ground)].sort((x, y) => y - x);
+          return {
+            opacity: style.opacity,
+            contrast: (hi + 0.05) / (lo + 0.05),
+            sameGround: rgba(style.backgroundColor).slice(0, 3).join() === ground.join(),
+          };
+        });
+      const second = button(page, "second-section");
+      for (const scheme of ["light", "dark"]) {
+        if (scheme === "dark") {
+          await page.evaluate(() => document.documentElement.classList.add("dark"));
+        }
+        // Shown by hovering the entry, then hovered itself.
+        await link(page, "second-section").hover();
+        const entryHover = await measure(second);
+        await second.hover();
+        const ownHover = await measure(second);
+        for (const [state, m] of Object.entries({ entryHover, ownHover })) {
+          expect(m.opacity, `${scheme} ${state}`).toBe("1");
+          expect(m.contrast, `${scheme} ${state}`).toBeGreaterThanOrEqual(3);
+          expect(m.sameGround, `${scheme} ${state} ground`).toBe(true);
+        }
+        await page.mouse.move(0, 0);
+      }
+    });
+
+    test("outline-copy-link-rtl", async ({ page }) => {
+      // The button sits at the entry's inline end: the right edge in LTR, the
+      // left edge in the right-to-left edition, with the active-entry rule on
+      // the opposite side.
+      // By class, not role name: the RTL edition translates the label.
+      const ends = async () => {
+        const first = page.locator(".qe-outline ul a").first();
+        const a = (await first.boundingBox())!;
+        const b = (await first.locator("+ button").boundingBox())!;
+        const rule = await first.evaluate((el) => {
+          const s = getComputedStyle(el);
+          return { left: s.borderLeftWidth, right: s.borderRightWidth };
+        });
+        return {
+          left: Math.round(b.x - a.x),
+          right: Math.round(a.x + a.width - (b.x + b.width)),
+          rule,
+        };
+      };
+      const ltr = await ends();
+      expect(ltr.right).toBe(0);
+      expect(ltr.left).toBeGreaterThan(0);
+      expect(ltr.rule).toEqual({ left: "3px", right: "0px" });
+      const rtlBase = `http://localhost:${process.env.RTL_PORT || "3113"}`;
+      await page.goto(`${rtlBase}/`, { waitUntil: "domcontentloaded" });
+      await settle(page);
+      const rtl = await ends();
+      expect(rtl.left).toBe(0);
+      expect(rtl.right).toBe(ltr.left);
+      expect(rtl.rule).toEqual({ left: "0px", right: "3px" });
+    });
+
+    // The deployed shape: a static host redirects `/features` to `/features/`,
+    // and the copied URL keeps the slash the reader is on.
+    test("outline-copy-link-static", async ({ page }) => {
+      const staticBase = `http://localhost:${process.env.STATIC_PORT || "3114"}`;
+      await page.goto(`${staticBase}/features`, { waitUntil: "domcontentloaded" });
+      await settle(page);
+      expect(page.url()).toBe(`${staticBase}/features/`);
+      await link(page, "code").hover();
+      await button(page, "code").click();
+      await expect(status(page)).toHaveText("Copied link to Code");
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+        `${staticBase}/features/#code`
+      );
+    });
+  });
 });
 
 test.describe("Meta/SEO and notebook output", () => {

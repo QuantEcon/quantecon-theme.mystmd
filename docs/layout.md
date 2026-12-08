@@ -44,6 +44,19 @@ On a landing page that carries a `{tableofcontents}` directive, the TOC's
 section titles are headings too, so they are listed here and can be linked to
 by fragment.
 
+Each entry, at every level, has a "Copy link to section" button at the end of
+its row, like the clipboard icon in the Sphinx panel. It appears while the
+entry is hovered and while it has keyboard focus; unlike the Sphinx icon, it is
+reached with Tab from the entry's link. It copies the address the reader is on
+with that entry's `#anchor` in place of any fragment, so a base path and the
+trailing slash a static host adds are kept. For 1.5 seconds afterwards the icon
+shows a tick, or a cross if the browser refused the copy, and screen readers
+announce either outcome. Copying does not scroll the page, change the address
+or change the marked entry. The button sits over the end of the entry's last
+line and takes no room, so no entry moves; where that line runs to the edge of
+the panel, its last few characters are hidden while the button shows. Like the
+outline itself, the button is shown only from 1280px.
+
 ## Landing-page table of contents
 
 The `{tableofcontents}` directive renders as the Sphinx lecture sites render
