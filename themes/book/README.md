@@ -84,10 +84,12 @@ The unit tests cover the book structure (`app/bookNav.ts`, in both the
 QuantEcon fork's and upstream mystmd's manifest shapes) and the citation meta
 (`app/citation.ts`).
 
-The behavioural suite builds the fixture book in `tests/fixture` with the
+The browser suite builds the fixture book in `tests/fixture` with the
 `myst` on `PATH` and checks each page type, the breadcrumb, the drawer, the
 environments, the code cards, the colour-scheme default and a clean
-hydration (no pixel snapshots):
+hydration. It also takes full-page pixel snapshots of the four page types,
+light and dark (`tests/e2e/snapshots.spec.ts`, a 1% budget as in the lecture
+theme):
 
 ```sh
 make build-book
@@ -95,4 +97,9 @@ cd themes/book
 THEME_TEMPLATE="$PWD/../../.deploy/quantecon-theme-book" npm run test:e2e
 ```
 
-CI runs it as the `book` job.
+CI runs it as the `book` job, against the `chromium-linux` baselines in
+`tests/e2e/__snapshots__`, which CI's ubuntu-24.04 image rendered. On a
+pull request, a maintainer's `/update-snapshots` comment refreshes them along
+with the lecture theme's (`/update-new-snapshots` writes only missing ones).
+A run on another platform writes its own `chromium-<platform>` set; do not
+commit it.

@@ -7,6 +7,14 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 
 ## [Unreleased]
 
+### Added
+
+- Full-page pixel snapshots of the cover, contents, chapter and code
+  chapter, light and dark, with `chromium-linux` baselines, so a visual
+  change fails the `book` CI job. `/update-snapshots` on a pull request
+  refreshes them with the lecture theme's
+  ([#320](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/320)).
+
 ## [0.1.0] - unreleased
 
 > The theme runs on React Router 8 and Vite with `@myst-theme/*` 2.1.1, as the

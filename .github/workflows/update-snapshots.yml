@@ -1,7 +1,7 @@
 name: Update Visual Snapshots
 
-# Refreshes the CI (-linux) visual baselines from a PR comment, mirroring
-# quantecon-book-theme's workflow:
+# Refreshes the CI (-linux) visual baselines of both themes from a PR
+# comment, mirroring quantecon-book-theme's workflow:
 #
 #   /update-snapshots      — re-captures ALL Chromium baselines for this runner
 #                            (use when a visual change is intentional)
@@ -9,7 +9,7 @@ name: Update Visual Snapshots
 #                            (safe when adding new tests)
 #
 # The refreshed baselines are committed and pushed to the PR branch, so the
-# `visual` CI job re-runs against them. Notes:
+# `visual` and `book` CI jobs re-run against them. Notes:
 #   - Maintainers only: this job checks out and executes PR-branch code with a
 #     `contents: write` token, so the trigger requires the commenter to be an
 #     OWNER/MEMBER/COLLABORATOR and the command to start the comment.
@@ -19,9 +19,11 @@ name: Update Visual Snapshots
 #     same-repo branches, not forks.
 #   - Local macOS baselines (…-darwin) are unaffected — refresh those locally
 #     with `npm run test:visual:update` (see themes/lecture/tests/visual/README.md).
-#   - The baselines live in the lecture theme's workspace
+#   - The lecture theme's baselines live in its workspace
 #     (themes/lecture/tests/visual/__snapshots__), so Playwright runs from
-#     themes/lecture.
+#     themes/lecture; the book theme's live in
+#     themes/book/tests/e2e/__snapshots__ (its snapshots.spec.ts only), so
+#     Playwright runs from themes/book.
 on:
   issue_comment:
     types: [created]
@@ -35,8 +37,8 @@ jobs:
        startsWith(github.event.comment.body, '/update-new-snapshots'))
     # Pinned: Playwright 1.60 cannot install browsers on ubuntu-latest, which is
     # now Ubuntu 26.04. The -linux baselines were made on 24.04. Keep this job
-    # and both Playwright jobs in ci.yml on the same image, and move all three
-    # together when Playwright is bumped.
+    # and the Playwright jobs in ci.yml (`visual`, `fouc-guard`, `book`) on the same
+    # image, and move them together when Playwright is bumped.
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -105,11 +107,37 @@ jobs:
           THEME_TEMPLATE: ${{ github.workspace }}/.deploy/quantecon-theme
           PORT: "3111"
 
+      - name: Build the book theme
+        run: make build-book
+
+      - name: Update the book theme's snapshots
+        working-directory: themes/book
+        run: |
+          MODE=all
+          case "$COMMENT_BODY" in
+            '/update-new-snapshots'*) MODE=missing ;;
+          esac
+          echo "Updating the book's snapshots with --update-snapshots=$MODE"
+          EXIT=0
+          npx playwright test tests/e2e/snapshots.spec.ts --update-snapshots="$MODE" || EXIT=$?
+          if [ "$EXIT" -ne 0 ]; then
+            # As for the lecture theme above.
+            if [ "$MODE" = "missing" ] && [ -n "$(git status --porcelain tests/e2e/__snapshots__)" ]; then
+              echo "Non-zero exit tolerated: new baselines were written."
+            else
+              echo "::error::Playwright failed without updating the book's snapshots (exit $EXIT) — see the log above."
+              exit "$EXIT"
+            fi
+          fi
+        env:
+          COMMENT_BODY: ${{ github.event.comment.body }}
+          THEME_TEMPLATE: ${{ github.workspace }}/.deploy/quantecon-theme-book
+
       - name: Commit and push refreshed baselines
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add themes/lecture/tests/visual/__snapshots__
+          git add themes/lecture/tests/visual/__snapshots__ themes/book/tests/e2e/__snapshots__
           if git diff --cached --quiet; then
             gh pr comment "${{ github.event.issue.number }}" \
               --body "🎭 The snapshot update produced no baseline changes."

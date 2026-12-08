@@ -177,6 +177,16 @@ jobs:
         run: npm run test:e2e -w themes/book
         env:
           THEME_TEMPLATE: ${{ github.workspace }}/.deploy/quantecon-theme-book
+      # The pixel snapshots' actual, expected and diff images, by test. A
+      # missing `chromium-linux` baseline fails the run; its `-actual.png`
+      # here is the image to commit, rendered on this job's image.
+      - name: Upload the book's snapshot images
+        uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: book-test-results
+          path: themes/book/test-results/
+          retention-days: 7
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
