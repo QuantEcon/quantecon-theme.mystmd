@@ -103,39 +103,7 @@ body.qm-body {
   font-weight: inherit;
 }
 
-/* The colour-scheme toggle (app/components/ThemeToggle.tsx). It names the
-   scheme in use; both names are rendered and the class on <html> shows
-   one, since the server cannot know the reader's scheme. */
-.qm-theme-bar {
-  display: flex;
-  justify-content: flex-end;
-  padding: 0.5rem var(--qm-gutter);
-}
-.qm-theme-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  font: inherit;
-  font-size: var(--qm-step--1);
-  font-weight: 600;
-  color: var(--qm-fg);
-  background: transparent;
-  border: 1px solid var(--qm-rule);
-  border-radius: 8px;
-  padding: 0.3rem 0.65rem;
-  cursor: pointer;
-}
-.qm-theme-toggle:hover {
-  background: var(--qm-surface);
-}
-.qm-theme-toggle svg {
-  width: 16px;
-  height: 16px;
-}
-:root.dark .qm-theme-toggle__light,
-:root:not(.dark) .qm-theme-toggle__dark {
-  display: none;
-}
+/* Hidden on screen, read by assistive technology. */
 .qm-visually-hidden {
   position: absolute;
   width: 1px;

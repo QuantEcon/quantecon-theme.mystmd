@@ -22,6 +22,21 @@ module.exports = {
         sans: 'var(--qm-font-body)',
         mono: 'var(--qm-font-mono)',
       },
+      // The shared components (packages/common: Search, Tooltip) are written
+      // against the lecture palette's names; here they take the tokens.
+      colors: {
+        // The `myst-*` colours (CSS custom properties) that @myst-theme/styles'
+        // own stylesheets apply.
+        ...mystTheme.themeExtensions.colors,
+        'qepage-dark': 'var(--qm-surface)',
+        'qetoolbar-light': 'var(--qm-surface)',
+        'qetoolbar-dark': 'var(--qm-surface-2)',
+        'qetoolbar-border': 'var(--qm-rule)',
+        'qetext-light': 'var(--qm-fg)',
+        'qetext-dark': 'var(--qm-fg)',
+        'qetext-dark-muted': 'var(--qm-muted)',
+        'qeborder-blue': 'var(--qm-accent)',
+      },
     },
   },
   plugins: [require('@tailwindcss/typography')],

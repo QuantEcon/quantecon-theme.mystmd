@@ -1,0 +1,426 @@
+/* ============================================================
+   The page shell (app/components/Shell.tsx and its parts): the skip link,
+   the sticky header, the contents rail, the main column's frame, the
+   on-page outline, the previous and next links and the footer. Ported
+   from the QuantEcon Translation Manual's stylesheet (project-translation,
+   manual/site/assets/manual.css: "Header", "Shell", "pager" and "footer"),
+   onto the tokens in styles/tokens.css.
+
+   Widths, as there:
+     1200px and up  rail | reading column | outline
+     below 1200px   no outline, and a narrower rail
+     below 900px    one column; the rail is a drawer under the header,
+                    opened by the menu button
+     below 600px    the previous and next links stack
+     below 480px    the brand drops "QuantEcon", and the menu button and
+                    the toggle their words, which leaves room for the
+                    manual's name beside the search button at 360px
+   ============================================================ */
+
+/* ---------- skip link ---------- */
+.qm-skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0.5rem;
+  z-index: 100;
+  background: var(--qm-bg);
+  color: var(--qm-accent);
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--qm-rule);
+  border-radius: 8px;
+}
+.qm-skip-link:focus {
+  left: var(--qm-gutter);
+}
+/* The skip link's target takes focus without a ring, which would outline
+   the whole column. */
+.qm-main:focus {
+  outline: none;
+}
+
+/* ---------- header ---------- */
+.qm-header {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 30;
+  background: var(--qm-header-bg);
+  -webkit-backdrop-filter: saturate(1.4) blur(10px);
+  backdrop-filter: saturate(1.4) blur(10px);
+  border-bottom: 1px solid var(--qm-rule);
+  /* A header button's height: a line of its text, its padding and its
+     border. Icon-only buttons take it too, so all of them line up. */
+  --qm-header-button-h: calc(var(--qm-step--1) * 1.65 + 0.6rem + 2px);
+}
+.qm-header__inner {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  height: var(--qm-header-h);
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: var(--qm-gutter);
+}
+.qm-header__spacer {
+  flex: 1;
+}
+
+.qm-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  color: var(--qm-fg);
+  text-decoration: none;
+}
+.qm-brand__mark {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  color: var(--qm-accent);
+}
+.qm-brand__text {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.qm-brand__org {
+  color: var(--qm-muted);
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.qm-brand__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+
+/* The menu button and the colour toggle (app/components/Header.tsx,
+   ThemeToggle.tsx), and the search trigger from the shared Search
+   component. */
+.qm-header-button,
+.qm-search .myst-search-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: var(--qm-header-button-h);
+  font: inherit;
+  font-size: var(--qm-step--1);
+  font-weight: 600;
+  color: var(--qm-fg);
+  background: transparent;
+  border: 1px solid var(--qm-rule);
+  border-radius: 8px;
+  padding: 0.3rem 0.65rem;
+  cursor: pointer;
+}
+.qm-header-button:hover,
+.qm-search .myst-search-bar:hover {
+  background: var(--qm-surface);
+}
+.qm-header-button svg,
+.qm-search .myst-search-bar svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.qm-search .myst-search-bar {
+  padding-inline: 0.5rem;
+}
+/* The shared trigger's icon is dimmed and grows on hover; here it is drawn
+   as the other header icons are. */
+.qm-search .myst-search-bar svg {
+  opacity: 1;
+  transform: none;
+}
+.qm-menu-button {
+  display: none;
+}
+/* The toggle names the scheme in use. Both names are rendered and the
+   class on <html> shows one, since the server cannot know the reader's
+   scheme. */
+:root.dark .qm-theme-toggle__light,
+:root:not(.dark) .qm-theme-toggle__dark {
+  display: none;
+}
+
+/* ---------- shell: contents rail, main column, outline ---------- */
+.qm-shell {
+  display: grid;
+  grid-template-columns: 16.5rem minmax(0, 1fr) 13.5rem;
+  gap: 0 3rem;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: var(--qm-gutter);
+}
+.qm-rail {
+  position: sticky;
+  top: calc(var(--qm-header-h) + env(safe-area-inset-top, 0px));
+  align-self: start;
+  max-height: calc(100vh - var(--qm-header-h));
+  overflow-y: auto;
+  padding-block: 1.75rem 3rem;
+}
+.qm-main {
+  min-width: 0;
+  padding-block: 2.75rem 4rem;
+}
+.qm-outline {
+  position: sticky;
+  top: calc(var(--qm-header-h) + env(safe-area-inset-top, 0px));
+  align-self: start;
+  padding-block: 2.9rem 2rem;
+  font-size: var(--qm-step--1);
+}
+
+/* contents rail */
+.qm-nav-section + .qm-nav-section {
+  margin-top: 1.4rem;
+}
+.qm-nav-section__title {
+  margin: 0 0 0.35rem;
+  padding-inline: 0.6rem;
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--qm-muted);
+}
+.qm-nav-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1px;
+}
+.qm-nav-list a {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.32rem 0.6rem;
+  border-radius: 6px;
+  color: var(--qm-fg);
+  text-decoration: none;
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+.qm-nav-list a:hover {
+  background: var(--qm-surface);
+}
+.qm-nav-list a[aria-current='page'] {
+  background: var(--qm-accent-soft);
+  color: var(--qm-accent-strong);
+  font-weight: 650;
+}
+
+/* on-page outline */
+.qm-outline__title {
+  margin: 0 0 0.6rem;
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--qm-muted);
+}
+.qm-outline ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.15rem;
+  border-left: 1px solid var(--qm-rule);
+}
+.qm-outline a {
+  display: block;
+  margin-left: -1px;
+  padding: 0.2rem 0 0.2rem 0.85rem;
+  border-left: 2px solid transparent;
+  color: var(--qm-muted);
+  text-decoration: none;
+  line-height: 1.35;
+}
+.qm-outline a:hover {
+  color: var(--qm-fg);
+}
+.qm-outline a[aria-current='location'] {
+  color: var(--qm-accent-strong);
+  border-left-color: var(--qm-accent);
+}
+
+@media (max-width: 1199px) {
+  .qm-shell {
+    grid-template-columns: 15.5rem minmax(0, 1fr);
+    gap: 0 2.5rem;
+  }
+  .qm-outline {
+    display: none;
+  }
+}
+
+@media (max-width: 899px) {
+  .qm-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .qm-menu-button {
+    display: inline-flex;
+  }
+  /* The drawer: fixed under the header, off-canvas and out of the tab
+     order until the menu button opens it. */
+  .qm-rail {
+    position: fixed;
+    z-index: 25;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: calc(var(--qm-header-h) + env(safe-area-inset-top, 0px));
+    /* Stretched between the header and the foot of the window: a grid
+       item aligned to `start` would end with its last link. */
+    align-self: stretch;
+    max-height: none;
+    padding: 1.25rem var(--qm-gutter) 3rem;
+    background: var(--qm-bg);
+    border-top: 1px solid var(--qm-rule);
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition:
+      transform 0.2s ease,
+      visibility 0s linear 0.2s;
+  }
+  .qm-shell[data-nav-open] .qm-rail {
+    transform: none;
+    visibility: visible;
+    transition: transform 0.2s ease;
+  }
+  /* The page behind an open drawer does not scroll. */
+  body.qm-nav-open {
+    overflow: hidden;
+  }
+  .qm-main {
+    padding-block: 1.75rem 3rem;
+  }
+}
+
+/* Without scripts the menu button cannot open the drawer, so below 900px
+   the rail stays in the page, after the text. */
+@media (max-width: 899px) and (scripting: none) {
+  .qm-menu-button {
+    display: none;
+  }
+  .qm-rail {
+    position: static;
+    order: 1;
+    transform: none;
+    visibility: visible;
+    padding: 1.75rem 0 2.5rem;
+    background: none;
+  }
+}
+
+@media (max-width: 479px) {
+  .qm-header__inner {
+    gap: 0.5rem;
+  }
+  .qm-brand__org {
+    display: none;
+  }
+  /* The buttons' words are hidden on screen but stay in their accessible
+     names. */
+  .qm-menu-button__label,
+  .qm-theme-toggle__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .qm-menu-button,
+  .qm-theme-toggle {
+    padding-inline: 0.5rem;
+  }
+}
+
+/* ---------- previous and next ---------- */
+.qm-pager {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  max-width: var(--qm-measure);
+  margin-top: 3.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--qm-rule);
+}
+.qm-pager__link {
+  display: block;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--qm-rule);
+  border-radius: var(--qm-radius);
+  color: var(--qm-fg);
+  text-decoration: none;
+  line-height: 1.4;
+}
+.qm-pager__link:hover {
+  border-color: var(--qm-accent);
+}
+.qm-pager__dir {
+  display: block;
+  margin-bottom: 0.15rem;
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--qm-muted);
+}
+.qm-pager__next {
+  grid-column: 2;
+  text-align: right;
+}
+@media (max-width: 599px) {
+  .qm-pager {
+    grid-template-columns: 1fr;
+  }
+  .qm-pager__next {
+    grid-column: auto;
+  }
+}
+
+/* ---------- footer ---------- */
+.qm-footer {
+  border-top: 1px solid var(--qm-rule);
+  color: var(--qm-muted);
+  font-size: var(--qm-step--1);
+}
+.qm-footer__inner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 2rem;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding: 1.4rem var(--qm-gutter) 2.5rem;
+}
+.qm-footer__inner p {
+  margin: 0;
+}
+.qm-footer a {
+  color: var(--qm-accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+.qm-footer a:hover {
+  color: var(--qm-accent-strong);
+  text-decoration-thickness: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qm-rail,
+  .qm-shell[data-nav-open] .qm-rail {
+    transition: none;
+  }
+}

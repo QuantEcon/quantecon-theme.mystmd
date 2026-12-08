@@ -27,3 +27,10 @@ project:
 # Keep `site` the last block: tests/serve.sh appends site options to it.
 site:
   template: __THEME__
+  parts:
+    # The translation manual's footer. `@` is escaped: MyST reads `@name`
+    # as a citation.
+    footer: |
+      QuantEcon Translation Manual. In development: pages change as the process settles. See [What's changed](changes.md).
+
+      Maintained by [\@mmcky](https://github.com/mmcky) for [QuantEcon](https://quantecon.org).

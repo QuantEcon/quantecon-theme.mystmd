@@ -1,0 +1,132 @@
+/* ============================================================
+   The reading column (app/components/ManualPage.tsx): its measure, the
+   page header (eyebrow, title, lede), the body's vertical rhythm, the h2
+   and h3 type with their section anchors (app/renderers.tsx), and lists.
+   Ported from the QuantEcon Translation Manual's stylesheet
+   (project-translation, manual/site/assets/manual.css, "Document"), onto
+   the tokens in styles/tokens.css.
+
+   After styles/base.css, unlayered: the rules here must win over the
+   typography plugin's `.prose` rules, which set their own margins and
+   heading sizes.
+   ============================================================ */
+
+/* About 70 characters of body text. */
+.qm-doc {
+  max-width: var(--qm-measure);
+}
+
+/* ---------- page header ---------- */
+.qm-doc-header {
+  padding-bottom: 1.4rem;
+  margin-bottom: 1.9rem;
+  border-bottom: 1px solid var(--qm-rule);
+}
+/* The rule sits the header's padding below its last line, whichever that
+   is. */
+.qm-doc-header > :last-child {
+  margin-bottom: 0;
+}
+/* The page's toc group. */
+.qm-eyebrow {
+  margin: 0 0 0.55rem;
+  font-size: 0.76rem;
+  font-weight: 750;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--qm-accent);
+}
+.qm-doc :where(h1, h2, h3) {
+  color: var(--qm-fg);
+  text-wrap: balance;
+}
+.qm-doc-header h1 {
+  margin: 0 0 0.8rem;
+  font-size: var(--qm-step-3);
+  line-height: 1.15;
+  font-weight: 780;
+  letter-spacing: -0.018em;
+}
+/* The frontmatter `subtitle`. */
+.qm-lede {
+  margin: 0 0 1rem;
+  font-size: var(--qm-step-1);
+  line-height: 1.5;
+  color: var(--qm-muted);
+}
+
+/* ---------- body ---------- */
+.qm-doc-body > * {
+  margin-block: 0;
+}
+.qm-doc-body > * + * {
+  margin-top: 1.1rem;
+}
+.qm-doc-body > h2 {
+  margin-top: 2.75rem;
+}
+.qm-doc-body > h3 {
+  margin-top: 1.9rem;
+}
+.qm-doc-body > h2 + *,
+.qm-doc-body > h3 + * {
+  margin-top: 0.7rem;
+}
+/* A heading reached by its link lands 1.25rem below the sticky header: the
+   shared Document sets the header's height as the page's scroll padding
+   (`top` in app/root.tsx), and this margin adds the rest. */
+.qm-doc h2 {
+  font-size: var(--qm-step-2);
+  line-height: 1.25;
+  font-weight: 740;
+  letter-spacing: -0.012em;
+  scroll-margin-top: 1.25rem;
+}
+.qm-doc h3 {
+  font-size: var(--qm-step-1);
+  line-height: 1.3;
+  font-weight: 720;
+  scroll-margin-top: 1.25rem;
+}
+/* The `#` after an h2 or h3, shown while the heading is hovered or the
+   anchor has keyboard focus. */
+.qm-doc .qm-heading-anchor {
+  margin-left: 0.4rem;
+  color: var(--qm-muted);
+  font-weight: 400;
+  text-decoration: none;
+  opacity: 0;
+}
+.qm-doc h2:hover .qm-heading-anchor,
+.qm-doc h3:hover .qm-heading-anchor,
+.qm-doc .qm-heading-anchor:focus-visible {
+  opacity: 1;
+}
+
+.qm-doc strong {
+  font-weight: 720;
+}
+.qm-doc-body :where(ul, ol) {
+  padding-left: 1.35rem;
+}
+.qm-doc-body li {
+  margin-block: 0;
+}
+.qm-doc-body li + li {
+  margin-top: 0.4rem;
+}
+.qm-doc-body li > :where(ul, ol) {
+  margin-block: 0.4rem 0;
+}
+.qm-doc-body li > p {
+  margin: 0;
+}
+.qm-doc-body li > p + p {
+  margin-top: 0.5rem;
+}
+
+/* Inline code breaks where it must: a long path or URL in code would
+   otherwise make the page wider than a phone's window. */
+.qm-doc :not(pre) > code {
+  overflow-wrap: anywhere;
+}
