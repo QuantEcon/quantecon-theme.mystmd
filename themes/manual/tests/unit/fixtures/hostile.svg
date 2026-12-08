@@ -23,7 +23,7 @@
   <a href="javascript:alert('href')"><rect x="10" y="10" width="160" height="60" rx="10" class="d-node" onclick="alert('onclick')"/></a>
   <a xlink:href="  JavaScript:alert('xlink:href')"><text x="30" y="45" class="d-label">Draft</text></a>
   <a HREF="https://evil.example/upper-case"><text x="30" y="62" class="d-sub">&lt;b&gt;bold&lt;/b&gt; &amp; plain</text></a>
-  <a href="#review"><text x="230" y="62" class="d-sub">Jump to Review</text></a>
+  <a href="#review" PING="https://evil.example/ping"><text x="230" y="62" class="d-sub">Jump to Review</text></a>
   <rect id="review" x="230" y="10" width="160" height="60" rx="10" class="d-node-accent"/>
   <text x="250" y="45" class="d-label" onfocus="alert('onfocus')">Review</text>
   <line x1="170" y1="40" x2="230" y2="40" class="d-flow" marker-end="url(#arrow)" inkscape:connector-curvature="0"/>

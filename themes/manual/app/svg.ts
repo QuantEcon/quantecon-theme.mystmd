@@ -285,6 +285,8 @@ function cleanAttr(name: string, value: string, ids: Set<string>): Piece[] | nul
   if (lower.includes(':') && !NAMESPACED.has(lower)) return null;
   // A diagram must not take the page's focus when it loads.
   if (lower === 'autofocus') return null;
+  // A link's `ping` sends a request to its URLs when the link is followed.
+  if (lower === 'ping') return null;
   if (lower === 'id') return [PREFIX, value];
   if (lower === 'href' || lower === 'xlink:href') {
     const target = value.trim();
@@ -374,11 +376,11 @@ function rootAttrs(attrs: [string, string][], alt: string | undefined): [string,
  * `<foreignObject>` and the other elements ELEMENTS leaves out, with their
  * content; every `on*` attribute; an `href` or `xlink:href` that is not a
  * reference to a fragment (`#id`), so no link, `javascript:` URL or file
- * outside the page; namespaced attributes other than NAMESPACED; and CSS,
- * in `style` or a presentation attribute, that could load anything
- * (`url()` other than `url(#id)`, an escape, `image-set()` and the other
- * image functions, `@import`). Kept: the rest, including `role`, the
- * `aria-*` attributes, `<title>` and `<desc>`.
+ * outside the page; a link's `ping`; namespaced attributes other than
+ * NAMESPACED; and CSS, in `style` or a presentation attribute, that could
+ * load anything (`url()` other than `url(#id)`, an escape, `image-set()`
+ * and the other image functions, `@import`). Kept: the rest, including
+ * `role`, the `aria-*` attributes, `<title>` and `<desc>`.
  *
  * A file with a `<style>` element is not placed inline: its rules would
  * apply to the whole page, so it is shown as an image, as it was drawn.

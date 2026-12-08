@@ -129,6 +129,9 @@ test('the sanitiser keeps only links to fragments: no external or javascript: hr
   const root = parseSvg(inline(HOSTILE));
   const links = elements(root).flatMap((el) => el.attrs.filter(([k]) => /^(xlink:)?href$/i.test(k)).map(([, v]) => v));
   assert.deepEqual(links, ['#p-review']);
+  // Nor a ping, which a link sends when it is followed, whatever its case.
+  const link = elements(root).find((el) => el.name === 'a' && attr(el, 'href') === '#p-review');
+  assert.deepEqual(link.attrs.map(([k]) => k), ['href']);
   const out = inline(HOSTILE);
   for (const gone of ['javascript:', 'JavaScript:', 'evil.example', 'data:', 'other.svg']) {
     assert.ok(!out.includes(gone), `no ${gone}`);
