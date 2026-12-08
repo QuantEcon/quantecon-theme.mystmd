@@ -2,8 +2,9 @@ name: CI
 on:
   push:
     branches: [main]
+  # Every pull request, whatever its base: a stacked pull request, based on
+  # another branch rather than on main, is checked like any other.
   pull_request:
-    branches: [main]
 
 jobs:
   build:
