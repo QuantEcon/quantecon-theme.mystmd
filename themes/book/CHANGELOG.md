@@ -10,9 +10,11 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 ### Changed
 
 - The masthead's search is the field the Manuscript design draws: a
-  magnifier, the word "Search" and a `/` key, and `/` opens the search
-  dialog as Ctrl/⌘ K does (not while the reader is typing in a field).
-  Below 980px it falls back to the masthead icon ([#328](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/328)).
+  magnifier, the word "Search" and the shortcut that opens the dialog, ⌘K on
+  a Mac and Ctrl K elsewhere. The design's `/` key is not bound: a
+  single-key shortcut would need a way to turn it off (WCAG 2.1.4). Below
+  980px the field falls back to the masthead icon, and a long breadcrumb now
+  ends in an ellipsis instead of running over the field ([#328](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/328)).
 
 ## [0.1.0] - unreleased
 

@@ -164,16 +164,20 @@ test.describe('masthead search', () => {
     }, name);
   const trigger = '.qb-masthead__search .myst-search-bar';
 
-  test('a field with a / hint on a wide screen, and / opens the dialog', async ({ page }) => {
+  test('a field with the shortcut hint on a wide screen, and Ctrl K opens the dialog', async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto('/ch-one/');
     const field = page.locator(trigger);
+    const key = field.locator('.myst-search-bar__key');
     // As chapter.html draws `.masthead__search`: 34px high, at least 180px
-    // wide, the word "Search" and a `/` key.
+    // wide, the word "Search" and a key hint. The hint is the shortcut that
+    // opens the dialog, Ctrl K off a Mac (this runner).
     await expect(field).toBeVisible();
     await expect(field.locator('.myst-search-bar__label')).toHaveText('Search');
-    await expect(field.locator('.myst-search-bar__key')).toHaveText('/');
-    await expect(field.locator('.myst-search-bar__key')).toBeVisible();
+    await expect(key).toBeVisible();
+    await expect(key.locator('.hide-mac')).toHaveText('Ctrl K');
+    await expect(key.locator('.hide-mac')).toBeVisible();
+    await expect(key.locator('.show-mac')).toBeHidden();
     const box = (await field.boundingBox())!;
     expect(box.height).toBe(34);
     expect(box.width).toBeGreaterThanOrEqual(180);
@@ -182,34 +186,74 @@ test.describe('masthead search', () => {
     expect(await css(page, `${trigger} .myst-search-bar__label`, 'color')).toBe(await token(page, '--qb-muted'));
     expect(await css(page, `${trigger} .myst-search-bar__key`, 'color')).toBe(await token(page, '--qb-muted'));
     await expect(field).toHaveAttribute('aria-label', 'Search');
-    await expect(field).toHaveAttribute('aria-keyshortcuts', '/');
+    // Set once the trigger has mounted, as the platform is then known.
+    await expect(field).toHaveAttribute('aria-keyshortcuts', 'Control+K');
 
-    // `/` opens the dialog once the page has hydrated, with the input focused
-    // and empty: the key does not type itself into it.
+    // Ctrl K opens the dialog, with the input focused.
     const dialog = page.locator('.myst-search-dialog');
     const input = dialog.locator('.myst-search-input');
-    await expect(async () => {
-      await page.locator('body').press('/');
-      await expect(dialog).toBeVisible({ timeout: 500 });
-    }).toPass();
-    await expect(input).toBeFocused();
-    await expect(input).toHaveValue('');
-    // In the dialog's input, `/` is text.
-    await input.press('/');
-    await expect(input).toHaveValue('/');
+    await page.keyboard.press('Control+k');
     await expect(dialog).toBeVisible();
+    await expect(input).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
-
-    // The field opens it too, and Ctrl/⌘ K still does.
+    // The field opens it too.
     await field.click();
     await expect(dialog).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
-    await page.keyboard.press('ControlOrMeta+k');
+
+    // `/` is not a shortcut: a single key would need a setting to turn it
+    // off (WCAG 2.1.4).
+    await page.locator('body').press('/');
+    await page.waitForTimeout(300);
+    await expect(dialog).toBeHidden();
+
+    // No "Search" tooltip under a field that already says "Search", so the
+    // button's name is not repeated as its description.
+    await page.mouse.move(0, 400);
+    await field.hover();
+    await page.waitForTimeout(1200);
+    await expect(page.getByRole('tooltip')).toHaveCount(0);
+    await expect(field).not.toHaveAttribute('aria-describedby', /.+/);
+    expect(errors).toEqual([]);
+  });
+
+  test('on a Mac the hint is ⌘K from the first paint, and ⌘K opens the dialog', async ({ browser }) => {
+    const ctx = await browser.newContext();
+    await ctx.addInitScript(() =>
+      Object.defineProperty(Navigator.prototype, 'userAgentData', {
+        configurable: true,
+        get: () => ({ platform: 'macOS' }),
+      }),
+    );
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    const key = page.locator(`${trigger} .myst-search-bar__key`);
+
+    // Before hydration (the app's scripts blocked): the inline script has
+    // already swapped the server's "Ctrl K" for "⌘K".
+    await page.route(/\.js(\?|$)/, (route) => route.abort());
+    await page.goto('/ch-one/');
+    // Not hydrated: the attribute is set only after mount.
+    await expect(page.locator(trigger)).not.toHaveAttribute('aria-keyshortcuts', /.+/);
+    await expect(key.locator('.show-mac')).toHaveText('⌘K');
+    await expect(key.locator('.show-mac')).toBeVisible();
+    await expect(key.locator('.hide-mac')).toBeHidden();
+    await page.unroute(/\.js(\?|$)/);
+
+    // Hydrated, it stays so, without a hydration error.
+    await page.goto('/ch-one/');
+    const field = page.locator(trigger);
+    await expect(field).toHaveAttribute('aria-keyshortcuts', 'Meta+K');
+    await expect(key.locator('.show-mac')).toBeVisible();
+    await expect(key.locator('.hide-mac')).toBeHidden();
+    const dialog = page.locator('.myst-search-dialog');
+    await page.keyboard.press('Meta+k');
     await expect(dialog).toBeVisible();
     await page.keyboard.press('Escape');
     expect(errors).toEqual([]);
+    await ctx.close();
   });
 
   for (const scheme of ['light', 'dark'] as const) {
@@ -248,26 +292,6 @@ test.describe('masthead search', () => {
     });
   }
 
-  test('/ in a text field types, and does not open the dialog', async ({ page }) => {
-    await page.goto('/ch-one/');
-    const dialog = page.locator('.myst-search-dialog');
-    // Wait for hydration: the field opens the dialog once it has.
-    await expect(async () => {
-      await page.locator(trigger).click();
-      await expect(dialog).toBeVisible({ timeout: 500 });
-    }).toPass();
-    await page.keyboard.press('Escape');
-    await expect(dialog).toBeHidden();
-    await page.evaluate(() => {
-      const input = document.createElement('input');
-      input.id = 'probe';
-      document.body.prepend(input);
-    });
-    await page.locator('#probe').press('/');
-    await expect(page.locator('#probe')).toHaveValue('/');
-    await expect(dialog).toBeHidden();
-  });
-
   test('below 980px the field falls back to the masthead icon', async ({ page }) => {
     const errors = watchErrors(page);
     await page.setViewportSize({ width: 900, height: 900 });
@@ -289,10 +313,50 @@ test.describe('masthead search', () => {
       await expect(dialog).toBeVisible({ timeout: 500 });
     }).toPass();
     await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    // With its label hidden, the icon keeps the "Search" tooltip.
+    await page.mouse.move(0, 400);
+    await icon.hover();
+    await expect(page.getByRole('tooltip')).toHaveText('Search');
     // And on a phone.
     await page.setViewportSize({ width: 390, height: 800 });
     await expect(icon).toBeVisible();
     expect((await icon.boundingBox())!.width).toBe(34);
     expect(errors).toEqual([]);
+  });
+
+  test('a long breadcrumb ends in an ellipsis instead of running over the field', async ({ page }) => {
+    // 1000px: the field is drawn (from 980px), and a book's titles are longer
+    // than the fixture's. These are Economic Networks' chapter 4 and section
+    // 4.1, which ran over each other and over the field from 980px to about
+    // 1130px.
+    await page.setViewportSize({ width: 1000, height: 900 });
+    await page.goto('/ch-one/');
+    await expect(page.locator('.qb-crumb--sec')).toBeVisible();
+    await page.evaluate(() => {
+      const label = (crumb: string, text: string) => {
+        document.querySelector(`.qb-crumb--${crumb} .qb-crumb__lbl`)!.textContent = text;
+      };
+      label('chap', 'Markov Chains and Networks');
+      label('sec', 'Markov Chains as Digraphs');
+    });
+    const boxes = await page.evaluate(() => {
+      const right = (el: Element) => el.getBoundingClientRect().right;
+      const left = (el: Element) => el.getBoundingClientRect().left;
+      const crumbs = [...document.querySelectorAll('.qb-crumb')].map((c) => c.querySelector('.qb-crumb__btn')!);
+      const field = document.querySelector('.qb-masthead__search .myst-search-bar')!;
+      return {
+        gaps: crumbs.slice(1).map((c, i) => left(c) - right(crumbs[i])),
+        toField: left(field) - right(crumbs[crumbs.length - 1]),
+        truncated: crumbs.map((c) => {
+          const l = c.querySelector('.qb-crumb__lbl')!;
+          return l.scrollWidth > l.clientWidth;
+        }),
+      };
+    });
+    for (const gap of boxes.gaps) expect(gap).toBeGreaterThanOrEqual(0);
+    expect(boxes.toField).toBeGreaterThanOrEqual(0);
+    // The chapter and section labels are cut short; the part's is whole.
+    expect(boxes.truncated).toEqual([false, true, true]);
   });
 });

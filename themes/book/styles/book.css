@@ -144,9 +144,11 @@ body.qb-body {
   flex: 1;
 }
 /* The shared Search trigger as the design's chapter.html draws it
-   (`.masthead__search`): a field with a magnifier, the word "Search" and a
-   `/` key, which opens the dialog as Ctrl/⌘ K does. Below 980px, where the
-   design drops the field, it falls back to a masthead icon (Responsive). */
+   (`.masthead__search`): a field with a magnifier and the word "Search". Its
+   key hint is the shortcut that opens the dialog, ⌘K on a Mac and Ctrl K
+   elsewhere, not the design's `/`: a single-key shortcut must be one a reader
+   can turn off or remap (WCAG 2.1.4). Below 980px, where the design drops the
+   field, it falls back to a masthead icon (Responsive). */
 .qb-masthead__search .myst-search-bar {
   display: flex;
   align-items: center;
@@ -212,6 +214,12 @@ body.qb-body {
   align-items: center;
   min-width: 0;
 }
+/* Short of room, the chapter and section crumbs give way and the part crumb
+   keeps its label: that is a word or two ("Part II", "Chapters"), which cut
+   short reads as nothing. Its button's 24vw cap still bounds a long one. */
+.qb-crumb--part {
+  flex-shrink: 0;
+}
 .qb-crumb__sep {
   color: var(--qb-faint);
   font-size: 15px;
@@ -233,6 +241,10 @@ body.qb-body {
   cursor: pointer;
   white-space: nowrap;
   max-width: 24vw;
+  /* Lets the crumb narrow below its label's width, which then ends in an
+     ellipsis, so a long title gives way to the search field rather than
+     running over the next crumb and the field. */
+  min-width: 0;
 }
 .qb-crumb__btn .qb-num {
   min-width: 0;
