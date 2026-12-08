@@ -1,0 +1,296 @@
+/**
+ * The SVG parser, sanitiser and id prefixer that place a diagram inline
+ * (app/svg.ts). Requires Node 22.18+ or 23.6+ (type stripping).
+ *
+ * Two fixture files: fixtures/hostile.svg holds everything the sanitiser
+ * must remove beside what it keeps, and fixtures/references.svg every kind
+ * of id and reference the prefixer rewrites. The output is read back with
+ * the same parser, so the checks are on elements and attributes, not on
+ * the text of the markup.
+ */
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { parseSvg, prefixSvg, sanitizeSvg, SvgParseError } from '../../app/svg.ts';
+
+const fixture = (name) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8');
+const HOSTILE = fixture('hostile.svg');
+const REFERENCES = fixture('references.svg');
+
+/** The sanitised markup with `prefix`, which must have been accepted. */
+function inline(markup, prefix = 'p-', opts = {}) {
+  const result = sanitizeSvg(markup, opts);
+  assert.equal(result.ok, true, result.reason);
+  return prefixSvg(result.parts, prefix);
+}
+
+/** Every element of a parsed tree, in document order. */
+function elements(el) {
+  return [el, ...el.children.filter((c) => typeof c !== 'string').flatMap(elements)];
+}
+const attr = (el, name) => el.attrs.find(([k]) => k === name)?.[1];
+const text = (el) => el.children.map((c) => (typeof c === 'string' ? c : text(c))).join('');
+
+/** Every reference an inlined diagram makes to an id, as [attribute, target]. */
+function references(root) {
+  const out = [];
+  for (const el of elements(root)) {
+    for (const [name, value] of el.attrs) {
+      if ((name === 'href' || name === 'xlink:href') && value.startsWith('#')) out.push([name, value.slice(1)]);
+      for (const m of value.matchAll(/url\(\s*(['"]?)#([^'")]*)\1\s*\)/g)) out.push([name, m[2]]);
+      if (name === 'aria-labelledby' || name === 'aria-describedby') {
+        for (const id of value.split(/\s+/)) out.push([name, id]);
+      }
+    }
+  }
+  return out;
+}
+const idsOf = (root) => elements(root).map((el) => attr(el, 'id')).filter(Boolean);
+
+// ---------- the parser ----------
+
+test('the parser reads elements, attributes, text, CDATA and references', () => {
+  const root = parseSvg(
+    '﻿<?xml version="1.0"?>\n<!DOCTYPE svg [\n  <!-- a comment ] > -->\n  <!ENTITY unused "x">\n]>\n' +
+      `<svg a='1' b="x &amp; &lt;y&gt; &#65;&#x42;"><!-- c --><text>one &quot;two&quot; <![CDATA[<three>]]></text><g/></svg>\n<!-- after -->`,
+  );
+  assert.equal(root.name, 'svg');
+  assert.deepEqual(root.attrs, [
+    ['a', '1'],
+    ['b', 'x & <y> AB'],
+  ]);
+  assert.equal(text(root), 'one "two" <three>');
+  assert.deepEqual(
+    elements(root).map((e) => e.name),
+    ['svg', 'text', 'g'],
+  );
+});
+
+test('the parser turns tabs and line breaks in an attribute into spaces', () => {
+  assert.equal(attr(parseSvg('<svg d="M0 0\n\tL1 1\r\nz"/>'), 'd'), 'M0 0  L1 1 z');
+});
+
+test('the parser rejects markup that is not a well-formed SVG file', () => {
+  const bad = {
+    'an unclosed element': '<svg><g></svg>',
+    'a stray closing tag': '<svg></g></svg>',
+    'an element left open at the end': '<svg><g>',
+    'two root elements': '<svg/><svg/>',
+    'text outside the root': 'hello <svg/>',
+    'an unquoted attribute': '<svg width=10/>',
+    'a duplicate attribute': '<svg a="1" a="2"/>',
+    'a < in an attribute': '<svg a="<"/>',
+    'a bare &': '<svg><text>a & b</text></svg>',
+    'an entity the doctype declares': '<!DOCTYPE svg [<!ENTITY ns "x">]><svg a="&ns;"/>',
+    'a character reference to no character': '<svg><text>&#0;</text></svg>',
+    'a declaration inside the root': '<svg><!ELEMENT x ANY></svg>',
+    'an unclosed comment': '<svg><!-- </svg>',
+    'no root element': '<?xml version="1.0"?>',
+    'nesting past 256 levels': `<svg>${'<g>'.repeat(300)}${'</g>'.repeat(300)}</svg>`,
+  };
+  for (const [what, markup] of Object.entries(bad)) {
+    assert.throws(() => parseSvg(markup), SvgParseError, what);
+    const result = sanitizeSvg(markup);
+    assert.equal(result.ok, false, what);
+    assert.match(result.reason, /^its markup does not parse: /, what);
+  }
+});
+
+test('a file whose root element is not <svg> is not placed inline', () => {
+  assert.deepEqual(sanitizeSvg('<html/>'), { ok: false, reason: 'its root element is <html>, not <svg>' });
+});
+
+// ---------- the sanitiser (fixtures/hostile.svg) ----------
+
+test('the sanitiser removes the prolog, doctype, comments, scripts and foreignObject', () => {
+  const out = inline(HOSTILE);
+  assert.ok(out.startsWith('<svg '), 'the markup starts with the <svg> element');
+  for (const gone of ['<?xml', '<!DOCTYPE', '<!--', 'CDATA', '<script', 'foreignObject']) {
+    assert.ok(!out.includes(gone), `no ${gone}`);
+  }
+  // The one `alert(` left is the CDATA section's, as escaped text.
+  assert.equal(out.split('alert(').length, 2);
+  assert.ok(out.includes("&lt;script&gt;alert('cdata')"));
+  const names = new Set(elements(parseSvg(out)).map((el) => el.name));
+  for (const name of ['script', 'foreignObject', 'div', 'img', 'p', 'iframe', 'set', 'animate', 'metadata']) {
+    assert.ok(!names.has(name), `no <${name}>`);
+  }
+  assert.ok(![...names].some((n) => n.includes(':')), 'no element of another vocabulary (sodipodi:namedview)');
+});
+
+test('the sanitiser removes every event handler, whatever its case', () => {
+  const root = parseSvg(inline(HOSTILE));
+  const handlers = elements(root).flatMap((el) => el.attrs.filter(([k]) => /^on/i.test(k)));
+  assert.deepEqual(handlers, []);
+  assert.equal(attr(root, 'autofocus'), undefined);
+});
+
+test('the sanitiser keeps only links to fragments: no external or javascript: href', () => {
+  const root = parseSvg(inline(HOSTILE));
+  const links = elements(root).flatMap((el) => el.attrs.filter(([k]) => /^(xlink:)?href$/i.test(k)).map(([, v]) => v));
+  assert.deepEqual(links, ['#p-review']);
+  const out = inline(HOSTILE);
+  for (const gone of ['javascript:', 'JavaScript:', 'evil.example', 'data:', 'other.svg']) {
+    assert.ok(!out.includes(gone), `no ${gone}`);
+  }
+});
+
+test('the sanitiser removes CSS that could load a file, and keeps the rest', () => {
+  const root = parseSvg(inline(HOSTILE));
+  const rects = elements(root).filter((el) => el.name === 'rect' && Number(attr(el, 'y')) === 100);
+  assert.deepEqual(
+    rects.map((r) => [attr(r, 'fill'), attr(r, 'style')]),
+    [
+      [undefined, undefined],
+      [undefined, undefined],
+      [undefined, undefined],
+      [undefined, 'stroke: var(--qm-rule)'],
+    ],
+  );
+});
+
+test('the sanitiser drops namespaced attributes and namespace declarations, and keeps the rest', () => {
+  const root = parseSvg(inline(HOSTILE));
+  const names = new Set(elements(root).flatMap((el) => el.attrs.map(([k]) => k)));
+  for (const name of names) assert.ok(!name.startsWith('xmlns') && !name.startsWith('inkscape:'), name);
+  const line = elements(root).find((el) => el.name === 'line');
+  assert.deepEqual(line.attrs.map(([k]) => k), ['x1', 'y1', 'x2', 'y2', 'class', 'marker-end']);
+  assert.equal(attr(root, 'viewBox'), '0 0 400 200');
+});
+
+test('the sanitiser keeps role, aria-label, <title> and <desc>, with text only', () => {
+  const root = parseSvg(inline(HOSTILE));
+  assert.equal(attr(root, 'role'), 'img');
+  assert.equal(attr(root, 'aria-label'), 'Two steps, Draft and Review, joined by an arrow');
+  const title = elements(root).find((el) => el.name === 'title');
+  const desc = elements(root).find((el) => el.name === 'desc');
+  assert.equal(text(title), 'A review round');
+  assert.deepEqual(desc.children, ['Draft, then Review.']);
+});
+
+test('the sanitiser escapes text, so markup in it stays text', () => {
+  const out = inline(HOSTILE);
+  assert.ok(out.includes('&lt;b&gt;bold&lt;/b&gt; &amp; plain'));
+  assert.ok(out.includes("&lt;script&gt;alert('cdata')&lt;/script&gt;"), 'a CDATA section is text');
+  const sub = elements(parseSvg(out)).filter((el) => el.name === 'text').map(text);
+  assert.ok(sub.includes('<b>bold</b> & plain'));
+});
+
+test('a file with a <style> element is shown as an image, not placed inline', () => {
+  const result = sanitizeSvg('<svg><style>.st0 { fill: red }</style><rect class="st0"/></svg>');
+  assert.deepEqual(result, {
+    ok: false,
+    reason: 'it has a <style> element, whose rules would apply to the whole page',
+  });
+  // Unless it would be dropped anyway, with the element it is in.
+  assert.equal(sanitizeSvg('<svg><foreignObject><style>p {}</style></foreignObject></svg>').ok, true);
+});
+
+// ---------- the accessible name ----------
+
+test("the SVG gets role=img and the figure's alt text when it has no name of its own", () => {
+  const root = parseSvg(inline('<svg viewBox="0 0 10 10"><rect/></svg>', 'p-', { alt: '  The figure alt  ' }));
+  assert.equal(attr(root, 'role'), 'img');
+  assert.equal(attr(root, 'aria-label'), 'The figure alt');
+});
+
+test("the SVG keeps its own role and name over the figure's alt text", () => {
+  const own = parseSvg(inline('<svg role="graphics-document" aria-label="Its own"/>', 'p-', { alt: 'Alt' }));
+  assert.equal(attr(own, 'role'), 'graphics-document');
+  assert.equal(attr(own, 'aria-label'), 'Its own');
+  const labelled = parseSvg(inline('<svg aria-labelledby="t"><title id="t">T</title></svg>', 'p-', { alt: 'Alt' }));
+  assert.equal(attr(labelled, 'aria-label'), undefined);
+  assert.equal(attr(labelled, 'aria-labelledby'), 'p-t');
+});
+
+test('an SVG with no name and no alt text gets role=img alone', () => {
+  const root = parseSvg(inline('<svg/>'));
+  assert.equal(attr(root, 'role'), 'img');
+  assert.equal(attr(root, 'aria-label'), undefined);
+});
+
+test('an SVG with a width and height but no viewBox gets the viewBox they imply', () => {
+  assert.equal(attr(parseSvg(inline('<svg width="640" height="200px"/>')), 'viewBox'), '0 0 640 200');
+  assert.equal(attr(parseSvg(inline('<svg width="100%" height="200"/>')), 'viewBox'), undefined);
+  assert.equal(attr(parseSvg(inline('<svg width="9" height="9" viewBox="0 0 1 1"/>')), 'viewBox'), '0 0 1 1');
+});
+
+// ---------- the id prefixer (fixtures/references.svg) ----------
+
+test('every id in the diagram takes the prefix', () => {
+  const root = parseSvg(inline(REFERENCES, 'one-'));
+  assert.deepEqual(idsOf(root), [
+    'one-refs-title',
+    'one-refs-desc',
+    'one-arrow',
+    'one-fade',
+    'one-fade-again',
+    'one-clip',
+    'one-mask',
+    'one-soften',
+    'one-dots',
+    'one-curve',
+    'one-node',
+  ]);
+});
+
+test('every kind of reference to an id in the diagram takes the prefix', () => {
+  const root = parseSvg(inline(REFERENCES, 'one-'));
+  const refs = references(root);
+  const kinds = new Set(refs.map(([name]) => name));
+  for (const kind of [
+    'aria-labelledby',
+    'aria-describedby',
+    'href',
+    'xlink:href',
+    'marker-start',
+    'marker-mid',
+    'marker-end',
+    'fill',
+    'stroke',
+    'clip-path',
+    'mask',
+    'filter',
+    'style',
+  ]) {
+    assert.ok(kinds.has(kind), `a reference in ${kind}`);
+  }
+  const ids = new Set(idsOf(root));
+  const unresolved = refs.filter(([, target]) => !ids.has(target)).map(([, target]) => target);
+  // A link to an id on the page around the diagram is left as it is.
+  assert.deepEqual(unresolved, ['a-heading-on-the-page']);
+});
+
+test('text that looks like a reference is left as it is', () => {
+  const root = parseSvg(inline(REFERENCES, 'one-'));
+  const mono = elements(root).find((el) => attr(el, 'class') === 'd-mono');
+  assert.equal(text(mono), 'id="arrow" url(#arrow) #arrow');
+});
+
+test('two copies of one diagram share no id, and each refers to its own', () => {
+  const one = parseSvg(inline(REFERENCES, 'one-'));
+  const two = parseSvg(inline(REFERENCES, 'two-'));
+  const [oneIds, twoIds] = [new Set(idsOf(one)), new Set(idsOf(two))];
+  assert.equal(oneIds.size, 11);
+  assert.deepEqual([...oneIds].filter((id) => twoIds.has(id)), []);
+  for (const [copy, ids] of [
+    [one, oneIds],
+    [two, twoIds],
+  ]) {
+    const inside = references(copy).filter(([, target]) => target !== 'a-heading-on-the-page');
+    assert.ok(inside.every(([, target]) => ids.has(target)));
+  }
+});
+
+test("two diagrams that use the same id each keep their own (the fixture's markers)", () => {
+  const a = inline('<svg><marker id="arrow"/><line marker-end="url(#arrow)"/></svg>', 'qm_R_1_-');
+  const b = inline('<svg><marker id="arrow"/><line marker-end="url(#arrow)"/></svg>', 'qm_R_2_-');
+  assert.equal(a, '<svg role="img"><marker id="qm_R_1_-arrow"/><line marker-end="url(#qm_R_1_-arrow)"/></svg>');
+  assert.equal(b, '<svg role="img"><marker id="qm_R_2_-arrow"/><line marker-end="url(#qm_R_2_-arrow)"/></svg>');
+});
+
+test('the prefix is letters, digits, - and _ only', () => {
+  const { parts } = sanitizeSvg('<svg id="x"/>');
+  assert.throws(() => prefixSvg(parts, '"><script>'), /not letters, digits/);
+  assert.equal(prefixSvg(parts, ''), '<svg id="x" role="img"/>');
+});

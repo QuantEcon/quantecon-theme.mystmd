@@ -1,6 +1,7 @@
 import { isFlatSite } from "@myst-theme/common";
 import { data, type LoaderFunctionArgs } from "react-router";
 import { getConfig, getPage } from "@quantecon/theme-common/backend/loaders.server";
+import { withDiagrams } from "~/diagrams.server";
 
 function api404(message = "No API route found at this URL") {
   return data(
@@ -34,6 +35,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   const slug = slugParts.join(".");
   const pageData = await getPage(request, { project, slug });
   if (!pageData) return api404("No page found at this URL.");
+  // A cross-reference preview draws a diagram from here as the page does.
+  await withDiagrams(pageData);
   return data(pageData, {
     headers: {
       "Access-Control-Allow-Origin": "*",

@@ -1,0 +1,133 @@
+/* ============================================================
+   Diagrams: a figure with the class `diagram`, in a frame, its SVG
+   placed inline by the page loader (app/diagrams.ts) and drawn with the
+   `d-*` classes below, which colour it from the tokens. The tokens follow
+   the colour mode, so a diagram does too, with no script.
+
+   Ported from the QuantEcon Translation Manual's stylesheet
+   (project-translation, manual/site/assets/manual.css, "figures and
+   diagrams" and "diagram vocabulary"), onto the tokens in
+   styles/tokens.css. Other figures keep the stock styles.
+
+   Contrast: tests/diagram-colours.ts lists what each text class is drawn
+   in and on, which tests/unit/contrast.test.mjs checks in both modes.
+   ============================================================ */
+
+/* ---------- the frame ---------- */
+.qm-doc figure.diagram {
+  margin-inline: 0;
+  padding: 1rem 1rem 0.9rem;
+  border: 1px solid var(--qm-rule);
+  border-radius: var(--qm-radius);
+  background: var(--qm-surface);
+}
+/* The SVG keeps its text legible on a narrow screen: below 600px it stops
+   shrinking and scrolls sideways inside the frame, so the page does not. */
+.qm-diagram {
+  overflow-x: auto;
+}
+.qm-diagram > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-width: 600px;
+}
+.qm-doc figure.diagram > figcaption {
+  margin: 0.75rem 0 0;
+  font-size: var(--qm-step--1);
+  line-height: 1.5;
+  color: var(--qm-muted);
+}
+
+/* ---------- the vocabulary ----------
+   Sizes are in the SVG's own units, so the text scales with the drawing. */
+.d-node {
+  fill: var(--qm-bg);
+  stroke: var(--qm-rule);
+  stroke-width: 1.5;
+}
+/* A step that is the reader's own. */
+.d-node-accent {
+  fill: var(--qm-accent-soft);
+  stroke: var(--qm-accent);
+  stroke-width: 1.5;
+}
+/* A step that is not settled yet, often with a dashed outline. */
+.d-node-quiet {
+  fill: var(--qm-surface-2);
+  stroke: var(--qm-rule);
+  stroke-width: 1.5;
+}
+/* A shaded area that groups nodes, with its label in capitals. */
+.d-band {
+  fill: var(--qm-surface-2);
+}
+.d-band-label {
+  fill: var(--qm-muted);
+  font-family: var(--qm-font-body);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.09em;
+}
+.d-label {
+  fill: var(--qm-fg);
+  font-family: var(--qm-font-body);
+  font-size: 14px;
+  font-weight: 720;
+}
+.d-sub {
+  fill: var(--qm-muted);
+  font-family: var(--qm-font-body);
+  font-size: 12px;
+}
+.d-mono {
+  fill: var(--qm-muted);
+  font-family: var(--qm-font-mono);
+  font-size: 11.5px;
+}
+/* A plain connection, and the path the work follows. */
+.d-edge {
+  fill: none;
+  stroke: var(--qm-muted);
+  stroke-width: 1.5;
+}
+.d-flow {
+  fill: none;
+  stroke: var(--qm-accent);
+  stroke-width: 2;
+}
+/* A path taken only sometimes. */
+.d-flow-dash {
+  fill: none;
+  stroke: var(--qm-accent);
+  stroke-width: 1.75;
+  stroke-dasharray: 5 4;
+}
+.d-edge-label {
+  fill: var(--qm-muted);
+  font-family: var(--qm-font-body);
+  font-size: 12px;
+}
+.d-flow-label {
+  fill: var(--qm-accent-strong);
+  font-family: var(--qm-font-body);
+  font-size: 12px;
+  font-weight: 650;
+}
+/* Arrowheads, drawn in a <marker>, and a point on a path. */
+.d-arrow {
+  fill: var(--qm-muted);
+}
+.d-arrow-accent {
+  fill: var(--qm-accent);
+}
+.d-dot {
+  fill: var(--qm-accent);
+}
+/* A step's number, in a small circle. */
+.d-num {
+  fill: var(--qm-accent-strong);
+  font-family: var(--qm-font-body);
+  font-size: 12px;
+  font-weight: 750;
+}
