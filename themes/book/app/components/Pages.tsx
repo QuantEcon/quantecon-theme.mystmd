@@ -409,7 +409,7 @@ function Cover({ page }: { page: PageLoader }) {
  * Chooses the page type: the cover for the index, the contents page for the
  * page with the slug `contents`, else a chapter. The slug is the one
  * convention, so the navigation (bookNav.ts), which sees only the manifest's
- * slugs, always agrees with the page (QuantEcon/workspace-themes#48).
+ * slugs, always agrees with the page.
  */
 export function BookPage() {
   const data = useLoaderData() as LoaderData;

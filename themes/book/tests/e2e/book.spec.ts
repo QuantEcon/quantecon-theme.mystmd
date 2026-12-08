@@ -49,7 +49,7 @@ test.describe('contents', () => {
   });
 
   test('only the page with the slug `contents` is the contents page', async ({ page }) => {
-    // The slug is the one convention (QuantEcon/workspace-themes#48).
+    // The slug is the one way to name the contents page.
     const errors = watchErrors(page);
     await page.goto('/contents/');
     await expect(page.locator('.qb-toc-head')).toHaveCount(1);
