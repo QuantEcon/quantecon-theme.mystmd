@@ -87,9 +87,11 @@ for (const width of WIDTHS) {
       await expect(name).toHaveText('Translation Manual');
       // Not cut short by the buttons beside it.
       expect(await name.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-      // "QuantEcon" before the name, dropped on a phone.
+      // "QuantEcon" before the name; on a phone it is not shown, but the
+      // link keeps it in its name.
+      await expect(brand).toHaveAccessibleName('QuantEcon Translation Manual');
       const org = brand.locator('.qm-brand__org');
-      if (width < 480) await expect(org).toBeHidden();
+      if (width < 480) expect((await org.boundingBox())!.width).toBeLessThanOrEqual(1);
       else await expect(org).toBeVisible();
       await expect(header.getByRole('button', { name: 'Search' })).toBeVisible();
       await expect(header.getByRole('button', { name: 'Colour theme: Light' })).toBeVisible();

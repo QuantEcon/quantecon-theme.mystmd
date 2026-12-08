@@ -12,9 +12,10 @@
      below 900px    one column; the rail is a drawer under the header,
                     opened by the menu button
      below 600px    the previous and next links stack
-     below 480px    the brand drops "QuantEcon", and the menu button and
-                    the toggle their words, which leaves room for the
-                    manual's name beside the search button at 360px
+     below 480px    the brand hides "QuantEcon", and the menu button and
+                    the toggle their words, on screen only, which leaves
+                    room for the manual's name beside the search button at
+                    360px
    ============================================================ */
 
 /* ---------- skip link ---------- */
@@ -332,11 +333,9 @@
   .qm-header__inner {
     gap: 0.5rem;
   }
-  .qm-brand__org {
-    display: none;
-  }
-  /* The buttons' words are hidden on screen but stay in their accessible
-     names. */
+  /* "QuantEcon" and the buttons' words are hidden on screen but stay in
+     the brand link's and the buttons' accessible names. */
+  .qm-brand__org,
   .qm-menu-button__label,
   .qm-theme-toggle__label {
     position: absolute;
