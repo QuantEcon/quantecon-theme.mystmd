@@ -83,7 +83,8 @@ test.describe('chapter', () => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.goto('/ch-two/');
     const cards = page.locator('.qb-codecard');
-    await expect(cards).toHaveCount(2);
+    // Python and Julia, then six more for tests/e2e/code-tokens.spec.ts.
+    await expect(cards).toHaveCount(8);
     await expect(cards.nth(0).locator('.qb-codecard__lang')).toHaveText('Python');
     await expect(cards.nth(1).locator('.qb-codecard__lang')).toHaveText('Julia');
     await expect(cards.nth(0).locator('.hljs-keyword').first()).toHaveText('def');
