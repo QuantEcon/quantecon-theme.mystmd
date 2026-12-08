@@ -12,7 +12,8 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 - The bundle ships Thebe's assets, as the lecture theme's does
   (`npm run build:thebe`). A stored output that carries HTML, such as a
   pandas table, is drawn; it was left empty. No page asks for a missing
-  `thebe-core.min.js` any more.
+  `thebe-core.min.js` any more
+  ([#376](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/376)).
 
 ## [0.1.0] - unreleased
 
