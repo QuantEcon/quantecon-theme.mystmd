@@ -1,85 +1,85 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<?xml-stylesheet type="text/xsl" href="http://localhost:3000/sitemap_style.xsl" ?>
+<?xml-stylesheet type="text/xsl" href="http://pre.render/sitemap_style.xsl" ?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>http://localhost:3000</loc>
+    <loc>http://pre.render</loc>
   </url>
   <url>
-    <loc>http://localhost:3000/about-py</loc>
+    <loc>http://pre.render/about-py</loc>
   </url>
   <url>
-    <loc>http://localhost:3000/getting-started</loc>
+    <loc>http://pre.render/getting-started</loc>
   </url>
   <url>
-    <loc>http://localhost:3000/python-by-example</loc>
+    <loc>http://pre.render/python-by-example</loc>
   </url>
   <url>
-    <loc>http://localhost:3000/functions</loc>
+    <loc>http://pre.render/functions</loc>
   </url>
   <url>
-    <loc>http://localhost:3000/python-essentials</loc>
+    <loc>http://pre.render/python-essentials</loc>
   </url>
   <url>
-    <loc>http://localhost:3000/oop-intro</loc>
+    <loc>http://pre.render/oop-intro</loc>
   </url>
   <url>
-    <loc>http://localhost:3000/names</loc>
+    <loc>http://pre.render/names</loc>
   </url>
   <url>
-    <loc>http://localhost:3000/python-oop</loc>
+    <loc>http://pre.render/python-oop</loc>
   </url>
   <url>
-    <loc>http://localhost:3000/need-for-speed</loc>
+    <loc>http://pre.render/need-for-speed</loc>
   </url>
   <url>
-    <loc>http://localhost:3000/numpy</loc>
+    <loc>http://pre.render/numpy</loc>
   </url>
   <url>
-    <loc>http://localhost:3000/matplotlib</loc>
+    <loc>http://pre.render/matplotlib</loc>
   </url>
   <url>
-    <loc>http://localhost:3000/scipy</loc>
+    <loc>http://pre.render/scipy</loc>
   </url>
   <url>
-    <loc>http://localhost:3000/numba</loc>
+    <loc>http://pre.render/numba</loc>
   </url>
   <url>
-    <loc>http://localhost:3000/jax-intro</loc>
+    <loc>http://pre.render/jax-intro</loc>
   </url>
   <url>
-    <loc>http://localhost:3000/numpy-vs-numba-vs-jax</loc>
+    <loc>http://pre.render/numpy-vs-numba-vs-jax</loc>
   </url>
   <url>
-    <loc>http://localhost:3000/autodiff</loc>
+    <loc>http://pre.render/autodiff</loc>
   </url>
   <url>
-    <loc>http://localhost:3000/pandas</loc>
+    <loc>http://pre.render/pandas</loc>
   </url>
   <url>
-    <loc>http://localhost:3000/pandas-panel</loc>
+    <loc>http://pre.render/pandas-panel</loc>
   </url>
   <url>
-    <loc>http://localhost:3000/polars</loc>
+    <loc>http://pre.render/polars</loc>
   </url>
   <url>
-    <loc>http://localhost:3000/writing-good-code</loc>
+    <loc>http://pre.render/writing-good-code</loc>
   </url>
   <url>
-    <loc>http://localhost:3000/workspace</loc>
+    <loc>http://pre.render/workspace</loc>
   </url>
   <url>
-    <loc>http://localhost:3000/python-advanced-features</loc>
+    <loc>http://pre.render/python-advanced-features</loc>
   </url>
   <url>
-    <loc>http://localhost:3000/debugging</loc>
+    <loc>http://pre.render/debugging</loc>
   </url>
   <url>
-    <loc>http://localhost:3000/sympy</loc>
+    <loc>http://pre.render/sympy</loc>
   </url>
   <url>
-    <loc>http://localhost:3000/troubleshooting</loc>
+    <loc>http://pre.render/troubleshooting</loc>
   </url>
   <url>
-    <loc>http://localhost:3000/status</loc>
+    <loc>http://pre.render/status</loc>
   </url>
 </urlset>
