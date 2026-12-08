@@ -57,10 +57,21 @@ export function isDiagramFigure(node: MdNode): boolean {
   return node.type === 'container' && typeof node.class === 'string' && node.class.split(/\s+/).includes('diagram');
 }
 
-/** The image nodes inside every diagram figure of a page, in document order. */
+/**
+ * The parts of a figure that hold its text. An image in them is inline (an
+ * icon in a caption, say), not the figure's own.
+ */
+const FIGURE_TEXT = new Set(['caption', 'legend']);
+
+/**
+ * The image nodes of every diagram figure of a page, in document order:
+ * the figure's own images, and its subfigures', but none in a caption or
+ * legend.
+ */
 export function diagramImages(tree: MdNode): MdNode[] {
   const out: MdNode[] = [];
   const visit = (node: MdNode, inDiagram: boolean) => {
+    if (inDiagram && FIGURE_TEXT.has(node.type ?? '')) return;
     const inside = inDiagram || isDiagramFigure(node);
     if (inside && node.type === 'image') out.push(node);
     node.children?.forEach((child) => visit(child, inside));

@@ -65,6 +65,20 @@ test("the images of a page's diagram figures, and of no other figure", () => {
   assert.deepEqual(diagramImages(tree), [a, b, nested]);
 });
 
+test("an image in a diagram figure's caption or legend is inline, not a diagram", () => {
+  const own = image(`${CDN}own.svg`);
+  const sub = image(`${CDN}sub.svg`);
+  const icon = image(`${CDN}icon.svg`);
+  const legendIcon = image(`${CDN}legend-icon.svg`);
+  const subIcon = image(`${CDN}sub-icon.svg`);
+  const text = (type, img) => ({ type, children: [{ type: 'paragraph', children: [{ type: 'text', value: 'See ' }, img] }] });
+  const tree = root(
+    figure('diagram', own, text('caption', icon), text('legend', legendIcon)),
+    figure('diagram', figure(undefined, sub, text('caption', subIcon))),
+  );
+  assert.deepEqual(diagramImages(tree), [own, sub]);
+});
+
 test('an SVG URL ends in .svg, before any query or fragment, in any case', () => {
   assert.equal(isSvgUrl('/_public/x-0a1b.svg'), true);
   assert.equal(isSvgUrl('http://localhost:3100/X.SVG?v=1#top'), true);
@@ -157,8 +171,9 @@ test('inlineDiagrams places each diagram that can be, and warns once for each th
   const remote = image('https://example.org/remote.svg');
   const raster = image(`${CDN}photo.png`, { urlSource: 'photo.png' });
   const plain = image(`${CDN}good.svg`, { urlSource: 'diagrams/good.svg' });
+  const icon = image(`${CDN}icon.svg`, { urlSource: 'icon.svg' });
   const tree = root(
-    figure('diagram', good, caption),
+    figure('diagram', good, { type: 'caption', children: [{ type: 'paragraph', children: [icon] }] }),
     figure('diagram', again),
     figure('diagram', broken),
     figure('diagram', missing),
@@ -192,7 +207,7 @@ test('inlineDiagrams places each diagram that can be, and warns once for each th
       `<svg viewBox="0 0 10 10" role="img" aria-label="${placed.alt}"><marker id="p-arrow"/><line class="d-flow" marker-end="url(#p-arrow)"/></svg>`,
     );
   }
-  for (const left of [broken, missing, big, styled, remote, raster, plain]) {
+  for (const left of [broken, missing, big, styled, remote, raster, plain, icon]) {
     assert.equal(left[DIAGRAM_FIELD], undefined, left.url);
     assert.equal(diagramParts(left), undefined);
   }
@@ -203,7 +218,8 @@ test('inlineDiagrams places each diagram that can be, and warns once for each th
     'The diagram diagrams/styled.svg is shown as an image: it has a <style> element, whose rules would apply to the whole page.',
     "The diagram https://example.org/remote.svg is shown as an image: it is not one of the site's own files.",
   ]);
-  // No request for a remote file, a raster image or a figure that is not a diagram.
+  // No request for a remote file, a raster image, a figure that is not a
+  // diagram or an icon in a diagram's caption.
   assert.deepEqual(seen.sort(), [
     `${CDN}big.svg`,
     `${CDN}broken.svg`,
