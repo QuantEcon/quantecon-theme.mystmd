@@ -114,8 +114,13 @@ export async function readSvg(
   const tooLarge: Read = { ok: false, reason: `it is larger than ${maxBytes / 1024} KiB` };
   try {
     const response = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
-    if (!response.ok) return { ok: false, reason: `the content server answered ${response.status}` };
-    if (Number(response.headers.get('content-length')) > maxBytes) return tooLarge;
+    // A body left unread holds its connection open until the time limit.
+    const refuse = async (read: Read) => {
+      await response.body?.cancel().catch(() => {});
+      return read;
+    };
+    if (!response.ok) return refuse({ ok: false, reason: `the content server answered ${response.status}` });
+    if (Number(response.headers.get('content-length')) > maxBytes) return refuse(tooLarge);
     if (!response.body) return { ok: false, reason: 'the content server sent no file' };
     const reader = response.body.getReader();
     const chunks: Uint8Array[] = [];

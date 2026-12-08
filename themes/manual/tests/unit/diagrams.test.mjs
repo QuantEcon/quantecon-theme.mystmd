@@ -134,21 +134,46 @@ test('readSvg reads a file of the size limit, and stops at the first byte over i
     ok: false,
     reason: 'it is larger than 1 KiB',
   });
-  // A declared length over the limit is refused before the body is read.
-  let pulled = false;
+  // A declared length over the limit is refused before the body is read,
+  // and the body is cancelled, so its connection is not held open.
+  const { body, seen } = watchedBody();
+  const declared = async () => new Response(body, { headers: { 'content-length': String(limit + 1) } });
+  assert.equal((await readSvg(`${CDN}x.svg`, { fetch: declared, maxBytes: limit })).ok, false);
+  assert.deepEqual(seen, { pulled: false, cancelled: true });
+});
+
+/** A body that records whether it was read and whether it was cancelled. */
+function watchedBody() {
+  const seen = { pulled: false, cancelled: false };
   const body = new ReadableStream(
     {
       pull(controller) {
-        pulled = true;
+        seen.pulled = true;
         controller.close();
+      },
+      cancel() {
+        seen.cancelled = true;
       },
     },
     // Pulled only when read.
     { highWaterMark: 0 },
   );
-  const declared = async () => new Response(body, { headers: { 'content-length': String(limit + 1) } });
-  assert.equal((await readSvg(`${CDN}x.svg`, { fetch: declared, maxBytes: limit })).ok, false);
-  assert.equal(pulled, false);
+  return { body, seen };
+}
+
+test('readSvg cancels the body of an answer it refuses, so the connection is not held open', async () => {
+  const { body, seen } = watchedBody();
+  const fetch = async () => new Response(body, { status: 404 });
+  assert.deepEqual(await readSvg(`${CDN}x.svg`, { fetch }), { ok: false, reason: 'the content server answered 404' });
+  assert.deepEqual(seen, { pulled: false, cancelled: true });
+  // A body that fails to cancel does not change the reason.
+  const failing = new ReadableStream({
+    cancel() {
+      throw new Error('cancel failed');
+    },
+  });
+  const refused = await readSvg(`${CDN}x.svg`, { fetch: async () => new Response(failing, { status: 500 }) });
+  assert.deepEqual(refused, { ok: false, reason: 'the content server answered 500' });
 });
 
 test('the size limit is 256 KiB', () => {
