@@ -17,8 +17,8 @@ import {
 } from '@myst-theme/site';
 import { Outlet, useLoaderData } from 'react-router';
 import { Document } from '@quantecon/theme-common/components/Document';
-import { normaliseColorScheme } from '@quantecon/theme-common/colorScheme';
 import { normalizeBaseurl } from '@quantecon/theme-common/seo';
+import { siteColorScheme } from './colorScheme';
 import { ThemeToggle } from './components/ThemeToggle';
 import type { ManualOptions } from './types';
 export { AppErrorBoundary as ErrorBoundary } from '@myst-theme/site';
@@ -55,9 +55,7 @@ export default function App() {
   const options: ManualOptions = (config as any)?.options ?? {};
   // Light unless the site's `default_color_scheme` says otherwise, whatever
   // the OS prefers; the reader's own choice wins over both.
-  const scheme = options.default_color_scheme
-    ? normaliseColorScheme(options.default_color_scheme)
-    : 'light';
+  const scheme = siteColorScheme(options.default_color_scheme);
   return (
     <Document
       config={config}
