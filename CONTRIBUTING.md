@@ -52,6 +52,22 @@ directory the same script names run that theme's own version.
 | `npm run format -w themes/lecture` | Format code with Prettier |
 | `npm run clean -w themes/lecture` | Remove build artifacts |
 
+The manual theme (`themes/manual`) has its own `compile`, `test:unit`,
+`test:smoke` and `test:e2e` scripts. The last two serve its fixture manual
+with the bundle `make build-manual` assembles, so they need `myst` on `PATH`
+and `THEME_TEMPLATE` pointing at that bundle:
+
+```bash
+make build-manual
+npm run test:unit -w themes/manual
+export THEME_TEMPLATE="$PWD/.deploy/quantecon-theme-manual"
+npm run test:smoke -w themes/manual
+npm run test:e2e -w themes/manual
+```
+
+The manual theme's [README](./themes/manual/README.md#development) says what
+each suite covers.
+
 ## Project Structure
 
 The repository is an npm workspace (`workspaces` in the root `package.json`)
@@ -90,6 +106,12 @@ themes/
     template.yml     #   declared site options
     CHANGELOG.md     #   the lecture theme's release notes (vX.Y.Z tags)
     tests/           #   unit, plugin and Playwright (visual, FOUC, static) suites
+  manual/            # @quantecon/manual-theme — ships as quantecon-theme-manual.zip (manual-v* tags)
+    app/             #   React Router app: the page shell, the element renderers, diagrams
+    styles/          #   tokens.css (the design tokens), the self-hosted fonts, a stylesheet per element
+    public/fonts/    #   the fonts' OFL licences
+    template/, template.yml, CHANGELOG.md, README.md
+    tests/           #   unit, smoke and Playwright suites, and the fixture manual (tests/fixture)
 ```
 
 ### The package boundary
@@ -341,6 +363,25 @@ cover image yet, so the preview adds a contents page, and the hero image of
 the book's public site (networks.quantecon.org) as the project thumbnail,
 which the cover draws on its book. A shared change that breaks either theme's
 static build fails the preview.
+
+The run also builds the manual theme on the operations manual
+(`QuantEcon/manual`) and publishes it at `pr-preview/pr-<n>/manual/`. The
+manual is a Jupyter Book too, converted by `myst init`, and is built with the
+released mystmd. Its repository is private, so the workflow checks it out with
+the `QUANTECON_SERVICES_PAT` secret, passed to that checkout step alone with
+`persist-credentials: false`, so no later step can read it. A run without the
+secret, such as Dependabot's, skips the manual, and the sticky comment says
+so. A manual that fails to build does not hold back the other two previews.
+On a pull request that changes what the manual preview is built from
+(`themes/manual`, `packages/common`, `preview.yml`, the `Makefile` or the root
+package files), a check after the deploy then fails the job unless the
+manual's home page and the first page of each of its contents groups are
+staged as pages of the manual theme and served by GitHub Pages.
+
+**The manual theme's tests.** The `manual` job in `ci.yml` ("Manual theme")
+builds the manual theme with `make build-manual`, then runs its unit tests,
+its smoke check and its Playwright tests on the fixture manual. A pull request
+that breaks the manual theme's build or its tests fails it.
 
 ## Commit Convention
 
