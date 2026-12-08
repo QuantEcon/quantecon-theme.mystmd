@@ -151,6 +151,8 @@ for (const { scheme, site } of SCHEMES) {
         const list = pathList(page);
         await expect(list).toHaveCount(1);
         await expect(list).toHaveAttribute('role', 'list');
+        // The reading column's 1.1rem between blocks, as above any other block.
+        await expect(list).toHaveCSS('margin-top', px(1.1));
         const items = list.locator(':scope > li');
         await expect(items).toHaveCount(STEPS.length);
         for (const [i, step] of STEPS.entries()) {
@@ -202,6 +204,7 @@ for (const { scheme, site } of SCHEMES) {
         const t = await tokens(page);
         const grid = languageGrid(page);
         await expect(grid).toHaveCount(1);
+        await expect(grid).toHaveCSS('margin-top', px(1.1));
         const cards = grid.locator(':scope > .qm-card');
         await expect(cards).toHaveCount(LANGUAGES.length);
         for (const [i, lang] of LANGUAGES.entries()) {
