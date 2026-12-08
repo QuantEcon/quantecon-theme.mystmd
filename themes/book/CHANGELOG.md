@@ -12,7 +12,7 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 - The masthead's search is the field the Manuscript design draws: a
   magnifier, the word "Search" and a `/` key, and `/` opens the search
   dialog as Ctrl/⌘ K does (not while the reader is typing in a field).
-  Below 980px it falls back to the masthead icon.
+  Below 980px it falls back to the masthead icon ([#328](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/328)).
 
 ## [0.1.0] - unreleased
 
