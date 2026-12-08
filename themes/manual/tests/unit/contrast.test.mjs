@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { BLOCK_COLOURS } from '../block-colours.ts';
 import { CALLOUT_COLOURS } from '../callout-colours.ts';
+import { DIAGRAM_BACKGROUNDS, DIAGRAM_CLASSES, DIAGRAM_FRAME } from '../diagram-colours.ts';
 
 const css = readFileSync(new URL('../../styles/tokens.css', import.meta.url), 'utf8').replace(
   /\/\*[\s\S]*?\*\//g,
@@ -107,6 +108,18 @@ const BLOCK_TEXT = [
     'blocks: a block quote inside a callout',
   ]),
 ];
+// A diagram's text classes on everything a diagram draws them on, and
+// its caption on the frame (tests/diagram-colours.ts).
+const DIAGRAM_TEXT = [
+  ...Object.entries(DIAGRAM_CLASSES)
+    .filter(([, c]) => c.role === 'text')
+    .flatMap(([cls, c]) => DIAGRAM_BACKGROUNDS.map((bg) => [c.fill, bg, `diagrams: .${cls}`])),
+  [DIAGRAM_FRAME.caption, DIAGRAM_FRAME.background, "diagrams: a diagram's caption on its frame"],
+];
+// Its lines, arrowheads and points, which the reader must see to follow it.
+const DIAGRAM_MARKS = Object.entries(DIAGRAM_CLASSES)
+  .filter(([, c]) => c.role === 'mark')
+  .flatMap(([cls, c]) => DIAGRAM_BACKGROUNDS.map((bg) => [c.stroke ?? c.fill, bg, `diagrams: .${cls}`]));
 const NON_TEXT = [
   ['accent', 'bg', 'the focus ring and diagram flow lines on the page'],
   ['accent', 'surface', 'the focus ring and diagram flow lines on a surface'],
@@ -118,7 +131,9 @@ for (const [mode, t] of Object.entries(MODES)) {
     [TEXT, 4.5],
     [CALLOUT_TEXT, 4.5],
     [BLOCK_TEXT, 4.5],
+    [DIAGRAM_TEXT, 4.5],
     [NON_TEXT, 3],
+    [DIAGRAM_MARKS, 3],
   ]) {
     for (const [fg, bg, where] of list) {
       const a = t[`--qm-${fg}`];
