@@ -1068,9 +1068,9 @@ details.qb-env[open] > summary::after {
    off by one hairline over the column, headed by a mono kicker. The theme
    passes `qb-notes` as the section's class (app/components/Pages.tsx).
    Sizes follow the design's `.footnotes`: the notes at 0.9em, the kicker at
-   0.82em of that. Both are in the muted colour: the design's `faint` is kept
-   for rules and ornaments, not text a reader has to read
-   (QuantEcon/workspace-themes#48, decision 4). */
+   0.82em of that. Both are in the muted colour, not the design's `faint`:
+   `faint` is 3.24:1 on the paper in light (3.40:1 in dark), under WCAG AA
+   (4.5:1) for text a reader has to read, and `muted` is 5.07:1 (6.05:1). */
 .qb-notes {
   margin-top: 3.5em;
   font-size: 0.9em;
