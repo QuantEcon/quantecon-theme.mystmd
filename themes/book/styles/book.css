@@ -771,8 +771,13 @@ details.qb-env[open] > summary::after {
 }
 /* A full stop after the title, as after an environment's label, unless the
    title already ends in punctuation ("Why does this matter?"); the renderer
-   marks those with `qb-admonition-punct` (app/renderers.tsx). */
-.qb-article .myst-admonition:not(.qb-admonition-punct) .myst-admonition-header-text::after {
+   marks those with `qb-admonition-punct` (app/renderers.tsx). Only the box's
+   own title: by descent, a box without the mark would put a stop on the
+   title of a marked box inside it. */
+.qb-article
+  .myst-admonition:not(.qb-admonition-punct)
+  > .myst-admonition-header
+  > .myst-admonition-header-text::after {
   content: '.';
 }
 .qb-article .myst-admonition-header svg {

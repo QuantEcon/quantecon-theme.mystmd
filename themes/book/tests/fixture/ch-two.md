@@ -30,6 +30,15 @@ A tip.
 A hint.
 ```
 
+% A punctuated title inside an unpunctuated box (tests/e2e: "admonitions").
+````{attention} An outer box
+An outer box.
+
+```{caution} Is the inner one asked?
+An inner box.
+```
+````
+
 ```{important}
 Something important.
 ```

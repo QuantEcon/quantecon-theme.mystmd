@@ -74,6 +74,15 @@ test.describe('furniture', () => {
     const asked = page.locator('.qb-article aside.myst-admonition-hint .myst-admonition-header-text');
     await expect(asked).toHaveText('Why does this matter?');
     expect(await asked.evaluate((el) => getComputedStyle(el, '::after').content)).toBe('none');
+    // Nor does one inside a box whose own title takes a stop; the outer
+    // title keeps its stop.
+    const outer = page.locator('.qb-article aside.myst-admonition-attention:has(aside.myst-admonition-caution)');
+    const outerTitle = outer.locator(':scope > .myst-admonition-header > .myst-admonition-header-text');
+    await expect(outerTitle).toHaveText('An outer box');
+    expect(await outerTitle.evaluate((el) => getComputedStyle(el, '::after').content)).toBe('"."');
+    const innerTitle = outer.locator('aside.myst-admonition-caution .myst-admonition-header-text');
+    await expect(innerTitle).toHaveText('Is the inner one asked?');
+    expect(await innerTitle.evaluate((el) => getComputedStyle(el, '::after').content)).toBe('none');
     // A generic admonition keeps its own title, and takes the neutral grey
     // rather than note-blue.
     await expect(page.locator('.qb-article .myst-admonition-header-text', { hasText: 'Problem' })).toBeVisible();
