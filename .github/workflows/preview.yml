@@ -39,10 +39,10 @@
 # sticky comment says so. A manual that fails to fetch or build does not hold
 # back the other two previews, and the comment says so on every pull request;
 # on one that changes what the manual preview is built from (the manual
-# theme, packages/common, this workflow, the Makefile or the root package
-# files), a check after the deploy then fails the job if the manual's pages
-# were not built and staged, and warns if GitHub Pages has not served them
-# within ten minutes.
+# theme, packages/common, patches/, this workflow, the Makefile or the root
+# package files), a check after the deploy then fails the job if the manual's
+# pages were not built and staged, and warns if GitHub Pages has not served
+# them within ten minutes.
 name: PR Preview
 
 on:
@@ -402,9 +402,12 @@ jobs:
             page=$((page + 1))
           done
           check=false
+          # What the manual's bundle is built from: its theme, the shared
+          # code, the patch-package fixes it bundles with its dependencies,
+          # this workflow, the Makefile and the root package files.
           while IFS= read -r file; do
             case "$file" in
-              themes/manual/*|packages/common/*|.github/workflows/preview.yml|Makefile|package.json|package-lock.json)
+              themes/manual/*|packages/common/*|patches/*|.github/workflows/preview.yml|Makefile|package.json|package-lock.json)
                 echo "This pull request changes ${file}, so the manual preview is checked."
                 check=true
                 break
