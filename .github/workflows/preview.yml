@@ -1,5 +1,5 @@
-# PR preview on GitHub Pages. GITHUB_TOKEN deploys it; the one other token
-# reads the private operations manual, in that checkout step alone.
+# PR preview on GitHub Pages. GITHUB_TOKEN deploys it; the one other secret,
+# MANUAL_READ_TOKEN, reads the private operations manual in a job of its own.
 #
 # Builds a real lecture site (QuantEcon/lecture-python-programming) with the
 # PR's theme via a static `myst build --html` — the production export path,
@@ -21,16 +21,28 @@
 #
 # It also builds the manual theme (themes/manual) on the operations manual,
 # QuantEcon/manual, a legacy Jupyter Book like the lectures, with the released
-# mystmd, and stages it at manual/. That repository is private: it is checked
-# out with a token passed to its checkout step alone, without persisting it,
-# so no later step can read it. A run that has no such token (Dependabot's,
-# for one) skips the manual and the sticky comment says so. A manual that
-# fails to build does not hold back the other two previews, and the comment
-# says so on every pull request; on one that changes what the manual preview
-# is built from (the manual theme, packages/common, this workflow, the
-# Makefile or the root package files), a check after the deploy then fails
-# the job if the manual's pages were not built and staged, and warns if
-# GitHub Pages has not served them within ten minutes.
+# mystmd, and stages it at manual/. That repository is private, so a job of
+# its own, manual-source, checks it out with MANUAL_READ_TOKEN, a token that
+# can only read that repository, without persisting the token, and hands the
+# book's folder to the preview job as an artifact. manual-source gives
+# GITHUB_TOKEN no permissions, and its only steps are a test for the secret
+# and GitHub's checkout and upload-artifact actions, pinned by commit. So the
+# secret appears in no job that runs the pull request's code, npm ci, mystmd
+# or a third-party action. What remains: this workflow is itself part of the
+# pull request, so anyone who can push a branch to this repository can change
+# what manual-source runs. GitHub's pull_request model accepts that, and it is
+# why the token can only read. The artifact, like any of a public
+# repository's, can be downloaded by anyone signed in to GitHub until it
+# expires a day later.
+#
+# A run without the secret (Dependabot's, for one) skips the manual, and the
+# sticky comment says so. A manual that fails to fetch or build does not hold
+# back the other two previews, and the comment says so on every pull request;
+# on one that changes what the manual preview is built from (the manual
+# theme, packages/common, this workflow, the Makefile or the root package
+# files), a check after the deploy then fails the job if the manual's pages
+# were not built and staged, and warns if GitHub Pages has not served them
+# within ten minutes.
 name: PR Preview
 
 on:
@@ -56,11 +68,67 @@ env:
   MANUAL_DIR: manual
 
 jobs:
+  # The only job that sees MANUAL_READ_TOKEN. It runs nothing from this
+  # repository: no checkout of it, no install, no build.
+  manual-source:
+    name: Fetch the operations manual
+    # The same pull requests as the preview job; a closed one needs no manual.
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    # The checkout authenticates with MANUAL_READ_TOKEN and the upload with
+    # the runner's own artifact token, so GITHUB_TOKEN gets nothing.
+    permissions: {}
+    outputs:
+      enabled: ${{ steps.token.outputs.enabled }}
+    steps:
+      # A step's `if:` cannot read secrets, so this step turns "is there a
+      # token for the manual?" into true or false in its own env, and the
+      # steps below and the preview job test that output. The token itself
+      # appears only in the checkout below.
+      - name: Check for a token that reads the operations manual
+        id: token
+        env:
+          HAS_TOKEN: ${{ secrets.MANUAL_READ_TOKEN != '' }}
+        run: |
+          echo "enabled=$HAS_TOKEN" >> "$GITHUB_OUTPUT"
+          if [ "$HAS_TOKEN" != "true" ]; then
+            echo "::notice::No MANUAL_READ_TOKEN secret in this run, so the manual preview is skipped."
+          fi
+      # A token that cannot read the repository does not fail this job: the
+      # upload is skipped, and the preview job reports the manual as not
+      # fetched.
+      - name: Checkout the operations manual
+        id: checkout
+        if: steps.token.outputs.enabled == 'true'
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ env.MANUAL_REPO }}
+          path: preview-manual
+          token: ${{ secrets.MANUAL_READ_TOKEN }}
+          persist-credentials: false
+      # Only the book's folder, which is all the build reads; the repository's
+      # .git is outside it.
+      - name: Upload the manual's book folder
+        if: steps.checkout.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: manual-source
+          path: preview-manual/${{ env.MANUAL_DIR }}
+          include-hidden-files: false
+          if-no-files-found: error
+          retention-days: 1
+          # A re-run of this job uploads under the same name.
+          overwrite: true
+
   preview:
     name: Build & deploy preview (gh-pages)
+    needs: manual-source
     # Same-repo PRs only, like update-snapshots.yml (fork PRs get a read-only
-    # GITHUB_TOKEN and could not deploy anyway).
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    # GITHUB_TOKEN and could not deploy anyway). `!cancelled()` runs it
+    # whatever manual-source did: skipped (on close), failed or found no
+    # token. A cancelled run, superseded by a newer push, does not deploy.
+    if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -194,44 +262,35 @@ jobs:
         if: github.event.action != 'closed'
         run: cp -R preview-book/_build/html "preview-content/${CONTENT_DIR}/_build/html/book"
 
-      # The manual theme's preview. A step's `if:` cannot read secrets, so
-      # this step turns "is there a token for the manual?" into true or false
-      # in its own env, and the manual's steps test that output. The token
-      # itself appears only in the checkout below.
-      - name: Check for a token that reads the operations manual
-        id: manual
-        if: github.event.action != 'closed'
-        env:
-          HAS_TOKEN: ${{ secrets.QUANTECON_SERVICES_PAT != '' }}
-        run: |
-          echo "enabled=$HAS_TOKEN" >> "$GITHUB_OUTPUT"
-          if [ "$HAS_TOKEN" != "true" ]; then
-            echo "::notice::No token for ${MANUAL_REPO} in this run, so the manual preview is skipped."
-          fi
-      # Builds the candidate manual theme into .deploy/quantecon-theme-manual.
+      # The manual theme's preview, built from the book folder that the
+      # manual-source job fetched, when that job succeeded and found the
+      # token. This step builds the candidate manual theme into
+      # .deploy/quantecon-theme-manual.
       - name: Build manual theme template
-        if: github.event.action != 'closed' && steps.manual.outputs.enabled == 'true'
+        if: github.event.action != 'closed' && needs.manual-source.result == 'success' && needs.manual-source.outputs.enabled == 'true'
         run: make build-manual
       # From here on each manual step goes on only if the one before it
       # succeeded, and none of them can fail the job before the deploy.
-      - name: Checkout the operations manual
-        id: manual-checkout
-        if: github.event.action != 'closed' && steps.manual.outputs.enabled == 'true'
+      - name: Download the operations manual
+        id: manual-download
+        if: github.event.action != 'closed' && needs.manual-source.result == 'success' && needs.manual-source.outputs.enabled == 'true'
         continue-on-error: true
-        uses: actions/checkout@v7
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          repository: ${{ env.MANUAL_REPO }}
-          path: preview-manual
-          token: ${{ secrets.QUANTECON_SERVICES_PAT }}
-          persist-credentials: false
+          name: manual-source
+          path: preview-manual/${{ env.MANUAL_DIR }}
       - name: Convert the manual to MyST and point it at the PR's manual theme
         id: manual-config
-        if: github.event.action != 'closed' && steps.manual-checkout.outcome == 'success'
+        if: github.event.action != 'closed' && steps.manual-download.outcome == 'success'
         continue-on-error: true
         working-directory: preview-manual/${{ env.MANUAL_DIR }}
         env:
           THEME_DIR: ${{ github.workspace }}/.deploy/quantecon-theme-manual
         run: |
+          # The check after the deploy reads the contents from this copy:
+          # `myst init` renames _toc.yml, and the download has no git history
+          # to read it back from.
+          cp _toc.yml "$RUNNER_TEMP/manual-toc.yml"
           # As for the lectures: `myst init` writes myst.yml from _config.yml
           # and _toc.yml (renaming those two to hidden .bak files), then exits
           # non-zero on its "run myst start now?" prompt.
@@ -242,8 +301,6 @@ jobs:
           # which is private. Without it, the public preview's pages carry no
           # source or edit URLs into that repository.
           yq -i 'del(.project.github)' myst.yml
-          # What the upgrade changed in this working copy, for the log.
-          git status --short || true
       - name: Build manual site
         id: manual-build
         if: github.event.action != 'closed' && steps.manual-config.outcome == 'success'
@@ -262,20 +319,23 @@ jobs:
         id: manual-status
         if: github.event.action != 'closed'
         env:
-          ENABLED: ${{ steps.manual.outputs.enabled }}
-          CHECKOUT: ${{ steps.manual-checkout.outcome }}
+          SOURCE: ${{ needs.manual-source.result }}
+          ENABLED: ${{ needs.manual-source.outputs.enabled }}
+          DOWNLOAD: ${{ steps.manual-download.outcome }}
           CONFIG: ${{ steps.manual-config.outcome }}
           BUILD: ${{ steps.manual-build.outcome }}
           STAGED: ${{ steps.manual-stage.outcome }}
           MANUAL_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/pr-preview/pr-${{ github.event.number }}/manual/
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          if [ "$ENABLED" != "true" ]; then
-            line=":blue_book: **Manual theme preview:** skipped. This run has no token that can read the private ${MANUAL_REPO} (Dependabot's pull requests, for one, have none)."
+          if [ "$SOURCE" = "success" ] && [ "$ENABLED" != "true" ]; then
+            line=":blue_book: **Manual theme preview:** skipped. The private ${MANUAL_REPO} is read with the \`MANUAL_READ_TOKEN\` secret, which this run does not have (Dependabot's pull requests, for one, have none)."
           elif [ "$STAGED" = "success" ]; then
             line=":blue_book: **Manual theme preview** (*QuantEcon Operations Manual*): ${MANUAL_URL}"
           else
-            if [ "$CHECKOUT" != "success" ]; then failed="checking out ${MANUAL_REPO}"
+            # A failed manual-source job, or a download that found no
+            # artifact because the checkout there failed.
+            if [ "$SOURCE" != "success" ] || [ "$DOWNLOAD" != "success" ]; then failed="fetching ${MANUAL_REPO}"
             elif [ "$CONFIG" != "success" ]; then failed="converting it to MyST"
             elif [ "$BUILD" != "success" ]; then failed="building it"
             else failed="staging it"
@@ -322,7 +382,7 @@ jobs:
       # listed, the check runs.
       - name: Decide whether this pull request checks the manual preview
         id: manual-paths
-        if: github.event.action != 'closed' && steps.manual.outputs.enabled == 'true'
+        if: github.event.action != 'closed' && needs.manual-source.outputs.enabled == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.number }}
@@ -357,7 +417,7 @@ jobs:
           echo "check=$check" >> "$GITHUB_OUTPUT"
       # After the deploy and the comment, so a broken manual fails the job
       # without holding back the other previews. The pages to check come from
-      # the manual's _toc.yml (from git, since `myst init` renamed the file):
+      # the manual's _toc.yml (the copy the conversion step saved):
       # the root page and the first page of each caption group. Each must be
       # staged as a page of the manual theme, with a heading, or the job
       # fails. Then GitHub Pages should serve the same bytes, which it usually
@@ -367,17 +427,16 @@ jobs:
       # theme's fault, so if Pages has not caught up the step warns instead of
       # failing.
       - name: Check the manual preview
-        if: github.event.action != 'closed' && steps.manual.outputs.enabled == 'true' && steps.manual-paths.outputs.check == 'true'
+        if: github.event.action != 'closed' && steps.manual-paths.outputs.check == 'true'
         env:
           SITE: preview-content/${{ env.CONTENT_DIR }}/_build/html/manual
           PAGES_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/pr-preview/pr-${{ github.event.number }}/manual
         run: |
           if [ ! -f "$SITE/index.html" ]; then
-            echo "::error::The manual preview was not built: see the manual's steps above."
+            echo "::error::The manual preview was not built: see the manual's steps above, and the \"Fetch the operations manual\" job."
             exit 1
           fi
           toc="$RUNNER_TEMP/manual-toc.yml"
-          git -C preview-manual show "HEAD:${MANUAL_DIR}/_toc.yml" > "$toc"
           # "group|file" lines: the root page, then each group's first page.
           {
             echo "Home page|$(yq '.root' "$toc")"
