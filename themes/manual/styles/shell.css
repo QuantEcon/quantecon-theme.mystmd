@@ -169,10 +169,13 @@
   min-width: 0;
   padding-block: 2.75rem 4rem;
 }
+/* A long outline scrolls within the window, as the rail does. */
 .qm-outline {
   position: sticky;
   top: calc(var(--qm-header-h) + env(safe-area-inset-top, 0px));
   align-self: start;
+  max-height: calc(100vh - var(--qm-header-h));
+  overflow-y: auto;
   padding-block: 2.9rem 2rem;
   font-size: var(--qm-step--1);
 }

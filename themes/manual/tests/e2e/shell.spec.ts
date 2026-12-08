@@ -226,6 +226,21 @@ for (const width of WIDTHS) {
         await expect.poll(async () => (await heading.boundingBox())!.y).toBeGreaterThanOrEqual(header.height);
         expect((await heading.boundingBox())!.y).toBeLessThan(header.height + 40);
       });
+
+      test('an outline taller than the window scrolls within it', async ({ page }) => {
+        await page.setViewportSize({ width, height: 320 });
+        await open(page, '/reviewing-on-github/');
+        const nav = outline(page);
+        const box = (await nav.boundingBox())!;
+        expect(box.y + box.height).toBeLessThanOrEqual(320);
+        // Its last entry comes into view by scrolling the outline, not the page.
+        const last = nav.getByRole('link').last();
+        expect((await last.boundingBox())!.y).toBeGreaterThan(320);
+        await nav.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+        expect(await page.evaluate(() => window.scrollY)).toBe(0);
+        const end = (await last.boundingBox())!;
+        expect(end.y + end.height).toBeLessThanOrEqual(320);
+      });
     } else {
       test('the outline is not shown', async ({ page }) => {
         await open(page, '/reviewing-on-github/');
