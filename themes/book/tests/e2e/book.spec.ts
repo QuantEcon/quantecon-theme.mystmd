@@ -7,6 +7,16 @@ function watchErrors(page: Page) {
   return errors;
 }
 
+/**
+ * Resolves once the page has hydrated and React has reported any hydration
+ * error, so that `watchErrors` has seen it. React Router's
+ * `<ScrollRestoration>` sets `history.scrollRestoration` in an effect, and
+ * React 19 runs effects only after it reports hydration errors.
+ */
+async function hydrated(page: Page) {
+  await page.waitForFunction(() => history.scrollRestoration === 'manual');
+}
+
 test.describe('cover', () => {
   test('title, authors, actions and citation meta', async ({ page }) => {
     const errors = watchErrors(page);
@@ -52,11 +62,16 @@ test.describe('contents', () => {
     // The slug is the one way to name the contents page.
     const errors = watchErrors(page);
     await page.goto('/contents/');
+    await hydrated(page);
     await expect(page.locator('.qb-toc-head')).toHaveCount(1);
     await expect(page.locator('.qb-chapter-head')).toHaveCount(0);
-    // The first chapter sets `site: { layout: contents }`, which has no effect:
-    // it is still a chapter, and still in the contents page's list.
+    // The first chapter still sets the old `site: { layout: contents }`. The
+    // template no longer declares `layout`, so mystmd drops the key before
+    // the theme sees it (the fixture build warns "'site' extra key ignored:
+    // layout"). This checks what an author who still sets it gets: a
+    // chapter. `BookPage` reads only the slug.
     await page.goto('/ch-one/');
+    await hydrated(page);
     await expect(page.locator('.qb-chapter-head h1')).toContainText('Operators');
     await expect(page.locator('.qb-toc-head')).toHaveCount(0);
     await expect(page.locator('.qb-toc')).toHaveCount(0);
