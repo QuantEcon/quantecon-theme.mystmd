@@ -62,7 +62,7 @@ The **Insert a suggestion** button, in the comment box's toolbar.
 
 ## When a diagram is shown as an image
 
-The theme shows a diagram as an ordinary image, in the colours it was drawn in, when it cannot draw it into the page: when the file is on another site, when it is larger than 256 KB, when the theme cannot read its markup, or when it carries a stylesheet of its own. The two below were exported by drawing tools.
+The theme shows a diagram as an ordinary image, in the colours it was drawn in, when it cannot draw it into the page: when the file is on another site, when it is larger than 256 KiB, when the theme cannot read its markup, or when it carries a stylesheet of its own. The two below were exported by drawing tools.
 
 :::{figure} ../diagrams/exported-entity.svg
 :class: diagram
