@@ -247,6 +247,10 @@ const Figure: NodeRenderer = ({ node, className }) => {
  *
  *   <div class="qm-diagram"><svg role="img" aria-label="…">…</svg></div>
  *
+ * In a cross-reference preview of another project, whose tree the browser
+ * fetches from that project's site, the markup did not pass through this
+ * site's sanitiser, so every image is the stock renderer's.
+ *
  * Each copy of the markup takes an id prefix of its own from React's
  * useId, which the server and the browser agree on, so two diagrams, two
  * copies of one, or a diagram and its cross-reference preview never share
@@ -255,7 +259,7 @@ const Figure: NodeRenderer = ({ node, className }) => {
  * order, as a scrolling table's is, so a keyboard can scroll it.
  */
 const Image: NodeRenderer = ({ node, className }) => {
-  const parts = diagramParts(node);
+  const parts = diagramParts(node, useXRefState());
   if (!parts) return <StockImage node={node} className={className} />;
   return <InlineDiagram parts={parts} />;
 };

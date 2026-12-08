@@ -17,6 +17,7 @@ import {
   contentUrl,
   diagramImages,
   diagramParts,
+  fromOtherSite,
   inlineDiagrams,
   isDiagramFigure,
   isSvgUrl,
@@ -273,6 +274,44 @@ test('a diagram whose sanitising throws is left an image, with a warning, and th
   assert.deepEqual(warnings, [
     'The diagram diagrams/bad.svg is shown as an image: it could not be sanitised (Maximum call stack size exceeded).',
   ]);
+});
+
+test('inlineDiagrams removes markup the page already carried, wherever it is', async () => {
+  const carried = () => ({ [DIAGRAM_FIELD]: ['<svg onload="alert(1)">', '</svg>'] });
+  const placed = image(`${CDN}good.svg`, { urlSource: 'diagrams/good.svg', ...carried() });
+  const remote = image('https://example.org/remote.svg', carried());
+  const missing = image(`${CDN}missing.svg`, { urlSource: 'diagrams/missing.svg', ...carried() });
+  const plain = image(`${CDN}plain.svg`, carried());
+  const elsewhere = { type: 'paragraph', ...carried() };
+  const tree = root(
+    figure('diagram', placed),
+    figure('diagram', remote),
+    figure('diagram', missing),
+    figure(undefined, plain),
+    elsewhere,
+  );
+  await inlineDiagrams(tree, { roots: ROOTS, fetch: serve({ [`${CDN}good.svg`]: SVG }), sanitize: sanitizeSvg, warn: () => {} });
+  assert.ok(!diagramParts(placed).join('').includes('alert'), 'the placed diagram has its own markup');
+  for (const node of [remote, missing, plain, elsewhere]) assert.equal(DIAGRAM_FIELD in node, false);
+});
+
+test('a tree from another site is drawn with no diagram markup', () => {
+  const node = { [DIAGRAM_FIELD]: ['<svg>', '</svg>'] };
+  // Not in a preview, or in a preview of this site's own pages.
+  for (const source of [{}, { inCrossRef: true, remote: false }, { remote: true, url: '/diagrams', dataUrl: '/diagrams.json' }]) {
+    assert.equal(fromOtherSite(source), false, JSON.stringify(source));
+    assert.deepEqual(diagramParts(node, source), ['<svg>', '</svg>']);
+  }
+  // A preview of another project, whose page the browser fetches from that project's site.
+  for (const source of [
+    { remote: true, remoteBaseUrl: 'https://other.example', url: '/page', dataUrl: '/page.json' },
+    { remote: true, url: '/page', dataUrl: 'https://other.example/page.json' },
+    { remote: true, url: '/page', dataUrl: '//other.example/page.json' },
+    { remote: true, url: 'HTTPS://other.example/page' },
+  ]) {
+    assert.equal(fromOtherSite(source), true, JSON.stringify(source));
+    assert.equal(diagramParts(node, source), undefined);
+  }
 });
 
 test('diagramParts reads only a list of strings', () => {
