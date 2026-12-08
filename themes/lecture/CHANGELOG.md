@@ -72,6 +72,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ([#301](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/301)).
 
 ### Fixed
+- The site footer component applies the `className` it is passed, which it
+  declared but dropped. No caller passes one, so pages are unchanged
+  ([#232](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/232))
+  ([#345](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/345)).
 - `npm ci` works with npm 10 as well as 11: the root `katex` override is an
   explicit range rather than `$katex`, which npm 10 rejects (the root package
   does not depend on `katex`) and npm 11 silently skipped

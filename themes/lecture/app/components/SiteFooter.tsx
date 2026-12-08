@@ -100,7 +100,8 @@ export function SiteFooter({ content, className }: { content?: GenericParent; cl
     <div
       className={classNames(
         'qe-site-footer col-screen subgrid-gap',
-        grid
+        grid,
+        className
       )}
     >
       <div className="border-t-[5px] border-t-qeborder-blue col-body mb-5" />
