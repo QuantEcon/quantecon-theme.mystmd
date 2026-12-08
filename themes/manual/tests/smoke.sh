@@ -5,6 +5,10 @@
 # page's title, heading and body text, and that the page's stylesheet is
 # served from the theme's client build.
 #
+# It also fails when mystmd reports an unknown directive or role in the
+# fixture. The fixture is written in stock MyST, which any MyST theme
+# renders, so a page that needed a plugin's directive would fail here.
+#
 #   THEME_TEMPLATE   as for tests/serve.sh
 #   PORT             port to serve on (default 3131)
 #   SMOKE_TIMEOUT    seconds to wait for the page (default 300): `myst start`
@@ -42,6 +46,15 @@ until curl -fsS -o "$page" "$url/" 2> /dev/null; do
   ((SECONDS < deadline)) || fail "no page at $url/ after ${SMOKE_TIMEOUT:-300}s"
   sleep 2
 done
+
+# Stock MyST only. mystmd reports an unknown directive or role as an error
+# ("⛔️ page.md:3 unknown directive: foo") but still builds, and exits 0
+# even with --strict, so its log is read. The theme server starts only
+# once the fixture is built, so the build's messages are in the log by now.
+if grep -E 'unknown (directive|role)' "$log" >&2; then
+  fail "the fixture uses a directive or role that stock MyST does not know"
+fi
+echo "smoke: ok: no unknown directive or role in the fixture"
 
 expect() {
   grep -qF -- "$1" "$page" || fail "the index page has no '$1'"
