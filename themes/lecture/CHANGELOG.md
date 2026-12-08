@@ -102,6 +102,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   for nested code cells is carried over unchanged to 2.1.1, whose file it
   patches is identical to 1.3.0's
   ([#283](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/283)).
+- `node-fetch` 2 and `@types/node-fetch` removed: the server loaders use Node's
+  built-in `fetch`. node-fetch 2 calls `url.parse()`, which Node 24 and later
+  report as DEP0169 from the theme's own bundle on every `myst build --html`
+  and `myst start`; neither prints it now. The Dependabot hold on node-fetch 3
+  goes with it ([#290](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/290))
+  ([#342](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/342)).
 
 ## [3.2.1] - 2026-11-20
 

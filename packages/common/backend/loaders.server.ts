@@ -1,4 +1,3 @@
-import fetch from "node-fetch";
 import type { SiteManifest } from "myst-config";
 import {
   MYST_SPEC_VERSION,
@@ -147,7 +146,7 @@ export async function getObjectsInv(): Promise<Buffer | null> {
   const url = `${CONTENT_CDN}/objects.inv`;
   const response = await fetch(url).catch(() => null);
   if (!response || response.status === 404) return null;
-  return response.buffer();
+  return Buffer.from(await response.arrayBuffer());
 }
 
 export async function getMystXrefJson(): Promise<Record<string, any> | null> {
@@ -201,7 +200,7 @@ async function fetchFavicon(url: string) {
   if (!response || response.status === 404) return null;
   return {
     contentType: response.headers.get("Content-Type"),
-    buffer: await response.buffer(),
+    buffer: Buffer.from(await response.arrayBuffer()),
   };
 }
 

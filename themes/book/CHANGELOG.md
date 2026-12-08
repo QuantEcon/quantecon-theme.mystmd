@@ -7,6 +7,14 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 
 ## [Unreleased]
 
+### Changed
+
+- The server loaders use Node's built-in `fetch`, and `node-fetch` 2 is no
+  longer a dependency, so builds and `myst start` no longer print Node's
+  DEP0169 `url.parse()` warning
+  ([#290](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/290))
+  ([#342](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/342)).
+
 ## [0.1.0] - unreleased
 
 > The theme runs on React Router 8 and Vite with `@myst-theme/*` 2.1.1, as the
