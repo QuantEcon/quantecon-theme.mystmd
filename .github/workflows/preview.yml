@@ -269,8 +269,10 @@ jobs:
       - name: Build manual theme template
         if: github.event.action != 'closed' && needs.manual-source.result == 'success' && needs.manual-source.outputs.enabled == 'true'
         run: make build-manual
-      # From here on each manual step goes on only if the one before it
-      # succeeded, and none of them can fail the job before the deploy.
+      # From the download to the staging, each manual step runs only if the
+      # one before it succeeded, and none of them can fail the job: the
+      # comment line below names the one that failed, and on a pull request
+      # the path gate picks, the check after the deploy fails the job.
       - name: Download the operations manual
         id: manual-download
         if: github.event.action != 'closed' && needs.manual-source.result == 'success' && needs.manual-source.outputs.enabled == 'true'
@@ -313,6 +315,7 @@ jobs:
       - name: Stage the manual inside the lecture site
         id: manual-stage
         if: github.event.action != 'closed' && steps.manual-build.outcome == 'success'
+        continue-on-error: true
         run: cp -R "preview-manual/${MANUAL_DIR}/_build/html" "preview-content/${CONTENT_DIR}/_build/html/manual"
       # One line for the sticky comment: the manual's link, or why there is none.
       - name: Describe the manual preview for the comment
