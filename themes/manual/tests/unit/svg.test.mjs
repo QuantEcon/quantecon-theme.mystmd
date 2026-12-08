@@ -270,6 +270,20 @@ test('every kind of reference to an id in the diagram takes the prefix', () => {
   assert.deepEqual(unresolved, ['a-heading-on-the-page']);
 });
 
+test('a percent-encoded reference to an id takes the prefix, as written', () => {
+  // A browser decodes a fragment it cannot find as written: #%6eode is #node.
+  const out = inline(
+    '<svg><g id="node"/><g id="%41"/><use href="#%6eode"/><use xlink:href=" #%6E%6f%64%65"/>' +
+      '<rect fill="url(#%6eode)" style="stroke: url(\'#%6eode\')"/><use href="#%41"/><use href="#%zz"/><use href="#%6eothing"/></svg>',
+    'p-',
+  );
+  assert.equal(
+    out,
+    '<svg role="img"><g id="p-node"/><g id="p-%41"/><use href="#p-%6eode"/><use xlink:href="#p-%6E%6f%64%65"/>' +
+      '<rect fill="url(#p-%6eode)" style="stroke: url(\'#p-%6eode\')"/><use href="#p-%41"/><use href="#%zz"/><use href="#%6eothing"/></svg>',
+  );
+});
+
 test('text that looks like a reference is left as it is', () => {
   const root = parseSvg(inline(REFERENCES, 'one-'));
   const mono = elements(root).find((el) => attr(el, 'class') === 'd-mono');

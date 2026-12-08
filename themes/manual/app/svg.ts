@@ -272,6 +272,20 @@ function loadsOutside(value: string): boolean {
 }
 
 /**
+ * Whether a fragment (the text after `#`) names one of the diagram's ids.
+ * A browser looks a fragment up as it is written and then percent-decoded,
+ * so `#%6eode` names `node`.
+ */
+function namesId(fragment: string, ids: Set<string>): boolean {
+  if (ids.has(fragment)) return true;
+  try {
+    return ids.has(decodeURIComponent(fragment));
+  } catch {
+    return false;
+  }
+}
+
+/**
  * The attribute as it reaches the page, its references to the diagram's
  * own ids marked for the prefix, or null when it is dropped.
  */
@@ -288,10 +302,12 @@ function cleanAttr(name: string, value: string, ids: Set<string>): Piece[] | nul
   // A link's `ping` sends a request to its URLs when the link is followed.
   if (lower === 'ping') return null;
   if (lower === 'id') return [PREFIX, value];
+  // A reference keeps its fragment as written: the prefix is plain text,
+  // so it decodes to the prefixed id as the fragment decodes to the id.
   if (lower === 'href' || lower === 'xlink:href') {
     const target = value.trim();
     if (!target.startsWith('#')) return null;
-    return ids.has(target.slice(1)) ? ['#', PREFIX, target.slice(1)] : [target];
+    return namesId(target.slice(1), ids) ? ['#', PREFIX, target.slice(1)] : [target];
   }
   if (CSS_URLS.has(lower)) {
     if (loadsOutside(value)) return null;
@@ -299,9 +315,9 @@ function cleanAttr(name: string, value: string, ids: Set<string>): Piece[] | nul
     let last = 0;
     for (const m of value.matchAll(URL_FN)) {
       const [whole, quote, target] = m;
-      const id = target.trim().slice(1);
-      if (!ids.has(id)) continue;
-      out.push(value.slice(last, m.index), `url(${quote}#`, PREFIX, `${id}${quote})`);
+      const fragment = target.trim().slice(1);
+      if (!namesId(fragment, ids)) continue;
+      out.push(value.slice(last, m.index), `url(${quote}#`, PREFIX, `${fragment}${quote})`);
       last = m.index! + whole.length;
     }
     out.push(value.slice(last));
@@ -387,7 +403,7 @@ function rootAttrs(attrs: [string, string][], alt: string | undefined): [string,
  *
  * Every id the diagram declares, and every reference to one (`href="#id"`,
  * `url(#id)`, an `aria-*` id list), is marked to take a prefix, which
- * prefixSvg adds.
+ * prefixSvg adds. A reference's fragment may be percent-encoded.
  */
 export function sanitizeSvg(input: string, { alt }: { alt?: string } = {}): SanitizedSvg {
   let parsed: SvgElement;
