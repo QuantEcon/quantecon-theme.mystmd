@@ -1,8 +1,10 @@
 /* Forked from @myst-theme/site@1.3.0 (src/components/Navigation/Search.tsx),
    with the index request and link handling of 2.1.1.
    Local changes: the dialog trigger is an icon-only toolbar button instead of
-   the boxed placeholder input, and the keyboard-shortcut hint (⌘K / CTRL K)
-   renders inside the dialog over the right edge of the search input. The
+   the boxed placeholder input (or, with `trigger="field"`, a field-like button
+   with a label and a `/` hint, which `/` also opens), and the keyboard-shortcut
+   hint (⌘K / CTRL K) renders inside the dialog over the right edge of the
+   search input. The
    internals (SearchForm, SearchResults, useSearch) are not exported upstream,
    hence the full copy. */
 import {
@@ -578,19 +580,45 @@ function SearchForm({
   );
 }
 
+/** How the dialog's trigger is drawn (`SearchProps.trigger`). */
+export type SearchTrigger = 'icon' | 'field';
+
 interface SearchTriggerButtonProps {
   className?: string;
   disabled?: boolean;
+  trigger?: SearchTrigger;
 }
 const SearchTriggerButton = forwardRef<
   HTMLButtonElement,
   SearchTriggerButtonProps & Dialog.DialogTriggerProps
->(({ className, disabled, ...props }, ref) => {
+>(({ className, disabled, trigger = 'icon', ...props }, ref) => {
   // Here we remove aria-controls from props so we can *decide* whether to insert it later
   // This is because radix has a bug where it'll try pointing to a non-existent element
   // if the dialog isn't open, so that's the logic we test below.
   // ref: https://github.com/radix-ui/primitives/issues/3560
   const { 'aria-controls': ariaControls, ...restProps } = props;
+  if (trigger === 'field') {
+    // A button drawn as a search field: an icon, a label and the `/` hint. It
+    // carries only `myst-search-bar*` classes, so the theme that asks for it
+    // draws it, and no new utility reaches another theme's stylesheet.
+    return (
+      <button
+        {...restProps}
+        aria-controls={restProps['aria-expanded'] ? ariaControls : undefined}
+        aria-label="Search"
+        aria-keyshortcuts="/"
+        className={classNames('myst-search-bar myst-search-bar--field flex items-center cursor-pointer', className)}
+        disabled={!!disabled}
+        ref={ref}
+      >
+        <SearchIcon className="myst-search-bar__icon" width={15} height={15} aria-hidden="true" />
+        <span className="myst-search-bar__label">Search</span>
+        <kbd className="myst-search-bar__key" aria-hidden="true">
+          /
+        </kbd>
+      </button>
+    );
+  }
   return (
     <button
       {...restProps}
@@ -605,14 +633,26 @@ const SearchTriggerButton = forwardRef<
   );
 });
 
+/** True when a key press lands where the reader is typing. */
+function isTyping(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
+}
+
 export interface SearchProps {
   debounceTime?: number;
   charLimit?: number;
+  /**
+   * `icon` (the default): an icon button. `field`: a button drawn as a search
+   * field, with a label and a `/` hint; `/` then opens the dialog too, unless
+   * the reader is typing in a field.
+   */
+  trigger?: SearchTrigger;
 }
 /**
  * Component that implements a basic search interface
  */
-export function Search({ debounceTime = 500, charLimit = 64 }: SearchProps) {
+export function Search({ debounceTime = 500, charLimit = 64, trigger = 'icon' }: SearchProps) {
   const [open, setOpen] = useState(false);
   const [searchResults, setSearchResults] = useState<RankedSearchResult[] | undefined>();
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -630,12 +670,27 @@ export function Search({ debounceTime = 500, charLimit = 64 }: SearchProps) {
   }, [open]);
 
   // Trigger modal on keypress
-  const handleDocumentKeyPress = useCallback((event: KeyboardEvent) => {
-    if (event.key === 'k' && (isMac() ? event.metaKey : event.ctrlKey)) {
-      setOpen(true);
-      event.preventDefault();
-    }
-  }, []);
+  const handleDocumentKeyPress = useCallback(
+    (event: KeyboardEvent) => {
+      if (event.key === 'k' && (isMac() ? event.metaKey : event.ctrlKey)) {
+        setOpen(true);
+        event.preventDefault();
+      } else if (
+        trigger === 'field' &&
+        event.key === '/' &&
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.altKey &&
+        !isTyping(event.target)
+      ) {
+        // preventDefault keeps the `/` out of the dialog's input, which takes
+        // focus as it opens, and stops a browser's own `/` find.
+        setOpen(true);
+        event.preventDefault();
+      }
+    },
+    [trigger],
+  );
 
   // Mount the document event handlers
   useEffect(() => {
@@ -653,7 +708,7 @@ export function Search({ debounceTime = 500, charLimit = 64 }: SearchProps) {
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Tooltip label="Search" asChild ignoreNextFocusRef={suppressTooltipRef}>
         <Dialog.Trigger asChild>
-          <SearchTriggerButton />
+          <SearchTriggerButton trigger={trigger} />
         </Dialog.Trigger>
       </Tooltip>
       <Dialog.Portal>

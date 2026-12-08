@@ -7,6 +7,13 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 
 ## [Unreleased]
 
+### Changed
+
+- The masthead's search is the field the Manuscript design draws: a
+  magnifier, the word "Search" and a `/` key, and `/` opens the search
+  dialog as Ctrl/⌘ K does (not while the reader is typing in a field).
+  Below 980px it falls back to the masthead icon.
+
 ## [0.1.0] - unreleased
 
 > The theme runs on React Router 8 and Vite with `@myst-theme/*` 2.1.1, as the

@@ -143,24 +143,44 @@ body.qb-body {
 .qb-masthead__spacer {
   flex: 1;
 }
-/* The shared Search trigger, restyled as a masthead icon. */
+/* The shared Search trigger as the design's chapter.html draws it
+   (`.masthead__search`): a field with a magnifier, the word "Search" and a
+   `/` key, which opens the dialog as Ctrl/⌘ K does. Below 980px, where the
+   design drops the field, it falls back to a masthead icon (Responsive). */
 .qb-masthead__search .myst-search-bar {
-  display: grid;
-  place-items: center;
-  width: 34px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   height: 34px;
+  min-width: 180px;
+  padding: 0 12px;
   border-radius: 8px;
   border: 1px solid var(--qb-rule);
   background: var(--qb-paper-2);
-  color: var(--qb-ink-soft);
+  /* The design's `faint`. Its contrast (3.24:1 light, 3.40:1 dark) is an
+     open decision on QuantEcon/workspace-themes#48, which may move text a
+     reader has to read to `muted`. */
+  color: var(--qb-faint);
+  font-family: var(--qb-font-body);
+  font-size: 13px;
+  line-height: 1;
 }
 .qb-masthead__search .myst-search-bar:hover {
   background: var(--qb-paper-3);
 }
-.qb-masthead__search .myst-search-bar svg {
-  width: 16px;
-  height: 16px;
-  opacity: 1;
+.qb-masthead__search .myst-search-bar__icon {
+  flex-shrink: 0;
+}
+.qb-masthead__search .myst-search-bar__key {
+  margin-left: auto;
+  padding: 1px 5px;
+  border: 1px solid var(--qb-rule);
+  border-radius: 4px;
+  background: var(--qb-paper);
+  color: var(--qb-muted);
+  font-family: var(--qb-font-mono);
+  font-size: 11px;
+  line-height: 1.4;
 }
 .qb-ico-sun,
 .dark .qb-ico-moon {
@@ -1371,8 +1391,25 @@ details.qb-env[open] > summary::after {
 }
 
 /* ---------- Responsive ---------- */
-/* Search stays at every width: the design hides its wide search box below
-   980px, but here it is an icon, so phones and tablets keep it. */
+/* Search stays at every width: below 980px, where the design hides its
+   field, the trigger becomes a masthead icon, so phones and tablets keep it. */
+@media (max-width: 979px) {
+  .qb-masthead__search .myst-search-bar {
+    justify-content: center;
+    width: 34px;
+    min-width: 0;
+    padding: 0;
+    color: var(--qb-ink-soft);
+  }
+  .qb-masthead__search .myst-search-bar__icon {
+    width: 16px;
+    height: 16px;
+  }
+  .qb-masthead__search .myst-search-bar__label,
+  .qb-masthead__search .myst-search-bar__key {
+    display: none;
+  }
+}
 @media (max-width: 900px) {
   .qb-crumb__btn {
     max-width: 42vw;

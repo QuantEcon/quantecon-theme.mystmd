@@ -147,3 +147,103 @@ test.describe('colour scheme', () => {
     await ctx.close();
   });
 });
+
+test.describe('masthead search', () => {
+  /** A computed style of the first match. */
+  const css = (page: Page, selector: string, prop: string) =>
+    page.locator(selector).first().evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), prop);
+  const trigger = '.qb-masthead__search .myst-search-bar';
+
+  test('a field with a / hint on a wide screen, and / opens the dialog', async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto('/ch-one/');
+    const field = page.locator(trigger);
+    // As chapter.html draws `.masthead__search`: 34px high, at least 180px
+    // wide, the word "Search" and a `/` key.
+    await expect(field).toBeVisible();
+    await expect(field.locator('.myst-search-bar__label')).toHaveText('Search');
+    await expect(field.locator('.myst-search-bar__key')).toHaveText('/');
+    await expect(field.locator('.myst-search-bar__key')).toBeVisible();
+    const box = (await field.boundingBox())!;
+    expect(box.height).toBe(34);
+    expect(box.width).toBeGreaterThanOrEqual(180);
+    expect(await css(page, trigger, 'font-size')).toBe('13px');
+    await expect(field).toHaveAttribute('aria-label', 'Search');
+    await expect(field).toHaveAttribute('aria-keyshortcuts', '/');
+
+    // `/` opens the dialog once the page has hydrated, with the input focused
+    // and empty: the key does not type itself into it.
+    const dialog = page.locator('.myst-search-dialog');
+    const input = dialog.locator('.myst-search-input');
+    await expect(async () => {
+      await page.locator('body').press('/');
+      await expect(dialog).toBeVisible({ timeout: 500 });
+    }).toPass();
+    await expect(input).toBeFocused();
+    await expect(input).toHaveValue('');
+    // In the dialog's input, `/` is text.
+    await input.press('/');
+    await expect(input).toHaveValue('/');
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+
+    // The field opens it too, and Ctrl/⌘ K still does.
+    await field.click();
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await page.keyboard.press('ControlOrMeta+k');
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    expect(errors).toEqual([]);
+  });
+
+  test('/ in a text field types, and does not open the dialog', async ({ page }) => {
+    await page.goto('/ch-one/');
+    const dialog = page.locator('.myst-search-dialog');
+    // Wait for hydration: the field opens the dialog once it has.
+    await expect(async () => {
+      await page.locator(trigger).click();
+      await expect(dialog).toBeVisible({ timeout: 500 });
+    }).toPass();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await page.evaluate(() => {
+      const input = document.createElement('input');
+      input.id = 'probe';
+      document.body.prepend(input);
+    });
+    await page.locator('#probe').press('/');
+    await expect(page.locator('#probe')).toHaveValue('/');
+    await expect(dialog).toBeHidden();
+  });
+
+  test('below 980px the field falls back to the masthead icon', async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.setViewportSize({ width: 900, height: 900 });
+    await page.goto('/ch-one/');
+    const icon = page.locator(trigger);
+    await expect(icon).toBeVisible();
+    await expect(icon.locator('.myst-search-bar__label')).toBeHidden();
+    await expect(icon.locator('.myst-search-bar__key')).toBeHidden();
+    const box = (await icon.boundingBox())!;
+    expect(box.width).toBe(34);
+    expect(box.height).toBe(34);
+    // The same size and ground as the theme toggle beside it.
+    expect(await css(page, trigger, 'background-color')).toBe(
+      await css(page, '.qb-masthead .qb-icon', 'background-color'),
+    );
+    const dialog = page.locator('.myst-search-dialog');
+    await expect(async () => {
+      await icon.click();
+      await expect(dialog).toBeVisible({ timeout: 500 });
+    }).toPass();
+    await page.keyboard.press('Escape');
+    // And on a phone.
+    await page.setViewportSize({ width: 390, height: 800 });
+    await expect(icon).toBeVisible();
+    expect((await icon.boundingBox())!.width).toBe(34);
+    expect(errors).toEqual([]);
+  });
+});

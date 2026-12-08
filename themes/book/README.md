@@ -33,7 +33,8 @@ use, and runs on any mystmd that runs the lecture theme.
 Around every page: a masthead with a burger for the contents drawer, the
 breadcrumb Part ▾ › Chapter ▾ › Section ▾ (each a menu of its siblings, the
 section crumb following the reading position), search, the light/dark toggle
-and a link to the contents. On wide screens the text column has a 16rem right
+and a link to the contents. Search is a field with a `/` key, as the design
+draws it, and `/` (or Ctrl/⌘ K) opens it; below 980px it is an icon. On wide screens the text column has a 16rem right
 gutter, where MyST `margin`/`aside` content sits.
 
 The parts come from the `myst.yml` toc groups: a group whose title or
