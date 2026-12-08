@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { hydrated, watchErrors } from './hydrated';
-import { BASE_PATH, BASE_SITE, ORDER } from './sites';
+import { BASE_PATH, BASE_SITE, ORDER, SITE } from './sites';
 
 /**
  * The fixture built for a base URL (`BASE_URL=/some/base myst build --html`,
@@ -67,6 +67,28 @@ async function expectAt(page: Page, path: string, errors: string[]) {
   await expect(rail(page).locator('[aria-current="page"]')).toHaveText(name);
   expect(errors).toEqual([]);
 }
+
+/** The page's icon links' hrefs. */
+const icons = (page: Page) =>
+  page.locator('link[rel="icon"]').evaluateAll((ls) => ls.map((l) => l.getAttribute('href') ?? ''));
+
+test.describe('the icon', () => {
+  test('under a base URL, the one icon link carries the base and is served', async ({ page }) => {
+    for (const { path } of [ORDER[0], ORDER[ORDER.length - 1]]) {
+      await page.goto(at(path));
+      const hrefs = await icons(page);
+      expect(hrefs, `icon links on ${path}`).toEqual([`${BASE_PATH}/favicon.ico`]);
+      expect((await page.request.get(new URL(hrefs[0], BASE_SITE).href)).status()).toBe(200);
+    }
+  });
+
+  test('without a base URL, the one icon link is at the root and is served', async ({ page }) => {
+    await page.goto(`${SITE}${ORDER[1].path}`);
+    const hrefs = await icons(page);
+    expect(hrefs).toEqual(['/favicon.ico']);
+    expect((await page.request.get(new URL(hrefs[0], SITE).href)).status()).toBe(200);
+  });
+});
 
 test.describe('under a base URL', () => {
   test('every page: the header, rail and pager links carry the base URL once', async ({ page }) => {

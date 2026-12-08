@@ -25,6 +25,17 @@ export const BASE_PATH = '/some/base';
 /** The misspelt value MISSPELT_SITE is built with. */
 export const MISSPELT_SCHEME = 'ligth';
 
+/** The repository the fixture names as the project's `github` (tests/fixture/myst.yml.in). */
+export const GITHUB = 'https://github.com/QuantEcon/quantecon-theme.mystmd';
+/**
+ * The fixture's one page with an edit URL, which it sets in its frontmatter
+ * over the project's `edit_url: null`, and that URL.
+ */
+export const EDITED = {
+  path: '/review-round/',
+  url: `${GITHUB}/edit/main/themes/manual/tests/fixture/review-round.md`,
+};
+
 /** A page in the contents, by its path and its name there. */
 export type ContentsPage = { path: string; name: string };
 /** A toc `url:` entry in the contents, by its URL and its name there. */

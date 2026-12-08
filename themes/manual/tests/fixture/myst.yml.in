@@ -7,6 +7,12 @@ version: 1
 project:
   title: QuantEcon Translation Manual
   description: The process and procedures for the translators and editors who review the translated editions of QuantEcon's lectures.
+  # The repository the fixture is in. From it, mystmd gives each page an
+  # edit URL, its file there, which the theme shows as "Edit this page".
+  # `edit_url: null` turns that off for every page, as a manual whose
+  # repository readers cannot see turns it off. review-round.md sets its own.
+  github: https://github.com/QuantEcon/quantecon-theme.mystmd
+  edit_url: null
   # mystmd needs a file first, so the index page stands before the groups.
   toc:
     - file: index.md

@@ -1,5 +1,6 @@
 import { useLinkProvider } from '@myst-theme/providers';
 import { isLink, type ManualNav, type NavLink } from '~/nav';
+import { ExternalArrow } from './ExternalArrow';
 import { CONTENTS_ID } from './Header';
 
 /**
@@ -20,16 +21,7 @@ function ExternalLink({ link, onNavigate }: { link: NavLink; onNavigate: () => v
         {link.title}
         {newTab && <span className="qm-visually-hidden"> (opens in a new tab)</span>}
       </span>
-      <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-        <path
-          d="M6 3.5H3.5v9h9V10M9 3.5h3.5V7M12.5 3.5 7 9"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          fill="none"
-        />
-      </svg>
+      <ExternalArrow />
     </a>
   );
 }
