@@ -345,8 +345,9 @@ ones locally with `npm run test:visual:update`. Playwright is the only gate.
 `myst build --html`. That is the export path a live `myst start` never
 exercises, so the preview catches static-build defects the Playwright suite
 cannot. It deploys to the `gh-pages` branch under `pr-preview/pr-<n>/`,
-sticky-comments the link, and tears the directory down when the PR closes. It
-needs no org secrets, only `GITHUB_TOKEN`.
+sticky-comments the link, and tears the directory down when the PR closes.
+Deploying needs only `GITHUB_TOKEN`; `QUANTECON_SERVICES_PAT` is passed to the
+manual's checkout step alone (see below).
 
 The content repo is still a legacy Jupyter Book, so the workflow's `myst init`
 step doubles as a migration-readiness check: if the Jupyter Book upgrade breaks
