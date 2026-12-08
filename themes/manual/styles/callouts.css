@@ -22,7 +22,9 @@
    typography plugin's `.prose` margins and the reading column's lists.
    The family selectors are wrapped in :where(), so a kind's own rules
    (important's border and pill, the rule's title) win over its family's
-   by coming later.
+   by coming later. The kind and family rules reach a callout's own title
+   row and pill as children (`>`), so a callout inside another keeps the
+   look of its own kind.
    ============================================================ */
 
 .qm-callout {
@@ -53,7 +55,7 @@
   font-weight: 720;
   color: var(--qm-fg);
 }
-.qm-callout--rule .qm-callout__title {
+.qm-callout--rule > .qm-callout__title {
   color: var(--qm-caution);
 }
 .qm-callout__pill {
@@ -67,13 +69,13 @@
   text-transform: uppercase;
   color: var(--qm-muted);
 }
-.qm-callout:where([data-family='accent']) .qm-callout__pill {
+.qm-callout:where([data-family='accent']) > .qm-callout__title > .qm-callout__pill {
   color: var(--qm-accent-strong);
 }
-.qm-callout:where([data-family='caution']) .qm-callout__pill {
+.qm-callout:where([data-family='caution']) > .qm-callout__title > .qm-callout__pill {
   color: var(--qm-caution);
 }
-.qm-callout--important .qm-callout__pill {
+.qm-callout--important > .qm-callout__title > .qm-callout__pill {
   border-color: var(--qm-accent-strong);
   background: var(--qm-accent-strong);
   color: var(--qm-accent-soft);

@@ -61,10 +61,10 @@ const Heading: NodeRenderer = ({ node, className }) => {
  *
  * app/callouts.ts decides the kind, its family and what the title row
  * shows. `:class: dropdown` makes the callout a native <details> whose
- * <summary> is the title row, open when the author sets `:open:`. A
- * labelled callout carries its label as its id, so a cross-reference lands
- * on it; inside a cross-reference preview the id is left out, as it is
- * already on the page.
+ * <summary> is the title row, which every dropdown has, open when the
+ * author sets `:open:`. A labelled callout carries its label as its id, so
+ * a cross-reference lands on it; inside a cross-reference preview the id
+ * is left out, as it is already on the page.
  */
 const Callout: NodeRenderer = ({ node, className }) => {
   const { inCrossRef } = useXRefState();
@@ -105,11 +105,18 @@ const Callout: NodeRenderer = ({ node, className }) => {
 };
 
 /**
- * A list, as the stock renderer draws it, with one addition: an ordered
- * list that starts at another number than 1 carries the number before its
- * first item as `--qm-ol-offset`. A step list (styles/blocks.css) draws its
- * own numbered markers with a CSS counter, which the `start` attribute does
- * not move, and starts its counter there.
+ * A list, as the stock renderer draws it, with two additions to an ordered
+ * list:
+ *
+ *   - one that starts at another number than 1 carries the number before
+ *     its first item as `--qm-ol-offset`. A step list (styles/blocks.css)
+ *     draws its own numbered markers with a CSS counter, which the `start`
+ *     attribute does not move, and starts its counter there;
+ *   - it has `role="list"`. A step list hides its items' markers
+ *     (`list-style: none`), and WebKit then stops exposing an <ol> outside
+ *     a <nav> as a list unless it has the role, so a screen reader would
+ *     not announce the list or each step's position in it. On a list that
+ *     shows its markers the role is the one it already has.
  */
 const List: NodeRenderer = ({ node, className }) => {
   if (!node.ordered) {
@@ -122,7 +129,7 @@ const List: NodeRenderer = ({ node, className }) => {
   const start = listStart(node);
   const style = start === 1 ? undefined : ({ '--qm-ol-offset': start - 1 } as CSSProperties);
   return (
-    <ol start={start} id={node.html_id} className={className} style={style}>
+    <ol role="list" start={start} id={node.html_id} className={className} style={style}>
       <MyST ast={node.children} />
     </ol>
   );
