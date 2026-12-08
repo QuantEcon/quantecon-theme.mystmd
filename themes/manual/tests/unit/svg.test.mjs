@@ -242,6 +242,25 @@ test("a name that names nothing is dropped, and the SVG takes the figure's alt t
   assert.equal(inline('<svg aria-label=" " aria-labelledby="nowhere"/>'), '<svg role="img"/>');
 });
 
+test('an SVG that holds a link or a tabindex is not made an image, but still takes the alt text', () => {
+  for (const markup of [
+    '<svg><a href="#r"><rect id="r"/></a></svg>',
+    '<svg><a xlink:href=" #a-heading-on-the-page"><text>Read on</text></a></svg>',
+    '<svg><g tabindex="0"><rect/></g></svg>',
+    '<svg><rect TABINDEX="-1"/></svg>',
+  ]) {
+    const root = parseSvg(inline(markup, 'p-', { alt: 'Alt' }));
+    assert.equal(attr(root, 'role'), undefined, markup);
+    assert.equal(attr(root, 'aria-label'), 'Alt', markup);
+  }
+  // A link the sanitiser drops, or an <a> with no link, leaves it an image.
+  for (const markup of ['<svg><a href="https://example.org/"><rect/></a></svg>', '<svg><a><rect/></a></svg>']) {
+    assert.equal(attr(parseSvg(inline(markup)), 'role'), 'img', markup);
+  }
+  // A role of its own is kept, links or not (fixtures/hostile.svg).
+  assert.equal(attr(parseSvg(inline('<svg role="img"><a href="#r"><rect id="r"/></a></svg>')), 'role'), 'img');
+});
+
 test('an SVG with no name and no alt text gets role=img alone', () => {
   const root = parseSvg(inline('<svg/>'));
   assert.equal(attr(root, 'role'), 'img');

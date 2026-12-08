@@ -382,7 +382,10 @@ const textOf = (el: SvgElement): string =>
  *   its own with text. An `aria-label` or `aria-labelledby` that names
  *   nothing is dropped. With no name, it takes the figure's alt text as its
  *   `aria-label`.
- * - It keeps its own role, and takes `role="img"` when it has none.
+ * - It keeps its own role. With none, it takes `role="img"`, unless it
+ *   holds a link or an element with a `tabindex`: the content of an image
+ *   is presentational, so those would be stops in the tab order inside an
+ *   image. It then keeps the implicit role of `<svg>`, whose content is not.
  * - With no `viewBox` but a width and a height in user units, it gets the
  *   `viewBox` they imply, so it scales to the width of its frame.
  */
@@ -401,6 +404,12 @@ function rootAttrs(root: SvgElement, alt: string | undefined): [string, string][
     .some((id) => byId.has(id) && named(byId.get(id)!));
   const title = root.children.find((c): c is SvgElement => typeof c !== 'string' && c.name === 'title');
   const titled = !!title && !!textOf(title).trim();
+  // A link the sanitiser keeps: one to a fragment.
+  const isLink = (el: SvgElement) =>
+    el.name === 'a' && ['href', 'xlink:href'].some((k) => attrOf(el, k)?.trim().startsWith('#'));
+  const focusable = elementsOf(root)
+    .slice(1)
+    .some((el) => isLink(el) || attrOf(el, 'tabindex') !== undefined);
 
   const out = root.attrs.filter(([k]) => {
     const name = k.toLowerCase();
@@ -408,7 +417,7 @@ function rootAttrs(root: SvgElement, alt: string | undefined): [string, string][
     if (name === 'aria-labelledby') return labelledBy;
     return true;
   });
-  if (!has('role')) out.push(['role', 'img']);
+  if (!has('role') && !focusable) out.push(['role', 'img']);
   if (!labelled && !labelledBy && !titled && alt?.trim()) out.push(['aria-label', alt.trim()]);
   const size = (v: string | undefined) => (v && /^\s*\d+(\.\d+)?(px)?\s*$/.test(v) ? parseFloat(v) : NaN);
   const [w, h] = [size(attrOf(root, 'width')), size(attrOf(root, 'height'))];
