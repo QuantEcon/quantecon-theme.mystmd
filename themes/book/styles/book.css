@@ -158,8 +158,8 @@ body.qb-body {
   border: 1px solid var(--qb-rule);
   background: var(--qb-paper-2);
   /* `muted`, not the design's `faint`: the label is read, and `faint` is
-     for rules and ornaments only (QuantEcon/workspace-themes#48, decision
-     4). */
+     2.99:1 on this ground in light, under WCAG AA (4.5:1) for 13px text;
+     `muted` is 4.69:1 (5.58:1 in dark). */
   color: var(--qb-muted);
   font-family: var(--qb-font-body);
   font-size: 13px;
@@ -167,6 +167,9 @@ body.qb-body {
 }
 .qb-masthead__search .myst-search-bar:hover {
   background: var(--qb-paper-3);
+  /* `muted` is 4.36:1 on the hovered ground in light, under AA; `ink-soft`
+     is 9.74:1 (9.14:1 in dark). The key keeps its own paper ground. */
+  color: var(--qb-ink-soft);
 }
 .qb-masthead__search .myst-search-bar__icon {
   flex-shrink: 0;

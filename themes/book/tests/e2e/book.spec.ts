@@ -178,8 +178,7 @@ test.describe('masthead search', () => {
     expect(box.height).toBe(34);
     expect(box.width).toBeGreaterThanOrEqual(180);
     expect(await css(page, trigger, 'font-size')).toBe('13px');
-    // The label and the key in `muted`: text a reader reads is not `faint`
-    // (workspace-themes#48, decision 4).
+    // The label and the key in `muted`: `faint` is under AA for text.
     expect(await css(page, `${trigger} .myst-search-bar__label`, 'color')).toBe(await token(page, '--qb-muted'));
     expect(await css(page, `${trigger} .myst-search-bar__key`, 'color')).toBe(await token(page, '--qb-muted'));
     await expect(field).toHaveAttribute('aria-label', 'Search');
@@ -212,6 +211,42 @@ test.describe('masthead search', () => {
     await page.keyboard.press('Escape');
     expect(errors).toEqual([]);
   });
+
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`the label passes WCAG AA at rest and hovered (${scheme})`, async ({ browser }) => {
+      const ctx = await browser.newContext();
+      await ctx.addInitScript((s) => localStorage.setItem('myst:theme', s), scheme);
+      const page = await ctx.newPage();
+      await page.goto('/ch-one/');
+      await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${scheme}\\b`));
+      /** The label's contrast on the field's ground, as WCAG computes it. */
+      const ratio = () =>
+        page.locator(trigger).evaluate((field) => {
+          const label = field.querySelector('.myst-search-bar__label')!;
+          const rgb = (c: string) => (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+          const lum = (c: string) => {
+            const [r, g, b] = rgb(c).map((v) => {
+              const s = v / 255;
+              return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+            });
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          };
+          const [hi, lo] = [lum(getComputedStyle(label).color), lum(getComputedStyle(field).backgroundColor)].sort(
+            (x, y) => y - x,
+          );
+          return (hi + 0.05) / (lo + 0.05);
+        });
+      expect(await ratio()).toBeGreaterThanOrEqual(4.5);
+      const rest = await css(page, trigger, 'background-color');
+      await page.locator(trigger).hover();
+      // Hovered, the ground darkens to `paper-3` and the label to `ink-soft`.
+      await expect.poll(() => css(page, trigger, 'background-color')).not.toBe(rest);
+      expect(await css(page, trigger, 'background-color')).toBe(await token(page, '--qb-paper-3'));
+      expect(await css(page, `${trigger} .myst-search-bar__label`, 'color')).toBe(await token(page, '--qb-ink-soft'));
+      expect(await ratio()).toBeGreaterThanOrEqual(4.5);
+      await ctx.close();
+    });
+  }
 
   test('/ in a text field types, and does not open the dialog', async ({ page }) => {
     await page.goto('/ch-one/');
