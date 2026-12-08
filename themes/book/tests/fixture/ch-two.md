@@ -2,9 +2,9 @@
 title: Computation
 ---
 
-% `rule` draws the epigraph's optional hairline (tests/e2e: "epigraphs").
+% `no-rule` leaves out the epigraph's hairline (tests/e2e: "house style").
 :::{epigraph}
-:class: rule
+:class: no-rule
 The purpose of computing is insight, not numbers.
 
 -- Richard Hamming

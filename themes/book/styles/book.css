@@ -853,9 +853,11 @@ details.qb-env[open] > summary::after {
    package: a narrow block set flush right, the quotation in italic, the
    attribution set right beneath it. mystmd makes the attribution (a last
    paragraph that opens with a dash) the figure's caption and drops the
-   dash; upstream's figures.css draws an em dash back before it.
-   `:class: rule` adds the package's hairline between the two. A quotation
-   that is not an epigraph keeps the article's blockquote. */
+   dash; upstream's figures.css draws an em dash back before it. A hairline
+   separates the two by default, as the package's `\epigraphrule` does;
+   `:class: no-rule` leaves it out, as setting that length to 0pt does in
+   LaTeX. A quotation that is not an epigraph keeps the article's
+   blockquote. */
 .qb-article figure.fig-quote.epigraph {
   width: min(100%, 24rem);
   margin: 0 0 2.4em auto;
@@ -874,12 +876,14 @@ details.qb-env[open] > summary::after {
 }
 .qb-article figure.epigraph > figcaption {
   margin-top: 0.6em;
+  padding-top: 0.6em;
+  border-top: 1px solid var(--qb-rule);
   text-align: right;
   font-style: normal;
 }
-.qb-article figure.epigraph.rule > figcaption {
-  padding-top: 0.6em;
-  border-top: 1px solid var(--qb-rule);
+.qb-article figure.epigraph.no-rule > figcaption {
+  padding-top: 0;
+  border-top: 0;
 }
 
 /* ---------- Margin notes (MyST `aside` / `margin`) ---------- */

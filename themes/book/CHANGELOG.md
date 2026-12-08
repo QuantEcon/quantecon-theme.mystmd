@@ -12,7 +12,8 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 - Two house defaults for QuantEcon's books, from the first read-through of
   a book against its PDF: figure and table captions are centred, and the
   `epigraph` directive is set as a narrow italic block flush right with its
-  attribution beneath, and, with `:class: rule`, a hairline between the two
+  attribution beneath and a hairline between the two, as in LaTeX's
+  epigraph package; `:class: no-rule` leaves the hairline out
   ([#330](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/330)).
 
 ## [0.1.0] - unreleased

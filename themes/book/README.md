@@ -50,17 +50,18 @@ book against its PDF:
 - **Captions** of figures and tables are centred.
 - **Epigraphs.** The `epigraph` directive sets the quotation as a narrow
   italic block flush right, with its attribution (a last paragraph that
-  opens with `--` or an em dash) set right beneath it. `:class: rule` draws a
-  hairline between the two, as LaTeX's epigraph package does:
+  opens with `--` or an em dash) set right beneath it, below a hairline, as
+  LaTeX's epigraph package draws them:
 
   ```markdown
   :::{epigraph}
-  :class: rule
   The purpose of computing is insight, not numbers.
 
   -- Richard Hamming
   :::
   ```
+
+  `:class: no-rule` leaves the hairline out.
 
 A quotation that is not an epigraph keeps the plain style, with a rule down
 its left.
