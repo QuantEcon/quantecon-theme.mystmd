@@ -1,14 +1,26 @@
 import { defineConfig, devices } from '@playwright/test';
-import { DARK_PORT, DARK_SITE, PORT, SITE } from './tests/e2e/sites';
+import {
+  DARK_PORT,
+  DARK_SITE,
+  NOINDEX,
+  NOINDEX_PORT,
+  NOINDEX_SITE,
+  NOINDEX_STATIC_PORT,
+  NOINDEX_STATIC_SITE,
+  PORT,
+  SITE,
+} from './tests/e2e/sites';
 
 /**
  * Behavioural tests for the manual theme: the fixture manual (tests/fixture)
  * served through tests/serve.sh, with the theme under test chosen by
  * THEME_TEMPLATE. Assertions only, no pixel snapshots.
  *
- * Two servers (tests/e2e/sites.ts): the fixture under `myst start`, and a
+ * Four servers (tests/e2e/sites.ts): the fixture under `myst start`; a
  * static build of it whose site default is dark, for the colour-scheme tests
- * and for the request checks on what a static host serves.
+ * and for the request checks on what a static host serves; and the fixture
+ * with folder URLs and `noindex` prefixes, under `myst start` and as a static
+ * build, for the noindex tests.
  */
 const timeout = 300 * 1000;
 
@@ -33,6 +45,18 @@ export default defineConfig({
       command: `PORT=${DARK_PORT} DEFAULT_COLOR_SCHEME=dark STATIC=1 bash tests/serve.sh`,
       // The file server starts only once the static build is done.
       url: `${DARK_SITE}/`,
+      reuseExistingServer: !process.env.CI,
+      timeout,
+    },
+    {
+      command: `PORT=${NOINDEX_PORT} FOLDERS=1 NOINDEX='${NOINDEX}' bash tests/serve.sh`,
+      url: `${NOINDEX_SITE}/`,
+      reuseExistingServer: !process.env.CI,
+      timeout,
+    },
+    {
+      command: `PORT=${NOINDEX_STATIC_PORT} FOLDERS=1 NOINDEX='${NOINDEX}' STATIC=1 bash tests/serve.sh`,
+      url: `${NOINDEX_STATIC_SITE}/`,
       reuseExistingServer: !process.env.CI,
       timeout,
     },
