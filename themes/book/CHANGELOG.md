@@ -15,7 +15,7 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   others) fell through to upstream's XCode and VS 2015 palettes, as did the
   dark code ground. Each added colour passes WCAG AA on the code ground in
   light and dark
-  ([#338](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/338)).
+  ([#343](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/343)).
 
 ## [0.1.0] - unreleased
 
