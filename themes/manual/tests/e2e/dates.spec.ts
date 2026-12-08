@@ -8,7 +8,8 @@ import { DARK_SITE, SITE } from './sites';
  * gives it the project's date (tests/fixture/myst.yml.in), and the
  * fixture's hand-written "What's changed" page (tests/fixture/changes.md),
  * reached from the footer. In light (the fixture under `myst start`) and in
- * dark (its dark-default static build).
+ * dark (its dark-default static build), and in the HTML as served, without
+ * scripts.
  */
 
 const SCHEMES = [
@@ -163,6 +164,30 @@ for (const { scheme, site } of SCHEMES) {
     });
   });
 }
+
+test('with scripts off, the date line is in the page as served', async ({ browser }) => {
+  const ctx = await browser.newContext({ javaScriptEnabled: false });
+  const page = await ctx.newPage();
+  // The theme's server, under `myst start`, and its static export.
+  for (const site of [SITE, DARK_SITE]) {
+    for (const [path, date] of [
+      ['/review-round/', '2026-10-06'],
+      ['/changes/', '2026-10-23'],
+    ]) {
+      await page.goto(`${site}${path}`);
+      const meta = header(page).locator('.qm-lede + .qm-page-meta:last-child');
+      await expect(meta, `${site}${path}`).toHaveText(`Last updated ${date}`);
+      await expect(meta.locator('time')).toHaveAttribute('datetime', date);
+    }
+    for (const path of UNDATED) {
+      await page.goto(`${site}${path}`);
+      await expect(header(page).locator('h1'), `${site}${path}`).toBeVisible();
+      await expect(page.locator('.qm-page-meta')).toHaveCount(0);
+      await expect(header(page).locator('.qm-lede:last-child')).toHaveCount(1);
+    }
+  }
+  await ctx.close();
+});
 
 test("an undated page's JSON carries the project's date, which it does not show", async ({ request }) => {
   // mystmd fills the page's `date` from myst.yml's `project`; the manifest
