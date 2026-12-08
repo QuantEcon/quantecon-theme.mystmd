@@ -72,6 +72,11 @@ body.qm-body {
 .qm-body :focus-visible {
   outline: 2px solid var(--qm-accent);
   outline-offset: 2px;
+}
+/* The ring follows the element's corners. An element with none, such as a
+   link, gets rounded ones; one with its own radius keeps it, since this rule
+   has no specificity and any other radius wins. */
+:where(.qm-body :focus-visible) {
   border-radius: 4px;
 }
 .qm-body ::selection {

@@ -127,3 +127,23 @@ test.describe(`colour scheme: a site with default_color_scheme: ${MISSPELT_SCHEM
     await ctx.close();
   });
 });
+
+test.describe('the colour-scheme toggle', () => {
+  test('keeps its own corners inside the focus ring, as a link gets rounded ones', async ({ page }) => {
+    await page.goto('/');
+    await hydrated(page);
+    const toggle = page.getByRole('button', { name: /^Colour theme:/ });
+    await expect(toggle).toHaveCSS('border-top-left-radius', '8px');
+    await page.keyboard.press('Tab');
+    await expect(toggle).toBeFocused();
+    expect(await toggle.evaluate((el) => el.matches(':focus-visible'))).toBe(true);
+    await expect(toggle).toHaveCSS('outline-style', 'solid');
+    await expect(toggle).toHaveCSS('border-top-left-radius', '8px');
+    // The next stop is a link in the page, which has no corners of its own.
+    await page.keyboard.press('Tab');
+    const link = page.locator('a:focus-visible');
+    await expect(link).toHaveCount(1);
+    await expect(link).toHaveCSS('outline-style', 'solid');
+    await expect(link).toHaveCSS('border-top-left-radius', '4px');
+  });
+});
