@@ -31,9 +31,11 @@
 # or a third-party action. What remains: this workflow is itself part of the
 # pull request, so anyone who can push a branch to this repository can change
 # what manual-source runs. GitHub's pull_request model accepts that, and it is
-# why the token can only read. The artifact, like any of a public
-# repository's, can be downloaded by anyone signed in to GitHub until it
-# expires a day later.
+# why the token can only read. Like any of a public repository's
+# artifacts, the one manual-source uploads can be downloaded by anyone signed
+# in to GitHub, so a third job, manual-source-cleanup, deletes it when the
+# run ends: it can be downloaded only while the run is in progress, or for a
+# day, its retention, if the deletion fails.
 #
 # A run without the secret (Dependabot's, for one) skips the manual, and the
 # sticky comment says so. A manual that fails to fetch or build does not hold
@@ -108,7 +110,8 @@ jobs:
           token: ${{ secrets.MANUAL_READ_TOKEN }}
           persist-credentials: false
       # Only the book's folder, which is all the build reads; the repository's
-      # .git is outside it.
+      # .git is outside it. manual-source-cleanup deletes the artifact when
+      # the run ends; the one-day retention is the fallback.
       - name: Upload the manual's book folder
         if: steps.checkout.outcome == 'success'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -517,3 +520,42 @@ jobs:
         with:
           header: pr-preview
           message: Preview removed because the pull request was closed.
+
+  # Deletes the manual-source artifact when the run ends, however it ended,
+  # so the manual's sources can be downloaded only while the run is in
+  # progress; the upload's one-day retention is the fallback if this fails.
+  # It skips the runs that uploaded nothing: closed pull requests, forks, and
+  # runs without the secret. One consequence: "Re-run failed jobs" on the
+  # preview job alone finds no artifact and reports the manual as not
+  # fetched; re-running all jobs fetches it again.
+  manual-source-cleanup:
+    name: Delete the fetched manual
+    needs: [manual-source, preview]
+    if: ${{ always() && needs.manual-source.result != 'skipped' && needs.manual-source.outputs.enabled != 'false' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write # list and delete this run's artifacts
+    steps:
+      - name: Delete the manual-source artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! ids=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts?name=manual-source&per_page=100" \
+              --jq '.artifacts[] | select(.name == "manual-source") | .id'); then
+            echo "::warning::Could not list this run's artifacts, so the manual-source artifact is left to expire a day after the run."
+            exit 0
+          fi
+          deleted=0
+          failed=0
+          while IFS= read -r id; do
+            [ -n "$id" ] || continue
+            if gh api -X DELETE "repos/${GITHUB_REPOSITORY}/actions/artifacts/${id}" > /dev/null; then
+              deleted=$((deleted + 1))
+            else
+              failed=$((failed + 1))
+            fi
+          done <<< "$ids"
+          if [ "$failed" -gt 0 ]; then
+            echo "::warning::Could not delete ${failed} manual-source artifact(s); they expire a day after the run."
+          fi
+          echo "Deleted ${deleted} manual-source artifact(s) from this run."
