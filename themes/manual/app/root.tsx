@@ -21,8 +21,8 @@ import { SEARCH_ATTRIBUTES_ORDERED, type ISearch, type MystSearchIndex } from '@
 import { Outlet, useLoaderData, type LoaderFunctionArgs } from 'react-router';
 import { useCallback } from 'react';
 import { Document } from '@quantecon/theme-common/components/Document';
-import { normaliseColorScheme } from '@quantecon/theme-common/colorScheme';
 import { normalizeBaseurl } from '@quantecon/theme-common/seo';
+import { siteColorScheme } from './colorScheme';
 import { HEADER_HEIGHT } from './components/Header';
 import { MANUAL_RENDERERS } from './renderers';
 import { pageName } from './title';
@@ -80,9 +80,7 @@ export default function App() {
   const options: ManualOptions = (config as any)?.options ?? {};
   // Light unless the site's `default_color_scheme` says otherwise, whatever
   // the OS prefers; the reader's own choice wins over both.
-  const scheme = options.default_color_scheme
-    ? normaliseColorScheme(options.default_color_scheme)
-    : 'light';
+  const scheme = siteColorScheme(options.default_color_scheme);
   // The page shell (skip link, header, rail, outline, footer) is drawn by
   // each page route (app/components/Shell.tsx), which knows the page.
   return (

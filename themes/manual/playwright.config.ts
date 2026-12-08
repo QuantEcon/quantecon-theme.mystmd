@@ -1,14 +1,25 @@
 import { defineConfig, devices } from '@playwright/test';
-import { DARK_PORT, DARK_SITE, PORT, SITE } from './tests/e2e/sites';
+import {
+  DARK_PORT,
+  DARK_SITE,
+  MISSPELT_PORT,
+  MISSPELT_SCHEME,
+  MISSPELT_SITE,
+  PORT,
+  SITE,
+  SYSTEM_PORT,
+  SYSTEM_SITE,
+} from './tests/e2e/sites';
 
 /**
  * Behavioural tests for the manual theme: the fixture manual (tests/fixture)
  * served through tests/serve.sh, with the theme under test chosen by
  * THEME_TEMPLATE. Assertions only, no pixel snapshots.
  *
- * Two servers (tests/e2e/sites.ts): the fixture under `myst start`, and a
- * static build of it whose site default is dark, for the colour-scheme tests
- * and for the request checks on what a static host serves.
+ * Four servers (tests/e2e/sites.ts): the fixture under `myst start`, and
+ * three static builds of it whose site default is dark, `system` and a
+ * misspelt value, for the colour-scheme tests; the dark one also for the
+ * request checks on what a static host serves.
  */
 const timeout = 300 * 1000;
 
@@ -29,12 +40,18 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
       timeout,
     },
-    {
-      command: `PORT=${DARK_PORT} DEFAULT_COLOR_SCHEME=dark STATIC=1 bash tests/serve.sh`,
-      // The file server starts only once the static build is done.
-      url: `${DARK_SITE}/`,
+    // The file servers start only once their static build is done.
+    ...(
+      [
+        [DARK_PORT, 'dark', DARK_SITE],
+        [SYSTEM_PORT, 'system', SYSTEM_SITE],
+        [MISSPELT_PORT, MISSPELT_SCHEME, MISSPELT_SITE],
+      ] as const
+    ).map(([port, scheme, site]) => ({
+      command: `PORT=${port} DEFAULT_COLOR_SCHEME=${scheme} STATIC=1 bash tests/serve.sh`,
+      url: `${site}/`,
       reuseExistingServer: !process.env.CI,
       timeout,
-    },
+    })),
   ],
 });
