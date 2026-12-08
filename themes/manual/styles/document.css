@@ -1,10 +1,10 @@
 /* ============================================================
    The reading column (app/components/ManualPage.tsx): its measure, the
    page header (eyebrow, title, lede), the body's vertical rhythm, the h2
-   and h3 type with their section anchors (app/renderers.tsx), and lists.
-   Ported from the QuantEcon Translation Manual's stylesheet
-   (project-translation, manual/site/assets/manual.css, "Document"), onto
-   the tokens in styles/tokens.css.
+   and h3 type with their section anchors (app/renderers.tsx), lists, and
+   the page's edit link, on the tokens in styles/tokens.css. All but the
+   edit link are ported from the QuantEcon Translation Manual's stylesheet
+   (project-translation, manual/site/assets/manual.css, "Document").
 
    After styles/base.css, unlayered: the rules here must win over the
    typography plugin's `.prose` rules, which set their own margins and
@@ -130,4 +130,33 @@
    otherwise make the page wider than a phone's window. */
 .qm-doc :not(pre) > code {
   overflow-wrap: anywhere;
+}
+
+/* ---------- the edit link (app/components/EditLink.tsx) ---------- */
+/* At the foot of the article, above the previous and next links: one small
+   link, at the size and in the colours of the footer's links
+   (styles/shell.css). */
+.qm-doc-footer {
+  margin-top: 2.5rem;
+  font-size: var(--qm-step--1);
+}
+.qm-doc-footer a {
+  color: var(--qm-accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+.qm-doc-footer a:hover {
+  color: var(--qm-accent-strong);
+  text-decoration-thickness: 2px;
+}
+/* The arrow (app/components/ExternalArrow.tsx), as the contents rail draws
+   it after a link out of the site. */
+.qm-doc-footer svg {
+  display: inline-block;
+  width: 0.85em;
+  height: 0.85em;
+  margin-left: 0.3em;
+  vertical-align: -0.05em;
+  color: var(--qm-muted);
 }

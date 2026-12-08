@@ -27,7 +27,7 @@ options:
     description: >
       The colour scheme a reader sees until they choose one with the toggle:
       `light` (the default), `dark`, or `system` to follow the reader's
-      operating system.
+      operating system. Any other value is `light`.
   - id: favicon
     type: file
     description: Favicon file, relative to myst.yml.

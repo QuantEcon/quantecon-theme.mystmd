@@ -1,4 +1,4 @@
-import type { LinksFunction, MetaArgs } from 'react-router';
+import type { MetaArgs } from 'react-router';
 // Stylesheets are imported for their side effect, not as URLs for `links()`:
 // Vite then lists them as this route's CSS, which the static renderer re-bases
 // onto the site's BASE_URL. Order is cascade order: the Tailwind bundle (with
@@ -21,8 +21,8 @@ import { SEARCH_ATTRIBUTES_ORDERED, type ISearch, type MystSearchIndex } from '@
 import { Outlet, useLoaderData, type LoaderFunctionArgs } from 'react-router';
 import { useCallback } from 'react';
 import { Document } from '@quantecon/theme-common/components/Document';
-import { normaliseColorScheme } from '@quantecon/theme-common/colorScheme';
 import { normalizeBaseurl } from '@quantecon/theme-common/seo';
+import { siteColorScheme } from './colorScheme';
 import { HEADER_HEIGHT } from './components/Header';
 import { MANUAL_RENDERERS } from './renderers';
 import { pageName } from './title';
@@ -37,10 +37,6 @@ export function meta({ loaderData }: MetaArgs<typeof loader>) {
     description: loaderData?.config?.description,
   });
 }
-
-// The root-absolute icon is the fallback for the root ErrorBoundary; the
-// shared Document adds the base-aware one after it.
-export const links: LinksFunction = () => [{ rel: 'icon', href: '/favicon.ico' }];
 
 const RENDERERS: NodeRenderers = mergeRenderers([defaultRenderers, MANUAL_RENDERERS]);
 
@@ -80,9 +76,7 @@ export default function App() {
   const options: ManualOptions = (config as any)?.options ?? {};
   // Light unless the site's `default_color_scheme` says otherwise, whatever
   // the OS prefers; the reader's own choice wins over both.
-  const scheme = options.default_color_scheme
-    ? normaliseColorScheme(options.default_color_scheme)
-    : 'light';
+  const scheme = siteColorScheme(options.default_color_scheme);
   // The page shell (skip link, header, rail, outline, footer) is drawn by
   // each page route (app/components/Shell.tsx), which knows the page.
   return (
@@ -96,6 +90,10 @@ export default function App() {
         top={HEADER_HEIGHT}
         bodyClassName="qm-body"
         defaultColorScheme={scheme}
+        // The icon is served at the site's root. Under a base URL the shared
+        // Document links it with the base, and a root-absolute link would
+        // 404, so this links it only without one: one icon link either way.
+        head={BASE_URL ? undefined : <link rel="icon" href="/favicon.ico" />}
       >
         <Outlet />
       </Document>

@@ -52,10 +52,10 @@ const Heading: NodeRenderer = ({ node, className }) => {
  *
  * app/callouts.ts decides the kind, its family and what the title row
  * shows. `:class: dropdown` makes the callout a native <details> whose
- * <summary> is the title row, open when the author sets `:open:`. A
- * labelled callout carries its label as its id, so a cross-reference lands
- * on it; inside a cross-reference preview the id is left out, as it is
- * already on the page.
+ * <summary> is the title row, which every dropdown has, open when the
+ * author sets `:open:`. A labelled callout carries its label as its id, so
+ * a cross-reference lands on it; inside a cross-reference preview the id
+ * is left out, as it is already on the page.
  */
 const Callout: NodeRenderer = ({ node, className }) => {
   const { inCrossRef } = useXRefState();

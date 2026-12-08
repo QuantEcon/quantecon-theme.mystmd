@@ -23,7 +23,8 @@ const DRAWER_BELOW = 900;
  *
  * Below 900px wide the rail is a drawer under the header. While it is open
  * the page behind it does not scroll and cannot be reached with the
- * keyboard. Escape closes it and returns focus to the menu button; following
+ * keyboard. Escape closes it and returns focus to the menu button, unless a
+ * layer over it, such as the search dialog, takes the Escape; following
  * one of its links, or widening the window to 900px or more, closes it too.
  */
 export function ManualShell({
@@ -48,8 +49,10 @@ export function ManualShell({
   useEffect(() => {
     if (!open) return;
     document.body.classList.add('qm-nav-open');
+    // An Escape that a layer over the drawer has handled (the search dialog
+    // marks it handled) is that layer's alone.
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
       setOpen(false);
       menuButton.current?.focus();
     };
