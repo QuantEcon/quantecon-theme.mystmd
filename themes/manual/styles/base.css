@@ -80,27 +80,26 @@ body.qm-body {
 
 /* Text marked with another language takes that language's system fonts
    (styles/tokens.css), keeping Atkinson Hyperlegible Next for any Latin
-   text inside. No face is shipped for these scripts. */
-:lang(ja) {
+   text inside. No face is shipped for these scripts.
+
+   `:lang(x)` matches every element inside the marked one too, so each rule
+   leaves out what is inside text already in that language: the list is set
+   where the marked text starts and inherited from there, and an element
+   inside with a face of its own keeps it. Code, and anything inside code,
+   is left out too, so it stays in IBM Plex Mono. The weight is not set:
+   bold text and headings keep theirs, and marked text inside bold text
+   inherits its weight. `:lang(zh)` covers zh-CN and zh-Hans. */
+:lang(ja):not(:where(:lang(ja) *, code, kbd, samp, pre, :is(code, kbd, samp, pre) *)) {
   font-family: 'Atkinson Hyperlegible Next', var(--qm-font-ja);
 }
-:lang(zh-CN),
-:lang(zh-Hans),
-:lang(zh) {
+:lang(zh):not(:where(:lang(zh) *, code, kbd, samp, pre, :is(code, kbd, samp, pre) *)) {
   font-family: 'Atkinson Hyperlegible Next', var(--qm-font-zh);
 }
-:lang(ml) {
+:lang(ml):not(:where(:lang(ml) *, code, kbd, samp, pre, :is(code, kbd, samp, pre) *)) {
   font-family: 'Atkinson Hyperlegible Next', var(--qm-font-ml);
 }
-:lang(fa) {
+:lang(fa):not(:where(:lang(fa) *, code, kbd, samp, pre, :is(code, kbd, samp, pre) *)) {
   font-family: var(--qm-font-fa);
-}
-/* A word in another script inside English text keeps the surrounding
-   weight. */
-:lang(en) :lang(ja),
-:lang(en) :lang(zh-CN),
-:lang(en) :lang(ml) {
-  font-weight: inherit;
 }
 
 /* The colour-scheme toggle (app/components/ThemeToggle.tsx). It names the
