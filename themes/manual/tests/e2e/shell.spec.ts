@@ -216,6 +216,39 @@ for (const width of WIDTHS) {
         );
       });
 
+      test("the outline's band is set in pixels from the window's height, and again on resize", async ({ page }) => {
+        // The spec resolves a percentage rootMargin against the window's
+        // width, Chromium against its height: record what the outline asks for.
+        await page.addInitScript(() => {
+          const Native = window.IntersectionObserver;
+          (window as any).__margins = [];
+          window.IntersectionObserver = class extends Native {
+            constructor(cb: IntersectionObserverCallback, opts?: IntersectionObserverInit) {
+              (window as any).__margins.push(opts?.rootMargin);
+              super(cb, opts);
+            }
+          } as typeof IntersectionObserver;
+        });
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await open(page, '/reviewing-on-github/');
+        const margins = () => page.evaluate(() => (window as any).__margins as string[]);
+        await expect.poll(async () => (await margins()).at(-1)).toBe('-56px 0px -540px 0px');
+        const headings = page.locator('main h2');
+        const titles = await headings.locator('.heading-text').allTextContents();
+        await headings.nth(2).evaluate((h) => h.scrollIntoView());
+        await expect(outline(page).getByRole('link', { name: titles[2], exact: true })).toHaveAttribute(
+          'aria-current',
+          'location',
+        );
+        await page.setViewportSize({ width: 1440, height: 600 });
+        await expect.poll(async () => (await margins()).at(-1)).toBe('-56px 0px -360px 0px');
+        await headings.nth(3).evaluate((h) => h.scrollIntoView());
+        await expect(outline(page).getByRole('link', { name: titles[3], exact: true })).toHaveAttribute(
+          'aria-current',
+          'location',
+        );
+      });
+
       test('an outline entry takes the reader to its heading, clear of the header', async ({ page }) => {
         await open(page, '/reviewing-on-github/');
         const heading = page.locator('main h2').nth(4);
