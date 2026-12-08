@@ -37,3 +37,7 @@ site:
     og_logo_url: https://assets.example.org/qe-og-logo.png
     twitter_logo_url: https://assets.example.org/qe-twitter-logo.png
     current_language: en
+    # Exercised by the "Persistent contents drawer" tests in theme.spec.ts.
+    # This fixture has no snapshots, and every test starts with empty
+    # storage, so the drawer still loads closed for the other tests here.
+    persistent_sidebar: true

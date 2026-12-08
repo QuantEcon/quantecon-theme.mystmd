@@ -4,6 +4,7 @@ import { useLinkProvider, useProjectManifest, useSiteManifest } from '@myst-them
 import { slugToUrl } from 'myst-common';
 import { useEffect } from 'react';
 import { TOC_HEADING_ID, TOC_POPOVER_ID } from './contentsDrawer';
+import { PERSISTENT_DRAWER_SCRIPT, usePersistentDrawer } from './persistentDrawer';
 
 type StrictHeading = Omit<Heading, 'level'> & { level: number };
 type HeadingGroup = StrictHeading[];
@@ -70,6 +71,7 @@ function useCloseOnDialogOpen(popoverId: string) {
 
 export function ContentsSidebar() {
   useCloseOnDialogOpen(TOC_POPOVER_ID);
+  const restoreScript = usePersistentDrawer();
   const config = useSiteManifest();
   const project = useProjectManifest();
   const Link = useLinkProvider();
@@ -106,7 +108,14 @@ export function ContentsSidebar() {
     // A popover: the browser owns the open/closed state, so there is none in
     // React and the drawer works before hydration. All presentation lives in
     // `.qe-toc` (styles/app.css).
-    <div id={TOC_POPOVER_ID} popover="auto" className="qe-toc">
+    // With `persistent_sidebar`, the script at the end may switch `popover` to
+    // "manual" before hydration, hence `suppressHydrationWarning`.
+    <div
+      id={TOC_POPOVER_ID}
+      popover="auto"
+      className="qe-toc"
+      suppressHydrationWarning={restoreScript}
+    >
       {/* A styled div, not a heading: the drawer precedes every page's <h1>
           in DOM order, so an <h2> here would invert heading-order navigation
           whenever the drawer is open. */}
@@ -142,6 +151,7 @@ export function ContentsSidebar() {
           );
         })}
       </nav>
+      {restoreScript && <script dangerouslySetInnerHTML={{ __html: PERSISTENT_DRAWER_SCRIPT }} />}
     </div>
   );
 }

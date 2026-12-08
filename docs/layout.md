@@ -23,6 +23,16 @@ is built on the native Popover API, so it opens without JavaScript and closes
 when the search dialog opens. `hide_toc: true` (site-wide or on a page) removes
 it and its toggle.
 
+`persistent_sidebar: true` (site-wide) makes the drawer remember, in the
+browser's `localStorage` under `quantecon:sidebar`, whether the reader left it
+open. On viewports at least 1314px wide, the width from which the open drawer
+covers none of the reading column, it then opens already in place on the next
+page, and a click or text selection in the article no longer closes it: the
+toggle and Escape do. Opening search still closes it, without being remembered,
+so a lecture reached through search opens with the drawer in place. Below
+1314px the drawer behaves as without the option: it loads closed and closes at
+a click outside it. Without the option nothing is stored.
+
 ## "On this page"
 
 The right-hand outline is pinned (`position: fixed` in the margin column),

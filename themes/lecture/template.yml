@@ -105,6 +105,14 @@ options:
   - id: hide_search
     type: boolean
     description: Hide the toolbar search control.
+  # --- Contents drawer (site-wide; see docs/layout.md) ---
+  - id: persistent_sidebar
+    type: boolean
+    description: >
+      Remember whether the reader left the contents drawer open. On viewports
+      at least 1314px wide it then reopens on the next page and stays open
+      while they read, until they close it with its toggle or Escape. Off when
+      unset.
   # --- Notebook launcher (see docs/launch.md) ---
   # Opt-in on both axes: the control renders only with `launch_notebook_repo`
   # set and `launch_colab` true. Names are flat because template options are

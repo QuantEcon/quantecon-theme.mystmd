@@ -24,6 +24,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > off Remix v1 at last. Consumers need **mystmd 1.11.0 or later** (QuantEcon/mystmd
 > from `qe-v11`) for `myst build --html`, and **Node 22.22 or later**.
 
+### Added
+- A `persistent_sidebar` site option keeps the contents drawer open from page
+  to page on wide viewports, as the book theme's option of that name does. The
+  drawer remembers in `localStorage` (`quantecon:sidebar`) whether the reader
+  left it open. From 1314px wide, where the open drawer covers none of the
+  reading column, it reopens on the next page without sliding in, and a click
+  or text selection in the article no longer closes it; the toggle and Escape
+  do, and opening search still does. Narrower viewports, and sites without the
+  option, keep the light-dismissed drawer
+  ([#214](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/214))
+  ([#358](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/358)).
+
 ### Changed
 - **The theme moves from Remix 1.17 to React Router 8 and Vite 8, and from
   `@myst-theme/*` 1.3.0 to 2.1.1**, following upstream's book theme
