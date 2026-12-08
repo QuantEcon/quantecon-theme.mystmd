@@ -1,4 +1,4 @@
-import type { V2_MetaDescriptor } from '@remix-run/react';
+import type { MetaDescriptor } from 'react-router';
 
 /**
  * Highwire Press `citation_*` meta tags, which Google Scholar and reference
@@ -32,9 +32,9 @@ export function citationMeta({
   url?: string;
   /** The site origin, for an absolute PDF URL. */
   origin?: string;
-}): V2_MetaDescriptor[] {
+}): MetaDescriptor[] {
   if (!project?.title) return [];
-  const tags: V2_MetaDescriptor[] = [];
+  const tags: MetaDescriptor[] = [];
   const add = (name: string, content?: string) => {
     if (content) tags.push({ name, content });
   };

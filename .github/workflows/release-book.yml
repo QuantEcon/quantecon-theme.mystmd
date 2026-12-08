@@ -9,9 +9,9 @@ name: Release (book theme)
 # Books pin a release URL:
 #   …/releases/download/book-vX.Y.Z/quantecon-theme-book.zip
 #
-# The zip has the lecture bundle's layout: build/, public/, template.yml
-# (version stamped), server.js, package.json, LICENSE, README.md,
-# thumbnail.png, a generated package-lock.json, and CHANGELOG.md.
+# The zip has the lecture bundle's layout: server/ and renderer/ (two
+# self-contained builds), .env.prod, template.yml (version stamped),
+# package.json, LICENSE, README.md, thumbnail.png and CHANGELOG.md.
 #
 # Guards (both fail the release):
 #   - the tag must be `book-v` + themes/book/package.json `version`
@@ -86,7 +86,6 @@ jobs:
       - run: npm run compile
       - run: npm run test:unit
       - name: Build
-        # esbuild occasionally deadlocks: time out so the run can be retried.
         timeout-minutes: 20
         run: npm run prod:build -w "$BOOK"
 
@@ -96,12 +95,12 @@ jobs:
           DIST="dist/$ASSET"
           mkdir -p "$DIST"
           find "$BOOK/template" -type f -exec cp {} "$DIST" \;
-          cp -r "$BOOK/public" "$DIST/public"
-          cp -r "$BOOK/build" "$DIST/build"
+          cp -r "$BOOK/build/server" "$DIST/server"
+          cp -r "$BOOK/build/renderer" "$DIST/renderer"
+          cp "$BOOK/.env.prod" "$DIST/.env.prod"
           cp "$BOOK/CHANGELOG.md" "$DIST/CHANGELOG.md"
           sed -i "s/VERSION/$VERSION/g" "$DIST/package.json"
           sed -E "s/^version: .*/version: $VERSION/" "$BOOK/template.yml" > "$DIST/template.yml"
-          (cd "$DIST" && npm install --package-lock-only)
           (cd dist && zip -r "../$ASSET.zip" "$ASSET")
 
       - name: Publish GitHub Release

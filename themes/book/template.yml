@@ -87,13 +87,16 @@ options:
       Per page (under `site:` in a page's frontmatter): `contents` renders the
       page as the full table of contents. A page with the slug `contents` does
       so without it.
+# How mystmd runs the theme, as the lecture theme does: two self-contained
+# bundles (every dependency compiled in), so the `install` step only has to
+# succeed. `start` is the server `myst start` runs; `render` is the
+# pre-renderer `myst build --html` runs on mystmd 1.11.0 and later.
 build:
-  # `npm ci`: the release asset ships a lockfile (release-book.yml generates it).
-  install: npm ci
-  start: npm run start
+  install: npm install --no-audit --no-fund
+  start: node --env-file=./.env.prod server/server/index.js
+  render: node --env-file=./.env.prod renderer/server/index.js
 files:
-  - server.js
+  - server/**/*
+  - renderer/**/*
+  - .env.prod
   - package.json
-  - package-lock.json
-  - public/**/*
-  - build/**/*

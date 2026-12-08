@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { useLoaderData } from '@remix-run/react';
+import { useLoaderData } from 'react-router';
 import type { PageLoader } from '@myst-theme/common';
 import type { SiteManifest } from 'myst-config';
 import {

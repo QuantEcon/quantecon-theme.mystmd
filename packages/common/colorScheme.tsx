@@ -15,8 +15,8 @@ import { isTheme } from '@myst-theme/providers';
  *   reader's saved choice  >  the site default  >  the OS preference
  *
  * where the last applies only when the default is `system`. The saved choice
- * uses upstream's storage (localStorage `myst:theme` on a static build, the
- * theme cookie under `myst start`), so the toggle keeps working.
+ * uses upstream's storage (localStorage `myst:theme`, on every kind of site
+ * since @myst-theme 2.x), so the toggle keeps working.
  */
 export type DefaultColorScheme = 'light' | 'dark' | 'system';
 
@@ -29,20 +29,12 @@ export function normaliseColorScheme(value: unknown): DefaultColorScheme {
 }
 
 /** Runs before hydration and sets the <html> class, as upstream's loader does. */
-export function DefaultThemeLoader({
-  useLocalStorage,
-  defaultScheme,
-}: {
-  useLocalStorage: boolean;
-  defaultScheme: DefaultColorScheme;
-}) {
+export function DefaultThemeLoader({ defaultScheme }: { defaultScheme: DefaultColorScheme }) {
   const fallback =
     defaultScheme === 'system'
       ? `(window.matchMedia(${JSON.stringify(PREFERS_LIGHT_MQ)}).matches ? 'light' : 'dark')`
       : JSON.stringify(defaultScheme);
-  const saved = useLocalStorage
-    ? `(function(){try{var t=localStorage.getItem(${JSON.stringify(STORAGE_KEY)});return t==='light'||t==='dark'?t:null}catch(e){return null}})()`
-    : 'null';
+  const saved = `(function(){try{var t=localStorage.getItem(${JSON.stringify(STORAGE_KEY)});return t==='light'||t==='dark'?t:null}catch(e){return null}})()`;
   const source = `(function(){var c=document.documentElement.classList;if(c.contains('light')||c.contains('dark'))return;c.add(${saved}||${fallback});})();`;
   return <script dangerouslySetInnerHTML={{ __html: source }} />;
 }
@@ -64,16 +56,11 @@ function hasSavedTheme(): boolean {
  * so the order above holds after an OS switch too.
  */
 export function useDefaultTheme({
-  ssrTheme,
-  useLocalStorage,
   defaultScheme,
 }: {
-  ssrTheme?: Theme;
-  useLocalStorage?: boolean;
   defaultScheme: DefaultColorScheme;
 }): [Theme | null, (theme: Theme) => void] {
   const [theme, setThemeState] = React.useState<Theme | null>(() => {
-    if (isTheme(ssrTheme)) return ssrTheme;
     if (typeof window !== 'object') return null;
     // Whatever the blocking loader put on <html> is the hydrated state.
     const classes = document.documentElement.classList;
@@ -82,10 +69,9 @@ export function useDefaultTheme({
     return null;
   });
 
-  // Whether the reader has chosen a scheme: in this session through the
-  // toggle, or earlier, which arrives as the theme cookie (`ssrTheme`) under
-  // `myst start` and sits in localStorage on a static build.
-  const chosen = useRef(isTheme(ssrTheme));
+  // Whether the reader has chosen a scheme in this session through the
+  // toggle; an earlier choice sits in localStorage.
+  const chosen = useRef(false);
   const setTheme = useCallback((next: Theme) => {
     chosen.current = true;
     setThemeState(next);
@@ -95,12 +81,12 @@ export function useDefaultTheme({
     if (defaultScheme !== 'system') return;
     const mq = window.matchMedia(PREFERS_LIGHT_MQ);
     const onChange = () => {
-      if (chosen.current || (useLocalStorage && hasSavedTheme())) return;
+      if (chosen.current || hasSavedTheme()) return;
       setThemeState((mq.matches ? 'light' : 'dark') as Theme);
     };
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
-  }, [defaultScheme, useLocalStorage]);
+  }, [defaultScheme]);
 
   const mounted = useRef(false);
   useEffect(() => {
@@ -110,18 +96,10 @@ export function useDefaultTheme({
     }
     // Only the reader's own choice is saved, never a scheme the OS picked.
     if (!chosen.current || !isTheme(theme)) return;
-    if (useLocalStorage) {
-      try {
-        localStorage.setItem(STORAGE_KEY, theme);
-      } catch {
-        // storage blocked: the choice lasts for this page only
-      }
-    } else {
-      fetch('/api/theme', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ theme }),
-      }).catch(() => undefined);
+    try {
+      localStorage.setItem(STORAGE_KEY, theme);
+    } catch {
+      // storage blocked: the choice lasts for this page only
     }
   }, [theme]);
 

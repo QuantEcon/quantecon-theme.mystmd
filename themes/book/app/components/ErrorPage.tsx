@@ -1,5 +1,5 @@
 import { ErrorDocumentNotFound, ErrorUnhandled } from '@myst-theme/site';
-import { isRouteErrorResponse, useRouteError } from '@remix-run/react';
+import { isRouteErrorResponse, useRouteError } from 'react-router';
 
 /** A missing page or a loader failure, in the book's paper and type. */
 export function ErrorPage() {

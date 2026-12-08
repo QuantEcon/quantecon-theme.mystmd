@@ -9,6 +9,18 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 
 ## [0.1.0] - unreleased
 
+> The theme runs on React Router 8 and Vite with `@myst-theme/*` 2.1.1, as the
+> lecture theme does. A book needs **mystmd 1.11.0 or later** (QuantEcon/mystmd
+> from `qe-v11`) for `myst build --html`, and **Node 22.22 or later**.
+
+### Changed
+
+- The bundle is two self-contained builds, `server/` for `myst start` and
+  `renderer/` for `myst build --html`, with every dependency compiled in, so
+  there is nothing to install and no lockfile in the zip.
+- The reader's colour choice is kept in `localStorage` on every kind of site;
+  the theme cookie and its `/api/theme` route are gone, as upstream's are.
+
 ### Added
 
 - The book theme in the Manuscript direction: Newsreader and IBM Plex Mono,

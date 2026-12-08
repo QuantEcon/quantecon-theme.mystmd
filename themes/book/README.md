@@ -2,7 +2,7 @@
 
 The QuantEcon book theme for MyST, in the **Manuscript** direction of
 [QuantEcon/demo-book-theme-designs](https://github.com/QuantEcon/demo-book-theme-designs).
-It is `@quantecon/book-theme`, a Remix app on the shared
+It is `@quantecon/book-theme`, a React Router app on the shared
 [`packages/common`](../../packages/common), and ships as
 `quantecon-theme-book.zip` on its own `book-vX.Y.Z` tag series.
 

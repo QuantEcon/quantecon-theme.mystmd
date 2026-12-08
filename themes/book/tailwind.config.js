@@ -19,6 +19,9 @@ module.exports = {
       // LanguageSwitcher) are written against the lecture palette's names.
       // Until they take tokens, the book maps those names onto its own.
       colors: {
+        // The `myst-*` colours (CSS custom properties) that @myst-theme/styles'
+        // own stylesheets apply.
+        ...mystTheme.themeExtensions.colors,
         'qepage-dark': 'var(--qb-paper-2)',
         'qetoolbar-light': 'var(--qb-paper-2)',
         'qetoolbar-dark': 'var(--qb-paper-3)',

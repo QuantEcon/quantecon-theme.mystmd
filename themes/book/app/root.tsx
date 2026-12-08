@@ -1,18 +1,21 @@
-import type { LinksFunction, V2_MetaFunction, LoaderFunction } from '@remix-run/node';
-import tailwind from '~/styles/app.css';
-import { NewsreaderCSS, PlexMonoCSS } from '~/links';
+import type { LinksFunction, MetaArgs } from 'react-router';
+// Stylesheets are imported for their side effect, not as URLs for `links()`:
+// Vite then lists them as this route's CSS, which the static renderer re-bases
+// onto the site's BASE_URL. Order is cascade order: the Tailwind bundle, then
+// the self-hosted fonts and KaTeX stylesheet (app/links.ts).
+import '~/styles/app.css';
+import '~/links';
 import { getConfig } from '@quantecon/theme-common/backend/loaders.server';
 import type { SiteLoader } from '@myst-theme/common';
 import {
   responseNoSite,
   getMetaTagsForSite,
-  getThemeSession,
   ContentReload,
   SkipTo,
   renderers as defaultRenderers,
 } from '@myst-theme/site';
 import { createSearch as createMiniSearch } from '@myst-theme/search-minisearch';
-import { Outlet, useLoaderData } from '@remix-run/react';
+import { Outlet, useLoaderData } from 'react-router';
 import type { NodeRenderers } from '@myst-theme/providers';
 import { mergeRenderers, SearchFactoryProvider } from '@myst-theme/providers';
 import type { ISearch, MystSearchIndex } from '@myst-theme/search';
@@ -40,13 +43,14 @@ const RENDERERS: NodeRenderers = mergeRenderers([
   BOOK_RENDERERS,
 ]);
 
-export const meta: V2_MetaFunction<typeof loader> = ({ data }) => {
+export function meta({ loaderData }: MetaArgs<typeof loader>) {
   return getMetaTagsForSite({
-    title: data?.config?.title,
-    description: data?.config?.description,
-    twitter: data?.config?.options?.twitter,
+    // Typed as required; a site without a title has always passed undefined.
+    title: loaderData?.config?.title as string,
+    description: loaderData?.config?.description,
+    twitter: loaderData?.config?.options?.twitter,
   });
-};
+}
 
 /**
  * Inline first-paint CSS. Only what must be right before the stylesheet
@@ -61,28 +65,24 @@ const CRITICAL_CSS = `
 :where(body){margin:0}
 `;
 
-export const links: LinksFunction = () => [
-  { rel: 'icon', href: '/favicon.ico' },
-  ...NewsreaderCSS,
-  ...PlexMonoCSS,
-  { rel: 'stylesheet', href: tailwind },
-];
+// The root-absolute icon is the fallback for the root ErrorBoundary; the
+// shared Document adds the base-aware one after it. The stylesheets are this
+// route's CSS (the imports at the top of the file).
+export const links: LinksFunction = () => [{ rel: 'icon', href: '/favicon.ico' }];
 
-export const loader: LoaderFunction = async ({ request }): Promise<SiteLoader> => {
+export async function loader(): Promise<SiteLoader> {
   const baseURL = normalizeBaseurl(process.env.BASE_URL);
-  const [config, themeSession] = await Promise.all([
-    getConfig().catch(() => null),
-    getThemeSession(request),
-  ]);
+  const config = await getConfig().catch(() => null);
   if (!config) throw responseNoSite();
   return {
-    theme: themeSession.getTheme(),
     config,
     CONTENT_CDN_PORT: process.env.CONTENT_CDN_PORT ?? 3100,
-    MODE: (process.env.MODE ?? 'app') as 'app' | 'static',
+    // Fixed at build time: true only in the pre-renderer (renderer.ts), which
+    // `npm run build:renderer` builds with VITE_BUILD_HTML set.
+    STATIC_BUILD: !!import.meta.env.VITE_BUILD_HTML,
     BASE_URL: baseURL,
   };
-};
+}
 
 function createSearch(index: MystSearchIndex): ISearch {
   return createMiniSearch(index.records, {
@@ -94,7 +94,7 @@ function createSearch(index: MystSearchIndex): ISearch {
 }
 
 export default function App() {
-  const { theme, config, CONTENT_CDN_PORT, MODE, BASE_URL } = useLoaderData<SiteLoader>();
+  const { config, CONTENT_CDN_PORT, STATIC_BUILD, BASE_URL } = useLoaderData<SiteLoader>();
   const searchFactory = useCallback((index: MystSearchIndex) => createSearch(index), []);
   const options: BookOptions = (config as any)?.options ?? {};
   // Light unless the book says otherwise: figures are drawn for white paper.
@@ -105,10 +105,9 @@ export default function App() {
   return (
     <SearchFactoryProvider factory={searchFactory}>
       <Document
-        theme={theme}
         config={config}
-        scripts={MODE === 'static' ? undefined : <ContentReload port={CONTENT_CDN_PORT} />}
-        staticBuild={MODE === 'static'}
+        scripts={STATIC_BUILD ? undefined : <ContentReload port={CONTENT_CDN_PORT} />}
+        staticBuild={STATIC_BUILD}
         baseurl={BASE_URL}
         renderers={RENDERERS}
         top={MASTHEAD_HEIGHT}

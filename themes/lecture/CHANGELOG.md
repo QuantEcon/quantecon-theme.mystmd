@@ -20,6 +20,95 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+> Headline: the theme runs on React Router 8 and Vite with `@myst-theme/*` 2.1.1,
+> off Remix v1 at last. Consumers need **mystmd 1.11.0 or later** (QuantEcon/mystmd
+> from `qe-v11`) for `myst build --html`, and **Node 22.22 or later**.
+
+### Changed
+- **The theme moves from Remix 1.17 to React Router 8 and Vite 8, and from
+  `@myst-theme/*` 1.3.0 to 2.1.1**, following upstream's book theme
+  ([#28](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/28))
+  ([#283](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/283)). The pin
+  existed because `@myst-theme` 1.x required Remix v1 and Remix 1.19+ reloads in a
+  loop under the mystmd CLI (jupyter-book/myst-theme#184); React Router 8 loads
+  each page's document once, under `myst start` and on a static build, with or
+  without a base URL. What consumers see:
+  - **mystmd 1.11.0 or later for static builds.** The bundle ships a renderer
+    that `myst build --html` runs through the template's new `build.render`
+    command (mystmd 1.11.0 added it), instead of the CLI scraping a running theme
+    server. An older mystmd falls back to that scraping, which this theme
+    refuses with a message naming the mystmd it needs; `myst start` itself is
+    unaffected. Pin v3.2.0 on an older mystmd.
+  - **Node 22.22 or later** (`engines.node`), React Router 8's own floor.
+  - **A new bundle layout**: `server/` (run by `myst start`) and `renderer/`
+    (run by `myst build --html`), each a self-contained Vite build with every
+    dependency compiled in, so there is no `npm install` of the theme any more,
+    and no lockfile in the zip. Static sites put bundled assets under `_assets/`
+    and a page's own files (images, downloads) under `_public/`, instead of
+    `build/`. The renderer empties its output directory first, so it refuses a
+    `BUILD_DIRECTORY` that is the filesystem root, the home or current
+    directory, one of their ancestors, or its own bundle; `myst build --html`
+    always passes `_build/html`, so this only matters when it is run by hand.
+  - **The light/dark choice is remembered in `localStorage` on every site**,
+    as upstream 2.x does; the `/api/theme` cookie endpoint `myst start` used is
+    gone.
+  - **`#cell-id=<id>` links** scroll to the notebook cell, as upstream 2.x
+    supports.
+  - **Upstream 2.x styling**: theorem / proof blocks gain a purple left border
+    and title, headings take `@myst-theme`'s gray-900 (`#111827`) instead of
+    stone-900 (`#1c1917`), and a few neutral and dark-mode tones (list
+    markers, blockquote text, admonition borders and icons, the executable
+    cell's border in dark mode) move to `@myst-theme/styles` 2.x's colour
+    tokens. Apart from the theorem block, each change is at most 16/255 per
+    colour channel in light mode.
+- Dependabot proposes major updates to `@myst-theme/*`, `myst-to-react`,
+  `react`, `react-dom` and their type packages again. The hold on them
+  ([#279](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/279)) was
+  there until the move to React Router 8 landed; the holds on `tailwindcss`,
+  `typescript` and `katex` stay
+  ([#283](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/283)).
+- Dependabot no longer proposes `node-fetch` 3, which is ESM-only and fails
+  the typecheck in the loaders; the theme stays on 2.x
+  ([#301](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/301)).
+
+### Fixed
+- `npm ci` works with npm 10 as well as 11: the root `katex` override is an
+  explicit range rather than `$katex`, which npm 10 rejects (the root package
+  does not depend on `katex`) and npm 11 silently skipped
+  ([#283](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/283)).
+
+### Security
+- Moving off Remix v1 clears every deferred Remix-family advisory
+  (`@remix-run/node`, `@remix-run/react`, `@remix-run/server-runtime`,
+  `@remix-run/router`, `react-router` 6.13) and the `@remix-run/dev` toolchain's
+  (`ip`, `ip-address`, `@tootallnate/once`, `tar`, `toml`, `path-to-regexp`,
+  `esbuild` 0.17, `vite` 5, `estree-util-value-to-estree`). `npm audit` goes
+  from 126 findings (9 critical) to 94 (4 critical). `SECURITY.md` is updated to
+  match ([#283](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/283)).
+
+### Dependencies
+- `sanitize-html` 2.17.5 → 2.18.2, with its root `overrides` entry now the
+  range `^2.18.2` instead of an exact pin, and `@jupyterlab/apputils` 4.6.5 →
+  4.7.7. It reaches the bundle through the Jupyter output renderers. The pin
+  held it below 2.17.6, which needs Node 22.12; the theme's floor is now Node
+  22.22. Advisories (all medium): GHSA-jxwj-j7wr-gfrw, GHSA-g8qq-57p8-ggw5,
+  GHSA-cv27-6wvh-8x7j and GHSA-x3q4-9hxx-gx8m.
+- `@myst-theme/*` and `myst-to-react` 1.3.0 → 2.1.1, `@myst-theme/prerender`
+  0.3.0 (new), `myst-common` / `myst-config` 1.9.5 → 1.11.0, `myst-migrate`
+  (new), `react` / `react-dom` 18.3 → 19.3 (one copy for the whole tree, by
+  override), `react-router` and `@react-router/{node,express,dev,fs-routes}`
+  8.5, `vite` 8; `@remix-run/*` (node, react, vercel, dev, serve,
+  eslint-config) and `@vercel/node` removed. The `@myst-theme/jupyter` patch
+  for nested code cells is carried over unchanged to 2.1.1, whose file it
+  patches is identical to 1.3.0's
+  ([#283](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/283)).
+
+## [3.2.1] - 2026-11-20
+
+> Patch release for the dependency security updates merged since 3.2.0. Of the
+> packages updated, only `dompurify`, `fast-uri` and `source-map-js` change code
+> in the theme bundle. Consumers' requirements are unchanged.
+
 ### Changed
 - The Playwright CI jobs (the visual regression, the FOUC guard and
   `/update-snapshots`) run on `ubuntu-24.04`, not `ubuntu-latest`. `ubuntu-latest`
@@ -32,8 +121,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   preview path, the commit messages and the sticky comment's header are
   unchanged, and the QR code is gone from the comment
   ([#269](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/269)).
+- Dependabot's monthly npm update is split in two: minor and patch updates in
+  one grouped PR, majors in another, so a major that is really a migration no
+  longer holds back the routine bumps
+  ([#255](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/255)).
+- Dependabot no longer proposes `katex` 0.17 or later. KaTeX 0.18 renamed its
+  CSS classes, but the maths HTML on a lecture page comes from the KaTeX bundled
+  in the `mystmd` CLI (0.15.6), so the theme's stylesheet has to stay on the
+  0.16 class names: with the 0.18 stylesheet, superscripts, equation tags and
+  root indices lose their styling, which failed the visual regression suite on
+  the katex 0.18.2 bump
+  ([#275](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/275))
+  ([#276](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/276)).
+- Dependabot no longer proposes major updates to `@myst-theme/*`,
+  `myst-to-react`, `@remix-run/*`, `react`, `react-dom`, their type packages,
+  `tailwindcss` or `typescript`. Each is a migration rather than a bump:
+  myst-theme 2.x replaces Remix with React Router 8 and Vite (tracked in
+  [#28](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/28)), and
+  Tailwind 4 ([#281](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/281))
+  and TypeScript 7 ([#280](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/280))
+  need config changes of their own. The monthly
+  major-version PR that bundled them failed every CI job
+  ([#278](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/278)).
+  Minor and patch updates to these packages still arrive
+  ([#279](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/279)).
+- The source is now an npm workspace (`packages/common`, `themes/lecture`), with
+  the Tailwind content globs rebased to match. The built CSS is byte-identical
+  to 3.2.0's, so nothing in the theme bundle changes
+  ([#270](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/270)).
 
 ### Fixed
+- The bundle's own `README.md` told consumers to pin v2.3.0 in its
+  `site.template` example. It now names the current release, and
+  `CONTRIBUTING.md`'s release steps include it, so it is bumped with each
+  release.
 - The static file server behind the `static-chrome` Playwright project
   (`tests/visual/static-server.mjs`) serves only files under its root. Its guard
   was a prefix test on the path, which a request for a sibling folder whose name
@@ -41,6 +162,53 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   percent-escape with 400 instead of failing the request. Test-only: nothing in
   the theme bundle changes
   ([#277](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/277)).
+
+### Dependencies
+- `dompurify` 3.4.13 → 3.4.17. It reaches the client bundle and the server
+  build, through `mermaid`, which draws diagrams. Advisories (all low):
+  GHSA-6688-9rhm-gjv2, GHSA-c6gr-qvv4-5v3f, GHSA-cg2g-xh64-v4q7,
+  GHSA-mrv2-3pqr-j5jr and GHSA-p98j-92pf-mc4p
+  ([#265](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/265)).
+- `fast-uri` 3.1.8 → 3.1.9. It reaches the server build, through `ajv`; the
+  client bundle does not include it. Advisories: GHSA-w74x-v6f9-j3xg and
+  GHSA-wjr9-j795-jxcr (medium), GHSA-333x-w4r6-6crp and GHSA-xhq7-xmqj-769h
+  (low) ([#266](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/266)).
+- `source-map-js` 1.2.1 → 1.2.2. It reaches the server build, inside `postcss`;
+  the client bundle does not include it. Advisory: GHSA-68fv-2mgg-jv7q (high)
+  ([#263](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/263)).
+- `probe-image-size` 7.2.3 → 7.4.0, a dependency of `plotly.js`. Nothing in the
+  bundle changes: the build takes plotly.js's prebuilt `dist/plotly.js` as it
+  is, with its own compiled-in copy, which this update does not touch.
+  Advisory: GHSA-gjj5-9665-rwrc (high)
+  ([#260](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/260)).
+- `handlebars` 4.7.9 → 4.7.10. Not in the bundle: it is in the dependency tree
+  only through the test utilities `thebe-core` depends on (via `ts-jest`), and
+  nothing the build compiles imports it, so nothing in the bundle changes.
+  Advisories: GHSA-8r5x-fm3f-whwj and GHSA-p8wg-vrv2-v86f (critical),
+  GHSA-xw65-4hp5-5hc7 (medium)
+  ([#264](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/264)).
+- `vm2` 3.11.6 → 3.12.2. Dev tooling only (`@remix-run/dev`, through
+  `proxy-agent`); nothing in the bundle changes. Thirty advisories: 19 critical,
+  5 high and 6 medium
+  ([#259](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/259)).
+- `shell-quote` 1.10.0 → 1.12.0, with its root `overrides` entry raised to
+  `^1.12.0`. Dev tooling only (`concurrently`, which runs the dev scripts);
+  nothing in the bundle changes. Advisory: GHSA-pqg4-j6r4-53mv (critical)
+  ([#261](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/261)).
+- `compression` 1.8.1 → 1.8.2, `proxy-addr` 2.0.7 → 2.0.8 and `express`
+  4.22.2 → 4.22.3, which brings `path-to-regexp` 0.1.12 → 0.1.13 and its own
+  `qs` 6.16.2. In this repository they are dev tooling only (`@remix-run/dev`
+  and `@remix-run/serve`). The theme's server takes its copies from the zip's
+  own `package.json` and the `package-lock.json` that `release.yml` resolves
+  when it builds the zip, and 3.2.0's already locked `compression` 1.8.2,
+  `proxy-addr` 2.0.8, `express` 4.22.3 and `path-to-regexp` 0.1.13, so nothing
+  consumers run changes. Advisories: GHSA-jqcg-44mw-7w3h (`proxy-addr`,
+  critical), GHSA-vc2v-76pw-4v95 (`compression`, high) and GHSA-37ch-88jc-xwx2
+  (`path-to-regexp`, high). The `qs` that `body-parser` uses stays at 6.15.2,
+  so GHSA-6pq8-jhm2-2vcw (medium, dev tooling only) remains open
+  ([#262](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/262))
+  ([#273](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/273))
+  ([#274](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/274)).
 
 ## [3.2.0] - 2026-09-30
 
@@ -865,7 +1033,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Initial version of the QuantEcon MyST theme: Remix + `@myst-theme` book theme with QuantEcon branding, toolbar (home, search, fullscreen, font scaling, dark mode, downloads, Colab/JupyterHub launch, edit-on-GitHub), content-driven site footer, and bundled brand assets.
 
-[Unreleased]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/v3.2.0...HEAD
+[Unreleased]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/v3.2.1...HEAD
+[3.2.1]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/v3.2.0...v3.2.1
 [3.2.0]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/v2.7.0...v3.0.0

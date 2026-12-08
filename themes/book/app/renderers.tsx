@@ -3,16 +3,16 @@ import type { GenericNode } from 'myst-common';
 import type { NodeRenderer, NodeRenderers } from '@myst-theme/providers';
 import { useFrontmatter } from '@myst-theme/providers';
 import { HashLink, MyST } from 'myst-to-react';
-import SyntaxHighlighter from 'react-syntax-highlighter/dist/cjs/light';
-import python from 'react-syntax-highlighter/dist/cjs/languages/hljs/python';
-import julia from 'react-syntax-highlighter/dist/cjs/languages/hljs/julia';
-import r from 'react-syntax-highlighter/dist/cjs/languages/hljs/r';
-import bash from 'react-syntax-highlighter/dist/cjs/languages/hljs/bash';
-import javascript from 'react-syntax-highlighter/dist/cjs/languages/hljs/javascript';
-import json from 'react-syntax-highlighter/dist/cjs/languages/hljs/json';
-import yaml from 'react-syntax-highlighter/dist/cjs/languages/hljs/yaml';
-import latex from 'react-syntax-highlighter/dist/cjs/languages/hljs/latex';
-import plaintext from 'react-syntax-highlighter/dist/cjs/languages/hljs/plaintext';
+import SyntaxHighlighter from 'react-syntax-highlighter/dist/esm/light';
+import python from 'react-syntax-highlighter/dist/esm/languages/hljs/python';
+import julia from 'react-syntax-highlighter/dist/esm/languages/hljs/julia';
+import r from 'react-syntax-highlighter/dist/esm/languages/hljs/r';
+import bash from 'react-syntax-highlighter/dist/esm/languages/hljs/bash';
+import javascript from 'react-syntax-highlighter/dist/esm/languages/hljs/javascript';
+import json from 'react-syntax-highlighter/dist/esm/languages/hljs/json';
+import yaml from 'react-syntax-highlighter/dist/esm/languages/hljs/yaml';
+import latex from 'react-syntax-highlighter/dist/esm/languages/hljs/latex';
+import plaintext from 'react-syntax-highlighter/dist/esm/languages/hljs/plaintext';
 
 /* ============================================================
    Theorem environments

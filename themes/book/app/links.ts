@@ -1,23 +1,16 @@
-import type { HtmlLinkDescriptor } from '@remix-run/react';
-import katexCss from 'katex/dist/katex.min.css';
-import newsreaderCss from '@fontsource-variable/newsreader/index.css';
-import newsreaderItalicCss from '@fontsource-variable/newsreader/wght-italic.css';
-import plexMono400Css from '@fontsource/ibm-plex-mono/400.css';
-import plexMono400ItalicCss from '@fontsource/ibm-plex-mono/400-italic.css';
-import plexMono500Css from '@fontsource/ibm-plex-mono/500.css';
-
 /**
- * Self-hosted stylesheets, routed through Remix so the font and KaTeX files
- * are fingerprinted into `public/build/_assets`, as the lecture theme does
- * (see its app/links.ts for the reasons: no third-origin request on the
- * critical path, and no CDN that is unreachable from mainland China).
- * `packages/common/scripts/relative-css-asset-urls.mjs` then makes the
- * `url()`s stylesheet-relative so they resolve in static builds.
+ * The theme's self-hosted stylesheets: the Manuscript faces and KaTeX's.
+ * Imported for their side effect by `app/root.tsx`, after the Tailwind bundle,
+ * so Vite lists them as the root route's CSS and emits them, with every font
+ * file they reference, into the build's `_assets/` folder. The lecture theme's
+ * app/links.ts gives the reasons: no third-origin request on the critical
+ * path, no CDN that is unreachable from mainland China, and side-effect
+ * imports because the route manifest is where the static renderer re-bases
+ * asset URLs onto the site's BASE_URL.
  *
- * They are linked rather than `@import`ed into styles/app.css because
+ * They are imported here rather than `@import`ed into styles/app.css because
  * Tailwind does not rebase `url()` inside an imported stylesheet.
  */
-export const KatexCSS: HtmlLinkDescriptor = { rel: 'stylesheet', href: katexCss };
 
 /**
  * Newsreader, the Manuscript body and heading face: the variable build,
@@ -25,14 +18,13 @@ export const KatexCSS: HtmlLinkDescriptor = { rel: 'stylesheet', href: katexCss 
  * synthesised oblique measures wider). Family `Newsreader Variable`, named in
  * styles/manuscript.css.
  */
-export const NewsreaderCSS: HtmlLinkDescriptor[] = [
-  { rel: 'stylesheet', href: newsreaderCss },
-  { rel: 'stylesheet', href: newsreaderItalicCss },
-];
+import '@fontsource-variable/newsreader/index.css';
+import '@fontsource-variable/newsreader/wght-italic.css';
 
 /** IBM Plex Mono, for labels, numerals and code: 400, 400 italic (comments) and 500. */
-export const PlexMonoCSS: HtmlLinkDescriptor[] = [
-  { rel: 'stylesheet', href: plexMono400Css },
-  { rel: 'stylesheet', href: plexMono400ItalicCss },
-  { rel: 'stylesheet', href: plexMono500Css },
-];
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/400-italic.css';
+import '@fontsource/ibm-plex-mono/500.css';
+
+/** KaTeX's stylesheet, from the installed package. Last, so it follows the Tailwind bundle. */
+import 'katex/dist/katex.min.css';

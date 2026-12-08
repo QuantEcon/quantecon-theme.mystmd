@@ -20,43 +20,44 @@ BOOK_VERSION = $(shell jq -r '.version' $(BOOK)/package.json)
 check:
 	@which jq > /dev/null || (echo "Error: the jq command is not available. Please install it first (brew install jq | apt-get install jq)." && exit 1)
 
-# Assembles the release workflow's bundle into .deploy/$(THEME), then
-# npm-installs it so the visual/FOUC test harness can serve it directly
-# (THEME_TEMPLATE=$$PWD/.deploy/$(THEME)). The node_modules this creates is
-# local-only — `build-zip` excludes it, matching the release asset.
+# Assembles the release workflow's bundle into .deploy/$(THEME), which the
+# visual/FOUC test harness serves directly (THEME_TEMPLATE=$$PWD/.deploy/$(THEME)).
+# The bundle is two self-contained Vite builds (every dependency compiled in,
+# so there is no `npm install` to run): server/, which `myst start` runs, and
+# renderer/, which `myst build --html` runs (template.yml `build`).
 build-theme: check
 	rm -rf .deploy/$(THEME)
 	mkdir -p .deploy/$(THEME)
 	find $(LECTURE)/template -type f -exec cp {} .deploy/$(THEME) \;
 	npm run prod:build -w $(LECTURE)
-	cp -r $(LECTURE)/public .deploy/$(THEME)/public
-	cp -r $(LECTURE)/build .deploy/$(THEME)/build
+	cp -r $(LECTURE)/build/server .deploy/$(THEME)/server
+	cp -r $(LECTURE)/build/renderer .deploy/$(THEME)/renderer
+	cp $(LECTURE)/.env.prod .deploy/$(THEME)/.env.prod
 	cp $(LECTURE)/CHANGELOG.md .deploy/$(THEME)/CHANGELOG.md
 	sed -i.bak "s/VERSION/$(VERSION)/g" .deploy/$(THEME)/package.json && rm .deploy/$(THEME)/package.json.bak
 	sed -E "s/^version: .*/version: $(VERSION)/" $(LECTURE)/template.yml > .deploy/$(THEME)/template.yml
-	cd .deploy/$(THEME) && npm install
 
-# Zips the bundle for testing the release artifact locally — node_modules
-# excluded, so the zip's contents match what the release workflow attaches
-# to the GitHub Release (which ships only a lockfile).
+# Zips the bundle for testing the release artifact locally, with the same
+# contents the release workflow attaches to the GitHub Release.
 build-zip: build-theme
-	cd .deploy && rm -f $(THEME).zip && zip -rq $(THEME).zip $(THEME) -x "$(THEME)/node_modules/*"
+	cd .deploy && rm -f $(THEME).zip && zip -rq $(THEME).zip $(THEME) -x "$(THEME)/node_modules/*" "$(THEME)/package-lock.json"
 	@echo "Wrote .deploy/$(THEME).zip"
 
-# The book theme's bundle, assembled into .deploy/$(BOOK_THEME) the same way
+# The book theme's bundle, assembled into .deploy/$(BOOK_THEME) the same way:
+# server/ and renderer/, both self-contained
 # (point a book's `site.template` at that folder to try it).
 build-book: check
 	rm -rf .deploy/$(BOOK_THEME)
 	mkdir -p .deploy/$(BOOK_THEME)
 	find $(BOOK)/template -type f -exec cp {} .deploy/$(BOOK_THEME) \;
 	npm run prod:build -w $(BOOK)
-	cp -r $(BOOK)/public .deploy/$(BOOK_THEME)/public
-	cp -r $(BOOK)/build .deploy/$(BOOK_THEME)/build
+	cp -r $(BOOK)/build/server .deploy/$(BOOK_THEME)/server
+	cp -r $(BOOK)/build/renderer .deploy/$(BOOK_THEME)/renderer
+	cp $(BOOK)/.env.prod .deploy/$(BOOK_THEME)/.env.prod
 	cp $(BOOK)/CHANGELOG.md .deploy/$(BOOK_THEME)/CHANGELOG.md
 	sed -i.bak "s/VERSION/$(BOOK_VERSION)/g" .deploy/$(BOOK_THEME)/package.json && rm .deploy/$(BOOK_THEME)/package.json.bak
 	sed -E "s/^version: .*/version: $(BOOK_VERSION)/" $(BOOK)/template.yml > .deploy/$(BOOK_THEME)/template.yml
-	cd .deploy/$(BOOK_THEME) && npm install
 
 build-book-zip: build-book
-	cd .deploy && rm -f $(BOOK_THEME).zip && zip -rq $(BOOK_THEME).zip $(BOOK_THEME) -x "$(BOOK_THEME)/node_modules/*"
+	cd .deploy && rm -f $(BOOK_THEME).zip && zip -rq $(BOOK_THEME).zip $(BOOK_THEME) -x "$(BOOK_THEME)/node_modules/*" "$(BOOK_THEME)/package-lock.json"
 	@echo "Wrote .deploy/$(BOOK_THEME).zip"
