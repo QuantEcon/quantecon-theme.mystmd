@@ -11,9 +11,12 @@
  * child, its default name, e.g. "Note" or "See Also", when the author gives
  * none):
  *   - a kind's callout shows its pill, then the author's title unless that
- *     only repeats the kind's name;
+ *     only repeats the kind's name, or the directive's name when the class
+ *     `rule` overrides it (`{warning}` with `:class: rule` shows its pill,
+ *     "Rule", alone);
  *   - a plain `{admonition}` shows its title alone, with no pill, and has no
- *     title row when it has no title.
+ *     title row when it has no title, unless it is a dropdown: its row,
+ *     which opens it, then reads "Details".
  *
  * Plain TypeScript with no imports, so tests/unit runs it under `node --test`.
  */
@@ -93,8 +96,15 @@ function textOf(node: CalloutNode): string {
   return (node.children ?? []).map(textOf).join('');
 }
 
-/** Letters only, in lower case, so "See Also" is the pill "See also". */
-const letters = (text: string) => text.toLowerCase().replace(/[^\p{L}]/gu, '');
+/**
+ * Two names read the same: alike but for letter case and white space, so
+ * "See Also" is the pill "See also". Digits and punctuation count, so
+ * "Rule 1" and "Warning!" are titles of their own.
+ */
+const sameName = (a: string, b: string) => {
+  const plain = (text: string) => text.toLowerCase().replace(/\s+/g, ' ').trim();
+  return plain(a) === plain(b);
+};
 
 export function calloutOf(node: CalloutNode): Callout {
   const classes = [...new Set((node.class ?? '').split(/\s+/).filter(Boolean))];
@@ -110,13 +120,18 @@ export function calloutOf(node: CalloutNode): Callout {
   const body = titled ? rest : (node.children ?? []);
   const text = titled ? textOf(first).trim() : '';
 
+  const dropdown = lower.includes('dropdown');
   let pill: string | undefined;
   let title: CalloutNode[] | undefined;
   if (kind === 'admonition') {
     if (text) title = first.children ?? [];
+    // A dropdown opens from its title row, so it always has one.
+    else if (dropdown) title = [{ type: 'text', value: 'Details' }];
   } else {
     pill = CALLOUT_KINDS[kind].label;
-    if (text && letters(text) !== letters(pill)) title = first.children ?? [];
+    // mystmd's default title is the directive's name, which `rule` replaces.
+    const names = isKind(node.kind) ? [pill, CALLOUT_KINDS[node.kind].label] : [pill];
+    if (text && !names.some((name) => sameName(text, name))) title = first.children ?? [];
   }
 
   return {
@@ -125,7 +140,7 @@ export function calloutOf(node: CalloutNode): Callout {
     pill,
     title,
     body,
-    dropdown: lower.includes('dropdown'),
+    dropdown,
     open: node.open === true,
     id: node.html_id || node.identifier || undefined,
     classes: classes.filter((_, i) => lower[i] !== 'dropdown' && !isKind(lower[i])),

@@ -9,6 +9,12 @@
  * sanitises it (app/svg.ts) and puts the markup on the image node, under
  * DIAGRAM_FIELD, where the image renderer (app/renderers.tsx) finds it.
  *
+ * The renderer writes that markup into the page as it is, so it must be
+ * markup this site's loader made: inlineDiagrams first removes any that the
+ * page already carries (in content embedded from another project), and
+ * diagramParts reads none from a tree another site sent (a cross-reference
+ * preview of another project, which the browser fetches from that site).
+ *
  * A diagram that cannot be placed inline is left as it is, and the stock
  * renderer shows it as an ordinary image: a remote file, a file the content
  * server does not give, one over DIAGRAM_MAX_BYTES, and markup the
@@ -57,10 +63,21 @@ export function isDiagramFigure(node: MdNode): boolean {
   return node.type === 'container' && typeof node.class === 'string' && node.class.split(/\s+/).includes('diagram');
 }
 
-/** The image nodes inside every diagram figure of a page, in document order. */
+/**
+ * The parts of a figure that hold its text. An image in them is inline (an
+ * icon in a caption, say), not the figure's own.
+ */
+const FIGURE_TEXT = new Set(['caption', 'legend']);
+
+/**
+ * The image nodes of every diagram figure of a page, in document order:
+ * the figure's own images, and its subfigures', but none in a caption or
+ * legend.
+ */
 export function diagramImages(tree: MdNode): MdNode[] {
   const out: MdNode[] = [];
   const visit = (node: MdNode, inDiagram: boolean) => {
+    if (inDiagram && FIGURE_TEXT.has(node.type ?? '')) return;
     const inside = inDiagram || isDiagramFigure(node);
     if (inside && node.type === 'image') out.push(node);
     node.children?.forEach((child) => visit(child, inside));
@@ -103,8 +120,13 @@ export async function readSvg(
   const tooLarge: Read = { ok: false, reason: `it is larger than ${maxBytes / 1024} KiB` };
   try {
     const response = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
-    if (!response.ok) return { ok: false, reason: `the content server answered ${response.status}` };
-    if (Number(response.headers.get('content-length')) > maxBytes) return tooLarge;
+    // A body left unread holds its connection open until the time limit.
+    const refuse = async (read: Read) => {
+      await response.body?.cancel().catch(() => {});
+      return read;
+    };
+    if (!response.ok) return refuse({ ok: false, reason: `the content server answered ${response.status}` });
+    if (Number(response.headers.get('content-length')) > maxBytes) return refuse(tooLarge);
     if (!response.body) return { ok: false, reason: 'the content server sent no file' };
     const reader = response.body.getReader();
     const chunks: Uint8Array[] = [];
@@ -131,16 +153,24 @@ export async function readSvg(
   }
 }
 
+/** Removes DIAGRAM_FIELD from every node of a tree, in place. */
+function forgetDiagrams(node: MdNode) {
+  delete node[DIAGRAM_FIELD];
+  node.children?.forEach(forgetDiagrams);
+}
+
 /**
- * Puts each diagram's sanitised markup on its image node, in place. A
- * diagram whose image is not an SVG file is left as it is, without a
- * warning; one that is, but cannot be placed inline, is left as it is and
- * logs one warning through `warn`.
+ * Puts each diagram's sanitised markup on its image node, in place, after
+ * removing any markup a node of the page already carried. A diagram whose
+ * image is not an SVG file is left as it is, without a warning; one that
+ * is, but cannot be placed inline, is left as it is and logs one warning
+ * through `warn`.
  */
 export async function inlineDiagrams(
   tree: MdNode,
   deps: { roots: FileRoots; fetch: Fetch; sanitize: Sanitize; warn: (message: string) => void; maxBytes?: number },
 ): Promise<void> {
+  forgetDiagrams(tree);
   await Promise.all(
     diagramImages(tree).map(async (image) => {
       const { url, urlSource, alt } = image;
@@ -164,8 +194,32 @@ export async function inlineDiagrams(
   );
 }
 
-/** An image node's diagram markup, if inlineDiagrams gave it one. */
-export function diagramParts(image: MdNode): string[] | undefined {
+/**
+ * Where a tree that is being drawn was fetched from, as a cross-reference
+ * preview records it (useXRefState in @myst-theme/providers). Outside a
+ * preview, and in a preview of this site's pages, none of it names another
+ * site.
+ */
+export type TreeSource = { remoteBaseUrl?: string; url?: string; dataUrl?: string };
+
+const isAbsolute = (url: string | undefined) => !!url && /^\s*([a-z][a-z0-9+.-]*:|\/\/)/i.test(url);
+
+/**
+ * Whether a tree came from another site: a preview of another project's
+ * page, which myst-to-react fetches from that project's base URL, or from
+ * a URL with a host of its own.
+ */
+export function fromOtherSite({ remoteBaseUrl, url, dataUrl }: TreeSource): boolean {
+  return !!remoteBaseUrl || isAbsolute(dataUrl) || isAbsolute(url);
+}
+
+/**
+ * An image node's diagram markup, if inlineDiagrams gave it one. A tree
+ * from another site (`source`) has none: its markup did not pass through
+ * this site's sanitiser.
+ */
+export function diagramParts(image: MdNode, source: TreeSource = {}): string[] | undefined {
+  if (fromOtherSite(source)) return undefined;
   const parts = image[DIAGRAM_FIELD];
   return Array.isArray(parts) && parts.every((p) => typeof p === 'string') ? parts : undefined;
 }

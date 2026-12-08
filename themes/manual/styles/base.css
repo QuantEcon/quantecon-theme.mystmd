@@ -1,7 +1,7 @@
 /* ============================================================
    The page base, written against the tokens in styles/tokens.css: the
    page's colours, body face, size and line height, links, the code face,
-   focus and selection, and the per-language font lists. Ported from the
+   focus and selection. Ported from the
    QuantEcon Translation Manual's stylesheet (project-translation,
    manual/site/assets/manual.css, "Base" and "Document").
 
@@ -72,35 +72,15 @@ body.qm-body {
 .qm-body :focus-visible {
   outline: 2px solid var(--qm-accent);
   outline-offset: 2px;
+}
+/* The ring follows the element's corners. An element with none, such as a
+   link, gets rounded ones; one with its own radius keeps it, since this rule
+   has no specificity and any other radius wins. */
+:where(.qm-body :focus-visible) {
   border-radius: 4px;
 }
 .qm-body ::selection {
   background: var(--qm-accent-soft);
-}
-
-/* Text marked with another language takes that language's system fonts
-   (styles/tokens.css), keeping Atkinson Hyperlegible Next for any Latin
-   text inside. No face is shipped for these scripts. */
-:lang(ja) {
-  font-family: 'Atkinson Hyperlegible Next', var(--qm-font-ja);
-}
-:lang(zh-CN),
-:lang(zh-Hans),
-:lang(zh) {
-  font-family: 'Atkinson Hyperlegible Next', var(--qm-font-zh);
-}
-:lang(ml) {
-  font-family: 'Atkinson Hyperlegible Next', var(--qm-font-ml);
-}
-:lang(fa) {
-  font-family: var(--qm-font-fa);
-}
-/* A word in another script inside English text keeps the surrounding
-   weight. */
-:lang(en) :lang(ja),
-:lang(en) :lang(zh-CN),
-:lang(en) :lang(ml) {
-  font-weight: inherit;
 }
 
 /* Hidden on screen, read by assistive technology. */

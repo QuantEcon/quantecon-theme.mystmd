@@ -349,6 +349,14 @@ test.describe('diagrams at 390px', () => {
 });
 
 test.describe('a link to a diagram', () => {
+  test("the page's JSON, which previews from other pages fetch, carries its diagrams inline", async ({ request }) => {
+    const res = await request.get(`${SITE}${DIAGRAMS.replace(/\/$/, '')}.json`);
+    expect(res.status()).toBe(200);
+    const body = await res.text();
+    // Each diagram image of the page has its sanitised SVG on it.
+    expect(body.match(/"diagramSvg"/g)?.length ?? 0).toBeGreaterThanOrEqual(3);
+  });
+
   test('lands on its figure; its preview draws it with ids of its own', async ({ page }) => {
     const errors = watchErrors(page);
     await open(page, `${SITE}${DIAGRAMS}`);

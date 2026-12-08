@@ -10,6 +10,7 @@ import { lastUpdated } from '~/date';
 import { locate } from '~/nav';
 import { outlineOf } from '~/outline';
 import { documentTitle } from '~/title';
+import { EditLink } from './EditLink';
 import { Pager } from './Pager';
 import { ManualShell } from './Shell';
 import { useManualNav } from './useManualNav';
@@ -41,7 +42,8 @@ export function pageMeta(data: PageData | undefined, pathname: string) {
  * A page of the manual in the page shell: the page header (the toc group's
  * title as an eyebrow, the title, the frontmatter `subtitle` as the lede,
  * and the frontmatter `date` as "Last updated"), the body in the reading
- * column, then the previous and next links.
+ * column, the page's edit link when it has an edit URL, then the previous
+ * and next links.
  */
 export function ManualPage() {
   const { page, project } = useLoaderData() as PageData;
@@ -75,6 +77,7 @@ export function ManualPage() {
             </div>
             <Footnotes />
             <Bibliography />
+            <EditLink frontmatter={page.frontmatter} />
           </article>
         </ArticleProvider>
       </ProjectProvider>

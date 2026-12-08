@@ -1,7 +1,7 @@
 ---
 title: Step lists
 subtitle: "A step list is a procedure: steps you take in order. Each step has a numbered marker, and a line joins the markers from the first step to the last."
-description: "A procedure written as a step list, an ordered list inside a div with the class steps: titled steps, lists inside a step, a step in several paragraphs, and a procedure that continues after a note."
+description: "A procedure written as a step list, an ordered list inside a div with the class steps: titled steps, lists inside a step, a step in several paragraphs, a command and a table inside a step, and a procedure that continues after a note."
 ---
 
 Write a procedure as an ordered list inside a `div` with the class `steps`. Open each step with what to do, in bold: it is set on a line of its own, as the step's title, and the rest of the step explains it.
@@ -48,6 +48,29 @@ A step can run to more than one paragraph.
 
    To find the same section in your edition, it uses the heading map: the `translation:` block at the top of each translated lecture, which pairs each English heading with its translation.
 3. **It translates only the changed sections.** Sections whose English did not change stay exactly as they are. A new lecture is translated in full.
+:::
+
+## A step with a command or a table
+
+A step can show a command to run, or a table, between its paragraphs.
+
+:::{div}
+:class: steps
+1. **Copy the repository.** In a terminal, run:
+
+   ```bash
+   git clone https://github.com/QuantEcon/lecture-python-programming.ja
+   ```
+
+   Then open the folder it makes.
+2. **Find your glossary.** Each language has a file of its own:
+
+   | Language | File in `glossary/` |
+   | --- | --- |
+   | Persian | `fa.json` |
+   | Malayalam | `ml.json` |
+
+   Open the file for your language.
 :::
 
 ## A procedure that continues after a note
