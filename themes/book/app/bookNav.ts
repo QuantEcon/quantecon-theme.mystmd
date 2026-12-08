@@ -14,17 +14,21 @@
  * Walking the two together recovers both: each `file` entry in the tree
  * consumes the next page in reading order. The index page is skipped (it is
  * the cover, not in `pages`), as are the `level: -1` part headings the
- * QuantEcon mystmd fork inserts into `pages`.
+ * QuantEcon mystmd fork inserts into `pages`. A title-only entry nested inside
+ * a group is not a page: its own entries join the list it sits in.
  *
  * Plain data in, plain data out, so it is unit-tested without React
  * (tests/unit/book-nav.test.mjs).
  */
 
 /**
- * The slug of the optional contents page. A page with this slug (or with
- * `layout: contents` under `site:` in its frontmatter) renders the full table
- * of contents; it is listed in `myst.yml` so mystmd builds it, but is left out
- * of the structure here so it does not list itself or take a number.
+ * The slug of the optional contents page. A page with this slug renders the
+ * full table of contents; it is listed in `myst.yml` so mystmd builds it, but
+ * is left out of the structure here so it does not list itself or take a
+ * number. The navigation knows the contents page only by this slug: the
+ * manifest's page list carries no frontmatter, so a page that asks for the
+ * layout with `site: { layout: contents }` under another name renders as one
+ * but is still counted as a chapter.
  */
 export const CONTENTS_SLUG = 'contents';
 
@@ -136,13 +140,29 @@ export function buildBook(project?: ProjectLike | null): Book {
   let cursor = 0;
   const order: BookChapter[] = [];
 
-  const take = (entry: TocEntry): BookChapter | undefined => {
-    if (!entry.file) return undefined;
-    if (project?.index && fileSlug(entry.file) === project.index) return undefined;
+  // The cover's entry, which has no page to consume. Normally its file name
+  // gives the index slug; a page may set another slug, and then the tree
+  // names exactly one file more than there are pages, the first being the
+  // cover.
+  const files: TocEntry[] = [];
+  const collect = (entries?: TocEntry[]) =>
+    entries?.forEach((e) => {
+      if (e.file) files.push(e);
+      collect(e.children);
+    });
+  collect(project?.toc);
+  const cover = !project?.index
+    ? undefined
+    : files.find((e) => fileSlug(e.file as string) === project.index) ??
+      (files.length === pages.length + 1 ? files[0] : undefined);
+
+  const take = (entry: TocEntry): BookChapter[] => {
+    if (!entry.file) return (entry.children ?? []).flatMap(take);
+    if (entry === cover) return [];
     const page = pages[cursor];
-    if (!page) return undefined;
+    if (!page) return [];
     cursor += 1;
-    if (page.slug === CONTENTS_SLUG) return undefined;
+    if (page.slug === CONTENTS_SLUG) return [];
     const chapter: BookChapter = {
       slug: page.slug,
       title: entry.title || page.short_title || page.title || page.slug,
@@ -151,10 +171,8 @@ export function buildBook(project?: ProjectLike | null): Book {
       children: [],
     };
     order.push(chapter);
-    chapter.children = (entry.children ?? [])
-      .map(take)
-      .filter((c): c is BookChapter => !!c);
-    return chapter;
+    chapter.children = (entry.children ?? []).flatMap(take);
+    return [chapter];
   };
 
   const groups: BookGroup[] = [];
@@ -163,12 +181,11 @@ export function buildBook(project?: ProjectLike | null): Book {
   if (toc && toc.length) {
     toc.forEach((entry, i) => {
       if (entry.file) {
-        const c = take(entry);
-        if (c) loose.push(c);
+        loose.push(...take(entry));
         return;
       }
       if (!entry.children) return;
-      const chapters = entry.children.map(take).filter((c): c is BookChapter => !!c);
+      const chapters = entry.children.flatMap(take);
       if (!chapters.length) return;
       if (loose.length) {
         groups.push({ id: `part-${groups.length + 1}`, title: '', kind: 'part', chapters: loose.splice(0) });
@@ -178,8 +195,9 @@ export function buildBook(project?: ProjectLike | null): Book {
   }
   // Pages the tree did not reach (no toc, or a toc mystmd extended).
   while (cursor < pages.length) {
-    const c = take({ file: `__page_${cursor}`, title: undefined });
-    if (c) loose.push(c);
+    const before = cursor;
+    loose.push(...take({ file: `__page_${cursor}`, title: undefined }));
+    if (cursor === before) break;
   }
   if (loose.length) groups.push({ id: `part-${groups.length + 1}`, title: '', kind: 'part', chapters: loose });
 

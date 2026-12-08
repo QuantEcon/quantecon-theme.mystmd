@@ -96,7 +96,10 @@ test.describe('chapter', () => {
     await page.goto('/ch-one/');
     const drawer = page.locator('#qb-drawer');
     await expect(drawer).not.toHaveAttribute('data-open', '');
+    // Closed, the drawer is off-canvas and out of the tab order.
+    await expect(drawer).toHaveAttribute('inert', '');
     await page.locator('.qb-burger').click();
+    await expect(drawer).not.toHaveAttribute('inert', '');
     await expect(drawer).toHaveAttribute('data-open', '');
     await expect(drawer.locator('[aria-current="page"]')).toContainText('Operators');
     await page.keyboard.press('Escape');

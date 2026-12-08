@@ -471,7 +471,10 @@ body.qb-body {
 .qb-article ul {
   list-style: disc;
 }
-.qb-article ol:not([class*='delimiter-']) {
+/* A bare element selector's specificity, so the fancy-list styles
+   (packages/common/styles/lists.css: `ol.list-lower-roman` and the rest)
+   win over this default. */
+:where(.qb-article) ol:where(:not([class*='delimiter-'])) {
   list-style: decimal;
 }
 .qb-article li {

@@ -84,6 +84,24 @@ test('nested toc entries become children and keep reading order', () => {
   assert.equal(locate(book, 'a1').chapter.slug, 'a');
 });
 
+test('a title-only entry nested in a group passes its pages to that group', () => {
+  const book = buildBook({
+    toc: [{ title: 'Part', children: [{ title: 'Sub', children: [{ file: 'a.md' }] }, { file: 'b.md', title: 'B' }] }],
+    pages: [{ slug: 'a', title: 'A' }, { slug: 'b', title: 'Bee' }],
+  });
+  assert.deepEqual(book.order.map((c) => [c.slug, c.title]), [['a', 'A'], ['b', 'B']]);
+  assert.equal(book.groups.length, 1);
+});
+
+test('the cover is skipped when its slug differs from its file name', () => {
+  const book = buildBook({
+    index: 'welcome',
+    toc: [{ file: 'index.md' }, { file: 'a.md', title: 'A' }, { file: 'b.md', title: 'B' }],
+    pages: [{ slug: 'a' }, { slug: 'b' }],
+  });
+  assert.deepEqual(book.order.map((c) => [c.slug, c.title]), [['a', 'A'], ['b', 'B']]);
+});
+
 test('locate and neighbours', () => {
   const book = buildBook(networks);
   assert.equal(locate(book, 'ch-intro').group.title, 'Chapters');

@@ -20,7 +20,7 @@ import {
   ThebeLoaderAndServer,
 } from '@myst-theme/jupyter';
 import { MyST } from 'myst-to-react';
-import { copyNode, toText, type GenericNode, type GenericParent } from 'myst-common';
+import { copyNode, slugToUrl, toText, type GenericNode, type GenericParent } from 'myst-common';
 import { PageProvider } from '@quantecon/theme-common/components/PageProvider';
 import { CONTENTS_SLUG, hasContentsPage, locate, neighbours, type Book, type BookChapter } from '~/bookNav';
 import type { BookOptions } from '~/types';
@@ -89,7 +89,7 @@ function ChapterNav({ book, slug }: { book: Book; slug?: string }) {
   return (
     <nav className="qb-chap-nav" aria-label="Previous and next">
       {prev ? (
-        <Link to={withBaseurl(`/${prev.slug}`, baseurl)} className="qb-chap-nav__prev">
+        <Link to={withBaseurl(`/${slugToUrl(prev.slug)}`, baseurl)} className="qb-chap-nav__prev">
           <span className="qb-chap-nav__dir">← Previous</span>
           <span className="qb-chap-nav__ttl">{label(prev)}</span>
         </Link>
@@ -97,7 +97,7 @@ function ChapterNav({ book, slug }: { book: Book; slug?: string }) {
         <span />
       )}
       {next && (
-        <Link to={withBaseurl(`/${next.slug}`, baseurl)} className="qb-chap-nav__next">
+        <Link to={withBaseurl(`/${slugToUrl(next.slug)}`, baseurl)} className="qb-chap-nav__next">
           <span className="qb-chap-nav__dir">Next →</span>
           <span className="qb-chap-nav__ttl">{label(next)}</span>
         </Link>
@@ -166,7 +166,7 @@ function ContentsList({ book }: { book: Book }) {
             {g.chapters.map((c) => (
               <li key={c.slug}>
                 <Link
-                  to={withBaseurl(`/${c.slug}`, baseurl)}
+                  to={withBaseurl(`/${slugToUrl(c.slug)}`, baseurl)}
                   className={`qb-toc__item${g.kind === 'matter' ? ' qb-toc__item--minor' : ''}`}
                 >
                   <span className="qb-toc__num">{c.num}</span>
@@ -201,6 +201,8 @@ function Contents({ page }: { page: PageLoader }) {
           <Article page={page}>
             <div className="qb-toc-intro">
               <MyST ast={tree} />
+              <Footnotes containerClassName="qb-notes qb-footnotes" />
+              <Bibliography containerClassName="qb-notes qb-bibliography" />
             </div>
           </Article>
         )}
@@ -286,7 +288,7 @@ function Cover({ page }: { page: PageLoader }) {
                   else into the first page. */}
               <Link
                 to={withBaseurl(
-                  hasContents || !first ? contentsHref : `/${first.slug}`,
+                  hasContents || !first ? contentsHref : `/${slugToUrl(first.slug)}`,
                   baseurl,
                 )}
                 className="qb-btn qb-btn--primary"
@@ -373,6 +375,8 @@ function Cover({ page }: { page: PageLoader }) {
               <h2>About this book</h2>
               <div className={`qb-article ${GRID}`}>
                 <MyST ast={tree} />
+                <Footnotes containerClassName="qb-notes qb-footnotes" />
+                <Bibliography containerClassName="qb-notes qb-bibliography" />
               </div>
             </section>
           </Article>
@@ -383,7 +387,7 @@ function Cover({ page }: { page: PageLoader }) {
           <div className="qb-ov-grid">
             {book.groups.flatMap((g) =>
               g.chapters.map((c) => (
-                <Link key={c.slug} to={withBaseurl(`/${c.slug}`, baseurl)} className="qb-ov-card">
+                <Link key={c.slug} to={withBaseurl(`/${slugToUrl(c.slug)}`, baseurl)} className="qb-ov-card">
                   <span className="qb-ov-card__pn">{[g.label, g.title].filter(Boolean).join(' · ') || ' '}</span>
                   <span className="qb-ov-card__title">
                     <span className="qb-num">{c.num}</span> {c.title}

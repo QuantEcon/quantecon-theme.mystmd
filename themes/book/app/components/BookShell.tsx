@@ -1,3 +1,4 @@
+import { slugToUrl } from 'myst-common';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router';
 import {
@@ -66,7 +67,7 @@ function Drawer({ book, slug, open, onClose }: { book: Book; slug?: string; open
         aria-label="Book contents"
         data-open={open ? '' : undefined}
         // Closed, the drawer is off-canvas: keep its links out of the tab order.
-        {...({ inert: open ? undefined : '' } as Record<string, unknown>)}
+        inert={!open}
       >
         {book.groups.map((group) => (
           <div className="qb-drawer__group" key={group.id}>
@@ -77,7 +78,7 @@ function Drawer({ book, slug, open, onClose }: { book: Book; slug?: string; open
               {group.chapters.map((c) => (
                 <li key={c.slug}>
                   <Link
-                    to={withBaseurl(`/${c.slug}`, baseurl)}
+                    to={withBaseurl(`/${slugToUrl(c.slug)}`, baseurl)}
                     className="qb-drawer__link"
                     {...({ 'aria-current': c.slug === slug ? 'page' : undefined } as any)}
                     onClick={onClose}
@@ -89,7 +90,7 @@ function Drawer({ book, slug, open, onClose }: { book: Book; slug?: string; open
                     <ul className="qb-drawer__sub">
                       {c.children.map((s) => (
                         <li key={s.slug}>
-                          <Link to={withBaseurl(`/${s.slug}`, baseurl)} className="qb-drawer__link" onClick={onClose}>
+                          <Link to={withBaseurl(`/${slugToUrl(s.slug)}`, baseurl)} className="qb-drawer__link" onClick={onClose}>
                             <span className="qb-num">{s.num}</span>
                             <span>{s.title}</span>
                           </Link>

@@ -1,3 +1,4 @@
+import { slugToUrl } from 'myst-common';
 import React, { useEffect, useRef, useState } from 'react';
 import { useBaseurl, useLinkProvider, withBaseurl } from '@myst-theme/providers';
 import { locate, type Book, type BookChapter, type BookGroup } from '~/bookNav';
@@ -112,7 +113,7 @@ function FullContents({ book, slug }: { book: Book; slug?: string }) {
         <React.Fragment key={g.id}>
           <p className="qb-crumb__ghdr">{groupHeading(g)}</p>
           {g.chapters.map((c) => (
-            <Item key={c.slug} to={`/${c.slug}`} num={c.num} title={c.title} current={c.slug === slug} muted={g.kind === 'matter'} />
+            <Item key={c.slug} to={`/${slugToUrl(c.slug)}`} num={c.num} title={c.title} current={c.slug === slug} muted={g.kind === 'matter'} />
           ))}
         </React.Fragment>
       ))}
@@ -205,7 +206,7 @@ export function Breadcrumbs({
         {book.groups.map((g) => (
           <Item
             key={g.id}
-            to={`/${g.chapters[0].slug}`}
+            to={`/${slugToUrl(g.chapters[0].slug)}`}
             num={g.label ? g.label.replace(/^Part\s+/, '') : '·'}
             title={g.title || g.chapters[0].title}
             current={g.id === group.id}
@@ -217,7 +218,7 @@ export function Breadcrumbs({
       <Crumb id="chap" modifier="chap" label={chapter.title} num={chapter.num} open={open === 'chap'} onToggle={toggle}>
         <p className="qb-crumb__ghdr">{groupHeading(group)}</p>
         {group.chapters.map((c) => (
-          <Item key={c.slug} to={`/${c.slug}`} num={c.num} title={c.title} desc={c.description} current={c.slug === chapter.slug} />
+          <Item key={c.slug} to={`/${slugToUrl(c.slug)}`} num={c.num} title={c.title} desc={c.description} current={c.slug === chapter.slug} />
         ))}
       </Crumb>
       {section && (
