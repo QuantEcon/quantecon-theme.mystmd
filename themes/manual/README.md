@@ -682,6 +682,7 @@ npm run test:unit -w themes/manual
 export THEME_TEMPLATE="$PWD/.deploy/quantecon-theme-manual"
 npm run test:smoke -w themes/manual
 npm run test:e2e -w themes/manual
+npm run test:release -w themes/manual     # the release workflow's steps, untagged
 ```
 
 `make build-manual-zip` also writes `.deploy/quantecon-theme-manual.zip`, the
@@ -689,8 +690,8 @@ file a release will attach.
 
 - **Unit tests** (`tests/unit`, on Node 24, which `.nvmrc` pins): the
   contents, the outline, the title, callouts, blocks, cards, dates, `noindex`,
-  the diagram loader and the SVG sanitiser, the font files, contrast, and this
-  README.
+  the diagram loader and the SVG sanitiser, the font files, contrast, the
+  release workflows' tag patterns, and this README.
   `readme.test.mjs` fails unless every option and part in `template.yml` has
   a row under [Site options](#site-options), every token in
   `styles/tokens.css` is in the tables above with its values, and every
@@ -707,8 +708,14 @@ file a release will attach.
   with `myst start` and as a static export. They check the shell at 390, 768
   and 1280px, each element in both modes, the colour scheme, the requests a
   page makes, and `noindex`.
+- **The release dry run** (`tests/release-dry-run.sh`, needs `myst` on
+  `PATH`) runs the guard, build and zip steps of
+  `.github/workflows/release-manual.yml` on the checkout, without a tag. It
+  checks that each guard fails a wrong tag or a missing changelog section,
+  that the zip matches `make build-manual-zip`'s byte for byte, and that the
+  fixture builds with `myst build --html` from the zip at a release URL.
 
-CI runs all three in the `manual` job ("Manual theme"). The pull-request
+CI runs all four in the `manual` job ("Manual theme"). The pull-request
 preview builds the operations manual (QuantEcon/manual) with the pull
 request's theme, at `pr-preview/pr-<n>/manual/`.
 
