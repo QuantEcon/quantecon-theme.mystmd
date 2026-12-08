@@ -779,14 +779,47 @@ details.qb-env[open] > summary::after {
   display: block;
   background: color-mix(in oklab, var(--qb-blue) 10%, transparent);
 }
-.qb-codecard .hljs-keyword,
-.qb-codecard .hljs-built_in {
-  color: var(--qb-c-theorem);
-  font-weight: 600;
+/* Upstream's dark palette paints the `pre.hljs` ground #1e1e1e with
+   `!important` at (0,2,0), which beats the transparent ground above; the
+   card's own --qb-code-bg shows through instead. */
+.qb-codecard .hljs {
+  background: transparent !important;
+  color: var(--qb-ink-soft);
+}
+/* Tokens: the design's highlight.js palette, then every other kind the
+   book's nine grammars emit (highlight.js 10) and the rest of the shared
+   palette's list, so no token falls through to upstream's XCode and VS 2015
+   colours (QuantEcon/quantecon-theme.mystmd#336). Each added kind takes a
+   Manuscript colour at the regular weight and passes WCAG AA (4.5:1) on
+   --qb-code-bg in both schemes (tests/e2e: "code tokens").
+   Order matters: with wrapped lines, react-syntax-highlighter flattens the
+   tree and gives each span its enclosing kinds' classes too
+   (`hljs-function hljs-title`, `hljs-string hljs-subst hljs-literal`), so
+   at equal specificity the later rule wins. Enclosing kinds come first,
+   the tokens inside them after. */
+/* Enclosing kinds: the base colour, as the design sets `.hljs-params`. */
+.qb-codecard .hljs-function,
+.qb-codecard .hljs-class,
+.qb-codecard .hljs-params {
+  color: var(--qb-ink-soft);
+}
+/* Decorators, prompts, shebangs and directives: quiet, as the proof hue is. */
+.qb-codecard .hljs-meta {
+  color: var(--qb-c-proof);
 }
 .qb-codecard .hljs-string,
 .qb-codecard .hljs-meta .hljs-string {
   color: var(--qb-c-example);
+}
+/* An interpolation inside a string, as an f-string's `{x}`, reads as code. */
+.qb-codecard .hljs-subst {
+  color: var(--qb-ink-soft);
+}
+.qb-codecard .hljs-keyword,
+.qb-codecard .hljs-meta .hljs-keyword,
+.qb-codecard .hljs-built_in {
+  color: var(--qb-c-theorem);
+  font-weight: 600;
 }
 .qb-codecard .hljs-number,
 .qb-codecard .hljs-literal {
@@ -811,6 +844,54 @@ details.qb-env[open] > summary::after {
 .qb-codecard .hljs-operator,
 .qb-codecard .hljs-punctuation {
   color: var(--qb-muted);
+}
+/* Names a program defines, like attributes. */
+.qb-codecard .hljs-variable,
+.qb-codecard .hljs-template-variable {
+  color: var(--qb-c-definition);
+}
+/* Literals, like numbers: a regular expression, a symbol. */
+.qb-codecard .hljs-regexp,
+.qb-codecard .hljs-symbol {
+  color: var(--qb-clay);
+}
+/* A command in an R documentation comment, as `\code{}`. */
+.qb-codecard .hljs-meta-keyword {
+  color: var(--qb-c-proof);
+}
+/* Small marks: a list's bullet, a tag in a comment, quoted prose. */
+.qb-codecard .hljs-bullet,
+.qb-codecard .hljs-doctag,
+.qb-codecard .hljs-quote {
+  color: var(--qb-muted);
+  font-weight: 400;
+}
+.qb-codecard .hljs-link {
+  color: var(--qb-link);
+  text-decoration: none;
+}
+/* Markup: tags and their names, like keywords but at the regular weight. */
+.qb-codecard .hljs-tag,
+.qb-codecard .hljs-name {
+  color: var(--qb-c-theorem);
+}
+.qb-codecard .hljs-section {
+  color: var(--qb-ink);
+  font-weight: 400;
+}
+/* Diff lines as coloured text, blue for added and clay for removed, which
+   tell apart without relying on red and green. */
+.qb-codecard .hljs-addition,
+.qb-codecard .hljs-deletion {
+  display: inline;
+  width: auto;
+  background-color: transparent;
+}
+.qb-codecard .hljs-addition {
+  color: var(--qb-c-theorem);
+}
+.qb-codecard .hljs-deletion {
+  color: var(--qb-clay);
 }
 
 /* ---------- Figures ---------- */

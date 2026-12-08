@@ -7,6 +7,16 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 
 ## [Unreleased]
 
+### Fixed
+
+- Every kind of code token takes a Manuscript colour. The book coloured 13
+  kinds; the rest (parameters, decorators and prompts, interpolations,
+  variables, regular expressions, YAML bullets, links, tags in comments and
+  others) fell through to upstream's XCode and VS 2015 palettes, as did the
+  dark code ground. Each added colour passes WCAG AA on the code ground in
+  light and dark
+  ([#338](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/338)).
+
 ## [0.1.0] - unreleased
 
 > The theme runs on React Router 8 and Vite with `@myst-theme/*` 2.1.1, as the
