@@ -1,9 +1,69 @@
 # Changelog — QuantEcon manual theme
 
-All notable changes to the manual theme (`themes/manual`, bundled as
-`quantecon-theme-manual`) are recorded here, in the
+All notable changes to the manual theme (`themes/manual`, released as
+`quantecon-theme-manual.zip` on `manual-vX.Y.Z` tags) are recorded here, in the
 [Keep a Changelog](https://keepachangelog.com/) format. The lecture and book
 themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
 `themes/book/CHANGELOG.md`.
 
 ## [Unreleased]
+
+## [0.1.0] - unreleased
+
+> The first release of the manual theme, for manuals that readers follow step
+> by step. It runs on React Router 8 and Vite with `@myst-theme/*` 2.1.1, as
+> the lecture and book themes do. A manual is written in stock MyST and needs
+> no plugin. It needs **mystmd 1.11.0 or later** for `myst build --html` (the
+> theme is tested with mystmd 1.15.0), and **Node 22.22 or later**.
+
+### Added
+
+- The manual theme, with the layout and type of the QuantEcon Translation
+  Manual and the lecture theme's link blue, `#0072bc`, as its accent. The
+  bundle is two self-contained builds, `server/` for `myst start` and
+  `renderer/` for `myst build --html`, with every dependency compiled in, so
+  there is nothing to install and no lockfile in the zip
+  ([#329](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/329)).
+- Design tokens (`--qm-*`) for colour, type and layout, in a light and a dark
+  mode. A manual is light by default; the `default_color_scheme` site option
+  (`light`, `dark` or `system`) sets what a reader sees until they choose
+  with the header's toggle, and the reader's choice is kept in their browser
+  ([#333](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/333)).
+- Atkinson Hyperlegible Next and IBM Plex Mono, self-hosted in Latin and
+  Latin Extended, with their OFL licences served at `/fonts/`. Nothing is
+  requested from another site, and text marked with another language is set
+  in the reader's system fonts
+  ([#333](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/333)).
+- The page shell: a sticky header with the manual's name, search and the
+  colour toggle; a contents rail built from the table of contents, which is a
+  drawer below 900px and follows the text without scripts; a page header with
+  the page's group, title and lede; `#` links on headings; "On this page";
+  previous and next links; and a footer, written as the `footer` template
+  part ([#334](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/334)).
+- Callouts: every MyST admonition kind in the manual's style, a "Rule"
+  callout from `:class: rule`, dropdowns, and labels that links land on
+  ([#347](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/347)).
+- Step lists (`:class: steps`), framed tables that scroll sideways,
+  definition lists, code blocks, inline code, `{kbd}`, block quotes and
+  epigraphs
+  ([#351](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/351)).
+- Diagrams: a figure with the class `diagram` whose image is one of the
+  manual's SVG files is drawn into the page, sanitised, and coloured in both
+  modes by the theme's `d-*` classes. A diagram that cannot be drawn inline is
+  shown as an image, with a warning in the build
+  ([#354](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/354)).
+- "Last updated" under a page's title, from its frontmatter `date`
+  ([#356](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/356)).
+- Cards and grids in the manual's style, and a `:class: path` grid drawn as
+  numbered steps, for a home page's start-here list
+  ([#357](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/357)).
+- The `noindex` site option: a list of site paths whose pages carry a
+  `noindex` robots tag and are left out of `sitemap.xml`, for sections in
+  development
+  ([#359](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/359)).
+- PR previews build the operations manual with the pull request's manual
+  theme, at `pr-preview/pr-<n>/manual/`
+  ([#338](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/338)).
+- The theme's README: using the theme, its site options, an example of each
+  element, its design tokens, and its accessibility
+  ([#360](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/360)).
