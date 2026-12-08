@@ -121,7 +121,8 @@
 .qm-doc-body li > p {
   margin: 0;
 }
-.qm-doc-body li > p + p {
+.qm-doc-body li > p + p,
+.qm-doc-body li > :where(ul, ol) + p {
   margin-top: 0.5rem;
 }
 

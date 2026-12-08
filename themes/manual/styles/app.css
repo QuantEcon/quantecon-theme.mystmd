@@ -10,4 +10,5 @@
 @import './base.css';
 @import './shell.css';
 @import './document.css';
+@import './blocks.css';
 @import './callouts.css';

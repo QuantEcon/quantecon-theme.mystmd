@@ -34,8 +34,15 @@ export const CONTENTS: { group?: string; pages: { path: string; name: string }[]
       { path: '/changes/', name: "What's changed" },
     ],
   },
-  // mystmd serves elements/callouts.md at /callouts/.
-  { group: 'Elements', pages: [{ path: '/callouts/', name: 'Callouts' }] },
+  // mystmd serves elements/callouts.md at /callouts/, and so on.
+  {
+    group: 'Elements',
+    pages: [
+      { path: '/callouts/', name: 'Callouts' },
+      { path: '/steps/', name: 'Step lists' },
+      { path: '/reference/', name: 'Reference blocks' },
+    ],
+  },
 ];
 
 /** Every page of the fixture manual, in toc order. */

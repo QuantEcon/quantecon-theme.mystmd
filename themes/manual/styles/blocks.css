@@ -1,0 +1,287 @@
+/* ============================================================
+   Procedures and reference blocks: step lists, tables, definition lists,
+   code blocks and inline code, keys, block quotes and thematic breaks.
+   Ported from the QuantEcon Translation Manual's stylesheet
+   (project-translation, manual/site/assets/manual.css: "Document",
+   "tables", "definition lists" and "numbered procedures"), onto the tokens
+   in styles/tokens.css. Every text colour here is checked against its
+   background in tests/unit/contrast.test.mjs (tests/block-colours.ts).
+
+   After styles/document.css and before styles/callouts.css, unlayered: the
+   rules here must win over the typography plugin's `.prose` rules and the
+   stock renderers' utility classes, which Tailwind emits earlier in the
+   bundle, and a callout's own spacing wins over theirs.
+   ============================================================ */
+
+/* ---------- step lists ----------
+   A procedure: an ordered list inside a `div` with the class `steps`. Each
+   step has a round marker with its number on the accent tint, a line joins
+   the markers, and the bold text a step opens with is its title, on a line
+   of its own. Only the list's own items are drawn so: a list inside a step
+   keeps ordinary markers and numbers itself. */
+.steps > ol {
+  display: grid;
+  gap: 1.1rem;
+  padding: 0;
+  list-style: none;
+  /* The list's renderer (app/renderers.tsx) sets the offset when the list
+     starts at another number than 1. */
+  counter-reset: step var(--qm-ol-offset, 0);
+}
+/* The offset is the list's own: a list inside an item starts from 1. */
+.qm-doc li {
+  --qm-ol-offset: initial;
+}
+.steps > ol > li {
+  position: relative;
+  min-height: 2rem;
+  margin: 0;
+  padding: 0;
+  padding-inline-start: 2.85rem;
+  counter-increment: step;
+}
+.steps > ol > li::before {
+  content: counter(step);
+  position: absolute;
+  inset-inline-start: 0;
+  top: -0.05rem;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--qm-accent-rule);
+  border-radius: 50%;
+  background: var(--qm-accent-soft);
+  color: var(--qm-accent-strong);
+  font-size: 0.92rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+/* The line from a marker down to the next one, centred under the marker. */
+.steps > ol > li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: calc(1rem - 1px);
+  top: 2.2rem;
+  bottom: -0.95rem;
+  width: 2px;
+  background: var(--qm-rule);
+}
+.steps > ol > li.qm-li--titled > p:first-child > strong:first-child {
+  display: block;
+}
+
+/* ---------- tables ----------
+   The frame (the table renderer in app/renderers.tsx) scrolls sideways
+   when the table is wider than the column, so the page never does. */
+.qm-table {
+  overflow-x: auto;
+  border: 1px solid var(--qm-rule);
+  border-radius: var(--qm-radius);
+}
+.qm-table > table {
+  width: 100%;
+  margin: 0;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.qm-table :where(thead, tbody, tr) {
+  border: 0;
+}
+.qm-table :where(th, td) {
+  padding: 0.6rem 0.85rem;
+  border-bottom: 1px solid var(--qm-rule);
+  vertical-align: top;
+}
+/* Without specificity, so a column's own alignment (`:-:` and `-:` in a
+   pipe table, which the stock cell renderer writes as `text-center` and
+   `text-right`) wins. */
+:where(.qm-table) :where(th, td) {
+  text-align: left;
+}
+.qm-table thead th {
+  background: var(--qm-surface);
+  color: var(--qm-muted);
+  font-size: 0.78rem;
+  font-weight: 750;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.qm-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.qm-table td code {
+  white-space: nowrap;
+}
+.qm-table :where(th, td) > p {
+  margin: 0;
+}
+.qm-table :where(th, td) > p + p {
+  margin-top: 0.5rem;
+}
+
+/* A table's caption (`{table}` or `{list-table}` with a title) stands above
+   its frame; a code block's (`:caption:`) below the block. */
+.qm-doc figure:is(.fig-table, .fig-code) > figcaption {
+  margin: 0;
+  font-size: var(--qm-step--1);
+  line-height: 1.5;
+  color: var(--qm-muted);
+}
+.qm-doc figure.fig-table > figcaption {
+  margin-bottom: 0.6rem;
+}
+.qm-doc figure.fig-code > figcaption {
+  margin-top: 0.6rem;
+}
+
+/* ---------- definition lists ---------- */
+.qm-doc dt {
+  margin: 0;
+  font-weight: 720;
+}
+/* The stock term renderer wraps a plain term in <strong>, which
+   @myst-theme/styles colours as an accent. */
+.qm-doc dt > strong {
+  color: inherit;
+  font-weight: inherit;
+}
+.qm-doc dt:not(:first-child) {
+  margin-top: 1.1rem;
+}
+.qm-doc dd {
+  margin: 0.2rem 0 0;
+  padding: 0;
+}
+.qm-doc dd > * {
+  margin-block: 0;
+}
+.qm-doc dd > * + * {
+  margin-top: 0.5rem;
+}
+
+/* ---------- code blocks ----------
+   The stock CodeBlock (the code renderer in app/renderers.tsx) in the
+   manual's frame. The frame carries the background; the highlighter's own
+   body and <pre> are transparent. */
+.qm-code {
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--qm-rule);
+  border-radius: var(--qm-radius);
+  background: var(--qm-code-bg);
+  color: var(--qm-fg);
+}
+.qm-code > .myst-code-body {
+  padding: 0.95rem 1.1rem;
+  color: var(--qm-fg);
+}
+/* @myst-theme/styles paints the highlighter's body in dark mode with
+   `.dark .hljs { background: #1e1e1e !important }`, which only another
+   `!important` rule overrides. */
+.qm-code > .myst-code-body.hljs {
+  background: transparent !important;
+}
+.qm-code pre {
+  font-family: var(--qm-font-mono);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+/* Highlighted lines take the <pre>'s line height, as the server-rendered
+   text does before the highlighter runs. */
+.qm-code pre > code > span[data-line-number] {
+  line-height: inherit;
+}
+/* Syntax colours: none, as in the manual's prototype. The highlighter's
+   token classes take the code's own colour and weight, over
+   @myst-theme/styles' light and dark palettes. */
+.qm-code .myst-code-body [class*='hljs-'] {
+  color: inherit;
+  background: none;
+  font-weight: inherit;
+  font-style: inherit;
+  text-decoration: none;
+}
+/* `:linenos:` and `:emphasize-lines:`. */
+.qm-code .react-syntax-highlighter-line-number {
+  color: var(--qm-muted);
+}
+.qm-code pre > code > span[data-highlight='true']::after {
+  right: -1.1rem;
+  width: calc(100% + 2.2rem);
+  background: var(--qm-accent);
+}
+/* `:filename:`: the bar above the code. */
+.qm-code .myst-code-filename-title {
+  font-family: var(--qm-font-mono);
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--qm-muted);
+}
+
+/* ---------- inline code and keys ---------- */
+.qm-doc :not(pre) > code {
+  padding: 0.04em 0.34em;
+  border: 1px solid var(--qm-rule);
+  border-radius: 5px;
+  background: var(--qm-code-bg);
+  font-size: 0.86em;
+  font-weight: 400;
+}
+/* Code inside a link takes the link's colour. */
+.qm-doc a code {
+  color: inherit;
+}
+.qm-doc kbd {
+  padding: 0 0.35em;
+  border: 1px solid var(--qm-rule);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--qm-surface);
+  box-shadow: none;
+  color: var(--qm-fg);
+  font-family: var(--qm-font-mono);
+  font-size: 0.82em;
+  font-weight: 400;
+}
+
+/* ---------- block quotes ---------- */
+.qm-doc blockquote {
+  margin-inline: 0;
+  padding-block: 0.1rem;
+  padding-inline: 1rem 0;
+  border: 0;
+  border-inline-start: 3px solid var(--qm-rule);
+  color: var(--qm-muted);
+  font-style: normal;
+  font-weight: inherit;
+  quotes: none;
+}
+.qm-doc blockquote > * {
+  margin-block: 0;
+}
+.qm-doc blockquote > * + * {
+  margin-top: 0.5rem;
+}
+/* An `{epigraph}`'s attribution, under its quotation. */
+.qm-doc figure.fig-quote > figcaption {
+  margin-top: 0.4rem;
+  font-size: var(--qm-step--1);
+  color: var(--qm-muted);
+}
+
+/* ---------- thematic breaks ---------- */
+.qm-doc hr {
+  height: 0;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--qm-rule);
+  transform: none;
+}
+/* The break's margins collapse with the 1.1rem between its neighbours. */
+.qm-doc-body > hr {
+  margin-block: 2rem;
+}

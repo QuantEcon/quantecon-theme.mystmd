@@ -1,7 +1,8 @@
-import { createElement } from 'react';
+import { createElement, type CSSProperties } from 'react';
 import type { GenericNode } from 'myst-common';
-import { useXRefState, type NodeRenderer, type NodeRenderers } from '@myst-theme/providers';
-import { MyST } from 'myst-to-react';
+import { useIsScrollable, useXRefState, type NodeRenderer, type NodeRenderers } from '@myst-theme/providers';
+import { CodeBlock, Details, MyST } from 'myst-to-react';
+import { listStart, opensWithStrong, tableSections } from './blocks';
 import { calloutOf } from './callouts';
 
 /**
@@ -94,7 +95,122 @@ const Callout: NodeRenderer = ({ node, className }) => {
   );
 };
 
+/**
+ * A list, as the stock renderer draws it, with one addition: an ordered
+ * list that starts at another number than 1 carries the number before its
+ * first item as `--qm-ol-offset`. A step list (styles/blocks.css) draws its
+ * own numbered markers with a CSS counter, which the `start` attribute does
+ * not move, and starts its counter there.
+ */
+const List: NodeRenderer = ({ node, className }) => {
+  if (!node.ordered) {
+    return (
+      <ul id={node.html_id} className={className}>
+        <MyST ast={node.children} />
+      </ul>
+    );
+  }
+  const start = listStart(node);
+  const style = start === 1 ? undefined : ({ '--qm-ol-offset': start - 1 } as CSSProperties);
+  return (
+    <ol start={start} id={node.html_id} className={className} style={style}>
+      <MyST ast={node.children} />
+    </ol>
+  );
+};
+
+/**
+ * A list item, as the stock renderer draws it (a task-list item keeps its
+ * checkbox). An item whose text opens with bold text is marked
+ * `qm-li--titled`: in a step list, that bold text is the step's title, set
+ * on a line of its own (styles/blocks.css).
+ */
+const ListItem: NodeRenderer = ({ node, className }) => {
+  const task = node.checked != null;
+  const cls = [className, task && 'task-list-item', opensWithStrong(node) && 'qm-li--titled']
+    .filter(Boolean)
+    .join(' ');
+  return (
+    <li className={cls || undefined}>
+      {task && <input type="checkbox" className="task-list-item-checkbox" defaultChecked={node.checked} />}
+      <MyST ast={node.children} />
+    </li>
+  );
+};
+
+/**
+ * A table in the manual's frame (styles/blocks.css), which scrolls sideways
+ * when the table is wider than the column:
+ *
+ *   <div class="qm-table">
+ *     <table><thead>…header rows…</thead><tbody>…</tbody></table>
+ *   </div>
+ *
+ * The header rows (app/blocks.ts) go in a <thead>; the stock renderer puts
+ * every row in the <tbody>. While the table overflows the frame, the frame
+ * is a named region in the tab order, as the stock wrapper is, so a
+ * keyboard can scroll it.
+ */
+const Table: NodeRenderer = ({ node, className }) => {
+  const { ref, isScrollable } = useIsScrollable<HTMLDivElement>();
+  const { head, body } = tableSections(node);
+  const cls = [node.class, className].filter(Boolean).join(' ');
+  return (
+    <div
+      ref={ref}
+      className="qm-table"
+      tabIndex={isScrollable ? 0 : undefined}
+      role={isScrollable ? 'region' : undefined}
+      aria-label={isScrollable ? 'Scrollable table' : undefined}
+    >
+      <table className={cls || undefined} style={node.style}>
+        {head.length > 0 && (
+          <thead>
+            <MyST ast={head} />
+          </thead>
+        )}
+        <tbody>
+          <MyST ast={body} />
+        </tbody>
+      </table>
+    </div>
+  );
+};
+
+/**
+ * A code block in the manual's frame (styles/blocks.css): the stock
+ * CodeBlock, with its filename bar, line numbers, emphasised lines, copy
+ * button and highlighter, without the stock renderer's shadow, tint and
+ * left border, and with the class `qm-code`. `:visibility: hide` and
+ * `remove` work as they do in the stock renderer.
+ */
+const Code: NodeRenderer = ({ node, className }) => {
+  const cls = ['qm-code', node.visibility === 'remove' && 'hidden', node.class, className]
+    .filter(Boolean)
+    .join(' ');
+  const block = (
+    <CodeBlock
+      identifier={node.html_id}
+      value={node.value || ''}
+      lang={node.lang}
+      filename={node.filename}
+      emphasizeLines={node.emphasizeLines}
+      showLineNumbers={node.showLineNumbers}
+      startingLineNumber={node.startingLineNumber}
+      shadow={false}
+      background={false}
+      border={false}
+      className={cls}
+    />
+  );
+  return node.visibility === 'hide' ? <Details title="Source">{block}</Details> : block;
+};
+
 export const MANUAL_RENDERERS: NodeRenderers = {
   heading: Heading,
   admonition: Callout,
+  list: List,
+  listItem: ListItem,
+  table: Table,
+  code: Code,
 };

@@ -7,6 +7,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { BLOCK_COLOURS } from '../block-colours.ts';
 import { CALLOUT_COLOURS } from '../callout-colours.ts';
 
 const css = readFileSync(new URL('../../styles/tokens.css', import.meta.url), 'utf8').replace(
@@ -92,6 +93,20 @@ const CALLOUT_TEXT = (() => {
   }
   return [...pairs.values()].map(([fg, bg, where]) => [fg, bg, `callouts: ${where.join(', ')}`]);
 })();
+// The procedure and reference blocks' text on what it sits on: the tokens
+// tests/e2e/blocks.spec.ts finds on the rendered blocks
+// (tests/block-colours.ts). A block quote can also stand inside a callout,
+// on each family's background.
+const BLOCK_TEXT = [
+  ...Object.entries(BLOCK_COLOURS)
+    .filter(([, c]) => c.text)
+    .map(([block, c]) => [c.text, c.background, `blocks: ${block}`]),
+  ...['accent-soft', 'surface', 'caution-soft'].map((bg) => [
+    BLOCK_COLOURS.quote.text,
+    bg,
+    'blocks: a block quote inside a callout',
+  ]),
+];
 const NON_TEXT = [
   ['accent', 'bg', 'the focus ring and diagram flow lines on the page'],
   ['accent', 'surface', 'the focus ring and diagram flow lines on a surface'],
@@ -102,6 +117,7 @@ for (const [mode, t] of Object.entries(MODES)) {
   for (const [list, floor] of [
     [TEXT, 4.5],
     [CALLOUT_TEXT, 4.5],
+    [BLOCK_TEXT, 4.5],
     [NON_TEXT, 3],
   ]) {
     for (const [fg, bg, where] of list) {
