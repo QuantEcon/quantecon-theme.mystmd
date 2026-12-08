@@ -3,19 +3,32 @@ import { test, expect, type Page } from '@playwright/test';
 /**
  * Full-page pixel snapshots of the fixture book: the four page types, light
  * and dark, so that a visual change to the theme fails CI as one to the
- * lecture theme does. The budget (1% of pixels) and the settings follow the
- * lecture theme's tests/visual/theme.spec.ts, with one difference: a pixel
- * counts as changed at a much smaller colour difference (`threshold` 0.02,
- * not Playwright's 0.2). The book's palette is a set of close warm greys,
- * and at 0.2 a change to a token such as `--qb-paper` (#faf8f3 to #f4efe4)
- * changes no pixel by enough to count.
+ * lecture theme does. The settings follow the lecture theme's
+ * tests/visual/theme.spec.ts, with two differences.
+ *
+ * - A pixel counts as changed at a much smaller colour difference
+ *   (`threshold` 0.02, not Playwright's 0.2). The book's palette is a set of
+ *   close warm greys, and at 0.2 a change to a token such as `--qb-paper`
+ *   (#faf8f3 to #f4efe4) changes no pixel by enough to count.
+ * - On CI the budget is 100 pixels, not 1% of the page. CI compares against
+ *   baselines it rendered on the same image. A colour token governs a small
+ *   share of a page: the ink, the accent, the links and the rules are each
+ *   under 1% of every page here, so a 1% budget lets their changes through.
+ *   Measured on the fixture, a shift of about 5% in one token moves at least
+ *   196 pixels on every page it appears on (`--qb-faint` on the contents
+ *   page). Elsewhere a different Chromium build draws the same page 6,000 to
+ *   17,000 pixels apart, so a local run keeps the lecture's 1%. That catches
+ *   layout and surface changes, not most colour tokens.
  *
  * The baselines are platform-suffixed (`chromium-linux`): font rendering
  * differs across systems, so CI (ubuntu-24.04) compares against pixels it
  * rendered itself. Commenting `/update-snapshots` on a pull request refreshes
- * them (.github/workflows/update-snapshots.yml). A local run on another
- * platform writes its own `chromium-<platform>` set, which is not committed.
+ * them (.github/workflows/update-snapshots.yml). The first local run on
+ * another platform fails while it writes its own `chromium-<platform>` set,
+ * which .gitignore keeps out of commits.
  */
+
+const budget = process.env.CI ? { maxDiffPixels: 100 } : { maxDiffPixelRatio: 0.01 };
 
 const pages = [
   { name: 'cover', path: '/' },
@@ -49,7 +62,7 @@ for (const scheme of ['light', 'dark'] as const) {
         await settle(page);
         await expect(page).toHaveScreenshot(`${p.name}-${scheme}.png`, {
           fullPage: true,
-          maxDiffPixelRatio: 0.01,
+          ...budget,
           threshold: 0.02,
           animations: 'disabled',
         });

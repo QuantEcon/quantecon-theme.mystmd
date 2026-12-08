@@ -10,8 +10,9 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 ### Added
 
 - Full-page pixel snapshots of the cover, contents, chapter and code
-  chapter, light and dark, with `chromium-linux` baselines, so a visual
-  change fails the `book` CI job. `/update-snapshots` on a pull request
+  chapter, light and dark, with `chromium-linux` baselines. On CI a page may
+  differ by at most 100 pixels, so a change to the layout, a surface or a
+  colour token fails the `book` job. `/update-snapshots` on a pull request
   refreshes them with the lecture theme's
   ([#332](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/332)).
 
