@@ -485,8 +485,11 @@ jobs:
             served=0
             for path in "${paths[@]}"; do
               want=$(sha256sum < "$SITE/${path}index.html" | cut -d ' ' -f 1)
-              # The query string asks Pages' cache for a fresh copy.
-              got=$(curl -fsSL "${PAGES_URL}/${path}?check=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${attempt}" | sha256sum | cut -d ' ' -f 1) || got=""
+              # The query string asks Pages' cache for a fresh copy. Each
+              # request is bounded, so a stalled one cannot hold the check,
+              # and the source artifact's deletion after it, past the attempts.
+              got=$(curl -fsSL --connect-timeout 10 --max-time 30 \
+                "${PAGES_URL}/${path}?check=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${attempt}" | sha256sum | cut -d ' ' -f 1) || got=""
               [ "$got" = "$want" ] || break
               served=$((served + 1))
             done
