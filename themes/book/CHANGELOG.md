@@ -13,7 +13,7 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   chapter, light and dark, with `chromium-linux` baselines, so a visual
   change fails the `book` CI job. `/update-snapshots` on a pull request
   refreshes them with the lecture theme's
-  ([#320](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/320)).
+  ([#332](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/332)).
 
 ## [0.1.0] - unreleased
 
