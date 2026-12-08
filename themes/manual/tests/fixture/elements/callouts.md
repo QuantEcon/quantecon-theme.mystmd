@@ -123,3 +123,24 @@ A wrong change made with confidence can teach the engine a mistake.
 :::{error}
 If a change \@mmcky made for you is wrong, say so, and your version is restored.
 :::
+
+## A callout inside another
+
+A callout inside another keeps the look of its own kind: a note inside a rule, and a tip inside an important callout.
+
+::::{admonition} Read the preview
+:class: rule
+Read the whole lecture in the preview before you approve, not only the changed lines.
+
+:::{note}
+The preview is rebuilt each time the pull request changes.
+:::
+::::
+
+::::{important}
+Approve only once each of your suggestions has an answer.
+
+:::{tip}
+Hide the resolved conversations to see what is still open.
+:::
+::::
