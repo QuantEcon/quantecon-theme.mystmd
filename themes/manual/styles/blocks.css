@@ -21,6 +21,10 @@
    keeps ordinary markers and numbers itself. */
 .steps > ol {
   display: grid;
+  /* One column, the list's width: a step is no wider than the list, even
+     with a code block or table wider than that inside it, which then
+     scrolls in its own frame. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.1rem;
   padding: 0;
   list-style: none;
