@@ -19,6 +19,8 @@ const CALLOUTS: [kind: string, pill: string | null, title: string | null][] = [
   ['tip', 'Tip', null],
   ['tip', 'Tip', 'If in doubt, ask'],
   ['rule', 'Rule', 'Do not use AI tools'],
+  // `{warning}` with `:class: rule`: mystmd's default title, "Warning", is not shown.
+  ['rule', 'Rule', null],
   ['warning', 'Warning', null],
   ['important', 'Important', null],
   ['seealso', 'See also', null],

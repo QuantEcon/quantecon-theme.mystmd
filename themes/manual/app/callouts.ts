@@ -11,7 +11,9 @@
  * child, its default name, e.g. "Note" or "See Also", when the author gives
  * none):
  *   - a kind's callout shows its pill, then the author's title unless that
- *     only repeats the kind's name;
+ *     only repeats the kind's name, or the directive's name when the class
+ *     `rule` overrides it (`{warning}` with `:class: rule` shows its pill,
+ *     "Rule", alone);
  *   - a plain `{admonition}` shows its title alone, with no pill, and has no
  *     title row when it has no title.
  *
@@ -123,7 +125,9 @@ export function calloutOf(node: CalloutNode): Callout {
     if (text) title = first.children ?? [];
   } else {
     pill = CALLOUT_KINDS[kind].label;
-    if (text && !sameName(text, pill)) title = first.children ?? [];
+    // mystmd's default title is the directive's name, which `rule` replaces.
+    const names = isKind(node.kind) ? [pill, CALLOUT_KINDS[node.kind].label] : [pill];
+    if (text && !names.some((name) => sameName(text, name))) title = first.children ?? [];
   }
 
   return {

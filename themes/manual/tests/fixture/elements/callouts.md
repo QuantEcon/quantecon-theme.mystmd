@@ -44,6 +44,13 @@ Dictionaries, textbooks, the glossary and colleagues are all fine. See [Review b
 
 If you used an AI tool by mistake, say so on the pull request. The [rule above](#rule-no-ai) still applies to the rest of your review.
 
+A callout of another kind with the class `rule` is a rule too. With no title of its own, its label alone names it.
+
+:::{warning}
+:class: rule
+Do not approve a pull request whose preview you have not read.
+:::
+
 ## Warning
 
 A warning names a step that is easy to get wrong.

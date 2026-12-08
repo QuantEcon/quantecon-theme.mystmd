@@ -98,6 +98,26 @@ test('`:class: rule` makes a rule, on a plain admonition or a named kind', () =>
   ]);
 });
 
+test("a named kind with `:class: rule` and no title of its own shows the pill alone, not mystmd's default name", () => {
+  // mystmd's default title is the directive's name: "Warning", "Note", "See Also".
+  for (const [kind, name] of [
+    ['warning', 'Warning'],
+    ['note', 'Note'],
+    ['seealso', 'See Also'],
+  ]) {
+    const c = calloutOf(admonition({ kind, class: 'rule' }, title(text(name)), para('Body')));
+    assert.deepEqual([c.kind, c.family, ...row(c)], ['rule', 'caution', 'Rule', undefined]);
+  }
+  // The author's own title is shown.
+  const titled = calloutOf(admonition({ kind: 'warning', class: 'rule' }, title(text('Never merge')), para('Body')));
+  assert.deepEqual(row(titled), ['Rule', 'Never merge']);
+  // On a plain admonition, a title that names a kind is the author's own.
+  assert.deepEqual(row(calloutOf(admonition({ class: 'rule' }, title(text('Warning')), para('Body')))), [
+    'Rule',
+    'Warning',
+  ]);
+});
+
 test("a named kind's directive wins over a kind in its class", () => {
   assert.equal(calloutOf(admonition({ kind: 'note', class: 'warning' }, title(text('Note')))).kind, 'note');
 });
