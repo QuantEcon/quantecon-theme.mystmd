@@ -1,0 +1,1 @@
+import{Tn as e,wn as t}from"./mermaid.core-B26DG_-T.js";var n=(n,r)=>e.lang.round(t.parse(n)[r]);export{n as t};
