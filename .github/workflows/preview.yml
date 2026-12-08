@@ -25,8 +25,11 @@
 # out with a token passed to its checkout step alone, without persisting it,
 # so no later step can read it. A run that has no such token (Dependabot's,
 # for one) skips the manual and the sticky comment says so. A manual that
-# fails to build does not hold back the other two previews, but a check after
-# the deploy then fails the job.
+# fails to build does not hold back the other two previews, and the comment
+# says so on every pull request; on one that changes what the manual preview
+# is built from (the manual theme, packages/common, this workflow, the
+# Makefile or the root package files), a check after the deploy then fails
+# the job.
 name: PR Preview
 
 on:
@@ -310,6 +313,47 @@ jobs:
             ${{ steps.manual-status.outputs.line }}
 
             Built from ${{ github.event.pull_request.head.sha }} to the [`gh-pages`](${{ github.server_url }}/${{ github.repository }}/tree/gh-pages) branch. It is live once the [GitHub Pages deployment](${{ github.server_url }}/${{ github.repository }}/deployments) completes.
+      # The check below runs only on a pull request that changes what the
+      # manual preview is built from, so a pull request that cannot affect it
+      # never fails or waits over the manual's content or Pages. The files
+      # come from the REST API, a page of 100 at a time until a page is
+      # empty; a renamed file counts under both names. If they cannot be
+      # listed, the check runs.
+      - name: Decide whether this pull request checks the manual preview
+        id: manual-paths
+        if: github.event.action != 'closed' && steps.manual.outputs.enabled == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.number }}
+        run: |
+          files="$RUNNER_TEMP/pr-files.txt"
+          : > "$files"
+          page=1
+          while :; do
+            if ! batch=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files?per_page=100&page=${page}" \
+                --jq '.[] | .filename, (.previous_filename // empty)'); then
+              echo "::warning::Could not list the pull request's files, so the manual preview is checked."
+              echo "check=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            [ -n "$batch" ] || break
+            printf '%s\n' "$batch" >> "$files"
+            page=$((page + 1))
+          done
+          check=false
+          while IFS= read -r file; do
+            case "$file" in
+              themes/manual/*|packages/common/*|.github/workflows/preview.yml|Makefile|package.json|package-lock.json)
+                echo "This pull request changes ${file}, so the manual preview is checked."
+                check=true
+                break
+                ;;
+            esac
+          done < "$files"
+          if [ "$check" = false ]; then
+            echo "None of the $(wc -l < "$files") files this pull request changes affects the manual preview, so it is not checked."
+          fi
+          echo "check=$check" >> "$GITHUB_OUTPUT"
       # After the deploy and the comment, so a broken manual fails the job
       # without holding back the other previews. The pages to check come from
       # the manual's _toc.yml (from git, since `myst init` renamed the file):
@@ -318,7 +362,7 @@ jobs:
       # Pages must serve the same bytes, which it does a minute or two after
       # the push, so the second half retries for up to ten minutes.
       - name: Check the manual preview
-        if: github.event.action != 'closed' && steps.manual.outputs.enabled == 'true'
+        if: github.event.action != 'closed' && steps.manual.outputs.enabled == 'true' && steps.manual-paths.outputs.check == 'true'
         env:
           SITE: preview-content/${{ env.CONTENT_DIR }}/_build/html/manual
           PAGES_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/pr-preview/pr-${{ github.event.number }}/manual
