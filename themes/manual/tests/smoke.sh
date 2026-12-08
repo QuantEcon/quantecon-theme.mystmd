@@ -64,7 +64,9 @@ expect '<title>Welcome · QuantEcon Translation Manual</title>'
 expect '<h1>Translating QuantEcon lectures</h1>'
 expect 'QuantEcon writes its lecture series in English and publishes them in other languages too.'
 
-css="$(grep -oE 'href="[^"]*/_assets/[^"]+\.css"' "$page" | head -n 1 | sed -E 's/^href="(.*)"$/\1/')"
+# `|| true`: with no match grep exits 1, which pipefail and `set -e` would
+# turn into an exit here, before the check below can report it.
+css="$(grep -oE 'href="[^"]*/_assets/[^"]+\.css"' "$page" | head -n 1 | sed -E 's/^href="(.*)"$/\1/')" || true
 [ -n "$css" ] || fail "the index page links no stylesheet from _assets/"
 curl -fsS -o /dev/null "$url$css" || fail "the stylesheet $css is not served"
 echo "smoke: ok: $css is served"

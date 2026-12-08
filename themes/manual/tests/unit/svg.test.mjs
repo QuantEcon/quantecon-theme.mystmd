@@ -129,22 +129,31 @@ test('the sanitiser keeps only links to fragments: no external or javascript: hr
   const root = parseSvg(inline(HOSTILE));
   const links = elements(root).flatMap((el) => el.attrs.filter(([k]) => /^(xlink:)?href$/i.test(k)).map(([, v]) => v));
   assert.deepEqual(links, ['#p-review']);
+  // Nor a ping, which a link sends when it is followed, whatever its case.
+  const link = elements(root).find((el) => el.name === 'a' && attr(el, 'href') === '#p-review');
+  assert.deepEqual(link.attrs.map(([k]) => k), ['href']);
   const out = inline(HOSTILE);
   for (const gone of ['javascript:', 'JavaScript:', 'evil.example', 'data:', 'other.svg']) {
     assert.ok(!out.includes(gone), `no ${gone}`);
   }
 });
 
-test('the sanitiser removes CSS that could load a file, and keeps the rest', () => {
+test('the sanitiser removes CSS that could load a file, in style or a presentation attribute, and keeps the rest', () => {
   const root = parseSvg(inline(HOSTILE));
   const rects = elements(root).filter((el) => el.name === 'rect' && Number(attr(el, 'y')) === 100);
   assert.deepEqual(
-    rects.map((r) => [attr(r, 'fill'), attr(r, 'style')]),
+    rects.map((r) => ['fill', 'style', 'cursor', 'mask', 'filter'].map((name) => attr(r, name))),
     [
-      [undefined, undefined],
-      [undefined, undefined],
-      [undefined, undefined],
-      [undefined, 'stroke: var(--qm-rule)'],
+      [undefined, undefined, undefined, undefined, undefined],
+      [undefined, undefined, undefined, undefined, undefined],
+      [undefined, undefined, undefined, undefined, undefined],
+      [undefined, 'stroke: var(--qm-rule)', undefined, undefined, undefined],
+      // image-set() in cursor, and in mask, the mask shorthand.
+      [undefined, undefined, undefined, undefined, undefined],
+      [undefined, undefined, undefined, undefined, undefined],
+      // src() in filter, image() in style.
+      [undefined, undefined, undefined, undefined, undefined],
+      [undefined, undefined, 'pointer', 'url(#p-arrow)', undefined],
     ],
   );
 });
@@ -176,6 +185,22 @@ test('the sanitiser escapes text, so markup in it stays text', () => {
   assert.ok(sub.includes('<b>bold</b> & plain'));
 });
 
+test("the root's style and class are dropped, so a diagram cannot draw itself over the page", () => {
+  const root = parseSvg(
+    inline(
+      '<svg viewBox="0 0 10 10" STYLE="position:fixed;inset:0;z-index:9999" Class="fixed inset-0 z-50">' +
+        '<rect class="d-node" style="stroke-width: 2"/></svg>',
+    ),
+  );
+  assert.deepEqual(root.attrs.map(([k]) => k), ['viewBox', 'role']);
+  // Inside the SVG, where positioning does not apply, they are kept.
+  const rect = elements(root).find((el) => el.name === 'rect');
+  assert.deepEqual(rect.attrs, [
+    ['class', 'd-node'],
+    ['style', 'stroke-width: 2'],
+  ]);
+});
+
 test('a file with a <style> element is shown as an image, not placed inline', () => {
   const result = sanitizeSvg('<svg><style>.st0 { fill: red }</style><rect class="st0"/></svg>');
   assert.deepEqual(result, {
@@ -201,6 +226,55 @@ test("the SVG keeps its own role and name over the figure's alt text", () => {
   const labelled = parseSvg(inline('<svg aria-labelledby="t"><title id="t">T</title></svg>', 'p-', { alt: 'Alt' }));
   assert.equal(attr(labelled, 'aria-label'), undefined);
   assert.equal(attr(labelled, 'aria-labelledby'), 'p-t');
+  // A <title> of its own names it too, as drawing tools write it; an
+  // aria-label would take its place.
+  const titled = parseSvg(inline('<svg><title>Its title</title><rect/></svg>', 'p-', { alt: 'Alt' }));
+  assert.equal(attr(titled, 'aria-label'), undefined);
+  assert.equal(text(elements(titled).find((el) => el.name === 'title')), 'Its title');
+  // One among several ids is enough, and it may name the element by its own aria-label.
+  const some = parseSvg(inline('<svg aria-labelledby="gone n"><g id="n" aria-label="N"/></svg>', 'p-', { alt: 'Alt' }));
+  assert.equal(attr(some, 'aria-labelledby'), 'gone p-n');
+  assert.equal(attr(some, 'aria-label'), undefined);
+});
+
+test("a name that names nothing is dropped, and the SVG takes the figure's alt text", () => {
+  const nameless = {
+    'an empty aria-label': '<svg aria-label=""><rect/></svg>',
+    'a blank aria-label': '<svg ARIA-LABEL=" \t "><rect/></svg>',
+    'an aria-labelledby to no id in the file': '<svg aria-labelledby="nowhere"><rect/></svg>',
+    'an empty aria-labelledby': '<svg aria-labelledby=" "><rect/></svg>',
+    'an aria-labelledby to an element with no text': '<svg aria-labelledby="t"><title id="t"> </title><rect/></svg>',
+    'an aria-labelledby to an element that is dropped': '<svg aria-labelledby="m"><metadata id="m">Gone</metadata><rect/></svg>',
+    'a blank <title>': '<svg><title>\n  </title><rect/></svg>',
+    'a <title> that is not its own': '<svg><g><title>A group</title></g><rect/></svg>',
+  };
+  for (const [what, markup] of Object.entries(nameless)) {
+    const root = parseSvg(inline(markup, 'p-', { alt: 'Alt' }));
+    const names = root.attrs.filter(([k]) => /^aria-label(ledby)?$/i.test(k));
+    assert.deepEqual(names, [['aria-label', 'Alt']], what);
+    assert.equal(attr(root, 'role'), 'img', what);
+  }
+  // With no alt text either, the attribute that names nothing is still dropped.
+  assert.equal(inline('<svg aria-label=" " aria-labelledby="nowhere"/>'), '<svg role="img"/>');
+});
+
+test('an SVG that holds a link or a tabindex is not made an image, but still takes the alt text', () => {
+  for (const markup of [
+    '<svg><a href="#r"><rect id="r"/></a></svg>',
+    '<svg><a xlink:href=" #a-heading-on-the-page"><text>Read on</text></a></svg>',
+    '<svg><g tabindex="0"><rect/></g></svg>',
+    '<svg><rect TABINDEX="-1"/></svg>',
+  ]) {
+    const root = parseSvg(inline(markup, 'p-', { alt: 'Alt' }));
+    assert.equal(attr(root, 'role'), undefined, markup);
+    assert.equal(attr(root, 'aria-label'), 'Alt', markup);
+  }
+  // A link the sanitiser drops, or an <a> with no link, leaves it an image.
+  for (const markup of ['<svg><a href="https://example.org/"><rect/></a></svg>', '<svg><a><rect/></a></svg>']) {
+    assert.equal(attr(parseSvg(inline(markup)), 'role'), 'img', markup);
+  }
+  // A role of its own is kept, links or not (fixtures/hostile.svg).
+  assert.equal(attr(parseSvg(inline('<svg role="img"><a href="#r"><rect id="r"/></a></svg>')), 'role'), 'img');
 });
 
 test('an SVG with no name and no alt text gets role=img alone', () => {
@@ -259,6 +333,20 @@ test('every kind of reference to an id in the diagram takes the prefix', () => {
   const unresolved = refs.filter(([, target]) => !ids.has(target)).map(([, target]) => target);
   // A link to an id on the page around the diagram is left as it is.
   assert.deepEqual(unresolved, ['a-heading-on-the-page']);
+});
+
+test('a percent-encoded reference to an id takes the prefix, as written', () => {
+  // A browser decodes a fragment it cannot find as written: #%6eode is #node.
+  const out = inline(
+    '<svg><g id="node"/><g id="%41"/><use href="#%6eode"/><use xlink:href=" #%6E%6f%64%65"/>' +
+      '<rect fill="url(#%6eode)" style="stroke: url(\'#%6eode\')"/><use href="#%41"/><use href="#%zz"/><use href="#%6eothing"/></svg>',
+    'p-',
+  );
+  assert.equal(
+    out,
+    '<svg role="img"><g id="p-node"/><g id="p-%41"/><use href="#p-%6eode"/><use xlink:href="#p-%6E%6f%64%65"/>' +
+      '<rect fill="url(#p-%6eode)" style="stroke: url(\'#p-%6eode\')"/><use href="#p-%41"/><use href="#%zz"/><use href="#%6eothing"/></svg>',
+  );
 });
 
 test('text that looks like a reference is left as it is', () => {

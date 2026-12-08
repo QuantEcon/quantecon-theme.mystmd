@@ -44,6 +44,13 @@ Dictionaries, textbooks, the glossary and colleagues are all fine. See [Review b
 
 If you used an AI tool by mistake, say so on the pull request. The [rule above](#rule-no-ai) still applies to the rest of your review.
 
+A callout of another kind with the class `rule` is a rule too. With no title of its own, its label alone names it.
+
+:::{warning}
+:class: rule
+Do not approve a pull request whose preview you have not read.
+:::
+
 ## Warning
 
 A warning names a step that is easy to get wrong.
@@ -93,6 +100,13 @@ A callout with the class `dropdown` shows only its title until you open it.
 Once an edition is complete and runs on a stable release of the engine, sync pull requests carry later changes from the English lectures to it. See [How a review round works](../review-round.md).
 :::
 
+An admonition with no title and no kind opens from a row labelled "Details".
+
+:::{admonition}
+:class: dropdown
+The engine's version is in the first line of each draft's front matter.
+:::
+
 ## Other kinds
 
 MyST has five more kinds of admonition. Each is drawn in the family closest to it: a hint as a tip, and the others as a warning.
@@ -116,3 +130,24 @@ A wrong change made with confidence can teach the engine a mistake.
 :::{error}
 If a change \@mmcky made for you is wrong, say so, and your version is restored.
 :::
+
+## A callout inside another
+
+A callout inside another keeps the look of its own kind: a note inside a rule, and a tip inside an important callout.
+
+::::{admonition} Read the preview
+:class: rule
+Read the whole lecture in the preview before you approve, not only the changed lines.
+
+:::{note}
+The preview is rebuilt each time the pull request changes.
+:::
+::::
+
+::::{important}
+Approve only once each of your suggestions has an answer.
+
+:::{tip}
+Hide the resolved conversations to see what is still open.
+:::
+::::

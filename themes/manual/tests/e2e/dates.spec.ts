@@ -1,5 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
-import { DARK_SITE, SITE } from './sites';
+import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
+import { DARK_SITE, MISSPELT_SITE, NO_LEDE, SITE } from './sites';
 
 /**
  * Page dates and the "What's changed" page: a page's frontmatter `date`
@@ -8,7 +8,9 @@ import { DARK_SITE, SITE } from './sites';
  * gives it the project's date (tests/fixture/myst.yml.in), and the
  * fixture's hand-written "What's changed" page (tests/fixture/changes.md),
  * reached from the footer. In light (the fixture under `myst start`) and in
- * dark (its dark-default static build).
+ * dark (its dark-default static build), and in the HTML as served, without
+ * scripts. Then, on MISSPELT_SITE, the header of a page with no `date` at
+ * all, and of a dated page with no lede.
  */
 
 const SCHEMES = [
@@ -164,6 +166,30 @@ for (const { scheme, site } of SCHEMES) {
   });
 }
 
+test('with scripts off, the date line is in the page as served', async ({ browser }) => {
+  const ctx = await browser.newContext({ javaScriptEnabled: false });
+  const page = await ctx.newPage();
+  // The theme's server, under `myst start`, and its static export.
+  for (const site of [SITE, DARK_SITE]) {
+    for (const [path, date] of [
+      ['/review-round/', '2026-10-06'],
+      ['/changes/', '2026-10-23'],
+    ]) {
+      await page.goto(`${site}${path}`);
+      const meta = header(page).locator('.qm-lede + .qm-page-meta:last-child');
+      await expect(meta, `${site}${path}`).toHaveText(`Last updated ${date}`);
+      await expect(meta.locator('time')).toHaveAttribute('datetime', date);
+    }
+    for (const path of UNDATED) {
+      await page.goto(`${site}${path}`);
+      await expect(header(page).locator('h1'), `${site}${path}`).toBeVisible();
+      await expect(page.locator('.qm-page-meta')).toHaveCount(0);
+      await expect(header(page).locator('.qm-lede:last-child')).toHaveCount(1);
+    }
+  }
+  await ctx.close();
+});
+
 test("an undated page's JSON carries the project's date, which it does not show", async ({ request }) => {
   // mystmd fills the page's `date` from myst.yml's `project`; the manifest
   // carries the project's own, which is how the theme tells them apart.
@@ -171,4 +197,62 @@ test("an undated page's JSON carries the project's date, which it does not show"
   expect(page.frontmatter.date).toBe(PROJECT_DATE);
   const dated = await (await request.get(`${SITE}/review-round.json`)).json();
   expect(dated.frontmatter.date).toBe('2026-10-06');
+});
+
+/** A page's JSON on a site, from the page's path. */
+async function pageJson(request: APIRequestContext, site: string, path: string) {
+  return (await request.get(`${site}${path.replace(/\/$/, '')}.json`)).json();
+}
+
+// MISSPELT_SITE is built with no project `date`, so a page that sets none
+// has no `date` at all, and with NO_LEDE's page stripped of its `subtitle`
+// (playwright.config.ts, tests/serve.sh).
+test.describe('a site whose myst.yml sets no date', () => {
+  test('a page that sets no date has none in its JSON, and shows none', async ({ page, request }) => {
+    const errors = watchErrors(page);
+    for (const path of UNDATED) {
+      const json = await pageJson(request, MISSPELT_SITE, path);
+      expect(json.frontmatter.title, path).toBeTruthy();
+      expect(json.frontmatter, path).not.toHaveProperty('date');
+      await open(page, `${MISSPELT_SITE}${path}`, 'light');
+      await expect(header(page).locator('h1')).toBeVisible();
+      await expect(page.locator('.qm-page-meta')).toHaveCount(0);
+      await expect(header(page).locator('time')).toHaveCount(0);
+      await expect(header(page).locator('.qm-lede:last-child')).toHaveCount(1);
+    }
+    // A page's own date still shows, with no project date to compare.
+    await open(page, `${MISSPELT_SITE}/review-round/`, 'light');
+    await expect(header(page).locator('.qm-lede + .qm-page-meta:last-child')).toHaveText('Last updated 2026-10-06');
+    expect(errors).toEqual([]);
+  });
+
+  test('a dated page with no lede shows "Last updated" straight under its title', async ({ page, request }) => {
+    const errors = watchErrors(page);
+    const json = await pageJson(request, MISSPELT_SITE, NO_LEDE.path);
+    expect(json.frontmatter).not.toHaveProperty('subtitle');
+    expect(json.frontmatter.date).toBe('2026-10-06');
+    await open(page, `${MISSPELT_SITE}${NO_LEDE.path}`, 'light');
+    await expect(header(page).locator('.qm-lede')).toHaveCount(0);
+    const meta = header(page).locator('h1 + .qm-page-meta:last-child');
+    await expect(meta).toHaveText('Last updated 2026-10-06');
+    await expect(meta.locator('time')).toHaveAttribute('datetime', '2026-10-06');
+    // The title's bottom margin spaces the line from it, and the header's
+    // rule sits the header's padding below it.
+    const gaps = await meta.evaluate((p) => {
+      const h1 = p.previousElementSibling!;
+      const head = p.parentElement!;
+      const style = getComputedStyle(head);
+      const line = p.getBoundingClientRect();
+      return {
+        above: line.top - h1.getBoundingClientRect().bottom,
+        margin: parseFloat(getComputedStyle(h1).marginBottom),
+        below: head.getBoundingClientRect().bottom - line.bottom,
+        padding: parseFloat(style.paddingBottom) + parseFloat(style.borderBottomWidth),
+      };
+    });
+    expect(gaps.margin).toBeGreaterThan(0);
+    expect(gaps.above).toBeCloseTo(gaps.margin, 1);
+    expect(gaps.below).toBeCloseTo(gaps.padding, 1);
+    expect(errors).toEqual([]);
+  });
 });

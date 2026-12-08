@@ -3,6 +3,9 @@ title: How a review round works
 subtitle: "During the initial translation of an edition, you review one lecture at a time. Each lecture is one round: we draft it, you review it, and we improve the translation engine from your review before the next lecture is drafted."
 description: "The steps of one review round during the initial translation of an edition: one lecture, from draft to merge to the next draft."
 date: 2026-10-06
+# The page's own edit URL, its file in the fixture's repository, over the
+# project's `edit_url: null` (myst.yml.in).
+edit_url: https://github.com/QuantEcon/quantecon-theme.mystmd/edit/main/themes/manual/tests/fixture/review-round.md
 ---
 
 ## One lecture at a time

@@ -56,15 +56,6 @@
   --qm-font-body: 'Atkinson Hyperlegible Next', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans',
     'Helvetica Neue', Arial, sans-serif;
   --qm-font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  /* System fonts for text marked with another language (`:lang()` in
-     styles/base.css). Atkinson Hyperlegible Next has Latin only, so the
-     browser takes these for the script and keeps Atkinson for any Latin
-     text inside. */
-  --qm-font-ja: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', YuGothic, 'Noto Sans JP',
-    'Noto Sans CJK JP', sans-serif;
-  --qm-font-zh: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', 'Noto Sans CJK SC', sans-serif;
-  --qm-font-ml: 'Noto Sans Malayalam', 'Malayalam Sangam MN', 'Nirmala UI', Kartika, sans-serif;
-  --qm-font-fa: Vazirmatn, Tahoma, 'Segoe UI', 'Noto Naskh Arabic', sans-serif;
   /* The type scale: 14, 17, 20, 24 and 34px at the browser's default
      16px root. */
   --qm-step--1: 0.875rem;
