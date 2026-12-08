@@ -12,7 +12,7 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 - Type-checked with TypeScript 7 instead of 5.9. `tsconfig.json` no longer sets
   `baseUrl`, which TypeScript 7 removes; the `~/` imports resolve as before
   ([#280](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/280))
-  ([#343](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/343)).
+  ([#344](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/344)).
 
 ## [0.1.0] - unreleased
 

@@ -95,7 +95,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (pulled in by `thebe-core`), which accepts only TypeScript below 6. The
   Dependabot hold on TypeScript majors goes with it
   ([#280](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/280))
-  ([#343](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/343)).
+  ([#344](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/344)).
 - `sanitize-html` 2.17.5 → 2.18.2, with its root `overrides` entry now the
   range `^2.18.2` instead of an exact pin, and `@jupyterlab/apputils` 4.6.5 →
   4.7.7. It reaches the bundle through the Jupyter output renderers. The pin
