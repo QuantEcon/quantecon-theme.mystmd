@@ -1,4 +1,4 @@
-import { useBaseurl, useLinkProvider, withBaseurl } from '@myst-theme/providers';
+import { useLinkProvider } from '@myst-theme/providers';
 import { isLink, type ManualNav, type NavLink } from '~/nav';
 import { CONTENTS_ID } from './Header';
 
@@ -53,7 +53,6 @@ export function ContentsRail({
   onNavigate: () => void;
 }) {
   const Link = useLinkProvider();
-  const baseurl = useBaseurl();
   return (
     <nav id={CONTENTS_ID} className="qm-rail" aria-label="Manual contents">
       {nav.groups.map((group, i) => {
@@ -73,8 +72,9 @@ export function ContentsRail({
                   </li>
                 ) : (
                   <li key={item.slug}>
+                    {/* A router link: the router adds the base URL. */}
                     <Link
-                      to={withBaseurl(item.path, baseurl)}
+                      to={item.path}
                       onClick={onNavigate}
                       {...({ 'aria-current': item.slug === slug ? 'page' : undefined } as object)}
                     >

@@ -7,15 +7,21 @@
  *                  served as a static host serves it
  *   SYSTEM_SITE    the same, with `default_color_scheme: system`
  *   MISSPELT_SITE  the same, with a misspelt `default_color_scheme`
+ *   BASE_SITE      the fixture built by `myst build --html` for the base URL
+ *                  BASE_PATH, as the preview is, and served under it
  */
 export const PORT = process.env.PORT || '3131';
 export const DARK_PORT = process.env.DARK_PORT || '3132';
 export const SYSTEM_PORT = process.env.SYSTEM_PORT || '3133';
 export const MISSPELT_PORT = process.env.MISSPELT_PORT || '3134';
+export const BASE_PORT = process.env.BASE_PORT || '3135';
 export const SITE = `http://localhost:${PORT}`;
 export const DARK_SITE = `http://localhost:${DARK_PORT}`;
 export const SYSTEM_SITE = `http://localhost:${SYSTEM_PORT}`;
 export const MISSPELT_SITE = `http://localhost:${MISSPELT_PORT}`;
+export const BASE_SITE = `http://localhost:${BASE_PORT}`;
+/** The base URL BASE_SITE is built for: every page is under it. */
+export const BASE_PATH = '/some/base';
 /** The misspelt value MISSPELT_SITE is built with. */
 export const MISSPELT_SCHEME = 'ligth';
 

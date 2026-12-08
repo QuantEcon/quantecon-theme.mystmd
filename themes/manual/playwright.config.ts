@@ -1,5 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 import {
+  BASE_PATH,
+  BASE_PORT,
+  BASE_SITE,
   DARK_PORT,
   DARK_SITE,
   MISSPELT_PORT,
@@ -16,10 +19,11 @@ import {
  * served through tests/serve.sh, with the theme under test chosen by
  * THEME_TEMPLATE. Assertions only, no pixel snapshots.
  *
- * Four servers (tests/e2e/sites.ts): the fixture under `myst start`, and
+ * Five servers (tests/e2e/sites.ts): the fixture under `myst start`;
  * three static builds of it whose site default is dark, `system` and a
- * misspelt value, for the colour-scheme tests; the dark one also for the
- * request checks on what a static host serves.
+ * misspelt value, for the colour-scheme tests, the dark one also for the
+ * request checks on what a static host serves; and a static build for a
+ * base URL, served under it, for the link checks.
  */
 const timeout = 300 * 1000;
 
@@ -53,5 +57,11 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
       timeout,
     })),
+    {
+      command: `PORT=${BASE_PORT} BASE_URL=${BASE_PATH} STATIC=1 bash tests/serve.sh`,
+      url: `${BASE_SITE}${BASE_PATH}/`,
+      reuseExistingServer: !process.env.CI,
+      timeout,
+    },
   ],
 });

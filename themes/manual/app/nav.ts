@@ -32,7 +32,7 @@
 /** A page in the contents. */
 export type NavPage = {
   slug: string;
-  /** Its path below the site's base URL: `/` for the index. */
+  /** Its path below the site's base URL, `/` for the index: a router link adds the base. */
   path: string;
   /** The page's name in the contents (`short_title`, else `title`). */
   title: string;
