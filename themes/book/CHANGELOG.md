@@ -7,6 +7,16 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 
 ## [Unreleased]
 
+### Fixed
+
+- Every page has one icon link, under the book's base URL: the root route no
+  longer declares a root-absolute `/favicon.ico`, which on a book served under
+  a sub-path sat beside the base-aware link and 404ed. Root error pages render
+  in the shared document rather than upstream's, so their icon and
+  `/myst-theme.css` links carry the base URL too
+  ([#235](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/235),
+  [#367](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/367)).
+
 ## [0.1.0] - unreleased
 
 > The theme runs on React Router 8 and Vite with `@myst-theme/*` 2.1.1, as the

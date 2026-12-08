@@ -76,6 +76,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   explicit range rather than `$katex`, which npm 10 rejects (the root package
   does not depend on `katex`) and npm 11 silently skipped
   ([#283](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/283)).
+- Every page has one icon link, under the site's base URL. The root route no
+  longer declares a root-absolute `/favicon.ico`, which on a site served under
+  a sub-path sat beside the base-aware link and 404ed. Root error pages (when
+  the content server cannot be reached, say) render in the theme's own
+  document rather than upstream's, so their icon and `/myst-theme.css` links
+  carry the base URL too, and an edition's `lang` and `dir` apply to them
+  ([#235](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/235),
+  [#367](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/367)).
 
 ### Security
 - Moving off Remix v1 clears every deferred Remix-family advisory

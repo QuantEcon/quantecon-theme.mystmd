@@ -129,6 +129,10 @@ THEME_TEMPLATE="$PWD/../../.deploy/quantecon-theme" \
 - `serve-static.sh` / `static-server.mjs` — `myst build --html` of the fixture behind
   a plain file server (fourth port), for the static-build guard
 - `static.spec.ts` — static-build guard, no snapshots (Chromium, `static-chrome`)
+- `base-url.spec.ts` — the icon and `/myst-theme.css` links, at the root and
+  under a sub-path: `serve-static.sh` with `BASE_URL=/qe-site` builds the
+  no-thebe fixture for it and serves it there (fifth port), no snapshots
+  (Chromium, `static-chrome`)
 - `theme.spec.ts` — one full-page snapshot per surface, plus a sidebar-open
   viewport snapshot (the sidebar is off-canvas in the full-page shots — #70
   was invisible to them) (Chromium)
