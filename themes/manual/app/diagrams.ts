@@ -151,7 +151,13 @@ export async function inlineDiagrams(
       if (!source) return fail('it is not one of the site\'s own files');
       const read = await readSvg(source, { fetch: deps.fetch, maxBytes: deps.maxBytes });
       if (!read.ok) return fail(read.reason);
-      const svg = deps.sanitize(read.text, { alt: typeof alt === 'string' ? alt : undefined });
+      // Whatever goes wrong with one diagram leaves it an image, and the page renders.
+      let svg: ReturnType<Sanitize>;
+      try {
+        svg = deps.sanitize(read.text, { alt: typeof alt === 'string' ? alt : undefined });
+      } catch (error) {
+        return fail(`it could not be sanitised (${error instanceof Error ? error.message : String(error)})`);
+      }
       if (!svg.ok) return fail(svg.reason);
       image[DIAGRAM_FIELD] = svg.parts;
     }),

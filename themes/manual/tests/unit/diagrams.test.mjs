@@ -214,6 +214,26 @@ test('inlineDiagrams places each diagram that can be, and warns once for each th
   ]);
 });
 
+test('a diagram whose sanitising throws is left an image, with a warning, and the rest are placed', async () => {
+  const bad = image(`${CDN}bad.svg`, { urlSource: 'diagrams/bad.svg' });
+  const good = image(`${CDN}good.svg`, { urlSource: 'diagrams/good.svg' });
+  const warnings = [];
+  await inlineDiagrams(root(figure('diagram', bad), figure('diagram', good)), {
+    roots: ROOTS,
+    fetch: serve({ [`${CDN}bad.svg`]: '<svg id="boom"/>', [`${CDN}good.svg`]: SVG }),
+    sanitize: (markup, opts) => {
+      if (markup.includes('boom')) throw new RangeError('Maximum call stack size exceeded');
+      return sanitizeSvg(markup, opts);
+    },
+    warn: (message) => warnings.push(message),
+  });
+  assert.equal(diagramParts(bad), undefined);
+  assert.ok(diagramParts(good));
+  assert.deepEqual(warnings, [
+    'The diagram diagrams/bad.svg is shown as an image: it could not be sanitised (Maximum call stack size exceeded).',
+  ]);
+});
+
 test('diagramParts reads only a list of strings', () => {
   assert.deepEqual(diagramParts({ [DIAGRAM_FIELD]: ['<svg>', '</svg>'] }), ['<svg>', '</svg>']);
   assert.equal(diagramParts({ [DIAGRAM_FIELD]: '<svg/>' }), undefined);
