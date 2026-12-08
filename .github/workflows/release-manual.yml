@@ -1,0 +1,121 @@
+name: Release (manual theme)
+
+# Tag-triggered build → zip → GitHub Release for the manual theme
+# (themes/manual), on its own tag series, separate from the lecture theme's
+# `vX.Y.Z` (release.yml) and the book theme's `book-vX.Y.Z`
+# (release-book.yml):
+#
+#   manual-vX.Y.Z  →  a GitHub Release with quantecon-theme-manual.zip
+#
+# Manuals pin a release URL:
+#   …/releases/download/manual-vX.Y.Z/quantecon-theme-manual.zip
+#
+# The zip has the lecture bundle's layout: server/ and renderer/ (two
+# self-contained builds), .env.prod, template.yml (version stamped),
+# package.json, LICENSE, README.md and CHANGELOG.md. It holds the same files
+# as `make build-manual-zip`'s.
+#
+# Guards (both fail the release):
+#   - the tag must be `manual-v` + themes/manual/package.json `version`
+#   - themes/manual/CHANGELOG.md must have a `## [X.Y.Z]` section, which
+#     becomes the release notes
+#
+# The release is never marked "latest": that badge, and
+# /releases/latest, stay with the lecture theme's series.
+#
+# The tag patterns cannot overlap. A tag pattern must match the whole tag
+# name, from its first character: release.yml's `v*.*.*` needs a tag that
+# starts with `v`, and release-book.yml's `book-v*.*.*` one that starts with
+# `book-`, so neither matches `manual-v…`; this pattern needs the `manual-`
+# prefix, so it matches neither `vX.Y.Z` nor `book-vX.Y.Z`.
+# themes/manual/tests/unit/release.test.mjs checks the three patterns against
+# a tag of each series.
+#
+# themes/manual/tests/release-dry-run.sh runs the guard, build and zip steps
+# below on a local checkout, without a tag, and compares the zip with
+# `make build-manual-zip`'s.
+
+on:
+  push:
+    tags: ['manual-v*.*.*']
+
+permissions:
+  contents: write
+
+env:
+  MANUAL: themes/manual
+  ASSET: quantecon-theme-manual
+
+jobs:
+  release:
+    name: Build & publish manual theme zip
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Verify tag matches themes/manual/package.json version
+        run: |
+          VERSION=$(node -p "require('./$MANUAL/package.json').version")
+          if [ "manual-v$VERSION" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match $MANUAL/package.json version manual-v$VERSION — bump the version (see CONTRIBUTING.md \"Releasing the manual theme\") and re-tag."
+            exit 1
+          fi
+
+      - name: Extract release notes from themes/manual/CHANGELOG.md
+        run: |
+          VERSION=$(node -p "require('./$MANUAL/package.json').version")
+          # Same unwrapping as release.yml: GitHub renders release bodies
+          # with single newlines as line breaks.
+          awk -v ver="$VERSION" '
+            index($0, "## [" ver "]") == 1 { flag = 1; next }
+            /^## /                         { flag = 0 }
+            flag
+          ' "$MANUAL/CHANGELOG.md" | awk '
+            function flush() { if (have) { print buf; have = 0 } }
+            /^```/  { flush(); print; infence = !infence; next }
+            infence { print; next }
+            /^ {2,}[^ ]/ && have && $0 !~ /^ +[-*] / {
+              line = $0; sub(/^ +/, "", line); buf = buf " " line; next
+            }
+            /^> [^ ]/ && have && buf ~ /^> / {
+              line = $0; sub(/^> /, "", line); buf = buf " " line; next
+            }
+            { flush(); buf = $0; have = 1 }
+            END { flush() }
+          ' > release-notes.md
+          if ! grep -q '[^[:space:]]' release-notes.md; then
+            echo "::error::$MANUAL/CHANGELOG.md has no \"## [$VERSION]\" section — add the entry and re-tag."
+            exit 1
+          fi
+
+      - run: npm ci
+      - run: npm run compile
+      - run: npm run test:unit
+      - name: Build
+        timeout-minutes: 20
+        run: npm run prod:build -w "$MANUAL"
+
+      - name: Assemble theme bundle and zip
+        run: |
+          VERSION=$(node -p "require('./$MANUAL/package.json').version")
+          DIST="dist/$ASSET"
+          mkdir -p "$DIST"
+          find "$MANUAL/template" -type f -exec cp {} "$DIST" \;
+          cp -r "$MANUAL/build/server" "$DIST/server"
+          cp -r "$MANUAL/build/renderer" "$DIST/renderer"
+          cp "$MANUAL/.env.prod" "$DIST/.env.prod"
+          cp "$MANUAL/CHANGELOG.md" "$DIST/CHANGELOG.md"
+          sed -i "s/VERSION/$VERSION/g" "$DIST/package.json"
+          sed -E "s/^version: .*/version: $VERSION/" "$MANUAL/template.yml" > "$DIST/template.yml"
+          (cd dist && zip -r "../$ASSET.zip" "$ASSET")
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          body_path: release-notes.md
+          files: ${{ env.ASSET }}.zip
+          make_latest: false
