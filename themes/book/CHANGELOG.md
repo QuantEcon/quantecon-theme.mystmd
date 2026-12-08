@@ -7,6 +7,13 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 
 ## [Unreleased]
 
+### Fixed
+
+- The bundle ships Thebe's assets, as the lecture theme's does
+  (`npm run build:thebe`). A stored output that carries HTML, such as a
+  pandas table, is drawn; it was left empty. No page asks for a missing
+  `thebe-core.min.js` any more.
+
 ## [0.1.0] - unreleased
 
 > The theme runs on React Router 8 and Vite with `@myst-theme/*` 2.1.1, as the
