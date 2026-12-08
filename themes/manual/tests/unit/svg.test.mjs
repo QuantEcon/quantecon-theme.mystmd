@@ -210,6 +210,36 @@ test("the SVG keeps its own role and name over the figure's alt text", () => {
   const labelled = parseSvg(inline('<svg aria-labelledby="t"><title id="t">T</title></svg>', 'p-', { alt: 'Alt' }));
   assert.equal(attr(labelled, 'aria-label'), undefined);
   assert.equal(attr(labelled, 'aria-labelledby'), 'p-t');
+  // A <title> of its own names it too, as drawing tools write it; an
+  // aria-label would take its place.
+  const titled = parseSvg(inline('<svg><title>Its title</title><rect/></svg>', 'p-', { alt: 'Alt' }));
+  assert.equal(attr(titled, 'aria-label'), undefined);
+  assert.equal(text(elements(titled).find((el) => el.name === 'title')), 'Its title');
+  // One among several ids is enough, and it may name the element by its own aria-label.
+  const some = parseSvg(inline('<svg aria-labelledby="gone n"><g id="n" aria-label="N"/></svg>', 'p-', { alt: 'Alt' }));
+  assert.equal(attr(some, 'aria-labelledby'), 'gone p-n');
+  assert.equal(attr(some, 'aria-label'), undefined);
+});
+
+test("a name that names nothing is dropped, and the SVG takes the figure's alt text", () => {
+  const nameless = {
+    'an empty aria-label': '<svg aria-label=""><rect/></svg>',
+    'a blank aria-label': '<svg ARIA-LABEL=" \t "><rect/></svg>',
+    'an aria-labelledby to no id in the file': '<svg aria-labelledby="nowhere"><rect/></svg>',
+    'an empty aria-labelledby': '<svg aria-labelledby=" "><rect/></svg>',
+    'an aria-labelledby to an element with no text': '<svg aria-labelledby="t"><title id="t"> </title><rect/></svg>',
+    'an aria-labelledby to an element that is dropped': '<svg aria-labelledby="m"><metadata id="m">Gone</metadata><rect/></svg>',
+    'a blank <title>': '<svg><title>\n  </title><rect/></svg>',
+    'a <title> that is not its own': '<svg><g><title>A group</title></g><rect/></svg>',
+  };
+  for (const [what, markup] of Object.entries(nameless)) {
+    const root = parseSvg(inline(markup, 'p-', { alt: 'Alt' }));
+    const names = root.attrs.filter(([k]) => /^aria-label(ledby)?$/i.test(k));
+    assert.deepEqual(names, [['aria-label', 'Alt']], what);
+    assert.equal(attr(root, 'role'), 'img', what);
+  }
+  // With no alt text either, the attribute that names nothing is still dropped.
+  assert.equal(inline('<svg aria-label=" " aria-labelledby="nowhere"/>'), '<svg role="img"/>');
 });
 
 test('an SVG with no name and no alt text gets role=img alone', () => {

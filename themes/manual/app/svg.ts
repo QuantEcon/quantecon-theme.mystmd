@@ -367,21 +367,52 @@ function serialize(el: SvgElement, ids: Set<string>, out: Piece[]) {
   out.push(`</${el.name}>`);
 }
 
+/** An element's attribute, its name compared in lower case, as an HTML parser reads it. */
+const attrOf = (el: SvgElement, name: string) => el.attrs.find(([k]) => k.toLowerCase() === name)?.[1];
+
+/** The text inside an element. */
+const textOf = (el: SvgElement): string =>
+  el.children.map((c) => (typeof c === 'string' ? c : textOf(c))).join('');
+
 /**
- * The root `<svg>`'s accessible name and role: it keeps its own, and takes
- * `role="img"` and the figure's alt text as its `aria-label` when it has
- * none. With no `viewBox` but a width and a height in user units, it gets
- * the `viewBox` they imply, so it scales to the width of its frame.
+ * The attributes of the root `<svg>`:
+ *
+ * - It keeps its own accessible name: a nonblank `aria-label`, an
+ *   `aria-labelledby` that names an element with text, or a `<title>` of
+ *   its own with text. An `aria-label` or `aria-labelledby` that names
+ *   nothing is dropped. With no name, it takes the figure's alt text as its
+ *   `aria-label`.
+ * - It keeps its own role, and takes `role="img"` when it has none.
+ * - With no `viewBox` but a width and a height in user units, it gets the
+ *   `viewBox` they imply, so it scales to the width of its frame.
  */
-function rootAttrs(attrs: [string, string][], alt: string | undefined): [string, string][] {
-  const has = (name: string) => attrs.some(([k]) => k.toLowerCase() === name.toLowerCase());
-  const value = (name: string) => attrs.find(([k]) => k.toLowerCase() === name.toLowerCase())?.[1];
-  const out = [...attrs];
+function rootAttrs(root: SvgElement, alt: string | undefined): [string, string][] {
+  const has = (name: string) => attrOf(root, name) !== undefined;
+  const byId = new Map(
+    elementsOf(root).flatMap((el): [string, SvgElement][] => {
+      const id = attrOf(el, 'id');
+      return id === undefined ? [] : [[id, el]];
+    }),
+  );
+  const named = (el: SvgElement) => !!(attrOf(el, 'aria-label')?.trim() || textOf(el).trim());
+  const labelled = !!attrOf(root, 'aria-label')?.trim();
+  const labelledBy = (attrOf(root, 'aria-labelledby') ?? '')
+    .split(/\s+/)
+    .some((id) => byId.has(id) && named(byId.get(id)!));
+  const title = root.children.find((c): c is SvgElement => typeof c !== 'string' && c.name === 'title');
+  const titled = !!title && !!textOf(title).trim();
+
+  const out = root.attrs.filter(([k]) => {
+    const name = k.toLowerCase();
+    if (name === 'aria-label') return labelled;
+    if (name === 'aria-labelledby') return labelledBy;
+    return true;
+  });
   if (!has('role')) out.push(['role', 'img']);
-  if (!has('aria-label') && !has('aria-labelledby') && alt?.trim()) out.push(['aria-label', alt.trim()]);
+  if (!labelled && !labelledBy && !titled && alt?.trim()) out.push(['aria-label', alt.trim()]);
   const size = (v: string | undefined) => (v && /^\s*\d+(\.\d+)?(px)?\s*$/.test(v) ? parseFloat(v) : NaN);
-  const [w, h] = [size(value('width')), size(value('height'))];
-  if (!has('viewBox') && w > 0 && h > 0) out.push(['viewBox', `0 0 ${w} ${h}`]);
+  const [w, h] = [size(attrOf(root, 'width')), size(attrOf(root, 'height'))];
+  if (!has('viewbox') && w > 0 && h > 0) out.push(['viewBox', `0 0 ${w} ${h}`]);
   return out;
 }
 
@@ -415,10 +446,12 @@ export function sanitizeSvg(input: string, { alt }: { alt?: string } = {}): Sani
   }
   if (parsed.name !== 'svg') return { ok: false, reason: `its root element is <${parsed.name}>, not <svg>` };
   const found = { style: false };
-  const kept = cleanElement({ ...parsed, attrs: rootAttrs(parsed.attrs, alt) }, found)!;
+  const kept = cleanElement(parsed, found)!;
   if (found.style) {
     return { ok: false, reason: 'it has a <style> element, whose rules would apply to the whole page' };
   }
+  // Read from what is kept, so a name in a dropped element is no name.
+  kept.attrs = rootAttrs(kept, alt);
   const ids = new Set(
     elementsOf(kept).flatMap((el) => el.attrs.filter(([k]) => k.toLowerCase() === 'id').map(([, v]) => v)),
   );
