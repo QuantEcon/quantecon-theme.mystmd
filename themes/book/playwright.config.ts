@@ -18,12 +18,12 @@ export default defineConfig({
   workers: 1,
   reporter: [['list'], ['html', { open: 'never' }]],
   // Baselines are platform-suffixed, as the lecture theme's are: CI compares
-  // against `chromium-linux`, rendered on its own ubuntu-24.04 image. In CI a
-  // missing baseline fails the test rather than being written and passing on
-  // the retry; `--update-snapshots` (and /update-snapshots on a PR) still
-  // writes them.
+  // against `chromium-linux`, rendered on its own ubuntu-24.04 image. A
+  // missing baseline fails its test, without a retry, and its render is left
+  // in test-results as `<name>-actual.png` (CI uploads that directory when the
+  // job fails); `--update-snapshots` (and /update-snapshots on a PR) writes
+  // baselines.
   snapshotPathTemplate: '{testDir}/__snapshots__/{projectName}-{platform}/{arg}{ext}',
-  updateSnapshots: process.env.CI ? 'none' : 'missing',
   use: { baseURL: `http://localhost:${PORT}`, trace: 'on-first-retry' },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1360, height: 900 } } }],
   webServer: {
