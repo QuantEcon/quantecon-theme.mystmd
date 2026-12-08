@@ -218,6 +218,11 @@ jobs:
         run: npm run test:e2e -w themes/manual
         env:
           THEME_TEMPLATE: ${{ github.workspace }}/.deploy/quantecon-theme-manual
+      # release-manual.yml's guard, build and zip steps, run without a tag
+      # (tests/release-dry-run.sh): the zip must match `make build-manual-zip`'s
+      # and the fixture must build from it at a release URL.
+      - name: Dry-run the manual theme's release
+        run: npm run test:release -w themes/manual
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
