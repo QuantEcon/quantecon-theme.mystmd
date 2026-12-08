@@ -225,6 +225,36 @@ test.describe('step lists', () => {
     const step = page.locator('main .steps > ol').nth(1).locator(':scope > li').nth(2);
     await expect(step.locator('strong').first()).toHaveText('Ask if you are still unsure.');
   });
+
+  test("a step's blocks stand apart: a command or a table 0.5rem from the text around it", async ({ page }) => {
+    await page.goto(STEPS);
+    await page.evaluate(() => document.fonts.ready);
+    const steps = page.locator('main .steps > ol').nth(3);
+    await expect(steps.locator(':scope > li > .qm-code')).toHaveCount(1);
+    await expect(steps.locator(':scope > li > .qm-table')).toHaveCount(1);
+    // Every block of a step after its first, in page order, and the space
+    // between its top and the bottom of the block before it.
+    const gaps = await page.locator('main .steps > ol > li > * + *').evaluateAll((blocks) =>
+      blocks.map((block) => {
+        const name = ['qm-code', 'qm-table'].find((c) => block.classList.contains(c)) ?? block.tagName.toLowerCase();
+        const gap = block.getBoundingClientRect().top - block.previousElementSibling!.getBoundingClientRect().bottom;
+        return [name, Math.round(gap * 10) / 10];
+      }),
+    );
+    expect(gaps).toEqual([
+      // A list inside a step, 0.4rem below its paragraph, and the paragraph after it.
+      ['ol', 6.4],
+      ['p', 8],
+      ['ul', 6.4],
+      // A step in two paragraphs.
+      ['p', 8],
+      // A command, and a table, each between two paragraphs.
+      ['qm-code', 8],
+      ['p', 8],
+      ['qm-table', 8],
+      ['p', 8],
+    ]);
+  });
 });
 
 for (const { scheme, site } of SCHEMES) {
