@@ -1,14 +1,16 @@
 import { test, expect, type Page } from '@playwright/test';
 
 /**
- * Evidence for #324, not a decision. The book bundle does not ship Thebe's
- * assets, yet `@myst-theme/jupyter` asks Thebe's loader for them. These tests
- * record what happens today, so that the change #324 settles shows up as a
- * change here:
+ * What happens today with Thebe's assets: the book bundle does not ship
+ * them, yet `@myst-theme/jupyter` asks Thebe's loader for them. These tests
+ * record that behaviour rather than a choice. Whether to ship the assets or
+ * keep Thebe out is an open decision
+ * (QuantEcon/quantecon-theme.mystmd#324), and either answer changes what
+ * these tests see:
  *
- * - Option 1 (ship the Thebe assets): the 404s go, and the HTML output is drawn.
- * - Option 2 (keep Thebe out): the 404s go, and the HTML output is knowingly
- *   left undrawn, with what the reader sees instead written down.
+ * - Ship the Thebe assets: the 404s go, and the HTML output is drawn.
+ * - Keep Thebe out: the 404s go, and the HTML output is knowingly left
+ *   undrawn, with what the reader sees instead written down.
  *
  * Whichever is chosen, rewrite these two tests to assert it.
  */
@@ -22,7 +24,7 @@ function watch404s(page: Page) {
   return missing;
 }
 
-test.describe('Thebe assets (#324, evidence)', () => {
+test.describe('Thebe assets, as they are today', () => {
   test('which pages request a file the bundle does not ship', async ({ page }, info) => {
     // Today: every page that renders an article asks for thebe-core.min.js
     // (thebe-react adds the script tag after hydration); the contents page,
