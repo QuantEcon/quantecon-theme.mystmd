@@ -25,8 +25,9 @@ A note.
 A tip.
 ```
 
+% A title that ends in its own punctuation (tests/e2e: "admonitions").
 ```{hint} Why does this matter?
-A hint, whose title ends in its own punctuation (tests/e2e: "admonitions").
+A hint.
 ```
 
 ```{important}
