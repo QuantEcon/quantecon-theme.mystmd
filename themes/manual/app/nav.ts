@@ -3,19 +3,28 @@
  * the contents rail, the page header's eyebrow and the previous and next
  * links.
  *
- * mystmd flattens the `myst.yml` toc into `project.pages`, in reading order:
- * each group's title is an entry with a title and no slug, followed by the
- * group's pages. The index page is not in that list (it is `project.index`),
- * and mystmd requires it to be the toc's first entry, so it stands before
- * every group. Here it leads the contents in a group without a title.
+ * mystmd flattens the `myst.yml` toc into `project.pages`, in reading order,
+ * each entry with its depth in the toc as `level` (1 at the top): a toc title
+ * is an entry with a title and neither slug nor url, followed by the entries
+ * under it, one level deeper; a toc `url:` is an entry with a url and no
+ * slug. The index page is not in that list (it is `project.index`), and
+ * mystmd requires it to be the toc's first entry, so it stands before every
+ * group. Here it leads the contents in a group without a title.
  *
  * The manifest carries no title for the index page, so the caller passes its
  * name (pageName of the index page's frontmatter, loaded in app/root.tsx);
  * without one the index takes the project's title.
  *
- * Pages nested under another page are listed flat in their group: a manual's
- * contents are one level deep. A title nested inside a group starts a group
- * of its own, and a title with no pages under it is dropped.
+ * The contents are one level deep: each toc title starts a group, nested or
+ * not, and pages nested under another page are listed flat in their group.
+ * An entry at or above a title's level is no longer under that title. The
+ * entries that follow a group but are under no title, or under the title of
+ * an enclosing group, are listed in a group without a title, up to the next
+ * title. A page's group (its eyebrow) is the innermost title it is under. A
+ * group with nothing in it is dropped.
+ *
+ * A toc `url:` is listed as a link where it stands; the previous and next
+ * links skip it.
  *
  * Plain TypeScript with no imports, so tests/unit runs it under `node --test`.
  */
@@ -31,8 +40,19 @@ export type NavPage = {
   group?: string;
 };
 
-/** A toc group: its title (none for the index's group) and its pages. */
-export type NavGroup = { title?: string; pages: NavPage[] };
+/** A toc `url:` entry: a link out of the manual. */
+export type NavLink = {
+  url: string;
+  /** Its `title`, else the URL itself. */
+  title: string;
+  /** `open_in_same_tab` in the toc; otherwise it opens in a new tab. */
+  sameTab?: boolean;
+};
+
+export type NavItem = NavPage | NavLink;
+
+/** A group of the contents: its toc title (none for an untitled group) and what is listed in it. */
+export type NavGroup = { title?: string; items: NavItem[] };
 
 export type ManualNav = {
   groups: NavGroup[];
@@ -40,9 +60,21 @@ export type ManualNav = {
   order: NavPage[];
 };
 
-type ManifestPage = { slug?: string; title?: string; short_title?: string };
+type ManifestPage = {
+  slug?: string;
+  url?: string;
+  open_in_same_tab?: boolean;
+  title?: string;
+  short_title?: string;
+  level?: number;
+};
 
 type ProjectLike = { index?: string; title?: string; pages?: ManifestPage[] };
+
+/** A toc title the entries being read are under. */
+type OpenTitle = { title?: string; level: number };
+
+export const isLink = (item: NavItem): item is NavLink => 'url' in item;
 
 /** A page's name in the contents, as pageName (app/title.ts) gives it. */
 const nameOf = (p: { title?: string; short_title?: string }) => (p.short_title || p.title || '').trim();
@@ -52,27 +84,46 @@ const urlOf = (slug: string) => slug.replace(/\.index$/, '').replace(/\./g, '/')
 
 export function buildNav(project?: ProjectLike | null, indexTitle?: string): ManualNav {
   const groups: NavGroup[] = [];
-  const lead: NavGroup = { pages: [] };
-  groups.push(lead);
+  // The toc titles the entry being read is under, outermost first.
+  const open: OpenTitle[] = [];
+  // The group being filled, and the innermost title its entries are under.
+  let current: NavGroup = { items: [] };
+  let under: OpenTitle | undefined;
+  groups.push(current);
   if (project?.index) {
-    lead.pages.push({ slug: project.index, path: '/', title: (indexTitle || project.title || '').trim() });
+    current.items.push({ slug: project.index, path: '/', title: (indexTitle || project.title || '').trim() });
   }
-  let current = lead;
   for (const entry of project?.pages ?? []) {
-    if (!entry.slug) {
-      current = { title: nameOf(entry) || undefined, pages: [] };
+    // mystmd gives every entry a level; one without is taken as top level.
+    const level = entry.level ?? 1;
+    while (open.length > 0 && open[open.length - 1].level >= level) open.pop();
+    if (!entry.slug && !entry.url) {
+      under = { title: nameOf(entry) || undefined, level };
+      open.push(under);
+      current = { title: under.title, items: [] };
       groups.push(current);
       continue;
     }
-    current.pages.push({
+    const parent = open[open.length - 1];
+    if (parent !== under) {
+      under = parent;
+      current = { items: [] };
+      groups.push(current);
+    }
+    if (!entry.slug) {
+      const url = entry.url as string;
+      current.items.push({ url, title: nameOf(entry) || url, ...(entry.open_in_same_tab ? { sameTab: true } : {}) });
+      continue;
+    }
+    current.items.push({
       slug: entry.slug,
       path: `/${urlOf(entry.slug)}`,
       title: nameOf(entry) || entry.slug,
-      group: current.title,
+      group: parent?.title,
     });
   }
-  const kept = groups.filter((g) => g.pages.length > 0);
-  return { groups: kept, order: kept.flatMap((g) => g.pages) };
+  const kept = groups.filter((g) => g.items.length > 0);
+  return { groups: kept, order: kept.flatMap((g) => g.items.filter((item): item is NavPage => !isLink(item))) };
 }
 
 /** The page with this slug, and the pages before and after it in reading order. */

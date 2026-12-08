@@ -216,6 +216,14 @@
   color: var(--qm-accent-strong);
   font-weight: 650;
 }
+/* A toc `url:` entry's arrow, at the end of its line. */
+.qm-nav-external svg {
+  flex: none;
+  align-self: center;
+  width: 0.85em;
+  height: 0.85em;
+  color: var(--qm-muted);
+}
 
 /* on-page outline */
 .qm-outline__title {

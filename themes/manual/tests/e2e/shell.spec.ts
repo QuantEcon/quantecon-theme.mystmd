@@ -1,5 +1,5 @@
 import { test, expect, type Page, type Request } from '@playwright/test';
-import { CONTENTS, DARK_SITE, PAGES, SITE } from './sites';
+import { CONTENTS, DARK_SITE, ORDER, PAGES, SITE } from './sites';
 
 /**
  * The page shell (app/components/Shell.tsx): the header, the contents rail
@@ -13,9 +13,6 @@ const WIDTHS = [390, 768, 1280];
 const DRAWER_BELOW = 900;
 /** From this width the outline is shown. */
 const OUTLINE_FROM = 1200;
-
-/** Every page in reading order, with its name in the contents. */
-const ORDER = CONTENTS.flatMap((g) => g.pages);
 
 /** Fails the test on any uncaught error, including React hydration errors (#418/#423). */
 function watchErrors(page: Page) {
@@ -47,19 +44,28 @@ const menuButton = (page: Page) =>
 const outline = (page: Page) => page.getByRole('navigation', { name: 'On this page', includeHidden: true });
 const pager = (page: Page) => page.getByRole('navigation', { name: 'Previous and next pages' });
 
-/** The rail lists every toc group and page, in order, with `current` marked. */
+/** The text of a toc `url:` entry's link in the rail, which opens in a new tab. */
+const NEW_TAB = ' (opens in a new tab)';
+
+/**
+ * The rail lists every toc group, page and link, in order, with `current`
+ * marked.
+ */
 async function expectContents(page: Page, current: string) {
   const nav = rail(page);
   const lists = nav.getByRole('list');
   await expect(lists).toHaveCount(CONTENTS.length);
   for (const [i, group] of CONTENTS.entries()) {
-    // Each group's pages are a list named by the group's title, which is
+    // Each group's entries are a list named by the group's title, which is
     // shown as an uppercase heading; the index's list has no title.
     const list = group.group ? nav.getByRole('list', { name: group.group, exact: true }) : lists.nth(i);
     await expect(list).toBeVisible();
-    await expect(list.getByRole('link')).toHaveText(group.pages.map((p) => p.name));
+    await expect(list.getByRole('link')).toHaveText(group.pages.map((p) => ('url' in p ? p.name + NEW_TAB : p.name)));
     const hrefs = await list.getByRole('link').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
-    expect(hrefs.map(pathOf)).toEqual(group.pages.map((p) => p.path));
+    // A page by its path, a link out of the site by its URL as written.
+    expect(hrefs.map((href, j) => ('url' in group.pages[j] ? href : pathOf(href)))).toEqual(
+      group.pages.map((p) => ('url' in p ? p.url : p.path)),
+    );
     if (group.group) {
       const title = nav.getByText(group.group, { exact: true });
       await expect(title).toBeVisible();
@@ -261,6 +267,22 @@ for (const width of WIDTHS) {
     });
   });
 }
+
+test('a toc url is a link out of the site in the rail, opening in a new tab, which the pager skips', async ({
+  page,
+}) => {
+  await open(page, '/review-round/');
+  const link = rail(page).getByRole('link', { name: `Reading a review pull request${NEW_TAB}`, exact: true });
+  await expect(link).toHaveAttribute('href', 'https://quantecon.github.io/project-translation/reading-a-pr.html');
+  await expect(link).toHaveAttribute('target', '_blank');
+  await expect(link).toHaveAttribute('rel', 'noreferrer');
+  // Marked with an arrow; the words about the new tab are not shown.
+  await expect(link.locator('svg')).toBeVisible();
+  const hint = link.locator('.qm-visually-hidden');
+  await expect(hint).toHaveText(NEW_TAB);
+  expect((await hint.boundingBox())!.width).toBeLessThanOrEqual(1);
+  await expect(pager(page).getByRole('link', { name: /^Next/ })).toHaveText('NextReviewing on GitHub');
+});
 
 test.describe('the page header and headings', () => {
   test("a page's eyebrow is its toc group, its lede the frontmatter subtitle", async ({ page }) => {

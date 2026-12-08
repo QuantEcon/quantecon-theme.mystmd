@@ -19,12 +19,17 @@ export const MISSPELT_SITE = `http://localhost:${MISSPELT_PORT}`;
 /** The misspelt value MISSPELT_SITE is built with. */
 export const MISSPELT_SCHEME = 'ligth';
 
+/** A page in the contents, by its path and its name there. */
+export type ContentsPage = { path: string; name: string };
+/** A toc `url:` entry in the contents, by its URL and its name there. */
+export type ContentsLink = { url: string; name: string };
+
 /**
  * The fixture manual's contents (tests/fixture/myst.yml.in), as the contents
  * rail shows them: the index first with no group title, then each toc group's
- * title and pages, each page by its path and its name in the contents.
+ * title and entries: its pages, and a link out of the site.
  */
-export const CONTENTS: { group?: string; pages: { path: string; name: string }[] }[] = [
+export const CONTENTS: { group?: string; pages: (ContentsPage | ContentsLink)[] }[] = [
   { pages: [{ path: '/', name: 'Welcome' }] },
   { group: 'Start here', pages: [{ path: '/how-it-works/', name: 'How an edition is built' }] },
   { group: 'Getting started', pages: [{ path: '/getting-started/', name: 'Access and set-up' }] },
@@ -32,6 +37,7 @@ export const CONTENTS: { group?: string; pages: { path: string; name: string }[]
     group: 'Reviewing a lecture',
     pages: [
       { path: '/review-round/', name: 'How a review round works' },
+      { url: 'https://quantecon.github.io/project-translation/reading-a-pr.html', name: 'Reading a review pull request' },
       { path: '/reviewing-on-github/', name: 'Reviewing on GitHub' },
     ],
   },
@@ -44,5 +50,8 @@ export const CONTENTS: { group?: string; pages: { path: string; name: string }[]
   },
 ];
 
+/** Every page of the fixture manual, in toc order, by its path and its name in the contents. */
+export const ORDER = CONTENTS.flatMap((g) => g.pages.filter((p): p is ContentsPage => 'path' in p));
+
 /** Every page of the fixture manual, in toc order. */
-export const PAGES = CONTENTS.flatMap((g) => g.pages.map((p) => p.path));
+export const PAGES = ORDER.map((p) => p.path);
