@@ -370,6 +370,12 @@ test.describe('a link to a diagram', () => {
     // The preview's markers, under a prefix of their own; no second figure id.
     expect(previewIds).toHaveLength(2);
     expect(previewIds.every((id) => /-parts-arrow(-accent)?$/.test(id))).toBe(true);
+    // The whole diagram, scaled to fit the preview, rather than cut off at the 600px it keeps in the page.
+    const fits = await preview.evaluate((svg) => {
+      const box = svg.parentElement!;
+      return box.scrollWidth <= box.clientWidth && svg.getBoundingClientRect().width < 600;
+    });
+    expect(fits).toBe(true);
     await page.mouse.move(0, 0);
     await link.click();
     await expect(figure).toBeInViewport();

@@ -21,8 +21,10 @@
   border-radius: var(--qm-radius);
   background: var(--qm-surface);
 }
-/* The SVG keeps its text legible on a narrow screen: below 600px it stops
-   shrinking and scrolls sideways inside the frame, so the page does not. */
+/* In the page, the SVG keeps its text legible on a narrow screen: below
+   600px it stops shrinking and scrolls sideways inside the frame, so the
+   page does not. A cross-reference preview, a glimpse 500px wide, shows the
+   whole diagram, scaled to fit. */
 .qm-diagram {
   overflow-x: auto;
 }
@@ -30,6 +32,8 @@
   display: block;
   width: 100%;
   height: auto;
+}
+.qm-doc .qm-diagram > svg {
   min-width: 600px;
 }
 .qm-doc figure.diagram > figcaption {
