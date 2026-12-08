@@ -377,7 +377,9 @@ On a pull request that changes what the manual preview is built from
 (`themes/manual`, `packages/common`, `preview.yml`, the `Makefile` or the root
 package files), a check after the deploy then fails the job unless the
 manual's home page and the first page of each of its contents groups are
-staged as pages of the manual theme and served by GitHub Pages.
+staged as pages of the manual theme. It warns, without failing, if GitHub
+Pages has not served those pages within ten minutes: a Pages deployment can
+be slow, or be cancelled by the next push to `gh-pages`.
 
 **The manual theme's tests.** The `manual` job in `ci.yml` ("Manual theme")
 builds the manual theme with `make build-manual`, then runs its unit tests,
