@@ -134,16 +134,21 @@ test.describe('the colour-scheme toggle', () => {
     await hydrated(page);
     const toggle = page.getByRole('button', { name: /^Colour theme:/ });
     await expect(toggle).toHaveCSS('border-top-left-radius', '8px');
+    // The tab order starts with the skip link, then the header: the brand,
+    // the search button and the toggle. The brand is a link with no corners
+    // of its own.
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    const link = page.getByRole('banner').getByRole('link', { name: /Translation Manual/ });
+    await expect(link).toBeFocused();
+    expect(await link.evaluate((el) => el.matches(':focus-visible'))).toBe(true);
+    await expect(link).toHaveCSS('outline-style', 'solid');
+    await expect(link).toHaveCSS('border-top-left-radius', '4px');
+    await page.keyboard.press('Tab');
     await page.keyboard.press('Tab');
     await expect(toggle).toBeFocused();
     expect(await toggle.evaluate((el) => el.matches(':focus-visible'))).toBe(true);
     await expect(toggle).toHaveCSS('outline-style', 'solid');
     await expect(toggle).toHaveCSS('border-top-left-radius', '8px');
-    // The next stop is a link in the page, which has no corners of its own.
-    await page.keyboard.press('Tab');
-    const link = page.locator('a:focus-visible');
-    await expect(link).toHaveCount(1);
-    await expect(link).toHaveCSS('outline-style', 'solid');
-    await expect(link).toHaveCSS('border-top-left-radius', '4px');
   });
 });
