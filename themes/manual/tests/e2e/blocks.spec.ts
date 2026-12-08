@@ -255,6 +255,15 @@ test.describe('step lists', () => {
       ['p', 8],
     ]);
   });
+
+  test("code in a table's header cell keeps its case", async ({ page }) => {
+    await page.goto(STEPS);
+    const th = page.locator('main .steps .qm-table thead th').nth(1);
+    // The rendered text: the header's words upper-cased, its code as written.
+    await expect(th).toHaveText('FILE IN glossary/', { useInnerText: true });
+    await expect(th.locator('code')).toHaveCSS('text-transform', 'none');
+    await expect(th.locator('code')).toHaveCSS('letter-spacing', 'normal');
+  });
 });
 
 for (const { scheme, site } of SCHEMES) {

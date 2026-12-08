@@ -118,6 +118,11 @@
   text-transform: uppercase;
   white-space: nowrap;
 }
+/* Code and keys in a header cell keep their own case and spacing. */
+.qm-doc .qm-table thead th :where(code, kbd) {
+  text-transform: none;
+  letter-spacing: normal;
+}
 /* Upstream tints a row under the pointer; the prototype does not, and the
    cells' text is checked for contrast on the page's background only. */
 .qm-doc .qm-table tr:hover > td {
