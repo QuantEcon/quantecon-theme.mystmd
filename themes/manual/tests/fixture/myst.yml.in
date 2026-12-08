@@ -24,5 +24,6 @@ project:
       children:
         - file: vocabulary.md
         - file: changes.md
+# Keep `site` the last block: tests/serve.sh appends site options to it.
 site:
   template: __THEME__

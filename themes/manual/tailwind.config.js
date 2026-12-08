@@ -16,6 +16,12 @@ module.exports = {
   theme: {
     extend: {
       ...mystTheme.themeExtensions,
+      // The base faces, and the `font-sans` / `font-mono` utilities the
+      // stock components use, are the theme's (styles/tokens.css).
+      fontFamily: {
+        sans: 'var(--qm-font-body)',
+        mono: 'var(--qm-font-mono)',
+      },
     },
   },
   plugins: [require('@tailwindcss/typography')],

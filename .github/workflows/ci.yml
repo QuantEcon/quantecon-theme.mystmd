@@ -184,10 +184,11 @@ jobs:
           path: themes/book/playwright-report/
           retention-days: 7
 
-  # The manual theme (themes/manual): builds its bundle, then serves the
-  # fixture manual with `myst start` from that bundle and checks the index
-  # page (tests/smoke.sh). On ubuntu-24.04, the book job's image, so the two
-  # theme jobs build and serve their fixtures on the same system.
+  # The manual theme (themes/manual): builds its bundle, serves the fixture
+  # manual with `myst start` from that bundle and checks the index page
+  # (tests/smoke.sh), then runs the theme's Playwright tests against the
+  # fixture. On ubuntu-24.04, the book job's image, so the two theme jobs
+  # build and serve their fixtures on the same system.
   manual:
     name: Manual theme
     runs-on: ubuntu-24.04
@@ -206,3 +207,15 @@ jobs:
         run: npm run test:smoke -w themes/manual
         env:
           THEME_TEMPLATE: ${{ github.workspace }}/.deploy/quantecon-theme-manual
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run the manual theme's tests
+        run: npm run test:e2e -w themes/manual
+        env:
+          THEME_TEMPLATE: ${{ github.workspace }}/.deploy/quantecon-theme-manual
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: manual-playwright-report
+          path: themes/manual/playwright-report/
+          retention-days: 7

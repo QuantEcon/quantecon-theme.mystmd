@@ -1,0 +1,117 @@
+// WCAG 2 contrast of every text, link and accent pair the theme draws, in
+// both colour modes, computed from the tokens in styles/tokens.css.
+//
+// Text must reach 4.5:1 (WCAG 1.4.3, AA for body-size text). The accent is
+// also drawn as a line (the focus ring, a diagram's flow lines), which must
+// reach 3:1 against what it sits on (WCAG 1.4.11).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const css = readFileSync(new URL('../../styles/tokens.css', import.meta.url), 'utf8').replace(
+  /\/\*[\s\S]*?\*\//g,
+  '',
+);
+
+/** The `--qm-*` declarations of the block whose selector is exactly `selector`. */
+function tokens(selector) {
+  const blocks = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].filter(([, sel]) => sel.trim() === selector);
+  assert.equal(blocks.length, 1, `one \`${selector}\` block in styles/tokens.css`);
+  return Object.fromEntries(
+    [...blocks[0][2].matchAll(/(--qm-[\w-]+)\s*:\s*([^;]+);/g)].map(([, name, value]) => [name, value.trim()]),
+  );
+}
+
+const MODES = { light: tokens(':root'), dark: { ...tokens(':root'), ...tokens(':root.dark') } };
+
+function rgb(hex) {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex);
+  assert.ok(m, `${hex} is a six-digit hex colour`);
+  return [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16) / 255);
+}
+
+/** WCAG 2 relative luminance. */
+function luminance(hex) {
+  const [r, g, b] = rgb(hex).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrast(a, b) {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/** Hue in degrees. */
+function hue(hex) {
+  const [r, g, b] = rgb(hex);
+  const max = Math.max(r, g, b);
+  const d = max - Math.min(r, g, b);
+  if (d === 0) return 0;
+  const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return (h * 60 + 360) % 360;
+}
+
+// [foreground, background, where the theme draws it]
+const TEXT = [
+  ['fg', 'bg', 'body text on the page'],
+  ['fg', 'surface', 'body text on a surface (tip callout, kbd, table header)'],
+  ['fg', 'surface-2', 'diagram node labels on surface-2'],
+  ['fg', 'accent-soft', 'body text in a note callout, selected text'],
+  ['fg', 'code-bg', 'code on the code background'],
+  ['fg', 'caution-soft', 'body text in a rule callout'],
+  ['muted', 'bg', 'muted text on the page (lede, page date, outline, captions)'],
+  ['muted', 'surface', 'muted text on a surface (table header, tip label)'],
+  ['muted', 'surface-2', 'diagram band labels on surface-2'],
+  ['muted', 'accent-soft', "a page's native name on the current page's tint"],
+  ['accent', 'bg', 'a link on the page'],
+  ['accent', 'surface', 'a link on a surface (tip callout)'],
+  ['accent', 'accent-soft', 'a link in a note callout'],
+  ['accent', 'code-bg', 'a link around inline code'],
+  ['accent-strong', 'bg', 'a hovered link, the active outline entry'],
+  ['accent-strong', 'surface', 'diagram flow labels on the figure'],
+  ['accent-strong', 'surface-2', 'diagram flow labels over a band'],
+  ['accent-strong', 'accent-soft', 'the current page in the contents, a note label, a step number'],
+  ['caution', 'caution-soft', 'a rule callout title, the status chip'],
+];
+const NON_TEXT = [
+  ['accent', 'bg', 'the focus ring and diagram flow lines on the page'],
+  ['accent', 'surface', 'the focus ring and diagram flow lines on a surface'],
+  ['accent', 'surface-2', 'diagram flow lines over a band'],
+];
+
+for (const [mode, t] of Object.entries(MODES)) {
+  for (const [list, floor] of [
+    [TEXT, 4.5],
+    [NON_TEXT, 3],
+  ]) {
+    for (const [fg, bg, where] of list) {
+      const a = t[`--qm-${fg}`];
+      const b = t[`--qm-${bg}`];
+      const ratio = contrast(a, b);
+      test(`${mode}: ${where}: --qm-${fg} ${a} on --qm-${bg} ${b} is ${ratio.toFixed(2)}:1, at least ${floor}:1`, () => {
+        assert.ok(ratio >= floor, `${ratio.toFixed(3)}:1 is under ${floor}:1`);
+      });
+    }
+  }
+}
+
+test("light mode's accent is QuantEcon's link blue, #0072bc", () => {
+  assert.equal(MODES.light['--qm-accent'].toLowerCase(), '#0072bc');
+});
+
+test("dark mode's accents are a lighter blue of the same hue", () => {
+  const light = MODES.light['--qm-accent'];
+  const dark = MODES.dark['--qm-accent'];
+  assert.ok(luminance(dark) > luminance(light), `${dark} is lighter than ${light}`);
+  for (const name of ['--qm-accent', '--qm-accent-strong', '--qm-accent-soft']) {
+    const h = hue(MODES.dark[name]);
+    assert.ok(Math.abs(h - hue(light)) < 2, `${name} ${MODES.dark[name]}: hue ${h.toFixed(1)}`);
+  }
+});
+
+test('dark mode gives every colour token a value of its own', () => {
+  const isColour = (v) => /^(#|rgb)/.test(v) || /\brgb\(/.test(v);
+  const light = Object.keys(tokens(':root')).filter((k) => isColour(tokens(':root')[k]));
+  const dark = Object.keys(tokens(':root.dark')).filter((k) => isColour(tokens(':root.dark')[k]));
+  assert.deepEqual(dark.sort(), light.sort());
+});
