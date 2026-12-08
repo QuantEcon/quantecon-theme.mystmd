@@ -6,8 +6,9 @@ import { BASE_PATH, BASE_SITE, PAGES } from './sites';
  * as the previews are) and served under it (tests/serve.sh). The theme's
  * links to the book's pages carry the base URL once and lead to their pages.
  * Those are the links in the masthead, the breadcrumb's menus, the drawer,
- * the contents, the cover and previous / next. The icon is linked under the
- * base URL too.
+ * the contents, the cover and previous / next, and the search's results.
+ * The icon is linked once, under the base URL; at the host's root (the
+ * fixture's other build) it is linked once, at the root.
  *
  * A static build follows its links with a full page load, which the client
  * hydrates and then draws, so the links are checked after hydration on every
@@ -64,6 +65,13 @@ async function expectLinksUnderBase(page: Page, path: string) {
   expect(below((await page.locator('.qb-masthead a.qb-icon').getAttribute('href'))!)).toBe('/contents/');
 }
 
+/** The page links the icon exactly once, at `href`, and the server has it. */
+async function expectIcon(page: Page, path: string, href: string) {
+  const icons = await page.locator('link[rel="icon"]').evaluateAll((ls) => ls.map((l) => l.getAttribute('href')));
+  expect(icons, `icon links on ${path}`).toEqual([href]);
+  expect((await page.request.get(new URL(href, page.url()).href)).status(), `icon ${href}`).toBe(200);
+}
+
 /** After a page load: the page at `path` has hydrated without errors. */
 async function expectAt(page: Page, path: string, errors: string[]) {
   await expect.poll(() => below(page.url())).toBe(path);
@@ -78,12 +86,7 @@ test.describe('under a base URL', () => {
       await page.goto(at(path));
       await expectAt(page, path, errors);
       await expectLinksUnderBase(page, path);
-      const icons = await page.locator('link[rel="icon"]').evaluateAll((ls) => ls.map((l) => l.getAttribute('href')));
-      expect(icons.length, `icon links on ${path}`).toBeGreaterThan(0);
-      for (const href of icons) {
-        expect(href!.startsWith(`${BASE_PATH}/`), `icon ${href} on ${path}`).toBe(true);
-        expect((await page.request.get(new URL(href!, BASE_SITE).href)).status(), `icon ${href}`).toBe(200);
-      }
+      await expectIcon(page, path, `${BASE_PATH}/favicon.ico`);
     }
   });
 
@@ -127,5 +130,34 @@ test.describe('under a base URL', () => {
     await expectAt(page, '/notebook/', errors);
     await page.locator('.qb-masthead a.qb-icon').click();
     await expectAt(page, '/contents/', errors);
+  });
+
+  test("a search result's link, and Enter on it, lead to its page", async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto(at('/ch-one/'));
+    await expectAt(page, '/ch-one/', errors);
+    await page.locator('.qb-masthead button[aria-label="Search"]').click();
+    // The word is the notebook's title, and on no other page.
+    await page.getByRole('dialog').getByPlaceholder('Search').fill('Simulation');
+    const first = page.locator('[role="listbox"][aria-label="Search results"] a').first();
+    await expect(first).toBeVisible();
+    // The results are drawn on the client, so their links are checked with the rest.
+    await expectLinksUnderBase(page, '/ch-one/');
+    expect(below((await first.getAttribute('href'))!)).toBe('/notebook/');
+    // Enter goes by the Document's navigate, not by the link.
+    await page.keyboard.press('Enter');
+    await expectAt(page, '/notebook/', errors);
+  });
+});
+
+test.describe("at the host's root", () => {
+  test('every page links the icon once, at the root', async ({ page }) => {
+    const errors = watchErrors(page);
+    for (const path of PAGES) {
+      await page.goto(path);
+      await hydrated(page);
+      expect(errors).toEqual([]);
+      await expectIcon(page, path, '/favicon.ico');
+    }
   });
 });
