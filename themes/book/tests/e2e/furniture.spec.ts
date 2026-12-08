@@ -132,6 +132,8 @@ test.describe('furniture', () => {
     const refs = page.locator('#references.qb-notes');
     await expect(refs.locator('.myst-bibliography-header')).toHaveText(/References/);
     expect(await css(refs.locator('.myst-bibliography-header'), 'text-transform')).toBe('uppercase');
+    // Muted, not faint: a heading is read (workspace-themes#48, decision 4).
+    expect(await css(refs.locator('.myst-bibliography-header'), 'color')).toBe(await token(page, '--qb-muted'));
     await expect(refs.locator('.myst-bibliography-item')).toHaveCount(3);
     expect(await css(refs.locator('.myst-bibliography-item'), 'text-indent')).not.toBe('0px');
     expect(errors).toEqual([]);
@@ -178,10 +180,17 @@ test.describe('furniture', () => {
 
     const notes = page.locator('#footnotes.qb-notes');
     await expect(notes.locator('.myst-footnotes-item')).toHaveCount(4);
-    // Headed "Notes" in the faint colour; the notes in the muted colour.
+    // Headed "Notes", the heading, the notes and their numbers all in the
+    // muted colour: `faint` is for decoration only (workspace-themes#48, d4).
     await expect(notes.locator('.myst-footnotes-header')).toHaveText(/^Notes/);
-    expect(await css(notes.locator('.myst-footnotes-header'), 'color')).toBe(await token(page, '--qb-faint'));
+    expect(await css(notes.locator('.myst-footnotes-header'), 'color')).toBe(await token(page, '--qb-muted'));
     expect(await css(notes.locator('.myst-footnotes-list'), 'color')).toBe(await token(page, '--qb-muted'));
+    expect(
+      await notes
+        .locator('.myst-footnotes-item')
+        .first()
+        .evaluate((el) => getComputedStyle(el, '::marker').color),
+    ).toBe(await token(page, '--qb-muted'));
     // The ↩ shown, running on after the note in its face and colour, as the
     // design's `.footnotes li` has it (`a.plain`).
     const item = notes.locator('.myst-footnotes-item').first();

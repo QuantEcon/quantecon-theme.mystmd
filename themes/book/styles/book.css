@@ -1067,8 +1067,10 @@ details.qb-env[open] > summary::after {
    Upstream's sections (`myst-footnotes`, `myst-bibliography`), each closed
    off by one hairline over the column, headed by a mono kicker. The theme
    passes `qb-notes` as the section's class (app/components/Pages.tsx).
-   Sizes and colours follow the design's `.footnotes`: the notes at 0.9em in
-   the muted colour, the kicker at 0.82em of that in the faint colour. */
+   Sizes follow the design's `.footnotes`: the notes at 0.9em, the kicker at
+   0.82em of that. Both are in the muted colour: the design's `faint` is kept
+   for rules and ornaments, not text a reader has to read
+   (QuantEcon/workspace-themes#48, decision 4). */
 .qb-notes {
   margin-top: 3.5em;
   font-size: 0.9em;
@@ -1089,7 +1091,7 @@ details.qb-env[open] > summary::after {
   line-height: 1.18;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--qb-faint) !important;
+  color: var(--qb-muted) !important;
   margin: 0 0 0.8em;
 }
 .qb-notes .myst-footnotes-list,
@@ -1111,8 +1113,9 @@ details.qb-env[open] > summary::after {
   margin: 0.5em 0;
   scroll-margin-top: calc(var(--qb-masthead-h) + 16px);
 }
+/* A note's number is read, to find the note: muted, not faint. */
 .qb-notes .myst-footnotes-item::marker {
-  color: var(--qb-faint);
+  color: var(--qb-muted);
 }
 .qb-notes .myst-footnotes-item:target .myst-footnote-content {
   color: var(--qb-ink);
