@@ -14,29 +14,29 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   families. Collapsible admonitions and `{dropdown}` fold with the
   environments' ▸ / ▾. A new `--qb-c-danger` token, AA in light and dark,
   colours danger and error; a generic `{admonition}`, which has no kind,
-  takes the proofs' grey rather than note-blue ([#282](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/282)).
+  takes the proofs' grey rather than note-blue ([#327](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/327)).
 - Citations in every form set upright in the text colour with a dotted
   hairline, and the references as author–year entries with a hanging indent
-  ([#282](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/282)).
+  ([#327](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/327)).
 - Hover cards for citations, footnotes and cross-references to equations,
   figures, tables, environments and sections, on the paper with a hairline
-  border ([#282](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/282)).
-- The search dialog in the Manuscript style ([#282](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/282)).
+  border ([#327](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/327)).
+- The search dialog in the Manuscript style ([#327](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/327)).
 - Behavioural tests for each of these on the fixture book, which gains a
   bibliography, admonitions, a labelled equation, figure and table, and an
-  aside ([#282](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/282)).
+  aside ([#327](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/327)).
 
 ### Changed
 
 - Exercises and solutions no longer share their rule with admonitions; they
-  look as before ([#282](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/282)).
+  look as before ([#327](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/327)).
 - Footnote marks are small mono numerals without brackets. The footnotes,
   now headed "Notes", and the references are set smaller in the muted
   colour, each under a faint mono kicker. A note's ↩ runs on after its
   text and is always shown, rather than in a column of its own until hover
-  ([#282](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/282)).
+  ([#327](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/327)).
 - Margin notes open with a clay ▸ and show their hairline in the gutter;
-  below 1080px they sit in the column as a filled box with a clay rule ([#282](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/282)).
+  below 1080px they sit in the column as a filled box with a clay rule ([#327](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/327)).
 
 ## [0.1.0] - unreleased
 
