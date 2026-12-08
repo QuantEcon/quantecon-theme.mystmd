@@ -7,6 +7,16 @@ function watchErrors(page: Page) {
   return errors;
 }
 
+/**
+ * Resolves once the page has hydrated and React has reported any hydration
+ * error, so that `watchErrors` has seen it. React Router's
+ * `<ScrollRestoration>` sets `history.scrollRestoration` in an effect, and
+ * React 19 runs effects only after it reports hydration errors.
+ */
+async function hydrated(page: Page) {
+  await page.waitForFunction(() => history.scrollRestoration === 'manual');
+}
+
 test.describe('cover', () => {
   test('title, authors, actions and citation meta', async ({ page }) => {
     const errors = watchErrors(page);
@@ -167,6 +177,7 @@ test.describe('masthead search', () => {
   test('a field with the shortcut hint on a wide screen, and Ctrl K opens the dialog', async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto('/ch-one/');
+    await hydrated(page);
     const field = page.locator(trigger);
     const key = field.locator('.myst-search-bar__key');
     // As chapter.html draws `.masthead__search`: 34px high, at least 180px
@@ -244,6 +255,7 @@ test.describe('masthead search', () => {
 
     // Hydrated, it stays so, without a hydration error.
     await page.goto('/ch-one/');
+    await hydrated(page);
     const field = page.locator(trigger);
     await expect(field).toHaveAttribute('aria-keyshortcuts', 'Meta+K');
     await expect(key.locator('.show-mac')).toBeVisible();
@@ -296,6 +308,7 @@ test.describe('masthead search', () => {
     const errors = watchErrors(page);
     await page.setViewportSize({ width: 900, height: 900 });
     await page.goto('/ch-one/');
+    await hydrated(page);
     const icon = page.locator(trigger);
     await expect(icon).toBeVisible();
     await expect(icon.locator('.myst-search-bar__label')).toBeHidden();
