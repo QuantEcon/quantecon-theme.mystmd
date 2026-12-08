@@ -24,6 +24,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > off Remix v1 at last. Consumers need **mystmd 1.11.0 or later** (QuantEcon/mystmd
 > from `qe-v11`) for `myst build --html`, and **Node 22.22 or later**.
 
+### Added
+- A "Download PDF" control prints the current page, which the browser's print
+  dialog saves as a PDF: the Sphinx lecture sites' page PDF, by the same
+  mechanism and under the same label. It sits beside Downloads on the toolbar
+  and in the "More actions" menu below `md`, on every page, whether or not the
+  project declares downloads. The print styles now leave out the toolbar, the
+  contents drawer, the "On this page" outline, the back-to-top link and any open
+  menu or tooltip; the toolbar, being fixed, printed over the top of every page.
+  Code and text outputs wrap on paper instead of losing long lines off the edge
+  ([#296](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/296),
+  [#361](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/361)).
+
 ### Changed
 - **The theme moves from Remix 1.17 to React Router 8 and Vite 8, and from
   `@myst-theme/*` 1.3.0 to 2.1.1**, following upstream's book theme

@@ -192,3 +192,30 @@
     }
   }
 }
+
+/**
+ * Print, which the toolbar's "Download PDF" opens: the page's content and none
+ * of the site around it. The toolbar and the "On this page" outline are
+ * `position: fixed`, which paper repeats on every page, over the text; the
+ * drawer, the back-to-top link and an open menu or tooltip are of no use
+ * there. The site footer prints: it carries the licence the page is published
+ * under.
+ *
+ * `html` lifts the first rule one step above a utility's specificity, so no
+ * display utility on these elements undoes it, wherever Tailwind emits it.
+ */
+@media print {
+  html :is(.qe-toolbar, .qe-toc, .qe-outline, .qe-back-to-top),
+  html [data-radix-popper-content-wrapper] {
+    display: none;
+  }
+
+  /* A line that scrolls on screen is cut off on paper, so code and text
+     outputs wrap instead. `!important` only to beat the `white-space: pre`
+     the code highlighter sets inline on `<code>`. */
+  .article pre,
+  .article pre > code {
+    white-space: pre-wrap !important;
+    overflow-wrap: anywhere;
+  }
+}

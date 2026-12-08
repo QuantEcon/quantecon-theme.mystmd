@@ -13,6 +13,14 @@ GitHub link beside them. The toolbar carries no site title. Below `md` the
 full-screen toggle and the font-size control are hidden, and downloads, launch
 and GitHub move into an overflow menu.
 
+"Download PDF", beside downloads on the toolbar and in the overflow menu below
+`md`, prints the page; the browser's print dialog saves it as a PDF, which is
+how the Sphinx lecture sites offer a PDF of the page. Unlike downloads it needs
+no configuration and is on every page. On paper the page is its content: the
+toolbar, the contents drawer, the "On this page" outline, the back-to-top link
+and any open menu or tooltip are left out, code and text outputs wrap rather
+than scroll, and the site footer, with its licence notice, closes the page.
+
 Below the toolbar, the page header carries the title, the author line, the
 translator credit and the "Last changed" control, above a QuantEcon blue rule.
 

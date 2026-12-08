@@ -776,6 +776,104 @@ test.describe("Site footer", () => {
 });
 
 /**
+ * "Download PDF" prints the page, and the browser's print dialog saves it as a
+ * PDF. It is on every page: the main fixture declares no downloads. Each test
+ * counts `window.print()` calls in place of opening the dialog. The print
+ * tests check what reaches the paper, under print media.
+ */
+test.describe("Download PDF", () => {
+  const noThebeBase = `http://localhost:${process.env.NO_THEBE_PORT || "3112"}`;
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { printCalls: number };
+      w.printCalls = 0;
+      window.print = () => {
+        w.printCalls += 1;
+      };
+    });
+  });
+  const printCalls = (page: Page) =>
+    page.evaluate(() => (window as unknown as { printCalls: number }).printCalls);
+
+  // Desktop: on the toolbar, with its tooltip. Phone: in "More actions", and
+  // the open menu does not print with the page.
+  test("download-pdf", async ({ page }, testInfo) => {
+    await page.goto("/features", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    const control = page.getByRole("button", { name: "Download PDF" });
+    if (testInfo.project.name === "mobile-chrome") {
+      await expect(control).toHaveCount(0);
+      await page.getByRole("button", { name: "More actions" }).click();
+      await expect(page.getByRole("menu")).toBeVisible();
+    } else {
+      await control.hover();
+      await expect(page.getByRole("tooltip")).toHaveText("Download PDF");
+    }
+    await control.click();
+    expect(await printCalls(page)).toBe(1);
+    if (testInfo.project.name === "mobile-chrome") {
+      await page.emulateMedia({ media: "print" });
+      await expect(page.getByRole("menu")).toBeHidden();
+    }
+  });
+
+  test.describe("on a tablet", () => {
+    test.use({ viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true });
+
+    test("download-pdf-tablet", async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== "desktop-chrome", "emulates its own tablet");
+      await page.goto("/features", { waitUntil: "domcontentloaded" });
+      await settle(page);
+      await page.getByRole("button", { name: "Download PDF" }).tap();
+      expect(await printCalls(page)).toBe(1);
+    });
+  });
+
+  test("print-is-the-content", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chrome", "print media; one viewport is enough");
+    await page.goto("/features", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    // The drawer open and a tooltip showing: neither may reach the paper.
+    const drawer = page.locator(".qe-toc");
+    await page.getByRole("button", { name: "Table of contents" }).click();
+    await expect(drawer).toBeVisible();
+    await page.getByRole("button", { name: "Download PDF" }).hover();
+    await expect(page.getByRole("tooltip")).toHaveText("Download PDF");
+    const outline = page.locator("nav.qe-outline");
+    const backToTop = page.locator(".qe-back-to-top");
+    await expect(outline).toHaveCount(1);
+    await expect(backToTop).toHaveCount(1);
+
+    await page.emulateMedia({ media: "print" });
+    await expect(page.getByRole("button", { name: "Table of contents" })).toBeHidden();
+    await expect(page.getByRole("link", { name: "Home" })).toBeHidden();
+    await expect(drawer).toBeHidden();
+    await expect(outline).toBeHidden();
+    await expect(backToTop).toBeHidden();
+    await expect(page.getByRole("tooltip")).toBeHidden();
+    // The content prints, the site footer with it.
+    await expect(page.getByRole("heading", { level: 1, name: "Features" })).toBeVisible();
+    await expect(page.locator("pre", { hasText: "import numpy as np" })).toBeVisible();
+    await expect(page.locator(".katex-display").first()).toBeVisible();
+    await expect(page.getByRole("table")).toBeVisible();
+    await expect(page.locator(".qe-site-footer")).toBeVisible();
+  });
+
+  // A line that scrolls on screen would be cut off on paper.
+  test("print-wraps-long-lines", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chrome", "print media; one viewport is enough");
+    await page.goto(`${noThebeBase}/notebook`, { waitUntil: "domcontentloaded" });
+    await settle(page);
+    const blocks = page.locator(".article pre, .article .myst-code-body");
+    const overflowing = () =>
+      blocks.evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth + 1).length);
+    expect(await overflowing(), "the fixture should have a too-long line").toBeGreaterThan(0);
+    await page.emulateMedia({ media: "print" });
+    expect(await overflowing()).toBe(0);
+  });
+});
+
+/**
  * Content typography set against the 18px prose: code at 16px / 20px on
  * source and stored output alike, callout bodies at 16px with no compounding
  * when nested, and one solid resting underline on both content-link classes.

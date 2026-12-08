@@ -2,6 +2,7 @@ import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { EllipsisVertical } from 'lucide-react';
 import { Tooltip } from '@quantecon/theme-common/components/Tooltip';
 import { DownloadsButton } from './DownloadButton';
+import { PrintButton } from './PrintButton';
 import { LaunchButton } from './LaunchButton';
 import { GitHubButton } from './GitHubButton';
 
@@ -37,6 +38,9 @@ export function MobileActionsMenu({ sizeClasses, size }: { sizeClasses: string; 
                 it from taking a row in the menu's spacing. */}
             <li className="qe-launch-slot empty:hidden">
               <LaunchButton size={size} showLabel />
+            </li>
+            <li>
+              <PrintButton size={size} showLabel />
             </li>
             <li>
               <GitHubButton sizeClasses={sizeClasses} showLabel />
