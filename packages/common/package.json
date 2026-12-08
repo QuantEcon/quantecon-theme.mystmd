@@ -19,7 +19,7 @@
     "@radix-ui/react-tooltip": "^1.4.2",
     "@radix-ui/react-visually-hidden": "^1.2.4",
     "classnames": "^2.3.2",
-    "lucide-react": "^0.475.0",
+    "lucide-react": "^1.88.0",
     "myst-config": "^1.13.0",
     "myst-frontmatter": "^1.11.0",
     "react": "^19.2.7",
