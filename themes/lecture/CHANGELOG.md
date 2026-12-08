@@ -24,6 +24,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > off Remix v1 at last. Consumers need **mystmd 1.11.0 or later** (QuantEcon/mystmd
 > from `qe-v11`) for `myst build --html`, and **Node 22.22 or later**.
 
+### Added
+- **`:class: algorithm-continuous` numbers a `{prf:algorithm}`'s lines 1…N
+  across its nested lists**, as algorithm2e typesets pseudocode, so a loop body
+  continues the count instead of restarting at 1 and prose can cite "line 7".
+  Nested steps keep their indentation, the numbers are decimal whatever list
+  style the project sets, and they sit where the list's own numbers would, in
+  right-to-left editions too. Opt-in: an algorithm without the class renders
+  as before. HTML only; a PDF, LaTeX or Typst export numbers the lists as it
+  always has. Documented in `docs/typography.md`
+  ([#119](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/119),
+  [#366](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/366)).
+
 ### Changed
 - **The theme moves from Remix 1.17 to React Router 8 and Vite 8, and from
   `@myst-theme/*` 1.3.0 to 2.1.1**, following upstream's book theme

@@ -59,6 +59,63 @@ Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor
 incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis
 nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
 
+% Algorithms for the `algorithm-continuous` tests in theme.spec.ts. They sit
+% here because this page has no snapshot, so they move no baseline.
+
+The jump chain algorithm, numbered continuously as algorithm2e numbers it: the
+loop body is lines 3–7 and the closing **end** is line 8.
+
+```{prf:algorithm} Jump chain algorithm
+:label: algo-jump-chain
+:class: algorithm-continuous
+
+1. draw $Y_0$ from $\psi$, set $J_0 = 0$ and $k=1$
+2. **while** $t < \infty$ **do**
+   1. draw $W_k$ independently from Exp$(\lambda(Y_{k-1}))$
+   2. $J_k \leftarrow J_{k-1} + W_k$
+   3. $X_t \leftarrow Y_{k-1}$ for all $t$ in $[J_{k-1}, J_k)$
+   4. draw $Y_k$ from $\Pi(Y_{k-1}, \cdot)$
+   5. $k \leftarrow k+1$
+3. **end**
+```
+
+Without the class, each list numbers from 1, as upstream renders it.
+
+```{prf:algorithm} Restarting loop
+:label: algo-restart
+
+1. set $x \leftarrow x_0$
+2. **while** $|x - Tx| > \epsilon$ **do**
+   1. $x \leftarrow Tx$
+   2. record $x$
+3. **return** $x$
+```
+
+Lists stamped with parenthesised styles, as a project's enumerated statements
+are: continuous numbering stays decimal; without the class the stamped
+markers stand.
+
+```{prf:algorithm} Stamped, continuous
+:label: algo-stamped-continuous
+:class: algorithm-continuous
+
+% fancy: lower-roman parens
+1. **for** $i = 1, \dots, n$ **do**
+   % fancy: lower-alpha parens
+   1. update $x_i$
+2. **return** $x$
+```
+
+```{prf:algorithm} Stamped, without the class
+:label: algo-stamped
+
+% fancy: lower-roman parens
+1. **for** $i = 1, \dots, n$ **do**
+   % fancy: lower-alpha parens
+   1. update $x_i$
+2. **return** $x$
+```
+
 ## Last section
 
 Deliberately short, so it can never reach the activation window on its own and

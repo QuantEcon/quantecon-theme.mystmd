@@ -1109,6 +1109,147 @@ test.describe("Landing-page table of contents", () => {
   });
 });
 
+// `:class: algorithm-continuous` numbers an algorithm's lines 1…N across its
+// nested lists (styles/quantecon.css, PROOF_RENDERERS in app/renderers.tsx).
+// The cases are the algorithms at the foot of the no-thebe fixture's
+// outline.md. Numbers are read as the accessibility tree reads them, from the
+// rendered page, not from the stylesheet; positions come from the browser's
+// own boxes for each item and its marker. The markers do not depend on the
+// viewport, so desktop only.
+test.describe("Algorithm line numbering", () => {
+  const noThebeBase = `http://localhost:${process.env.NO_THEBE_PORT || "3112"}`;
+
+  test.beforeEach(async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chrome", "markers do not depend on the viewport");
+    await page.goto(`${noThebeBase}/outline`, { waitUntil: "domcontentloaded" });
+    await settle(page);
+  });
+
+  type Item = { depth: number; marker: string; inset: number; gap: number; top: number };
+
+  /**
+   * Each list item under `selector`, in document order: the text the
+   * accessibility tree gives its `::marker` and `::before` (whichever it
+   * has), its nesting depth, and three distances in the inline direction of
+   * the page: `inset`, from the algorithm body's start edge to the item's;
+   * `gap`, from the marker's end edge to the item's start edge; and `top`,
+   * from the item's top to the marker's.
+   */
+  async function items(page: Page, selector: string): Promise<Item[]> {
+    const cdp = await page.context().newCDPSession(page);
+    const { root } = await cdp.send("DOM.getDocument");
+    const { nodes } = await cdp.send("Accessibility.getFullAXTree");
+    const ax = new Map(nodes.map((n) => [n.nodeId, n]));
+    const axByBackend = new Map(nodes.map((n) => [n.backendDOMNodeId, n]));
+    const text = (n: (typeof nodes)[number]): string =>
+      n.name?.value ||
+      (n.childIds ?? [])
+        .map((id) => ax.get(id)!)
+        .filter((c) => c.role?.value === "StaticText")
+        .map((c) => c.name?.value ?? "")
+        .join("");
+    const rtl = await page.evaluate(() => getComputedStyle(document.body).direction === "rtl");
+    const box = async (where: { nodeId?: number; backendNodeId?: number }) => {
+      const [x0, y0, x1] = (await cdp.send("DOM.getBoxModel", where)).model.border;
+      return { start: rtl ? -x1 : x0, end: rtl ? -x0 : x1, top: y0 };
+    };
+    const body = await cdp.send("DOM.querySelector", {
+      nodeId: root.nodeId,
+      selector: `${selector} .myst-proof-body`,
+    });
+    const bodyStart = (await box(body)).start;
+    const { nodeIds } = await cdp.send("DOM.querySelectorAll", {
+      nodeId: root.nodeId,
+      selector: `${selector} li`,
+    });
+    const depths = await page.evaluate(
+      (sel) =>
+        Array.from(document.querySelectorAll(`${sel} li`), (el) => {
+          let d = 0;
+          for (let p = el.parentElement; p && !p.matches(".myst-proof-body"); p = p.parentElement) {
+            if (p.matches("ol, ul")) d++;
+          }
+          return d;
+        }),
+      selector
+    );
+    const out: Item[] = [];
+    for (const [i, nodeId] of nodeIds.entries()) {
+      const { node } = await cdp.send("DOM.describeNode", { nodeId });
+      const pseudos = (node.pseudoElements ?? []).filter((p) =>
+        ["marker", "before"].includes(p.pseudoType ?? "")
+      );
+      const shown = pseudos.filter((p) => !axByBackend.get(p.backendNodeId)?.ignored);
+      if (!shown.length) throw new Error(`${selector}: item ${i + 1} shows no marker`);
+      const marker = shown.map((p) => text(axByBackend.get(p.backendNodeId)!)).join("");
+      const li = await box({ nodeId });
+      const mark = await box({ backendNodeId: shown[0].backendNodeId });
+      out.push({
+        depth: depths[i],
+        marker,
+        inset: Math.round(li.start - bodyStart),
+        gap: Math.round(li.start - mark.end),
+        top: Math.round(mark.top - li.top),
+      });
+    }
+    await cdp.detach();
+    return out;
+  }
+
+  test("algorithm-continuous-numbers-every-line", async ({ page }) => {
+    const lines = await items(page, "#algo-jump-chain");
+    // The loop body is lines 3-7 and the closing **end** is line 8, as the
+    // algorithm2e original reads.
+    expect(lines.map((l) => l.marker)).toEqual(
+      ["1", "2", "3", "4", "5", "6", "7", "8"].map((n) => `${n}. `)
+    );
+    expect(lines.map((l) => l.depth)).toEqual([1, 1, 2, 2, 2, 2, 2, 1]);
+    // The class lands on the algorithm's <aside>, where the rule looks for it.
+    await expect(page.locator("#algo-jump-chain")).toHaveClass(/(^|\s)algorithm-continuous(\s|$)/);
+  });
+
+  test("algorithm-without-class-restarts", async ({ page }) => {
+    await expect(page.locator("#algo-restart")).not.toHaveClass(/algorithm-continuous/);
+    const lines = await items(page, "#algo-restart");
+    expect(lines.map((l) => l.marker)).toEqual(["1. ", "2. ", "1. ", "2. ", "3. "]);
+  });
+
+  test("algorithm-continuous-over-stamped-lists", async ({ page }) => {
+    // Lists stamped lower-roman and lower-alpha in parentheses: decimal with
+    // the class, the stamped markers without it.
+    const continuous = await items(page, "#algo-stamped-continuous");
+    expect(continuous.map((l) => l.marker)).toEqual(["1. ", "2. ", "3. "]);
+    const stamped = await items(page, "#algo-stamped");
+    expect(stamped.map((l) => l.marker)).toEqual(["(i)", "(a)", "(ii)"]);
+  });
+
+  for (const dir of ["ltr", "rtl"] as const) {
+    test(`algorithm-continuous-layout-${dir}`, async ({ page }) => {
+      // The Persian fixture is snapshotted whole, so it cannot carry an
+      // algorithm; RTL is the same page with the document's direction
+      // flipped, which is what `enable_rtl` sets.
+      if (dir === "rtl") {
+        await page.evaluate(() => document.documentElement.setAttribute("dir", "rtl"));
+      }
+      // The restarting algorithm shows the browser's own markers: each
+      // continuous item must sit exactly as the item at its depth there.
+      const native = await items(page, "#algo-restart");
+      const at = (depth: number) => {
+        const { inset, gap, top } = native.find((l) => l.depth === depth)!;
+        return { inset, gap, top };
+      };
+      // Nesting keeps its indentation.
+      expect(at(2).inset).toBeGreaterThan(at(1).inset);
+      for (const selector of ["#algo-jump-chain", "#algo-stamped-continuous"]) {
+        for (const l of await items(page, selector)) {
+          const where = `${selector} ${l.marker}`;
+          expect({ inset: l.inset, gap: l.gap, top: l.top }, where).toEqual(at(l.depth));
+        }
+      }
+    });
+  }
+});
+
 // Long code inputs and long outputs collapse behind an Expand / Collapse bar
 // by cell tag: `collapse-N` on the input, `collapse-output-N` on the outputs.
 // The cap is N + 0.5 em of the region's 18px text, the height the lecture
