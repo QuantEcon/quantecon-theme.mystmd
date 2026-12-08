@@ -340,13 +340,25 @@
      `active-outputs-container` once a reader starts live compute, and the plot
      should not jump left at that moment.
 
-     Only the side margins are set, so the vertical rhythm is untouched, and
-     only images: tables and text outputs stay left-aligned, as they are on the
-     lecture sites. */
+     Only the side margins are set, so the vertical rhythm is untouched. Text
+     outputs stay left-aligned; tables take the rule below. */
   [data-name='outputs-container'] img,
   [data-name='active-outputs-container'] img {
     margin-left: auto;
     margin-right: auto;
+  }
+
+  /* A table output narrower than its box is centred too, as the lecture
+     builds' stylesheet centres tables. `!important` because @myst-theme/styles
+     sets `margin: 0 !important` on `table.dataframe`, the class pandas gives
+     its tables; the `.jp-OutputArea-output` step puts this rule at (0,2,1), so
+     it wins on specificity whatever the source order. The table centres in the
+     output's content box, which JupyterLab pads with `padding-right: 20px`. A
+     table wider than that box keeps its start edge, as auto margins resolve
+     to 0 when it overflows, and scrolls inside `.jp-OutputArea-output`. */
+  [data-name='outputs-container'] .jp-OutputArea-output table,
+  [data-name='active-outputs-container'] .jp-OutputArea-output table {
+    margin-inline: auto !important;
   }
 }
 
