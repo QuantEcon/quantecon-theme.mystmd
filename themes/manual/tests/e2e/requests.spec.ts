@@ -112,4 +112,72 @@ test.describe('type', () => {
     expect(families.fa).toMatch(/^Vazirmatn, Tahoma/);
     expect(fonts).toEqual([]);
   });
+
+  // `:lang()` matches every element inside marked text, not only the marked
+  // element, so each case is checked both ways: marked itself, and inside a
+  // marked block.
+  test('inside marked text, code stays in IBM Plex Mono, and bold text and headings keep their weight', async ({
+    page,
+  }) => {
+    /** Each language's list (styles/tokens.css), as the text in it computes. */
+    const LISTS: Record<string, RegExp> = {
+      ja: /^"Atkinson Hyperlegible Next", "Hiragino Sans"/,
+      'zh-CN': /^"Atkinson Hyperlegible Next", "PingFang SC"/,
+      ml: /^"Atkinson Hyperlegible Next", "Noto Sans Malayalam"/,
+      fa: /^Vazirmatn, Tahoma/,
+    };
+    const TEXT = ['block', 'paragraph inside'];
+    const CODE = ['code inside', 'kbd inside', 'pre inside', 'code in pre inside', 'token inside', 'marked code', 'marked span in code'];
+    const HEADINGS = ['heading inside', 'marked heading'];
+    const BOLD = ['strong inside', 'marked strong'];
+    await load(page, '/');
+    const found = await page.evaluate(
+      ({ langs, families, weights }) => {
+        const style = (el: Element) => getComputedStyle(el);
+        const after = document.querySelector('main p')!;
+        const add = (html: string) => {
+          const div = document.createElement('div');
+          div.innerHTML = html;
+          after.after(div);
+          return div;
+        };
+        const plain = add('<h2>Heading</h2><p><strong>bold</strong></p>');
+        const unmarked = {
+          heading: style(plain.querySelector('h2')!).fontWeight,
+          bold: style(plain.querySelector('strong')!).fontWeight,
+        };
+        const byLang: Record<string, Record<string, string>> = {};
+        for (const lang of langs) {
+          const box = add(`
+            <div lang="${lang}" data-t="block">
+              <h2 data-t="heading inside">x</h2>
+              <p data-t="paragraph inside">x <strong data-t="strong inside">x</strong>
+                <code data-t="code inside">x</code> <kbd data-t="kbd inside">x</kbd></p>
+              <pre data-t="pre inside"><code data-t="code in pre inside"><span data-t="token inside">x</span></code></pre>
+            </div>
+            <h2 lang="${lang}" data-t="marked heading">x</h2>
+            <p><strong lang="${lang}" data-t="marked strong">x</strong> <code lang="${lang}" data-t="marked code">x</code></p>
+            <pre><code><span lang="${lang}" data-t="marked span in code">x</span></code></pre>`);
+          const at = (t: string) => style(box.querySelector(`[data-t="${t}"]`)!);
+          byLang[lang] = Object.fromEntries([
+            ...families.map((t) => [t, at(t).fontFamily]),
+            ...weights.map((t) => [t, at(t).fontWeight]),
+          ]);
+        }
+        // A word in another script inside bold English text is bold too.
+        const bold = add('<p><strong>The <span lang="ml">ഇത്</span> lead-in</strong></p>');
+        const word = style(bold.querySelector('span')!).fontWeight;
+        return { unmarked, byLang, word };
+      },
+      { langs: Object.keys(LISTS), families: [...TEXT, ...CODE], weights: [...HEADINGS, ...BOLD] },
+    );
+    expect(found.unmarked.bold).not.toBe('400');
+    for (const [lang, computed] of Object.entries(found.byLang)) {
+      for (const t of TEXT) expect(computed[t], `${lang}: ${t}`).toMatch(LISTS[lang]);
+      for (const t of CODE) expect(computed[t], `${lang}: ${t}`).toMatch(/^"IBM Plex Mono"/);
+      for (const t of HEADINGS) expect(computed[t], `${lang}: ${t}`).toBe(found.unmarked.heading);
+      for (const t of BOLD) expect(computed[t], `${lang}: ${t}`).toBe(found.unmarked.bold);
+    }
+    expect(found.word).toBe(found.unmarked.bold);
+  });
 });
