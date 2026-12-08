@@ -66,10 +66,14 @@ test.describe('furniture', () => {
       const label = box.locator('.myst-admonition-header-text');
       expect(await css(label, 'color')).toBe(colour);
       expect(await css(label, 'font-style')).toBe('italic');
-      // A title is free text, so nothing is appended to it ("Why?." would read wrong).
-      expect(await label.first().evaluate((el) => getComputedStyle(el, '::after').content)).toBe('none');
+      // A full stop after the title, as after an environment's label.
+      expect(await label.first().evaluate((el) => getComputedStyle(el, '::after').content)).toBe('"."');
       await expect(box.locator('.myst-admonition-header svg').first()).toBeHidden();
     }
+    // A title that ends in its own punctuation gets no second stop.
+    const asked = page.locator('.qb-article aside.myst-admonition-hint .myst-admonition-header-text');
+    await expect(asked).toHaveText('Why does this matter?');
+    expect(await asked.evaluate((el) => getComputedStyle(el, '::after').content)).toBe('none');
     // A generic admonition keeps its own title, and takes the neutral grey
     // rather than note-blue.
     await expect(page.locator('.qb-article .myst-admonition-header-text', { hasText: 'Problem' })).toBeVisible();

@@ -25,8 +25,8 @@ A note.
 A tip.
 ```
 
-```{hint}
-A hint.
+```{hint} Why does this matter?
+A hint, whose title ends in its own punctuation (tests/e2e: "admonitions").
 ```
 
 ```{important}

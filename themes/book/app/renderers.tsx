@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import type { GenericNode } from 'myst-common';
+import { toText, type GenericNode } from 'myst-common';
 import type { NodeRenderer, NodeRenderers } from '@myst-theme/providers';
 import { XRefProvider, useFrontmatter, useReferences } from '@myst-theme/providers';
 import { DEFAULT_RENDERERS, HashLink, HoverPopover, MyST } from 'myst-to-react';
@@ -278,16 +278,21 @@ const UpstreamAdmonition = (DEFAULT_RENDERERS.admonition as Record<string, NodeR
  * has no kind, and upstream renders it as a note; the class lets it take a
  * neutral grey instead of note-blue (styles/book.css). A box whose class
  * names a kind (`:class: tip`) is that kind, not generic.
+ *
+ * The stylesheet sets a full stop after the title; a title the author ended
+ * in punctuation is tagged `qb-admonition-punct` so it does not get a second.
  */
 const AdmonitionRenderer: NodeRenderer = (props) => {
   const classes = String(props.node.class ?? '')
     .toLowerCase()
     .split(/\s+/);
   const generic = !props.node.kind && !classes.some((c) => ADMONITION_KINDS.includes(c));
-  const className = generic
-    ? [props.className, 'qb-admonition-generic'].filter(Boolean).join(' ')
-    : props.className;
-  return <UpstreamAdmonition {...props} className={className} />;
+  const title = props.node.children?.find((c: GenericNode) => c.type === 'admonitionTitle');
+  const punctuated = !!title && /[.!?:;…]$/.test(toText(title).trim());
+  const className = [props.className, generic && 'qb-admonition-generic', punctuated && 'qb-admonition-punct']
+    .filter(Boolean)
+    .join(' ');
+  return <UpstreamAdmonition {...props} className={className || undefined} />;
 };
 
 function FootnoteCard({ identifier }: { identifier: string }) {

@@ -769,6 +769,12 @@ details.qb-env[open] > summary::after {
   color: var(--qb-c) !important;
   overflow: visible;
 }
+/* A full stop after the title, as after an environment's label, unless the
+   title already ends in punctuation ("Why does this matter?"); the renderer
+   marks those with `qb-admonition-punct` (app/renderers.tsx). */
+.qb-article .myst-admonition:not(.qb-admonition-punct) .myst-admonition-header-text::after {
+  content: '.';
+}
 .qb-article .myst-admonition-header svg {
   display: none;
 }
