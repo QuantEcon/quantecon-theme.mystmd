@@ -1,6 +1,7 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { CirclePlay, CloudDownload, EllipsisVertical } from 'lucide-react';
 import classNames from 'classnames';
+import type { SiteAction } from 'myst-config';
 import { usePage } from '@quantecon/theme-common/components/PageProvider';
 import { Tooltip } from '@quantecon/theme-common/components/Tooltip';
 import {
@@ -23,6 +24,19 @@ const rowClassName = classNames(
 );
 
 /**
+ * What the menu holds: the page's downloads, its launch URL and its edit URL.
+ * Each row is left out without its own, and the whole button without any of
+ * them, from these same values, so the button never opens an empty menu.
+ */
+function useMoreActions() {
+  return {
+    downloads: useDownloads(),
+    launchUrl: useLaunchUrl(),
+    editUrl: usePage()?.frontmatter?.edit_url ?? null,
+  };
+}
+
+/**
  * The downloads, a list of their own, as a sub-menu: the row opens it with
  * Enter, Space or the right arrow, the left arrow comes back, and Escape
  * closes the whole menu. A sub-menu keeps this menu as short as it was however
@@ -38,8 +52,7 @@ const rowClassName = classNames(
  * `--radix-dropdown-menu-content-available-width`, and a title that does not
  * fit wraps.
  */
-function DownloadsSubmenu({ size }: { size: number }) {
-  const downloads = useDownloads();
+function DownloadsSubmenu({ size, downloads }: { size: number; downloads: SiteAction[] }) {
   if (downloads.length === 0) return null;
   return (
     <DropdownMenu.Sub>
@@ -72,8 +85,7 @@ function DownloadsSubmenu({ size }: { size: number }) {
   );
 }
 
-function LaunchMenuItem({ size }: { size: number }) {
-  const href = useLaunchUrl();
+function LaunchMenuItem({ size, href }: { size: number; href: string | null }) {
   if (!href) return null;
   return (
     <DropdownMenu.Item asChild className={rowClassName}>
@@ -86,8 +98,7 @@ function LaunchMenuItem({ size }: { size: number }) {
 }
 
 /** No row without an edit URL: there would be nothing to open. */
-function EditMenuItem({ sizeClasses }: { sizeClasses: string }) {
-  const editUrl = usePage()?.frontmatter?.edit_url;
+function EditMenuItem({ sizeClasses, editUrl }: { sizeClasses: string; editUrl: string | null }) {
   if (!editUrl) return null;
   return (
     // As tall as the icon, as the GitHub button's box was, which keeps the
@@ -115,47 +126,64 @@ function EditMenuItem({ sizeClasses }: { sizeClasses: string }) {
  * tree; the wrappers that remain for layout carry `role="none"`, and the
  * decorative arrows `aria-hidden`. An entry that has nothing to do is left
  * out, as Launch always was.
+ *
+ * It is the toolbar's list item as well as the menu (`className` is the
+ * item's), so that a page with nothing to offer, no downloads, no launch and
+ * no edit link, gets neither a button that opens an empty menu nor an empty
+ * item that would still take a gap in the toolbar's row.
  */
-export function MobileActionsMenu({ sizeClasses, size }: { sizeClasses: string; size: number }) {
+export function MobileActionsMenu({
+  className,
+  sizeClasses,
+  size,
+}: {
+  className?: string;
+  sizeClasses: string;
+  size: number;
+}) {
+  const { downloads, launchUrl, editUrl } = useMoreActions();
+  if (downloads.length === 0 && !launchUrl && !editUrl) return null;
   return (
-    <DropdownMenu.Root>
-      <Tooltip label="More actions" asChild>
-        <DropdownMenu.Trigger
-          aria-label="More actions"
-          className="flex items-center cursor-pointer"
-        >
-          <EllipsisVertical className="opacity-90 hover:scale-110" width={size} height={size} />
-        </DropdownMenu.Trigger>
-      </Tooltip>
-      <DropdownMenu.Portal>
-        <DropdownMenu.Content
-          align="end"
-          sideOffset={5}
-          className={`
-            cursor-pointer min-w-max rounded-md bg-white
-            dark:bg-qepage-dark shadow-md dark:shadow-sm dark:shadow-white/20
-            p-4 space-y-1 z-10
-            text-qetext-light dark:text-qetext-dark
-            will-change-[opacity,transform] data-[side=bottom]:animate-slideUpAndFade data-[side=left]:animate-slideRightAndFade data-[side=right]:animate-slideLeftAndFade data-[side=top]:animate-slideDownAndFade
-            `}
-        >
-          {/* The arrow is an <svg>, which Chrome would list as an unnamed
-              image among the menu's items. */}
-          <DropdownMenu.Arrow
-            aria-hidden
-            className="shadow-md stroke-2 fill-white dark:fill-qepage-dark"
-          />
-          <div role="none" className="mt-0 space-y-2">
-            <DownloadsSubmenu size={size} />
-            {/* Empty when the site configures no launch; `empty:hidden` keeps
-                it from taking a row in the menu's spacing. */}
-            <div role="none" className="qe-launch-slot empty:hidden">
-              <LaunchMenuItem size={size} />
+    <li className={className}>
+      <DropdownMenu.Root>
+        <Tooltip label="More actions" asChild>
+          <DropdownMenu.Trigger
+            aria-label="More actions"
+            className="flex items-center cursor-pointer"
+          >
+            <EllipsisVertical className="opacity-90 hover:scale-110" width={size} height={size} />
+          </DropdownMenu.Trigger>
+        </Tooltip>
+        <DropdownMenu.Portal>
+          <DropdownMenu.Content
+            align="end"
+            sideOffset={5}
+            className={`
+              cursor-pointer min-w-max rounded-md bg-white
+              dark:bg-qepage-dark shadow-md dark:shadow-sm dark:shadow-white/20
+              p-4 space-y-1 z-10
+              text-qetext-light dark:text-qetext-dark
+              will-change-[opacity,transform] data-[side=bottom]:animate-slideUpAndFade data-[side=left]:animate-slideRightAndFade data-[side=right]:animate-slideLeftAndFade data-[side=top]:animate-slideDownAndFade
+              `}
+          >
+            {/* The arrow is an <svg>, which Chrome would list as an unnamed
+                image among the menu's items. */}
+            <DropdownMenu.Arrow
+              aria-hidden
+              className="shadow-md stroke-2 fill-white dark:fill-qepage-dark"
+            />
+            <div role="none" className="mt-0 space-y-2">
+              <DownloadsSubmenu size={size} downloads={downloads} />
+              {/* Empty when the site configures no launch; `empty:hidden` keeps
+                  it from taking a row in the menu's spacing. */}
+              <div role="none" className="qe-launch-slot empty:hidden">
+                <LaunchMenuItem size={size} href={launchUrl} />
+              </div>
+              <EditMenuItem sizeClasses={sizeClasses} editUrl={editUrl} />
             </div>
-            <EditMenuItem sizeClasses={sizeClasses} />
-          </div>
-        </DropdownMenu.Content>
-      </DropdownMenu.Portal>
-    </DropdownMenu.Root>
+          </DropdownMenu.Content>
+        </DropdownMenu.Portal>
+      </DropdownMenu.Root>
+    </li>
   );
 }

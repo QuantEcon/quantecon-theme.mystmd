@@ -545,6 +545,49 @@ test.describe("More actions menu", () => {
       ).toEqual([true, true]);
     }
   });
+
+  // The button shows only when the menu has something in it. A page with no
+  // downloads, no launch and no edit link (the no-thebe fixture's hidden
+  // more-actions-none.md) gets no ⋮, in the server's HTML as on screen, and
+  // no empty list item taking a gap at the toolbar's end. A page with any one
+  // of the three gets ⋮, holding just that entry.
+  test("more-actions-hidden-when-empty", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "mobile-chrome", "the menu is below `md`");
+    const noThebe = `http://localhost:${process.env.NO_THEBE_PORT || "3112"}`;
+    const trigger = page.getByRole("button", { name: "More actions" });
+    const menu = page.getByRole("menu", { name: "More actions" });
+    const visit = async (url: string, title: string) => {
+      const html = await (await page.request.get(url)).text();
+      await page.goto(url, { waitUntil: "domcontentloaded" });
+      await settle(page);
+      await expect(page.getByRole("heading", { level: 1, name: title }).first()).toBeVisible();
+      return html.includes('aria-label="More actions"');
+    };
+
+    expect(await visit(`${noThebe}/more-actions-none`, "Nothing for More actions")).toBe(false);
+    await expect(trigger).toHaveCount(0);
+    // The toolbar's row ends at its last control, with no gap after it.
+    const row = page.locator("ul", { has: page.getByRole("link", { name: "Home" }) });
+    const gap = await row.evaluate((ul) => {
+      const shown = [...ul.children].filter((li) => li.getBoundingClientRect().width > 0);
+      return ul.getBoundingClientRect().right - shown[shown.length - 1].getBoundingClientRect().right;
+    });
+    expect(gap).toBeLessThan(1);
+
+    for (const [url, title, entry] of [
+      [`${noThebe}/more-actions-downloads`, "Downloads only", "Downloads"],
+      ["/more-actions-launch", "Launch only", "Launch notebook"],
+      [`${noThebe}/outline`, "Outline page", "Edit on GitHub"],
+    ]) {
+      expect(await visit(url, title), url).toBe(true);
+      await trigger.tap();
+      await expect(menu).toMatchAriaSnapshot(`
+        - menu "More actions":
+          - /children: equal
+          - menuitem "${entry}"
+      `);
+    }
+  });
 });
 
 test.describe("On this page outline", () => {
