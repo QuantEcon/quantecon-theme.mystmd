@@ -55,7 +55,10 @@ announce either outcome. Copying does not scroll the page, change the address
 or change the marked entry. The button sits over the end of the entry's last
 line and takes no room, so no entry moves; where that line runs to the edge of
 the panel, its last few characters are hidden while the button shows. Like the
-outline itself, the button is shown only from 1280px.
+outline itself, the button is shown only from 1280px, and only to a pointer
+that can hover or to the keyboard. A touch-only screen that wide, such as a
+tablet in landscape, has no hover to show it; how it should show there is an
+open question.
 
 ## Landing-page table of contents
 

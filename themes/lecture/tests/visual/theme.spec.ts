@@ -638,6 +638,48 @@ test.describe("On this page outline", () => {
       await expect(status(page)).toHaveText("Could not copy the link to 1. First section");
     });
 
+    // The announcement is cleared well after it has been spoken, so a reader
+    // moving through the panel later meets no stale "Copied link to …". Each
+    // copy, before the clear or after it, puts a new node in the live region,
+    // which is what has it announced again.
+    test("outline-copy-link-status-clears", async ({ page }) => {
+      const CLEAR_MS = 10_000;
+      const TEXT = "Copied link to 2. Second section";
+      await status(page).evaluate((region) => {
+        const w = window as unknown as { added: number };
+        w.added = 0;
+        new MutationObserver((records) => {
+          for (const r of records) w.added += r.addedNodes.length;
+        }).observe(region, { childList: true, subtree: true });
+      });
+      const added = () => page.evaluate(() => (window as unknown as { added: number }).added);
+      // The page's timers run on the test's clock from here.
+      await page.clock.install();
+      const second = button(page, "second-section");
+      await link(page, "second-section").hover();
+      await second.click();
+      await expect(status(page)).toHaveText(TEXT);
+      await expect.poll(added).toBe(1);
+
+      // The same link again before the clear: the same words, a new node.
+      await page.clock.runFor(CLEAR_MS - 1000);
+      await expect(status(page)).toHaveText(TEXT);
+      await second.click();
+      await expect.poll(added).toBe(2);
+      await expect(status(page)).toHaveText(TEXT);
+
+      // The clear counts from the latest copy.
+      await page.clock.runFor(CLEAR_MS - 1000);
+      await expect(status(page)).toHaveText(TEXT);
+      await page.clock.runFor(2000);
+      await expect(status(page)).toHaveText("");
+
+      // A copy after the clear is announced as before.
+      await second.click();
+      await expect(status(page)).toHaveText(TEXT);
+      await expect.poll(added).toBe(3);
+    });
+
     test("outline-copy-link-contrast", async ({ page }) => {
       // At least 3:1 against the panel whenever the icon shows (WCAG 1.4.11),
       // and the button's own ground is the panel's, so a long last line under

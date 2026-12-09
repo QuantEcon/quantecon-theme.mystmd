@@ -33,7 +33,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   cross when the browser refuses one, and a polite live region announces
   both. Copying does not scroll the page, change the address or move the
   marked entry, and the button takes no room in the outline: no entry moves
-  or rewraps. Like the outline, it appears only from 1280px
+  or rewraps. Like the outline, it appears only from 1280px, and it needs a
+  pointer that can hover or the keyboard: how it should show on a touch-only
+  screen that wide is an open question
   ([#215](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/215),
   [#365](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/365)).
 

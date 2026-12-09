@@ -88,12 +88,20 @@ export function Outline({
   // nothing else is.
   const open = openBranches(tree, currentId);
   // Each announcement is a new node in the live region, so copying the same
-  // link twice is announced twice.
+  // link twice is announced twice. The text is cleared once it has long been
+  // spoken, so a reader who later moves through the panel does not meet a
+  // stale "Copied link to …"; clearing it is not announced.
   const [status, setStatus] = useState({ text: '', count: 0 });
-  const announce = useCallback(
-    (text: string) => setStatus(({ count }) => ({ text, count: count + 1 })),
-    []
-  );
+  const statusTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(statusTimer.current), []);
+  const announce = useCallback((text: string) => {
+    setStatus(({ count }) => ({ text, count: count + 1 }));
+    window.clearTimeout(statusTimer.current);
+    statusTimer.current = window.setTimeout(
+      () => setStatus(({ count }) => ({ text: '', count })),
+      STATUS_CLEAR_MS
+    );
+  }, []);
   return (
     <div className={classNames('relative self-start', containerClassName)}>
       <nav
@@ -226,6 +234,13 @@ function Branches({
 
 /** How long a copy's outcome shows on the button before it reverts. */
 const COPY_FEEDBACK_MS = 1500;
+
+/**
+ * How long a copy's announcement stays in the live region: several times
+ * what a screen reader takes to speak it, even queued behind the button's
+ * own name.
+ */
+const STATUS_CLEAR_MS = 10_000;
 
 /**
  * One entry: the link to the heading, then a button that copies the
