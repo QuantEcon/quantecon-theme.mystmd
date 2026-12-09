@@ -630,16 +630,22 @@ it needs is in: "Auto" in the toggle, the maths fonts and syntax colours.
 
 ## Design tokens
 
-Every colour, face, type step and measure is a `--qm-*` custom property in
-[`styles/tokens.css`](./styles/tokens.css); the other stylesheets use nothing
-else. The light values are on `:root` and the dark ones on `:root.dark`, the
+Every colour and both font stacks are `--qm-*` custom properties in
+[`styles/tokens.css`](./styles/tokens.css), and so are the type scale of the
+text and headings and the measures in the second table below. No other
+stylesheet writes a colour or a font stack of its own. Smaller sizes (labels,
+the eyebrow, a diagram's text), the home page's title and the layout's widths
+(the 1440px page, the rail and outline columns, the home page's 46rem header,
+a diagram's 600px minimum) are set in the stylesheet that draws them. The
+light values are on `:root` and the dark ones on `:root.dark`, the
 class the shared `Document` puts on `<html>` before the first paint. With no
 class, as with scripts off, the light values apply. Stock MyST's
 `--myst-color-*` properties point at the tokens, so stock components and the
 shared search follow both modes.
 
 `tests/unit/readme.test.mjs` checks every value below against
-`styles/tokens.css`.
+`styles/tokens.css`, and that no other stylesheet writes a colour or a font
+stack.
 
 | Token | What it colours | Light | Dark |
 | ----- | --------------- | ----- | ---- |
@@ -731,8 +737,9 @@ file a release will attach.
   README.
   `readme.test.mjs` fails unless every option and part in `template.yml` has
   a row under [Site options](#site-options), every token in
-  `styles/tokens.css` is in the tables above with its values, and every
-  `markdown` or `svg` block here is in a file under `tests/fixture`. A `yaml`
+  `styles/tokens.css` is in the tables above with its values, no other
+  stylesheet writes a colour or a font stack, and every `markdown` or `svg`
+  block here is in a file under `tests/fixture`. A `yaml`
   or `sh` block (a `myst.yml` setting, a command) is not fixture content and is
   not checked; a block with any other language, or none, fails the test.
 - **The smoke check** (`tests/smoke.sh`, needs `myst` on `PATH`) serves the

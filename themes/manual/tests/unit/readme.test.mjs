@@ -4,7 +4,8 @@
 //   in the README's "Site options" section, and every row there names one;
 // - every `--qm-*` custom property in styles/tokens.css has a row in the
 //   README's token tables, with its value, or its light and dark values,
-//   exactly as the stylesheet declares them;
+//   exactly as the stylesheet declares them, and no other stylesheet under
+//   styles/ writes a colour or a font stack of its own;
 // - every example of page content in the README is copied from the fixture
 //   manual: it occurs verbatim, after trimming, in a file under
 //   tests/fixture/, which the e2e tests build and check.
@@ -228,6 +229,53 @@ test('every --qm-* token in styles/tokens.css has a row in the README, with its 
       assert.equal(codeSpan(row.at(-1)), light[name], `${name}: the README's value`);
     }
   }
+});
+
+/**
+ * A stylesheet's declarations, as `[property, value]` pairs, with comments
+ * removed: those of its innermost blocks, so a rule inside `@media` counts
+ * and the `@media` itself does not.
+ */
+function declarations(css) {
+  const plain = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  return [...plain.matchAll(/\{([^{}]*)\}/g)].flatMap(([, body]) =>
+    body
+      .split(';')
+      .map((part) => /^\s*([\w-]+)\s*:\s*([\s\S]+?)\s*$/.exec(part))
+      .filter(Boolean)
+      .map(([, property, value]) => [property.toLowerCase(), value.replace(/\s+/g, ' ')]),
+  );
+}
+
+// The README's "Design tokens": every colour and both font stacks are
+// tokens, and no other stylesheet writes a colour or a font stack of its
+// own. A colour is written as a hex value or a colour function anywhere,
+// or as anything but a `--qm-*` token or a keyword that names no colour in
+// a property that takes only a colour. fonts.css names the shipped faces
+// in its @font-face rules, which declare them rather than use them.
+const HEX = /#[0-9a-f]{3,8}\b/i;
+const COLOUR_FN = /\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix|light-dark)\s*\(/i;
+const COLOUR_ONLY = /^(?:color|background-color|border(?:-(?:top|right|bottom|left|block|inline)(?:-(?:start|end))?)?-color|outline-color|text-decoration-color|caret-color|accent-color|fill|stroke|stop-color|flood-color|lighting-color)$/;
+const NO_COLOUR = /^(?:var\(--qm-[\w-]+\)|currentcolor|transparent|none|inherit|initial|unset|revert)$/i;
+
+test("no stylesheet but styles/tokens.css writes a colour or a font stack, as the README's Design tokens say", () => {
+  const sheets = readdirSync(new URL('styles/', root)).filter((name) => name.endsWith('.css') && name !== 'tokens.css');
+  assert.ok(sheets.length > 5, 'the stylesheets under styles/');
+  const found = [];
+  for (const name of sheets) {
+    const css = read(`styles/${name}`).replace(/@font-face\s*\{[^}]*\}/g, '');
+    for (const [property, value] of declarations(css)) {
+      const at = `styles/${name}: ${property}: ${value}`;
+      const bare = value.replace(/\s*!important$/i, '');
+      if (HEX.test(value) || COLOUR_FN.test(value)) found.push(`${at} (a colour)`);
+      else if (COLOUR_ONLY.test(property) && !NO_COLOUR.test(bare)) found.push(`${at} (a colour)`);
+      if (property === 'font-family' && !/^(?:var\(--qm-font-[\w-]+\)|inherit)$/.test(bare)) {
+        found.push(`${at} (a font stack)`);
+      }
+      if (property === 'font' && bare !== 'inherit') found.push(`${at} (a font shorthand)`);
+    }
+  }
+  assert.deepEqual(found, [], 'write it as a --qm-* token in styles/tokens.css, or narrow the README');
 });
 
 test('every --qm-* name in the README is a token in styles/tokens.css', () => {
