@@ -99,6 +99,18 @@ test.describe('noindex, myst start', () => {
     expect(await robotsTagsServed(request, `${NOINDEX_SITE}/review-round`)).toEqual([]);
   });
 
+  test('a page in a folder carries the tag at its dotted path too (/elements.callouts)', async ({ page, request }) => {
+    // elements/callouts.md's slug is `elements.callouts`, so `myst start`
+    // also serves the page at /elements.callouts.
+    for (const path of NOINDEX_LISTED.filter((p) => p.startsWith('/elements/'))) {
+      const url = `${NOINDEX_SITE}${withoutSlash(path).replace('/elements/', '/elements.')}`;
+      expect(await robotsTagsServed(request, url), url).toEqual([expect.stringMatching(/\bcontent=["']noindex["']/)]);
+    }
+    await open(page, `${NOINDEX_SITE}/elements.callouts`);
+    await expect(page.locator('main h1')).toHaveText('Callouts');
+    await expect(page.locator('meta[name="robots"]')).toHaveCount(1);
+  });
+
   test('the tag follows the page through client-side navigation', async ({ page }) => {
     await open(page, `${NOINDEX_SITE}/changes/`);
     const robots = page.locator('meta[name="robots"]');
