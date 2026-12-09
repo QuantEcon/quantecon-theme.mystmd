@@ -228,9 +228,9 @@ upstream is heading.
       the pinned-release form ([#79](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/79)).
 - [x] Triaged & consolidated the ~20 Dependabot PRs into a single lockfile refresh
       ([#55](https://github.com/QuantEcon/quantecon-theme-src/pull/55)–58; `npm audit`
-      68 → 45). The remaining findings needed the framework migration, which landed as
-      **React Router 8** in [#283](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/283)
-      ([#28](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/28); see `SECURITY.md`).
+      68 → 45). The Remix-family findings among the remainder needed the framework migration,
+      which landed as **React Router 8** in [#283](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/283)
+      ([#28](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/28); see `SECURITY.md` for what is still deferred).
 - [x] Stand up a **visual preview / smoke test** against a real lecture repo (the book-theme
       uses `quantecon-book-theme-fixtures` + Playwright + Netlify previews — a lighter MyST
       equivalent would de-risk every later phase).
