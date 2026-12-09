@@ -85,7 +85,7 @@ const TEXT = [
   ['accent-strong', 'surface', 'diagram flow labels on the figure'],
   ['accent-strong', 'surface-2', 'diagram flow labels over a band'],
   ['accent-strong', 'accent-soft', 'the current page in the contents, a note label, a step number'],
-  ['caution', 'caution-soft', 'a rule callout title, the status chip'],
+  ['caution', 'caution-soft', 'a rule callout title, the "In development" chip (app/components/StatusChip.tsx)'],
 ];
 // Each callout's pill and title on its own background, and a link in its
 // body: the tokens tests/e2e/callouts.spec.ts finds on the rendered

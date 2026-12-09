@@ -1,4 +1,5 @@
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
+import { hydrated, watchErrors } from './hydrated';
 import {
   BASE_NOINDEX,
   BASE_PATH,
@@ -10,6 +11,7 @@ import {
   NOINDEX_UNLISTED,
   PAGES,
   SITE,
+  SYSTEM_SITE,
 } from './sites';
 
 /**
@@ -20,10 +22,17 @@ import {
  * On the noindex sites (tests/e2e/sites.ts), under `myst start` and as a
  * static export; on BASE_SITE, whose prefix starts with its base URL; and
  * on the main fixture, which sets no `noindex`.
+ *
+ * When `noindex` covers every page, as SYSTEM_SITE's `[/]` does, the shell
+ * also shows the "In development" chip (app/components/StatusChip.tsx); with
+ * any other value it shows none.
  */
 
 /** A robots tag that says `noindex`, as served. */
 const NOINDEX_TAG = expect.stringMatching(/\bcontent=["']noindex["']/);
+
+/** The chip's tooltip (app/components/StatusChip.tsx). */
+const CHIP_TITLE = 'This manual is being developed. Pages change as the process settles.';
 
 const NOINDEX_SITES = [
   { name: 'myst start', site: NOINDEX_SITE },
@@ -40,6 +49,11 @@ async function served(request: APIRequestContext, url: string): Promise<string> 
 /** Every `<meta>` tag named `robots` in a page's HTML as served. */
 async function robotsTagsServed(request: APIRequestContext, url: string): Promise<string[]> {
   return (await served(request, url)).match(/<meta\b[^>]*\bname=["']robots["'][^>]*>/gi) ?? [];
+}
+
+/** Every element with the chip's class in a page's HTML as served. */
+async function chipsServed(request: APIRequestContext, url: string): Promise<string[]> {
+  return (await served(request, url)).match(/<[a-z]+\b[^>]*\bclass="[^"]*\bqm-status-chip\b[^>]*>[^<]*/gi) ?? [];
 }
 
 /** Opens a page and waits for React to hydrate it. */
@@ -96,6 +110,16 @@ for (const { name, site } of NOINDEX_SITES) {
       expect(response.ok()).toBe(true);
       expect(await response.text()).not.toMatch(/^\s*Disallow:\s*\S/im);
     });
+
+    test('no page shows the "In development" chip: the prefixes cover some pages only', async ({ page, request }) => {
+      for (const path of [...NOINDEX_LISTED, ...NOINDEX_UNLISTED]) {
+        expect(await chipsServed(request, `${site}${path}`), path).toEqual([]);
+      }
+      for (const path of [NOINDEX_LISTED[0], '/']) {
+        await open(page, `${site}${path}`);
+        await expect(page.locator('.qm-status-chip'), path).toHaveCount(0);
+      }
+    });
   });
 }
 
@@ -144,6 +168,7 @@ test.describe('the main fixture, which sets no noindex', () => {
       for (const path of PAGES) {
         const url = `${site}${path}`;
         expect(await robotsTagsServed(request, url), url).toEqual([]);
+        expect(await chipsServed(request, url), url).toEqual([]);
       }
       expect(await sitemapPaths(request, site)).toEqual(PAGES.map(withoutSlash).sort());
     });
@@ -160,10 +185,12 @@ test.describe('noindex under a base URL', () => {
     for (const path of PAGES) {
       const listed = path === BASE_NOINDEX.path;
       expect(await robotsTagsServed(request, at(path)), path).toEqual(listed ? [NOINDEX_TAG] : []);
+      expect(await chipsServed(request, at(path)), path).toEqual([]);
     }
     for (const path of [BASE_NOINDEX.path, '/review-round/']) {
       await open(page, at(path));
       await expect(page.locator('meta[name="robots"]'), path).toHaveCount(path === BASE_NOINDEX.path ? 1 : 0);
+      await expect(page.locator('.qm-status-chip'), path).toHaveCount(0);
     }
   });
 
@@ -174,5 +201,112 @@ test.describe('noindex under a base URL', () => {
       path.startsWith(`${BASE_PATH}/`) ? path.slice(BASE_PATH.length) : path === BASE_PATH ? '/' : path,
     );
     expect(paths.sort()).toEqual(PAGES.filter((path) => path !== BASE_NOINDEX.path).map(withoutSlash).sort());
+  });
+});
+
+test.describe('the "In development" chip, on a site with noindex: [/]', () => {
+  /** Each `--qm-*` token's colour in the page's current mode, as a computed style gives it. */
+  function tokens(page: Page, names: string[]) {
+    return page.evaluate((names) => {
+      const probe = document.createElement('span');
+      document.body.append(probe);
+      const out: Record<string, string> = {};
+      for (const name of names) {
+        probe.style.color = `var(--qm-${name})`;
+        out[name] = getComputedStyle(probe).color;
+      }
+      probe.remove();
+      return out;
+    }, names);
+  }
+
+  const headerChip = (page: Page) => page.getByRole('banner').locator('.qm-status-chip');
+  const mainChip = (page: Page) => page.locator('main .qm-status-chip');
+
+  test('every page carries one noindex robots tag, and sitemap.xml lists none', async ({ page, request }) => {
+    for (const path of PAGES) {
+      expect(await robotsTagsServed(request, `${SYSTEM_SITE}${path}`), path).toEqual([NOINDEX_TAG]);
+    }
+    expect(await sitemapPaths(request, SYSTEM_SITE)).toEqual([]);
+    await open(page, `${SYSTEM_SITE}/`);
+    await expect(page.locator('meta[name="robots"]')).toHaveCount(1);
+  });
+
+  test('every page has the chip in the HTML as served: after the brand, and in the main column', async ({ request }) => {
+    for (const path of PAGES) {
+      const html = await served(request, `${SYSTEM_SITE}${path}`);
+      const chips = await chipsServed(request, `${SYSTEM_SITE}${path}`);
+      expect(chips, path).toEqual([
+        `<span class="qm-status-chip qm-status-chip--header" title="${CHIP_TITLE}">In development`,
+        `<span class="qm-status-chip qm-status-chip--main" title="${CHIP_TITLE}">In development`,
+      ]);
+      // The header's straight after the brand link; the main column's first in it.
+      expect(html, path).toMatch(/<\/a><span class="qm-status-chip qm-status-chip--header"/);
+      expect(html, path).toMatch(/<main\b[^>]*><span class="qm-status-chip qm-status-chip--main"/);
+    }
+  });
+
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`from 900px wide, the header shows it once hydrated, in the caution colours (${scheme})`, async ({
+      browser,
+    }) => {
+      // SYSTEM_SITE follows the OS's scheme.
+      const ctx = await browser.newContext({ colorScheme: scheme, viewport: { width: 1280, height: 900 } });
+      const page = await ctx.newPage();
+      const errors = watchErrors(page);
+      await page.goto(`${SYSTEM_SITE}/review-round/`);
+      await hydrated(page);
+      await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${scheme}\\b`));
+      const chip = headerChip(page);
+      await expect(chip).toBeVisible();
+      await expect(chip).toHaveText('In development');
+      await expect(chip).toHaveAttribute('title', CHIP_TITLE);
+      expect(await chip.evaluate((el) => el.previousElementSibling?.classList.contains('qm-brand'))).toBe(true);
+      await expect(mainChip(page)).toBeHidden();
+      const t = await tokens(page, ['caution', 'caution-soft', 'caution-rule']);
+      await expect(chip).toHaveCSS('color', t.caution);
+      await expect(chip).toHaveCSS('background-color', t['caution-soft']);
+      await expect(chip).toHaveCSS('border-top-color', t['caution-rule']);
+      await expect(chip).toHaveCSS('border-top-left-radius', '999px');
+      await expect(chip).toHaveCSS('font-size', '12px');
+      await expect(chip).toHaveCSS('font-weight', '700');
+      expect(errors).toEqual([]);
+      await ctx.close();
+    });
+  }
+
+  test('at 900px, the brand keeps its whole name beside the chip', async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 900, height: 900 } });
+    const page = await ctx.newPage();
+    await page.goto(`${SYSTEM_SITE}/review-round/`);
+    await hydrated(page);
+    await expect(headerChip(page)).toBeVisible();
+    const name = page.getByRole('banner').locator('.qm-brand__name');
+    expect(await name.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await ctx.close();
+  });
+
+  test('below 900px wide, the main column shows it instead, above the page', async ({ browser }) => {
+    for (const width of [899, 390]) {
+      const ctx = await browser.newContext({ viewport: { width, height: 900 } });
+      const page = await ctx.newPage();
+      const errors = watchErrors(page);
+      await page.goto(`${SYSTEM_SITE}/review-round/`);
+      await hydrated(page);
+      await expect(headerChip(page), `${width}px`).toBeHidden();
+      const chip = mainChip(page);
+      await expect(chip, `${width}px`).toBeVisible();
+      await expect(chip).toHaveText('In development');
+      await expect(chip).toHaveAttribute('title', CHIP_TITLE);
+      const [chipBox, titleBox] = [await chip.boundingBox(), await page.locator('main h1').boundingBox()];
+      expect(chipBox!.y + chipBox!.height, `${width}px`).toBeLessThan(titleBox!.y);
+      // Nothing wider than the window, and the brand's name whole.
+      const [scrollWidth, windowWidth] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+      expect(scrollWidth, `${width}px`).toBeLessThanOrEqual(windowWidth);
+      const name = page.getByRole('banner').locator('.qm-brand__name');
+      expect(await name.evaluate((el) => el.scrollWidth <= el.clientWidth), `${width}px`).toBe(true);
+      expect(errors).toEqual([]);
+      await ctx.close();
+    }
   });
 });

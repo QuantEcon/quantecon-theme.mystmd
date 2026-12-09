@@ -49,7 +49,8 @@ options:
       `/drafts-old/`. Leading and trailing slashes make no difference, nor
       does the site's base URL in front of a path (on a site served at
       `/manual`, `/manual/drafts/` is `drafts/`), and `/` covers every page.
-      One path may be given without a list. A page's URL is under its
+      With `/` listed, so the whole site is in development, the header shows
+      an "In development" chip too. One path may be given without a list. A page's URL is under its
       folder only when the site sets `folders: true`, as `myst init` does
       for a Jupyter Book.
 # How mystmd runs the theme, as the lecture and book themes do: two

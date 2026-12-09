@@ -4,7 +4,7 @@
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { NOINDEX_META, noindexMatcher } from '../../app/noindex.ts';
+import { NOINDEX_META, noindexCoversSite, noindexMatcher } from '../../app/noindex.ts';
 
 /** Assert which of `paths` the option's prefixes match, and that the rest are not matched. */
 function expectMatches(option, baseurl, matched, unmatched) {
@@ -130,4 +130,38 @@ test('the paths getSiteSlugs gives the sitemap: the index is the empty string', 
     slugs.filter((path) => !listed(path)),
     ['', '/how-it-works', '/review-round'],
   );
+});
+
+test('the whole site: a list with `/` in it, however it is written', () => {
+  for (const option of [['/'], '/', ['//'], [' / '], ['drafts/', '/'], ['', '/', 3]]) {
+    for (const base of [undefined, '', '/manual', '/a/b']) {
+      assert.equal(noindexCoversSite(option, base), true, `${JSON.stringify(option)} under ${base}`);
+    }
+  }
+});
+
+test('not the whole site: no option, or prefixes that cover some pages only', () => {
+  for (const option of [undefined, null, [], '', [''], ['  '], [null, 3], ['elements/'], ['elements/', '/vocabulary'], 'drafts']) {
+    for (const base of [undefined, '/manual']) {
+      assert.equal(noindexCoversSite(option, base), false, `${JSON.stringify(option)} under ${base}`);
+    }
+  }
+  // A prefix that is just the base URL names the site's `manual/` folder.
+  assert.equal(noindexCoversSite(['/manual/'], '/manual'), false);
+  assert.equal(noindexCoversSite(['/manual'], '/manual/'), false);
+});
+
+test('the whole site exactly when the matcher matches every page', () => {
+  const pages = ['/', '', '/manual/', '/manual/x/', '/drafts/', '/elements/callouts/', '/a/b/c/'];
+  const options = [['/'], ['elements/'], ['/manual/'], ['/manual/drafts/'], ['drafts/', '/'], [], ['manual', 'drafts', 'elements', 'a']];
+  for (const option of options) {
+    for (const base of [undefined, '/manual']) {
+      const listed = noindexMatcher(option, base);
+      assert.equal(
+        noindexCoversSite(option, base),
+        pages.every((path) => listed(path)),
+        `${JSON.stringify(option)} under ${base}`,
+      );
+    }
+  }
 });

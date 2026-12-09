@@ -5,7 +5,10 @@
  *   DARK_SITE            the fixture with `default_color_scheme: dark`, built
  *                        by `myst build --html` (the theme's static renderer)
  *                        and served as a static host serves it
- *   SYSTEM_SITE          the same, with `default_color_scheme: system`
+ *   SYSTEM_SITE          the same, with `default_color_scheme: system`, and
+ *                        with `noindex: [/]` (SYSTEM_NOINDEX), which keeps
+ *                        every page out of search engines and shows the
+ *                        "In development" chip
  *   MISSPELT_SITE        the same, with a misspelt `default_color_scheme`,
  *                        and with no project `date` and NO_LEDE's page
  *                        without its `subtitle`
@@ -18,7 +21,7 @@
  *   NOINDEX_STATIC_SITE  the same, built by `myst build --html` and served as
  *                        a static host serves it
  *
- * SITE, DARK_SITE, SYSTEM_SITE and MISSPELT_SITE set no `noindex`.
+ * SITE, DARK_SITE and MISSPELT_SITE set no `noindex`.
  */
 export const PORT = process.env.PORT || '3131';
 export const DARK_PORT = process.env.DARK_PORT || '3132';
@@ -36,6 +39,8 @@ export const NOINDEX_SITE = `http://localhost:${NOINDEX_PORT}`;
 export const NOINDEX_STATIC_SITE = `http://localhost:${NOINDEX_STATIC_PORT}`;
 /** The base URL BASE_SITE is built for: every page is under it. */
 export const BASE_PATH = '/some/base';
+/** SYSTEM_SITE's `noindex` option, as YAML: `/` covers every page. */
+export const SYSTEM_NOINDEX = '[/]';
 /**
  * BASE_SITE's `noindex` option, as YAML: one page, named as the address bar
  * shows it, with the base URL in front; and that page's path below the base

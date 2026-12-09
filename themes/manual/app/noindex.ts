@@ -3,7 +3,9 @@
  * asked to leave out, for sections still in development. A page under one
  * carries `NOINDEX_META` in its head (app/components/ManualPage.tsx) and is
  * left out of sitemap.xml (app/routes/[sitemap.xml].tsx). Both ask
- * `noindexMatcher`, so the two cannot disagree.
+ * `noindexMatcher`, so the two cannot disagree. When the prefixes cover
+ * every page, the shell also shows an "In development" chip; it asks
+ * `noindexCoversSite`, which asks `noindexMatcher` too.
  *
  * Plain TypeScript with no imports, so tests/unit runs it under `node --test`.
  */
@@ -61,4 +63,16 @@ export function noindexMatcher(option: unknown, baseurl?: string): (path: string
       (prefix) => prefix.length <= page.length && prefix.every((segment, i) => page[i] === segment),
     );
   };
+}
+
+/**
+ * Whether the option keeps the whole site out of search engines: whether
+ * one of its prefixes matches the index page. Only `/` does, and `/`
+ * matches every page. A prefix such as `elements/` covers some pages only,
+ * and so does the base URL on its own, which names the site's folder of
+ * that name (see `belowBase`). The shell then shows the "In development"
+ * chip (app/components/StatusChip.tsx).
+ */
+export function noindexCoversSite(option: unknown, baseurl?: string): boolean {
+  return noindexMatcher(option, baseurl)('/');
 }
