@@ -67,9 +67,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   there until the move to React Router 8 landed; the holds on `tailwindcss`,
   `typescript` and `katex` stay
   ([#283](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/283)).
-- Dependabot no longer proposes `node-fetch` 3, which is ESM-only and fails
-  the typecheck in the loaders; the theme stays on 2.x
-  ([#301](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/301)).
 
 ### Fixed
 - `npm ci` works with npm 10 as well as 11: the root `katex` override is an
@@ -105,8 +102,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `node-fetch` 2 and `@types/node-fetch` removed: the server loaders use Node's
   built-in `fetch`. node-fetch 2 calls `url.parse()`, which Node 24 and later
   report as DEP0169 from the theme's own bundle on every `myst build --html`
-  and `myst start`; neither prints it now. The Dependabot hold on node-fetch 3
-  goes with it ([#290](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/290))
+  and `myst start`; neither prints it now. Node's `fetch` refuses some URLs
+  node-fetch requested (one carrying credentials, a blocked port such as
+  6000), so a failed fetch of the site configuration, the favicon or the
+  stylesheet is now logged with its reason, credentials removed
+  ([#290](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/290))
   ([#342](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/342)).
 
 ## [3.2.1] - 2026-11-20
