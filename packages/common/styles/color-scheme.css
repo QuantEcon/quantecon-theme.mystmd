@@ -17,7 +17,17 @@ html.light .quantecon-color-scheme--two-way .quantecon-color-scheme__state[data-
 html.dark .quantecon-color-scheme--two-way .quantecon-color-scheme__state[data-scheme='dark'],
 html[data-color-scheme='light'] .quantecon-color-scheme--auto .quantecon-color-scheme__state[data-scheme='light'],
 html[data-color-scheme='dark'] .quantecon-color-scheme--auto .quantecon-color-scheme__state[data-scheme='dark'],
-html[data-color-scheme='auto'] .quantecon-color-scheme--auto .quantecon-color-scheme__state[data-scheme='auto'] {
+html[data-color-scheme='auto'] .quantecon-color-scheme--auto .quantecon-color-scheme__state[data-scheme='auto'],
+/* <html> as the loader did not leave it, until the page hydrates and the hook
+   completes the state; with JavaScript off, for good. With neither scheme
+   class (JavaScript off, or the loader blocked by a content security policy)
+   the page is drawn in its light styles, so the light state is the true one.
+   With a class the loader found already there, and left alone, Auto's
+   toggle shows the class's state. Either way one state shows, and the button
+   keeps a name. */
+html:not(.light):not(.dark):not([data-color-scheme]) .quantecon-color-scheme__state[data-scheme='light'],
+html.light:not([data-color-scheme]) .quantecon-color-scheme--auto .quantecon-color-scheme__state[data-scheme='light'],
+html.dark:not([data-color-scheme]) .quantecon-color-scheme--auto .quantecon-color-scheme__state[data-scheme='dark'] {
   display: inline-flex;
   align-items: center;
 }

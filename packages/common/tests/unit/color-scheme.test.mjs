@@ -11,9 +11,12 @@ import { test } from 'node:test';
 import vm from 'node:vm';
 
 import {
+  DEFAULT_COLOR_SCHEME_LABELS,
   MYST_THEME_KEY,
   QUANTECON_KEY,
+  colorSchemeLabels,
   colorSchemeLoaderSource,
+  completeColorSchemeState,
   invalidColorSchemeMessage,
   nextColorSchemeChoice,
   normaliseColorScheme,
@@ -94,6 +97,52 @@ test('resolveColorScheme: choice > default > OS', () => {
   assert.deepEqual(resolveColorScheme('auto', 'light', false), { choice: 'auto', shown: 'auto', scheme: 'dark' });
   // Anything else stored is no choice.
   assert.deepEqual(resolveColorScheme('sepia', 'light', false), { choice: null, shown: 'light', scheme: 'light' });
+});
+
+test('completeColorSchemeState: a state the loader set is kept as it is', () => {
+  const state = { scheme: 'dark', shown: 'auto' };
+  assert.equal(completeColorSchemeState(state, 'light', 'light', true), state);
+});
+
+test('completeColorSchemeState: with no scheme class, the rules of resolveColorScheme', () => {
+  // The loader blocked: nothing on <html>.
+  const none = { scheme: null, shown: null };
+  assert.deepEqual(completeColorSchemeState(none, null, 'dark', true), { scheme: 'dark', shown: 'dark' });
+  assert.deepEqual(completeColorSchemeState(none, 'auto', 'light', false), { scheme: 'dark', shown: 'auto' });
+  assert.deepEqual(completeColorSchemeState(none, null, 'system', true), { scheme: 'light', shown: 'auto' });
+  assert.deepEqual(completeColorSchemeState(none, 'light', 'dark', false), { scheme: 'light', shown: 'light' });
+});
+
+test('completeColorSchemeState: a scheme class the loader left alone stays', () => {
+  // The resolved state where it agrees with the class...
+  assert.deepEqual(completeColorSchemeState({ scheme: 'dark', shown: null }, 'dark', 'light', true), {
+    scheme: 'dark',
+    shown: 'dark',
+  });
+  assert.deepEqual(completeColorSchemeState({ scheme: 'dark', shown: null }, 'auto', 'light', false), {
+    scheme: 'dark',
+    shown: 'auto',
+  });
+  // ...and the class's own scheme where it does not.
+  assert.deepEqual(completeColorSchemeState({ scheme: 'dark', shown: null }, null, 'light', true), {
+    scheme: 'dark',
+    shown: 'dark',
+  });
+  assert.deepEqual(completeColorSchemeState({ scheme: 'light', shown: null }, 'auto', 'light', false), {
+    scheme: 'light',
+    shown: 'light',
+  });
+});
+
+test("colorSchemeLabels: a theme's labels, each falling back to the English one", () => {
+  assert.deepEqual(colorSchemeLabels(), DEFAULT_COLOR_SCHEME_LABELS);
+  assert.deepEqual(colorSchemeLabels({ dark: 'Thème : sombre' }), {
+    ...DEFAULT_COLOR_SCHEME_LABELS,
+    dark: 'Thème : sombre',
+  });
+  // An empty label would leave the button with no name.
+  assert.deepEqual(colorSchemeLabels({ light: '', auto: '  ' }), DEFAULT_COLOR_SCHEME_LABELS);
+  assert.equal(DEFAULT_COLOR_SCHEME_LABELS.auto, 'Colour scheme: Auto, following the system');
 });
 
 test('nextColorSchemeChoice: two-way swaps the scheme on screen', () => {

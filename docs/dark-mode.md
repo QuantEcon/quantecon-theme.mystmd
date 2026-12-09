@@ -24,7 +24,8 @@ over the site default on every later visit. Light and dark are also written to
 `myst:theme`, upstream's key, so that pages on the same site that run
 upstream's code open in the same scheme; Auto removes `myst:theme`, so those
 pages follow the operating system too. With storage blocked, the page opens in
-the site default and the toggle still works on the page.
+the site default and the toggle still works on the page. A choice made in
+another tab applies at once to the pages open in the others.
 
 **A `myst:theme` on its own is not a choice.** Upstream's code, which the
 lecture theme runs while it sets no default, stores the operating system's
@@ -52,8 +53,15 @@ switches between light and dark. With its `auto` prop it steps light, dark,
 Auto (follow the operating system) and round again. It needs the shared
 `Document`'s `defaultColorScheme` and the stylesheet
 `packages/common/styles/color-scheme.css`, which shows each state's icon and
-label from `<html>`, so the right state is on show before first paint. The
-button's accessible name carries the state ("Colour scheme: dark"), Enter and
-Space step it, and a polite status region announces each new state. The
+label from `<html>`, so the right state is on show before first paint. Where
+`<html>` has no scheme class, with JavaScript off or the inline loader
+blocked by a content security policy, the stylesheet shows the light state,
+as the page is then drawn in its light styles, so the button always has a
+name; once the page hydrates, its state comes from the stored choice and the
+default. The button's accessible name carries the state ("Colour scheme:
+dark"), Enter and Space step it, and a polite status region announces each
+new state, with a site default or without. Its `labels` prop
+(`{ light, dark, auto }`) replaces any of the English labels, for a
+translated edition; a label left out or empty keeps the English one. The
 lecture and book themes keep their own two-way buttons and do not turn Auto
 on.

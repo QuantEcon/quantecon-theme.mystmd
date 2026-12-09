@@ -10,6 +10,7 @@ import {
   PREFERS_LIGHT_MQ,
   QUANTECON_KEY,
   colorSchemeLoaderSource,
+  completeColorSchemeState,
   isColorSchemeChoice,
   resolveColorScheme,
 } from './colorSchemeCore';
@@ -45,6 +46,14 @@ function storedChoice(): ColorSchemeChoice | null {
   }
 }
 
+function localStorageIfAllowed(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
 function storeChoice(choice: ColorSchemeChoice) {
   try {
     localStorage.setItem(QUANTECON_KEY, choice);
@@ -72,9 +81,14 @@ export interface ColorScheme extends ColorSchemeState {
 /**
  * Upstream's `useTheme` with a configurable fallback and a third, Auto, state.
  * The first render takes whatever the blocking loader put on <html>, so it
- * matches the hydrated markup. The OS-preference listener moves the page only
- * while the state on show is Auto: a default of `system` with no choice, or a
- * choice of Auto. Nothing the OS picks is stored.
+ * matches the hydrated markup. Where the loader did not run, or found a
+ * scheme class already there and left <html> alone, the state is completed
+ * on mount (`completeColorSchemeState`), and Document then puts the class and
+ * `data-color-scheme` on <html>. The OS-preference listener moves the page
+ * only while the state on show is Auto: a default of `system` with no choice,
+ * or a choice of Auto. Nothing the OS picks is stored. A choice stored in
+ * another tab is taken up here at once, so a page never shows Auto while it
+ * no longer follows the OS.
  */
 export function useColorScheme({
   defaultScheme,
@@ -106,18 +120,31 @@ export function useColorScheme({
 
   useEffect(() => {
     const mq = window.matchMedia(PREFERS_LIGHT_MQ);
+    // A page the loader did not set up: blocked by a content security policy,
+    // or left alone because a scheme class was already on <html>.
+    setState((prev) => completeColorSchemeState(prev, storedChoice(), defaultScheme, mq.matches));
     const onChange = () => {
-      // A light or dark choice made in another tab since this page loaded wins.
-      const stored = storedChoice();
-      if (stored === 'light' || stored === 'dark') return;
       const scheme = mq.matches ? 'light' : 'dark';
       setState((prev) => (prev.shown === 'auto' && prev.scheme !== scheme ? { ...prev, scheme } : prev));
     };
     // Once now, for a switch between the loader and hydration.
     onChange();
+    // A choice made in another tab, or its removal (`localStorage.clear()`
+    // there too): this page takes it up, the default where there is none.
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== QUANTECON_KEY && event.key !== null) return;
+      if (event.storageArea !== localStorageIfAllowed()) return;
+      const stored = event.key === null ? null : event.newValue;
+      const { shown, scheme } = resolveColorScheme(stored, defaultScheme, mq.matches);
+      setState((prev) => (prev.shown === shown && prev.scheme === scheme ? prev : { shown, scheme }));
+    };
     mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      mq.removeEventListener('change', onChange);
+      window.removeEventListener('storage', onStorage);
+    };
+  }, [defaultScheme]);
 
   return { ...state, choose, setTheme };
 }

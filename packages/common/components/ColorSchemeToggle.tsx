@@ -1,15 +1,10 @@
 import React, { useState } from 'react';
-import { useThemeSwitcher } from '@myst-theme/providers';
+import { Theme, useThemeSwitcher } from '@myst-theme/providers';
 import classNames from 'classnames';
 import type { ColorSchemeChoice } from '../colorScheme';
 import { useColorSchemeChoice } from '../colorScheme';
-import { nextColorSchemeChoice } from '../colorSchemeCore';
-
-const LABELS: Record<ColorSchemeChoice, string> = {
-  light: 'Colour scheme: light',
-  dark: 'Colour scheme: dark',
-  auto: 'Colour scheme: Auto, following the system',
-};
+import type { ColorSchemeLabels } from '../colorSchemeCore';
+import { colorSchemeLabels, nextColorSchemeChoice } from '../colorSchemeCore';
 
 /**
  * The shared colour-scheme toggle: one button. By default it switches between
@@ -25,9 +20,12 @@ const LABELS: Record<ColorSchemeChoice, string> = {
  * hydration, as with the book's own toggle.
  *
  * The button's name carries the state ("Colour scheme: dark"): every state's
- * label is in the markup and the stylesheet shows one, out of sight. A name
- * that changes on a focused button is not announced reliably, so a polite
- * status region beside it announces the new state after each press.
+ * label is in the markup and the stylesheet shows one, out of sight, the
+ * light one where <html> has no scheme class. A name that changes on a
+ * focused button is not announced reliably, so a polite status region beside
+ * it announces the new state after each press, two-way or three-way, with a
+ * site default or without. `labels` replaces any of the English labels, for
+ * a translated edition.
  *
  * Neither the lecture nor the book theme uses it: each keeps its own button.
  */
@@ -35,13 +33,17 @@ export function ColorSchemeToggle({
   auto = false,
   className,
   icons,
+  labels,
 }: {
   auto?: boolean;
   className?: string;
   icons: { light: React.ReactNode; dark: React.ReactNode; auto?: React.ReactNode };
+  /** Each state's label, the English one where a state has none. */
+  labels?: Partial<ColorSchemeLabels>;
 }) {
   const colorScheme = useColorSchemeChoice();
-  const { nextTheme } = useThemeSwitcher();
+  const { theme, nextTheme } = useThemeSwitcher();
+  const names = colorSchemeLabels(labels);
   const [announced, setAnnounced] = useState('');
   const threeWay = auto && colorScheme !== null;
   const states: ColorSchemeChoice[] = threeWay ? ['light', 'dark', 'auto'] : ['light', 'dark'];
@@ -49,14 +51,16 @@ export function ColorSchemeToggle({
   const onClick = () => {
     if (!colorScheme) {
       // No site default, so upstream's hook holds the state: two-way only.
+      // `nextTheme` goes to dark from light and to light from anything else.
       nextTheme();
+      setAnnounced(names[theme === Theme.light ? 'dark' : 'light']);
       return;
     }
     const { shown, scheme } = colorScheme;
     if (!shown || !scheme) return;
     const next = nextColorSchemeChoice(shown, scheme, threeWay);
     colorScheme.choose(next);
-    setAnnounced(LABELS[next]);
+    setAnnounced(names[next]);
   };
 
   return (
@@ -73,7 +77,7 @@ export function ColorSchemeToggle({
         {states.map((state) => (
           <span key={state} className="quantecon-color-scheme__state" data-scheme={state}>
             <span aria-hidden="true">{icons[state]}</span>
-            <span className="quantecon-color-scheme__label">{LABELS[state]}</span>
+            <span className="quantecon-color-scheme__label">{names[state]}</span>
           </span>
         ))}
       </button>

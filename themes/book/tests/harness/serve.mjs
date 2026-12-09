@@ -5,7 +5,9 @@
 //
 //   PORT   port to serve on (playwright.config.ts passes the book's PORT + 1)
 //
-// GET /?default=light|dark|system renders the page with that site default.
+// GET /?default=light|dark|system renders the page with that site default;
+// `&upstream=1` renders it with no site default, the toggle on a plain theme
+// state as on upstream's hook; `&labels=fr` gives the toggle French labels.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { dirname, extname, join, normalize } from 'node:path';
@@ -49,8 +51,17 @@ const { render } = await import(pathToFileURL(join(out, 'server', 'entry-server.
 const css = await readFile(join(here, '../../../../packages/common/styles/color-scheme.css'));
 const types = { '.js': 'text/javascript', '.css': 'text/css', '.map': 'application/json' };
 
-function page(defaultScheme) {
-  const { app, loader } = render(defaultScheme);
+const FRENCH = {
+  light: 'Thème : clair',
+  dark: 'Thème : sombre',
+  auto: 'Thème : automatique, selon le système',
+};
+
+const attribute = (text) =>
+  text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+
+function page(options) {
+  const { app, loader } = render(options);
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -60,7 +71,7 @@ function page(defaultScheme) {
 <link rel="stylesheet" href="/color-scheme.css">
 <style>html.light body { background: #fff; color: #111 } html.dark body { background: #222; color: #fff }</style>
 </head>
-<body><div id="app" data-default="${defaultScheme}">${app}</div><script type="module" src="/client.js"></script></body>
+<body><div id="app" data-options="${attribute(JSON.stringify(options))}">${app}</div><script type="module" src="/client.js"></script></body>
 </html>`;
 }
 
@@ -69,9 +80,13 @@ createServer(async (req, res) => {
   try {
     if (url.pathname === '/') {
       const value = url.searchParams.get('default') ?? 'light';
-      const defaultScheme = ['light', 'dark', 'system'].includes(value) ? value : 'light';
+      const options = {
+        defaultScheme: ['light', 'dark', 'system'].includes(value) ? value : 'light',
+        upstream: url.searchParams.get('upstream') === '1',
+        labels: url.searchParams.get('labels') === 'fr' ? FRENCH : undefined,
+      };
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-      res.end(page(defaultScheme));
+      res.end(page(options));
     } else if (url.pathname === '/color-scheme.css') {
       res.writeHead(200, { 'content-type': 'text/css' });
       res.end(css);

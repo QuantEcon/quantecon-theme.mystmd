@@ -108,6 +108,56 @@ export function resolveColorScheme(
   return { choice, shown, scheme };
 }
 
+type ColorSchemeState = { scheme: ResolvedColorScheme | null; shown: ColorSchemeChoice | null };
+
+/**
+ * The state of a page the loader did not set up, from what <html> holds, so
+ * that a toggle there works and is named. With neither scheme class (the
+ * loader blocked by a content security policy, say), the rules of
+ * `resolveColorScheme`. With a scheme class the loader found already there,
+ * and so left alone, the class stays, as the loader leaves it: the toggle
+ * shows the resolved state where that agrees with the class, and the class's
+ * own scheme where it does not. A state that is already whole is returned as
+ * it is.
+ */
+export function completeColorSchemeState<S extends ColorSchemeState>(
+  current: S,
+  stored: unknown,
+  defaultScheme: DefaultColorScheme,
+  prefersLight: boolean,
+): S | { scheme: ResolvedColorScheme; shown: ColorSchemeChoice } {
+  if (current.scheme && current.shown) return current;
+  const resolved = resolveColorScheme(stored, defaultScheme, prefersLight);
+  if (!current.scheme) return { scheme: resolved.scheme, shown: resolved.shown };
+  return {
+    scheme: current.scheme,
+    shown: resolved.scheme === current.scheme ? resolved.shown : current.scheme,
+  };
+}
+
+/** The toggle's labels, which name the button in each state. */
+export type ColorSchemeLabels = Record<ColorSchemeChoice, string>;
+
+export const DEFAULT_COLOR_SCHEME_LABELS: ColorSchemeLabels = {
+  light: 'Colour scheme: light',
+  dark: 'Colour scheme: dark',
+  auto: 'Colour scheme: Auto, following the system',
+};
+
+/**
+ * A theme's labels for the toggle, each falling back to the English one, as
+ * the i18n options fall back to theirs. An empty label falls back too, where
+ * an i18n label would be left empty: the label is the button's only name.
+ */
+export function colorSchemeLabels(labels?: Partial<ColorSchemeLabels>): ColorSchemeLabels {
+  const out = { ...DEFAULT_COLOR_SCHEME_LABELS };
+  for (const state of ['light', 'dark', 'auto'] as const) {
+    const label = labels?.[state];
+    if (typeof label === 'string' && label.trim()) out[state] = label;
+  }
+  return out;
+}
+
 /**
  * The next state of a toggle. Two-way (the default), it swaps the scheme on
  * screen, as upstream's `nextTheme` does. Three-way, it steps light, dark,

@@ -175,6 +175,36 @@ test.describe('colour scheme', () => {
     await ctx.close();
   });
 
+  test('with the inline loader not run, the page takes its scheme when it hydrates', async ({ browser }) => {
+    // As where a content security policy refuses inline scripts: the loader's
+    // element is there, but it does nothing, so the page arrives with no
+    // scheme on <html>, and Document puts it there.
+    const ctx = await browser.newContext({ colorScheme: 'light' });
+    await ctx.addInitScript(() => localStorage.setItem('quantecon:color-scheme', 'dark'));
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    let disabled = 0;
+    await page.route('**/ch-one/', async (route) => {
+      const response = await route.fetch();
+      const body = (await response.text()).replace(
+        '<script>(function(){var d=document.documentElement',
+        () => {
+          disabled++;
+          return '<script>if(0)(function(){var d=document.documentElement';
+        },
+      );
+      await route.fulfill({ response, body });
+    });
+    await page.goto('/ch-one/');
+    expect(disabled).toBe(1);
+    await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+    await expect(page.locator('html')).toHaveAttribute('data-color-scheme', 'dark');
+    await page.getByRole('button', { name: 'Toggle dark mode' }).click();
+    await expect(page.locator('html')).toHaveClass(/\blight\b/);
+    expect(errors).toEqual([]);
+    await ctx.close();
+  });
+
   test('a stored Auto (chosen in a theme that offers it) follows the OS', async ({ browser }) => {
     const ctx = await browser.newContext({ colorScheme: 'dark' });
     await ctx.addInitScript(() => localStorage.setItem('quantecon:color-scheme', 'auto'));

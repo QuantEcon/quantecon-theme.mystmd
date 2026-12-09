@@ -18,6 +18,13 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   offers it, makes the book follow the operating system
   ([#373](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/373))
   ([#389](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/389)).
+- A colour-scheme choice made in another tab applies at once to the pages
+  open in the others. A page whose inline colour-scheme script did not run,
+  blocked by a content security policy, say, takes its scheme when it
+  hydrates, rather than staying in the light styles whatever the reader
+  chose and the site default
+  ([#373](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/373))
+  ([#389](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/389)).
 
 ### Fixed
 
