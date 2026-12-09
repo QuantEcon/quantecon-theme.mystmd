@@ -311,6 +311,45 @@ test.describe("QuantEcon theme — visual regression", () => {
     await expect(notebookItem).toHaveCSS("opacity", "0.8");
   });
 
+  // The drawer opens at the top of its own scroll, so on a long series the
+  // marked entry can start below the fold; opening it scrolls the drawer, and
+  // only the drawer, to show the entry. The fixtures' tocs are three or four
+  // entries long, so each entry is pushed a viewport apart here, which puts
+  // the last page's entry out of sight.
+  test("drawer-current-page-in-view", async ({ page }) => {
+    await page.goto("/notebook", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    await page.addStyleTag({
+      content: ".qe-toc nav > p, .qe-toc nav li { margin-block-end: 100vh !important; }",
+    });
+    // Off the top of the page, so a page scroll either way would show.
+    await page.evaluate(() => window.scrollTo(0, 200));
+    const scrollY = await page.evaluate(() => window.scrollY);
+    expect(scrollY).toBeGreaterThan(0);
+
+    // The toolbar is fixed, so the click needs no scroll to reach the toggle.
+    await page.getByRole("button", { name: "Table of contents" }).click();
+    const drawer = page.locator(".qe-toc");
+    const current = drawer.locator('[aria-current="page"]');
+    await expect(current).toHaveText("Notebook outputs");
+    // Inside the drawer's scrollport (its padding box), which is what a reader
+    // sees of it; the toggle event that scrolls it fires just after opening.
+    await expect
+      .poll(
+        () =>
+          current.evaluate((a) => {
+            const d = a.closest(".qe-toc")!;
+            const top = d.getBoundingClientRect().top + d.clientTop;
+            const r = a.getBoundingClientRect();
+            return r.top >= top - 1 && r.bottom <= top + d.clientHeight + 1;
+          }),
+        { message: "the marked entry is within the drawer's visible area" }
+      )
+      .toBe(true);
+    expect(await drawer.evaluate((d) => d.scrollTop), "the drawer scrolled").toBeGreaterThan(0);
+    expect(await page.evaluate(() => window.scrollY), "the page behind stays put").toBe(scrollY);
+  });
+
   // Launch is a direct link to Colab, the only launch target by design: Binder
   // and JupyterHub are not offered. Asserting the anchor's href rather than a
   // stubbed window.open keeps this offline and deterministic, and pins that the

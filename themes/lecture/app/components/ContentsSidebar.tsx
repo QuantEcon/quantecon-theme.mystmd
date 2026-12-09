@@ -15,6 +15,12 @@ type HeadingGroup = StrictHeading[];
  * static build (where the URL carries a trailing slash) and under a base URL,
  * and it is in the loader data, so the server HTML carries the attribute
  * before hydration. `.qe-toc` styles the entry from it (styles/app.css).
+ *
+ * Only a page the drawer lists can be marked. The home page (left out as
+ * level 'index') and pages below the drawer's two levels (cut by
+ * `level < 3`) get no mark, and no ancestor is marked in their place: an
+ * ancestor mark (`aria-current="true"`, with a look of its own) waits on the
+ * open question of how a marked entry should look.
  */
 function ariaCurrent(heading: StrictHeading, pageSlug?: string) {
   return heading.slug && heading.slug === pageSlug ? ('page' as const) : undefined;
@@ -80,8 +86,41 @@ function useCloseOnDialogOpen(popoverId: string) {
   }, [popoverId]);
 }
 
+/**
+ * Scrolls the current page's entry into view when the drawer opens.
+ *
+ * The drawer is its own scroll container (`.qe-toc` is `overflow-y: auto`)
+ * and opens at the top, so on a long series the marked entry can start below
+ * the fold. On the popover's `toggle` to open, the drawer's `scrollTop` moves
+ * by just enough to show the entry (the "nearest" edge). Only the drawer's
+ * own scroll is set, so the page behind cannot move, which `scrollIntoView`
+ * does not promise: it may scroll every scrolling ancestor. The jump is
+ * instant, so there is no motion to reduce. Without JavaScript the drawer
+ * opens at the top.
+ */
+function useRevealCurrentOnOpen(popoverId: string) {
+  useEffect(() => {
+    const drawer = document.getElementById(popoverId);
+    if (!drawer) return;
+    const onToggle = (event: Event) => {
+      if ((event as ToggleEvent).newState !== 'open') return;
+      const current = drawer.querySelector('[aria-current="page"]');
+      if (!current) return;
+      // The scrollport is the drawer's padding box, measured in the viewport.
+      const top = drawer.getBoundingClientRect().top + drawer.clientTop;
+      const bottom = top + drawer.clientHeight;
+      const entry = current.getBoundingClientRect();
+      if (entry.top < top) drawer.scrollTop += entry.top - top;
+      else if (entry.bottom > bottom) drawer.scrollTop += entry.bottom - bottom;
+    };
+    drawer.addEventListener('toggle', onToggle);
+    return () => drawer.removeEventListener('toggle', onToggle);
+  }, [popoverId]);
+}
+
 export function ContentsSidebar() {
   useCloseOnDialogOpen(TOC_POPOVER_ID);
+  useRevealCurrentOnOpen(TOC_POPOVER_ID);
   const config = useSiteManifest();
   const project = useProjectManifest();
   const pageSlug = usePage()?.slug;

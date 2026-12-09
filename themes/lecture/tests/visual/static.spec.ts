@@ -109,10 +109,18 @@ test.describe("Static build -- contents drawer", () => {
   // so its link (to `/features`) is marked here as under `myst start`: in the
   // pre-rendered HTML and still after hydration.
   test("the current page is marked at a trailing-slash URL", async ({ page }) => {
+    // The pre-rendered page, parsed but not run (DOMParser runs no scripts),
+    // and only the drawer's markup searched.
     const html = await (await page.request.get("/features/")).text();
-    const marked = html.match(/<a [^>]*aria-current="page"[^>]*>/g) ?? [];
-    expect(marked, "pre-rendered HTML").toHaveLength(1);
-    expect(marked[0]).toContain('href="/features"');
+    const marked = await page.evaluate((source) => {
+      const doc = new DOMParser().parseFromString(source, "text/html");
+      return Array.from(doc.querySelectorAll('.qe-toc [aria-current="page"]'), (a) =>
+        a.getAttribute("href")
+      );
+    }, html);
+    expect(marked, "the pre-rendered drawer marks the /features link alone").toEqual([
+      "/features",
+    ]);
 
     // The outline is built after mount, so its presence proves hydration.
     await page.goto("/features/", { waitUntil: "load" });
