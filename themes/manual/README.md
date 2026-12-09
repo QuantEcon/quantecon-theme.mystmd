@@ -652,10 +652,11 @@ it needs is in: "Auto" in the toggle, the maths fonts and syntax colours.
   `default_color_scheme: system` follows the operating system until the reader
   chooses. An Auto setting comes with the shared toggle's opt-in ([#373]), as
   a step of its own once that is in ([#333]).
-- **Marking text in another language.** Not supported for now
-  ([QuantEcon/workspace-themes#50]): stock MyST's `{span}` takes no `lang` or
-  `dir`, and the theme sets no fonts for other scripts, so text in them is
-  drawn in the reader's system fonts ([#329], [#333]).
+- **Marking text in another language.** The theme does not mark a second
+  language within a page, and waits for native support in mystmd: stock
+  MyST's `{span}` takes no `lang` or `dir`, and the theme sets no fonts for
+  other scripts, so text in them is drawn in the reader's system fonts
+  ([#329], [#333]).
 - **Maths fonts.** The theme ships no KaTeX stylesheet or fonts yet, so each
   formula is shown twice, as MathML and as KaTeX's HTML. It will take
   self-hosted KaTeX from the shared helper ([#372]), as a step of its own once
@@ -836,4 +837,3 @@ at `pr-preview/pr-<n>/manual/`.
 [#341]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/341
 [#372]: https://github.com/QuantEcon/quantecon-theme.mystmd/issues/372
 [#373]: https://github.com/QuantEcon/quantecon-theme.mystmd/issues/373
-[QuantEcon/workspace-themes#50]: https://github.com/QuantEcon/workspace-themes/issues/50
