@@ -5,29 +5,38 @@
 # `manual-v<themes/manual/package.json version>` would, and checks what they
 # do. Nothing is tagged, pushed or published.
 #
-# Each step's `run:` script is read from the workflow file and run the way
-# GitHub runs a step with no `shell:` (`bash -e <script>`), with the
-# workflow's `env:` and a GITHUB_REF_NAME set here. The build step runs at the
-# repository root, where it writes themes/manual/build as `make build-manual`
-# does. The other steps run in a scratch directory whose `themes` is this
-# checkout's, so the release notes, dist/ and the zip they write stay out of
-# the working tree.
+# tests/release-workflow.mjs reads the workflow first, and fails unless its
+# `build` and `publish` jobs have exactly the steps and settings it lists, in
+# order, so a step added, removed, moved or changed anywhere fails the dry
+# run. The guard, build and zip steps' `run:` scripts are read from the
+# workflow file and run the way GitHub runs a step with no `shell:`
+# (`bash -e <script>`), with the workflow's `env:`, and GITHUB_REF_NAME and
+# GITHUB_SHA set here. The build step runs at the repository root, where it
+# writes themes/manual/build as `make build-manual` does. The other steps run
+# in a scratch directory whose `themes` is this checkout's, so the release
+# notes, dist/ and the zip they write stay out of the working tree. The steps
+# it does not run are the actions, `npm ci`, `npm run compile` and
+# `npm run test:unit`, which it holds to their exact text.
 #
 # It checks that:
-#   1. the version guard fails a tag that is not `manual-v` + the version;
-#   2. the notes guard fails when CHANGELOG.md has no section for the version;
-#   3. with the right tag both guards pass, and the notes are the version's
+#   1. the main guard passes a tagged commit on main and fails one off it, in
+#      a scratch repository whose `origin` has a main branch;
+#   2. the version guard fails a tag that is not `manual-v` + the version;
+#   3. the notes guard fails when CHANGELOG.md has no section for the version;
+#   4. with the right tag both guards pass, and the notes are the version's
 #      section, one line per entry;
-#   4. the zip the steps assemble holds the same files, byte for byte, as
+#   5. the publish step attaches the zip the steps assemble, and the notes the
+#      notes step writes, as the artifact carries them from the build job,
+#      and that zip holds the same files, byte for byte, as
 #      `make build-manual-zip`'s, with the version stamped into template.yml
 #      and package.json;
-#   5. a site whose `site.template` is the zip's release URL builds with
+#   6. a site whose `site.template` is the zip's release URL builds with
 #      `myst build --html`. The fixture manual is built against the zip,
 #      served by a local server at the path GitHub serves release assets
 #      from, behind a redirect as GitHub's are.
 #
-# Needs node, npm, make, jq, zip, unzip and myst (mystmd) on PATH, and the
-# repository's dependencies installed (`npm ci`).
+# Needs node, npm, make, git, jq, zip, unzip and myst (mystmd) on PATH, and
+# the repository's dependencies installed (`npm ci`).
 #
 #   KEEP=1   keep the scratch directory (under $TMPDIR, else /tmp)
 set -euo pipefail
@@ -52,61 +61,24 @@ fail() {
 # running this script.
 show() { sed -E 's/^([[:space:]]*)::([a-z-]+)[^:]*::/\1[\2] /; s/^/    | /'; }
 
-for tool in node npm make jq zip unzip myst; do
+for tool in node npm make git jq zip unzip myst; do
   command -v "$tool" > /dev/null || fail "$tool is not on PATH"
 done
 
-# The steps this script runs, by their names in the workflow.
-VERIFY='Verify tag matches themes/manual/package.json version'
-NOTES='Extract release notes from themes/manual/CHANGELOG.md'
-BUILD='Build'
-ASSEMBLE='Assemble theme bundle and zip'
-
-# Writes each step's script to $scratch/steps/<n>.sh, in the order above, and
-# the workflow's `env:` to $scratch/steps/env, one NAME=value a line. A step
-# that sets its own shell, working directory or `env:`, or that uses a
-# `${{ }}` expression, would not run here as it runs on GitHub, so it fails
-# the dry run. `yaml` is the parser @quantecon/theme-common depends on.
+# The workflow's `env:` and the scripts of the steps run here, in
+# $scratch/steps; release.json names what the artifact carries.
 mkdir -p "$scratch/steps"
-# shellcheck disable=SC2016 # the `${…}` here are JavaScript's, not the shell's
-(cd "$repo" && node -e '
-  const { readFileSync, writeFileSync } = require("node:fs");
-  const { parse } = require("yaml");
-  const [file, out, ...names] = process.argv.slice(1);
-  const wf = parse(readFileSync(file, "utf8"));
-  const die = (message) => { console.error(`dry run: FAIL: ${message}`); process.exit(1); };
-  const steps = wf.jobs?.release?.steps ?? die("the workflow has no jobs.release.steps");
-  if (wf.defaults || wf.jobs.release.defaults) die("the workflow sets `defaults`");
-  if (wf.jobs.release.env) die("the release job sets `env`");
-  const env = Object.entries(wf.env ?? {}).map(([key, value]) => {
-    if (!/^[A-Za-z_]\w*$/.test(key) || /\n|\$\{\{/.test(String(value))) die(`env ${key} cannot be set here`);
-    return `${key}=${value}\n`;
-  });
-  writeFileSync(`${out}/env`, env.join(""));
-  names.forEach((name, i) => {
-    const step = steps.find((s) => s.name === name);
-    if (!step) die(`no step named "${name}"; the steps are: ${steps.map((s) => s.name ?? s.run ?? s.uses).join(" | ")}`);
-    for (const key of ["shell", "working-directory", "env"]) if (step[key]) die(`"${name}" sets ${key}`);
-    if (typeof step.run !== "string") die(`"${name}" has no run script`);
-    if (step.run.includes("${{")) die(`"${name}" uses an expression`);
-    writeFileSync(`${out}/${i}.sh`, step.run);
-  });
-' "$workflow" "$scratch/steps" "$VERIFY" "$NOTES" "$BUILD" "$ASSEMBLE")
+node "$here/release-workflow.mjs" "$workflow" "$scratch/steps"
+say "the build and publish jobs have the steps the dry run expects, in order"
 while IFS='=' read -r name value; do export "$name=$value"; done < "$scratch/steps/env"
 : "${MANUAL:?the workflow sets no MANUAL}" "${ASSET:?the workflow sets no ASSET}"
-step_file() {
-  case "$1" in
-    "$VERIFY") echo "$scratch/steps/0.sh" ;;
-    "$NOTES") echo "$scratch/steps/1.sh" ;;
-    "$BUILD") echo "$scratch/steps/2.sh" ;;
-    "$ASSEMBLE") echo "$scratch/steps/3.sh" ;;
-  esac
-}
+head_sha="$(git -C "$repo" rev-parse HEAD)"
 
-# run_step <step name> <directory> <tag>: runs the step in <directory>, as
-# GitHub runs it in the checkout, for a push of <tag>.
+# run_step <script> <directory> <tag> [<commit>]: runs the step whose script
+# is $scratch/steps/<script>.sh in <directory>, as GitHub runs it in the
+# checkout, for a push of <tag> on <commit> (by default, this checkout's).
 run_step() {
-  (cd "$2" && GITHUB_REF_NAME="$3" bash -e "$(step_file "$1")")
+  (cd "$2" && GITHUB_REF_NAME="$3" GITHUB_SHA="${4:-$head_sha}" bash -e "$scratch/steps/$1.sh")
 }
 
 # A directory laid out as the checkout, for the steps that read themes/ and
@@ -116,14 +88,67 @@ checkout_dir() {
   ln -s "$repo/themes" "$1/themes"
 }
 
+# section_of <changelog>: the version's section, as the notes step finds it.
+section_of() {
+  awk -v ver="$VERSION" '
+    index($0, "## [" ver "]") == 1 { flag = 1; next }
+    /^## /                         { flag = 0 }
+    flag
+  ' "$1"
+}
+
+# changelog_dir <directory> <heading>: a directory with this checkout's
+# package.json, and its CHANGELOG.md with the version's heading replaced by
+# <heading>, or with the version's section left out if <heading> is empty.
+changelog_dir() {
+  mkdir -p "$1/$MANUAL"
+  cp "$repo/$MANUAL/package.json" "$1/$MANUAL/package.json"
+  awk -v ver="$VERSION" -v heading="$2" '
+    index($0, "## [" ver "]") == 1 { skip = (heading == ""); if (!skip) print heading; next }
+    /^## /                         { skip = 0 }
+    !skip
+  ' "$repo/$MANUAL/CHANGELOG.md" > "$1/$MANUAL/CHANGELOG.md"
+}
+
 VERSION="$(node -p "require('$repo/$MANUAL/package.json').version")"
 TAG="manual-v$VERSION"
 WRONG_TAG="manual-v$(node -p "const [a, b] = '$VERSION'.split('.'); [a, Number(b) + 1, 0].join('.')")"
 say "$MANUAL at $VERSION, so the release tag is $TAG"
 
-# 1. The version guard fails a tag that is not manual-v<version>.
+# 1. The main guard. In a scratch repository, main has commits A and B, and
+#    a branch off A has C. The checkout has fetched only that branch, so the
+#    guard fetches main itself the first time.
+git_() {
+  git -C "$1" -c user.name='release dry run' -c user.email='dry-run@localhost' \
+    -c commit.gpgsign=false -c core.hooksPath=/dev/null "${@:2}"
+}
+origin="$scratch/on-main/origin"
+git init -q --initial-branch=main "$origin"
+git_ "$origin" commit -q --allow-empty -m A
+on_main="$(git -C "$origin" rev-parse HEAD)"
+git_ "$origin" commit -q --allow-empty -m B
+git_ "$origin" checkout -q -b topic "$on_main"
+git_ "$origin" commit -q --allow-empty -m C
+off_main="$(git -C "$origin" rev-parse HEAD)"
+checkout="$scratch/on-main/checkout"
+git init -q "$checkout"
+git -C "$checkout" remote add origin "$origin"
+git -C "$checkout" fetch -q --no-tags origin +refs/heads/topic:refs/remotes/origin/topic
+out="$(run_step on-main "$checkout" "$TAG" "$on_main" 2>&1)" ||
+  fail "the main guard failed a commit on main: $out"
+git -C "$checkout" rev-parse --verify --quiet refs/remotes/origin/main > /dev/null ||
+  fail "the main guard did not fetch main"
+if out="$(run_step on-main "$checkout" "$TAG" "$off_main" 2>&1)"; then
+  fail "the main guard passed a commit that is not on main"
+fi
+grep -qF "Tag $TAG is on $off_main, which is not on main" <<< "$out" ||
+  fail "the main guard failed a commit off main without its message: $out"
+say "ok: the main guard fetches main, passes a commit on it, and fails one off it:"
+show <<< "$out"
+
+# 2. The version guard fails a tag that is not manual-v<version>.
 checkout_dir "$scratch/wrong-tag"
-if out="$(run_step "$VERIFY" "$scratch/wrong-tag" "$WRONG_TAG" 2>&1)"; then
+if out="$(run_step verify "$scratch/wrong-tag" "$WRONG_TAG" 2>&1)"; then
   fail "the version guard passed $WRONG_TAG against $VERSION"
 fi
 grep -qF "Tag $WRONG_TAG does not match $MANUAL/package.json version $TAG" <<< "$out" ||
@@ -131,17 +156,10 @@ grep -qF "Tag $WRONG_TAG does not match $MANUAL/package.json version $TAG" <<< "
 say "ok: the version guard fails $WRONG_TAG against $VERSION:"
 show <<< "$out"
 
-# 2. The notes guard fails when CHANGELOG.md has no section for the version:
-#    the checkout's package.json, and its CHANGELOG.md without that section.
-mkdir -p "$scratch/no-section/$MANUAL"
-cp "$repo/$MANUAL/package.json" "$scratch/no-section/$MANUAL/package.json"
-awk -v ver="$VERSION" '
-  index($0, "## [" ver "]") == 1 { skip = 1; next }
-  /^## /                         { skip = 0 }
-  !skip
-' "$repo/$MANUAL/CHANGELOG.md" > "$scratch/no-section/$MANUAL/CHANGELOG.md"
-run_step "$VERIFY" "$scratch/no-section" "$TAG" || fail "the version guard failed $TAG against $VERSION"
-if out="$(run_step "$NOTES" "$scratch/no-section" "$TAG" 2>&1)"; then
+# 3. The notes guard fails when CHANGELOG.md has no section for the version.
+changelog_dir "$scratch/no-section" ''
+run_step verify "$scratch/no-section" "$TAG" || fail "the version guard failed $TAG against $VERSION"
+if out="$(run_step notes "$scratch/no-section" "$TAG" 2>&1)"; then
   fail "the notes guard passed a CHANGELOG.md with no \"## [$VERSION]\" section"
 fi
 grep -qF "$MANUAL/CHANGELOG.md has no \"## [$VERSION]\" section" <<< "$out" ||
@@ -149,37 +167,51 @@ grep -qF "$MANUAL/CHANGELOG.md has no \"## [$VERSION]\" section" <<< "$out" ||
 say "ok: the notes guard fails a CHANGELOG.md with no \"## [$VERSION]\" section:"
 show <<< "$out"
 
-# 3. With the right tag, both guards pass and the notes are the section,
-#    one line per entry.
+# 4. With the right tag, both guards pass on this checkout, and the notes are
+#    the version's section, one line per entry.
 release="$scratch/release"
 checkout_dir "$release"
-run_step "$VERIFY" "$release" "$TAG" || fail "the version guard failed $TAG"
-run_step "$NOTES" "$release" "$TAG" || fail "the notes guard failed $TAG"
-section="$(awk -v ver="$VERSION" '
-  index($0, "## [" ver "]") == 1 { flag = 1; next }
-  /^## /                         { flag = 0 }
-  flag
-' "$repo/$MANUAL/CHANGELOG.md")"
+run_step verify "$release" "$TAG" || fail "the version guard failed $TAG"
+run_step notes "$release" "$TAG" || fail "the notes guard failed $TAG"
+say "ok: $TAG passes both guards"
+changelog="$repo/$MANUAL/CHANGELOG.md"
+notes="$release/release-notes.md"
+section="$(section_of "$changelog")"
 entries="$(grep -c '^- ' <<< "$section" || true)"
-notes_entries="$(grep -c '^- ' "$release/release-notes.md" || true)"
+notes_entries="$(grep -c '^- ' "$notes" || true)"
 [ "$entries" = "$notes_entries" ] ||
   fail "the notes have $notes_entries entries, the section $entries"
-! grep -q '^## ' "$release/release-notes.md" || fail "the notes run into another section"
-say "ok: $TAG passes both guards; the release notes ($notes_entries entries):"
-show < "$release/release-notes.md"
+! grep -q '^## ' "$notes" || fail "the notes run into another section"
+say "ok: the release notes ($notes_entries entries):"
+show < "$notes"
 
-# 4. Build and zip as the workflow does, then as `make build-manual-zip` does,
+# 5. Build and zip as the workflow does, carry the files to the publish
+#    step as the artifact does, then build as `make build-manual-zip` does,
 #    and compare. The build starts without a build/ folder, as on a fresh
 #    checkout.
 rm -rf "${repo:?}/$MANUAL/build"
-say "running \"$BUILD\" at the repository root (log: build.log)"
-run_step "$BUILD" "$repo" "$TAG" > "$scratch/build.log" 2>&1 ||
+say "running \"Build\" at the repository root (log: build.log)"
+run_step build "$repo" "$TAG" > "$scratch/build.log" 2>&1 ||
   { tail -n 40 "$scratch/build.log" >&2; fail "the build step failed"; }
-say "running \"$ASSEMBLE\""
-run_step "$ASSEMBLE" "$release" "$TAG" > "$scratch/assemble.log" 2>&1 ||
+say "running \"Assemble theme bundle and zip\""
+run_step assemble "$release" "$TAG" > "$scratch/assemble.log" 2>&1 ||
   { tail -n 40 "$scratch/assemble.log" >&2; fail "the assemble step failed"; }
-workflow_zip="$release/$ASSET.zip"
-[ -f "$workflow_zip" ] || fail "the workflow's steps wrote no $ASSET.zip"
+
+# The upload step takes each file from the build job's workspace, and the
+# download step writes it to the publish job's, at the same path.
+publish="$scratch/publish"
+mkdir -p "$publish"
+while read -r file; do
+  [ -f "$release/$file" ] || fail "the artifact carries $file, which the build job's steps do not write"
+  cp "$release/$file" "$publish/$file"
+done < <(jq -r '.artifact.files[]' "$scratch/steps/release.json")
+attached="$(jq -r .publish.files "$scratch/steps/release.json")"
+body="$(jq -r .publish.body_path "$scratch/steps/release.json")"
+cmp -s "$publish/$body" "$notes" ||
+  fail "the publish step's body_path, $body, is not the notes the notes step wrote"
+workflow_zip="$publish/$attached"
+[ "$attached" = "$ASSET.zip" ] || fail "the publish step attaches $attached, not $ASSET.zip"
+say "ok: the artifact carries $(jq -r '.artifact.files | join(" and ")' "$scratch/steps/release.json") to the publish step, which attaches $attached and takes its body from $body"
 
 say "running make build-manual-zip (log: make.log)"
 make -C "$repo" build-manual-zip > "$scratch/make.log" 2>&1 ||
@@ -201,11 +233,11 @@ for zip in "$workflow_zip" "$make_zip"; do
   stamped="$(unzip -p "$zip" "$ASSET/package.json" | jq -r .version)"
   [ "$stamped" = "$VERSION" ] || fail "$zip: package.json has version '$stamped'"
 done
-say "ok: the workflow's zip and make build-manual-zip's hold the same $(grep -vc '/$' "$scratch/workflow.list") files, byte for byte, under $ASSET/; both stamp version $VERSION into template.yml and package.json"
+say "ok: the zip the publish step attaches and make build-manual-zip's hold the same $(grep -vc '/$' "$scratch/workflow.list") files, byte for byte, under $ASSET/; both stamp version $VERSION into template.yml and package.json"
 say "the zip's top level:"
 grep -E "^$ASSET/[^/]+/?$" "$scratch/workflow.list" | show
 
-# 5. A site whose site.template is the release URL builds. The local server
+# 6. A site whose site.template is the release URL builds. The local server
 #    answers GitHub's release path with a redirect to the file, as GitHub
 #    redirects release downloads to its asset host.
 release_path="/QuantEcon/quantecon-theme.mystmd/releases/download/$TAG/$ASSET.zip"

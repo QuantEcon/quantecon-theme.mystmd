@@ -9,7 +9,8 @@
 // workflow's patterns, or one tag would publish two themes.
 //
 // tests/release-dry-run.sh runs the workflow's own steps; this file checks
-// what can be read from the workflow files.
+// what can be read from the workflow files, and that the dry run's reader
+// (tests/release-workflow.mjs) fails a workflow that has drifted from it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -17,6 +18,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 // The YAML parser @quantecon/theme-common depends on.
 import { parse } from 'yaml';
+import { JOBS, SCRIPTS, readReleaseWorkflow } from '../release-workflow.mjs';
 
 const REPO = fileURLToPath(new URL('../../../../', import.meta.url));
 const read = (path) => readFileSync(join(REPO, path), 'utf8');
@@ -129,11 +131,13 @@ test('release-manual.yml builds themes/manual into the zip the Makefile names', 
 });
 
 test('the release attaches the zip, takes the notes, and is not marked latest', () => {
-  const publish = manual.jobs.release.steps.find((step) => step.uses?.startsWith('softprops/action-gh-release@'));
-  assert.ok(publish, 'no softprops/action-gh-release step');
-  assert.equal(publish.with.files, '${{ env.ASSET }}.zip');
-  assert.equal(publish.with.body_path, 'release-notes.md');
-  assert.equal(String(publish.with.make_latest), 'false');
+  const publish = manual.jobs.publish.steps.find((step) => step.uses?.startsWith('softprops/action-gh-release@'));
+  assert.ok(publish, 'no softprops/action-gh-release step in the publish job');
+  assert.deepEqual(publish.with, {
+    body_path: 'release-notes.md',
+    files: '${{ env.ASSET }}.zip',
+    make_latest: false,
+  });
 });
 
 test('the README’s site.template URL is one this workflow publishes', () => {
@@ -149,4 +153,152 @@ test(`CHANGELOG.md has a section for package.json's version, ${packageVersion}`,
     .split('\n')
     .find((line) => line.startsWith(`## [${packageVersion}]`));
   assert.ok(heading, `no "## [${packageVersion}]" heading: the release's notes guard would fail`);
+});
+
+test('only the publish job can write, and it runs nothing from the repository', () => {
+  assert.deepEqual(manual.permissions, {});
+  assert.deepEqual(manual.jobs.build.permissions, { contents: 'read' });
+  assert.deepEqual(manual.jobs.publish.permissions, { contents: 'write' });
+  assert.equal(manual.jobs.publish.needs, 'build');
+  const checkout = manual.jobs.build.steps.find((step) => step.uses?.startsWith('actions/checkout@'));
+  assert.equal(checkout.with['persist-credentials'], false, 'the checkout keeps its token');
+  assert.equal(checkout.with['fetch-depth'], 0, 'the checkout has no history to find main in');
+  assert.deepEqual(
+    manual.jobs.publish.steps.map((step) => step.uses.split('@')[0]),
+    ['actions/download-artifact', 'softprops/action-gh-release'],
+  );
+});
+
+test('the publish job pins each action to a commit, with its version in a comment', () => {
+  const text = read('.github/workflows/release-manual.yml');
+  const publishJob = text.slice(text.indexOf('\n  publish:\n'));
+  const uses = publishJob.split('\n').filter((line) => /^\s+(- )?uses:/.test(line));
+  assert.equal(uses.length, 2);
+  for (const line of uses) assert.match(line, /uses: [\w.-]+\/[\w.-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/, line);
+  // Dependabot updates a pin and its comment together.
+  const dependabot = parse(read('.github/dependabot.yml'));
+  assert.ok(
+    dependabot.updates.some((update) => update['package-ecosystem'] === 'github-actions' && update.directory === '/'),
+    'Dependabot does not update the workflows\' actions',
+  );
+});
+
+test('the dry run reads every step it runs, and what the artifact carries, from release-manual.yml', () => {
+  const { env, scripts, artifact, publish } = readReleaseWorkflow(manual);
+  assert.deepEqual(env, { MANUAL: 'themes/manual', ASSET: 'quantecon-theme-manual' });
+  assert.deepEqual(Object.keys(scripts), Object.keys(SCRIPTS));
+  for (const script of Object.values(scripts)) assert.ok(script.trim());
+  assert.deepEqual(artifact, { name: 'release', files: ['quantecon-theme-manual.zip', 'release-notes.md'] });
+  assert.deepEqual(publish, { files: 'quantecon-theme-manual.zip', body_path: 'release-notes.md' });
+});
+
+/** The build job's step named `name`, in `wf`. */
+const stepOf = (wf, name) => wf.jobs.build.steps.find((step) => step.name === name);
+const stepIndex = (wf, name) => wf.jobs.build.steps.findIndex((step) => step.name === name);
+
+/** Changes to release-manual.yml that the dry run's reader must fail, each with the error it gives. */
+const DRIFTS = [
+  ['a step between Build and Assemble', /the build job has 12 steps, not 11/, (wf) =>
+    wf.jobs.build.steps.splice(stepIndex(wf, SCRIPTS.assemble), 0, { run: 'cp extra.js "$MANUAL/build/server/"' })],
+  ['a step after Assemble that zips again', /the build job has 12 steps/, (wf) =>
+    wf.jobs.build.steps.splice(stepIndex(wf, SCRIPTS.assemble) + 1, 0, { name: 'Zip', run: 'zip -r x.zip dist' })],
+  ['the unit tests removed', /the build job has 10 steps/, (wf) =>
+    wf.jobs.build.steps.splice(wf.jobs.build.steps.findIndex((step) => step.run === 'npm run test:unit'), 1)],
+  ['the two guards swapped', /build step 4 \(Verify tag matches/, (wf) => {
+    const i = stepIndex(wf, SCRIPTS.verify);
+    const steps = wf.jobs.build.steps;
+    [steps[i], steps[i + 1]] = [steps[i + 1], steps[i]];
+  }],
+  ['the main guard moved after the build', /build step 3 \(Verify the tagged commit is on main\)/, (wf) => {
+    const [guard] = wf.jobs.build.steps.splice(stepIndex(wf, SCRIPTS['on-main']), 1);
+    wf.jobs.build.steps.splice(stepIndex(wf, SCRIPTS.build) + 1, 0, guard);
+  }],
+  ['`npm ci` changed', /has run: "npm install", not "npm ci"/, (wf) => {
+    wf.jobs.build.steps.find((step) => step.run === 'npm ci').run = 'npm install';
+  }],
+  ['an `if:` on the assemble step', /has the keys name, run, if/, (wf) => {
+    stepOf(wf, SCRIPTS.assemble).if = 'always()';
+  }],
+  ['a `working-directory` on the build step', /has the keys/, (wf) => {
+    stepOf(wf, SCRIPTS.build)['working-directory'] = 'themes';
+  }],
+  ['an expression in a script', /script uses an expression/, (wf) => {
+    stepOf(wf, SCRIPTS.verify).run += 'echo ${{ github.ref_name }}\n';
+  }],
+  ['`env` on the build job', /the build job has/, (wf) => {
+    wf.jobs.build.env = { NODE_OPTIONS: '--max-old-space-size=8192' };
+  }],
+  ['`defaults` on the workflow', /the workflow has the keys/, (wf) => {
+    wf.defaults = { run: { shell: 'bash' } };
+  }],
+  ['write access for the build job', /the build job has/, (wf) => {
+    wf.jobs.build.permissions = { contents: 'write' };
+  }],
+  ['write access for every job', /the workflow's permissions are/, (wf) => {
+    wf.permissions = { contents: 'write' };
+  }],
+  ['a checkout that keeps its token', /build step 1 \(actions\/checkout\) has the keys uses, not uses, with/, (wf) => {
+    delete wf.jobs.build.steps[0].with;
+  }],
+  ['a checkout in the publish job', /the publish job has 3 steps/, (wf) => {
+    wf.jobs.publish.steps.unshift({ uses: 'actions/checkout@v7' });
+  }],
+  ['the release action on a movable tag', /is not pinned to a full commit SHA/, (wf) => {
+    wf.jobs.publish.steps[1].uses = 'softprops/action-gh-release@v3';
+  }],
+  ['another action in place of the release action', /uses ncipollo\/release-action@/, (wf) => {
+    wf.jobs.publish.steps[1].uses = `ncipollo/release-action@${'0'.repeat(40)}`;
+  }],
+  ['a release marked latest', /has with: /, (wf) => {
+    wf.jobs.publish.steps[1].with.make_latest = true;
+  }],
+  ['a third job', /the jobs are build, publish, notify/, (wf) => {
+    wf.jobs.notify = { 'runs-on': 'ubuntu-latest', steps: [{ run: 'true' }] };
+  }],
+];
+
+test('the dry run\'s reader fails release-manual.yml with a step added, removed, moved or changed', () => {
+  for (const [what, error, change] of DRIFTS) {
+    const wf = structuredClone(manual);
+    change(wf);
+    assert.throws(() => readReleaseWorkflow(wf), error, what);
+  }
+});
+
+/** A deep copy of JOBS, keeping its SCRIPT symbols, which structuredClone cannot copy. */
+const copy = (value) =>
+  Array.isArray(value)
+    ? value.map(copy)
+    : value && typeof value === 'object'
+      ? Object.fromEntries(Object.entries(value).map(([key, item]) => [key, copy(item)]))
+      : value;
+
+test('the dry run\'s reader fails an artifact that does not carry what the publish step attaches', () => {
+  // Each change is made to the workflow and to the reader's expected steps
+  // alike, so only the reader's own artifact checks stand in its way.
+  const cases = [
+    ['an attached file the artifact does not carry', /the publish step's files, other.zip, is not in the artifact/, (steps) => {
+      steps.publish[1].with.files = 'other.zip';
+    }],
+    ['notes the artifact does not carry', /the publish step's body_path, notes.md, is not in the artifact/, (steps) => {
+      steps.publish[1].with.body_path = 'notes.md';
+    }],
+    ['an artifact downloaded by another name', /the publish job downloads other, not release/, (steps) => {
+      steps.publish[0].with.name = 'other';
+    }],
+    ['a file in a folder', /the upload step's dist\/quantecon-theme-manual.zip is not a file name/, (steps) => {
+      steps.build.at(-1).with.path = 'dist/${{ env.ASSET }}.zip\nrelease-notes.md\n';
+    }],
+    ['an expression the dry run cannot fill in', /an expression the dry run cannot fill in/, (steps) => {
+      steps.build.at(-1).with.path = '${{ github.ref_name }}.zip\nrelease-notes.md\n';
+    }],
+  ];
+  for (const [what, error, change] of cases) {
+    const wf = structuredClone(manual);
+    const jobs = copy(JOBS);
+    change({ build: wf.jobs.build.steps, publish: wf.jobs.publish.steps });
+    change({ build: jobs.build.steps, publish: jobs.publish.steps });
+    assert.throws(() => readReleaseWorkflow(wf, jobs), error, what);
+  }
+  assert.doesNotThrow(() => readReleaseWorkflow(structuredClone(manual), copy(JOBS)));
 });

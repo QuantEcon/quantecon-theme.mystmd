@@ -15,7 +15,15 @@ name: Release (manual theme)
 # package.json, LICENSE, README.md and CHANGELOG.md. It holds the same files
 # as `make build-manual-zip`'s.
 #
-# Guards (both fail the release):
+# Two jobs. `build` has a read-only token, which its checkout does not keep:
+# it runs the guards, `npm ci` (and so every install script), the tests and
+# the build, then uploads the zip and the release notes as an artifact.
+# `publish` alone can write: it checks nothing out and installs nothing, only
+# downloads that artifact and creates the release, with actions pinned to a
+# commit (.github/dependabot.yml updates them).
+#
+# Guards (each fails the release before anything is published):
+#   - the tagged commit must be on main
 #   - the tag must be `manual-v` + themes/manual/package.json `version`
 #   - themes/manual/CHANGELOG.md must have a `## [X.Y.Z]` section, which
 #     becomes the release notes
@@ -31,31 +39,46 @@ name: Release (manual theme)
 # themes/manual/tests/unit/release.test.mjs checks the three patterns against
 # a tag of each series.
 #
-# themes/manual/tests/release-dry-run.sh runs the guard, build and zip steps
-# below on a local checkout, without a tag, and compares the zip with
-# `make build-manual-zip`'s.
+# themes/manual/tests/release-dry-run.sh fails unless both jobs have exactly
+# the steps it expects, in order. It runs the guard, build and zip steps on a
+# local checkout, without a tag, and compares the zip that the publish step
+# would attach with `make build-manual-zip`'s.
 
 on:
   push:
     tags: ['manual-v*.*.*']
 
-permissions:
-  contents: write
+permissions: {}
 
 env:
   MANUAL: themes/manual
   ASSET: quantecon-theme-manual
 
 jobs:
-  release:
-    name: Build & publish manual theme zip
+  build:
+    name: Build manual theme zip
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
+
+      - name: Verify the tagged commit is on main
+        run: |
+          # A full-history checkout has origin/main already.
+          git rev-parse --verify --quiet refs/remotes/origin/main > /dev/null ||
+            git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::Tag $GITHUB_REF_NAME is on $GITHUB_SHA, which is not on main — tag the release commit on main (see CONTRIBUTING.md \"Releasing the manual theme\") and re-tag."
+            exit 1
+          fi
 
       - name: Verify tag matches themes/manual/package.json version
         run: |
@@ -113,8 +136,30 @@ jobs:
           sed -E "s/^version: .*/version: $VERSION/" "$MANUAL/template.yml" > "$DIST/template.yml"
           (cd dist && zip -r "../$ASSET.zip" "$ASSET")
 
+      # Kept for seven days, so a failed publish job can be re-run alone.
+      - name: Upload the zip and the release notes
+        uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: |
+            ${{ env.ASSET }}.zip
+            release-notes.md
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish manual theme release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download the zip and the release notes
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           body_path: release-notes.md
           files: ${{ env.ASSET }}.zip
