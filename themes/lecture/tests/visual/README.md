@@ -48,6 +48,16 @@ edit up; each start copies the fixture afresh, which also discards any edit
 made in the copy. A start therefore begins with an empty `_build/`, so a zip
 URL is downloaded again every time.
 
+**Restart a `serve.sh` left running whenever the fixture has changed** — after
+editing it, pulling, or switching branch — before a local Playwright run.
+Locally, `playwright.config.ts` reuses a server already listening on a fixture's
+port (`reuseExistingServer` is off only in CI), and that server still shows the
+fixture as it was when it started: the run diffs against stale pages without
+warning, while `theme.spec.ts` reads some files from the source fixture
+itself. `serve.sh` prints when it made its copy (`[serve] copy: … made
+<time>`), and it refuses to start on a port that is already in use rather than
+replace the copy a running server is serving.
+
 The committed `__snapshots__/` baselines are **platform-suffixed** — font
 antialiasing differs across OSes, so each platform diffs against pixels it
 rendered itself:
@@ -164,6 +174,7 @@ THEME_TEMPLATE="$PWD/../../.deploy/quantecon-theme" \
 - `__snapshots__/` — committed baselines
 
 > The working copies (`.serve-*/`, `.static/`) and `playwright-report/` are
-> gitignored. So are a `myst.yml` and `_build/` inside a fixture directory,
-> which are left over from a `serve.sh` that served the fixture in place and
-> can be deleted.
+> gitignored. The copies are safe to delete once no server is using them;
+> `npm run clean -w themes/lecture` removes the `.serve-*/` ones. A `myst.yml`
+> and `_build/` inside a fixture directory are gitignored too: they are left
+> over from a `serve.sh` that served the fixture in place, and can be deleted.
