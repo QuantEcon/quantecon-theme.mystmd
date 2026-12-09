@@ -16,6 +16,11 @@ project:
     - file: features.md
     - file: lists.md
     - file: notebook.ipynb
+    # Listed in neither the contents drawer nor the landing page, so no
+    # snapshot moves; built and served all the same. The one page with
+    # downloads, for the more-actions-keyboard test in theme.spec.ts.
+    - file: more-actions.md
+      hidden: true
 site:
   title: QE Theme Visual Fixture
   template: __THEME__

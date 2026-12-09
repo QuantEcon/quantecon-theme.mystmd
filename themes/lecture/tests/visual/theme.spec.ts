@@ -355,6 +355,122 @@ test.describe("QuantEcon theme — visual regression", () => {
   });
 });
 
+// Below `md` the toolbar's Downloads, Launch and GitHub controls live in the
+// "More actions" menu. Radix's menu takes Tab and moves focus only between its
+// own items, so an entry that is not one cannot be reached from the keyboard
+// (#371). This works the menu with the keyboard alone: it opens it, reaches
+// every entry and activates each kind. The page is the main fixture's hidden
+// more-actions.md, which has two downloads; the site gives it Launch, and
+// `project.github` its edit link. On the phone, and on a desktop window 640px
+// wide: a 1280px window at 200% zoom.
+test.describe("More actions menu", () => {
+  test("more-actions-keyboard", async ({ page, context }, testInfo) => {
+    if (testInfo.project.name === "desktop-chrome") {
+      await page.setViewportSize({ width: 640, height: 800 });
+    }
+    // Launch and Edit leave the site. Answer both here, so the test stays
+    // offline and the arrival at each address is what is checked.
+    await context.route("https://colab.research.google.com/**", (route) =>
+      route.fulfill({ contentType: "text/html", body: "<title>Colab</title>" })
+    );
+    await context.route("https://github.com/**", (route) =>
+      route.fulfill({ contentType: "text/html", body: "<title>GitHub</title>" })
+    );
+    await page.goto("/more-actions", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    await expect(page.getByRole("heading", { level: 1, name: "More actions" })).toBeVisible();
+
+    const trigger = page.getByRole("button", { name: "More actions" });
+    const menu = page.getByRole("menu", { name: "More actions" });
+    const item = (name: string) => page.getByRole("menuitem", { name, exact: true });
+    // Enter on the trigger opens the menu on its first entry.
+    const openMenu = async () => {
+      await trigger.focus();
+      await page.keyboard.press("Enter");
+      await expect(menu).toBeVisible();
+      await expect(item("Downloads")).toBeFocused();
+    };
+
+    await openMenu();
+    // The menu owns its entries: menu items and nothing else, with no list or
+    // list item between them and the menu.
+    await expect(menu).toMatchAriaSnapshot(`
+      - menu "More actions":
+        - /children: equal
+        - menuitem "Downloads"
+        - menuitem "Launch notebook"
+        - menuitem "Edit on GitHub"
+    `);
+    await expect(menu.locator("ul, ol, li")).toHaveCount(0);
+    // Keyboard focus shows, in the toolbar toggle's ring.
+    await expect(item("Downloads")).toHaveCSS("outline-color", "rgb(0, 114, 188)");
+    await expect(item("Downloads")).toHaveCSS("outline-style", "solid");
+
+    // One tab stop: Tab stays put, and the arrows, Home, End and typeahead move.
+    await page.keyboard.press("Tab");
+    await expect(item("Downloads")).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(item("Launch notebook")).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(item("Edit on GitHub")).toBeFocused();
+    await page.keyboard.press("Home");
+    await expect(item("Downloads")).toBeFocused();
+    await page.keyboard.press("End");
+    await expect(item("Edit on GitHub")).toBeFocused();
+    await page.keyboard.press("l");
+    await expect(item("Launch notebook")).toBeFocused();
+    await page.keyboard.press("ArrowUp");
+    await expect(item("Downloads")).toBeFocused();
+
+    // Downloads is a sub-menu: the right arrow (or Enter) opens it on its first
+    // download, the left arrow comes back, and Enter downloads the file.
+    const downloads = page.getByRole("menu", { name: "Downloads" });
+    await page.keyboard.press("ArrowRight");
+    await expect(downloads).toBeVisible();
+    await expect(item("Page source")).toBeFocused();
+    await page.keyboard.press("ArrowLeft");
+    await expect(downloads).toBeHidden();
+    await expect(item("Downloads")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(item("Page source")).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(item("Notebook")).toBeFocused();
+    const download = page.waitForEvent("download");
+    await page.keyboard.press("Enter");
+    expect((await download).suggestedFilename()).toBe("notebook.ipynb");
+    // Choosing an entry closes the menu and hands focus back to the trigger.
+    await expect(menu).toBeHidden();
+    await expect(trigger).toBeFocused();
+
+    // Launch opens the page's notebook in Colab, in a new tab.
+    await openMenu();
+    await page.keyboard.press("ArrowDown");
+    const launch = item("Launch notebook");
+    await expect(launch).toBeFocused();
+    const colab =
+      "https://colab.research.google.com/github/QuantEcon/quantecon-theme.notebooks/blob/main/more-actions.ipynb";
+    await expect(launch).toHaveAttribute("href", colab);
+    await expect(launch).toHaveAttribute("target", "_blank");
+    const popup = context.waitForEvent("page");
+    await page.keyboard.press("Enter");
+    const tab = await popup;
+    await expect(tab).toHaveURL(colab);
+    await tab.close();
+    await expect(menu).toBeHidden();
+
+    // Edit opens the page's source on GitHub, in this tab.
+    await openMenu();
+    await page.keyboard.press("End");
+    const edit = item("Edit on GitHub");
+    await expect(edit).toBeFocused();
+    const editUrl =
+      /^https:\/\/github\.com\/QuantEcon\/quantecon-theme\.mystmd\/edit\/[^/]+\/themes\/lecture\/tests\/visual\/fixture\/more-actions\.md$/;
+    await expect(edit).toHaveAttribute("href", editUrl);
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(editUrl);
+  });
+});
+
 test.describe("On this page outline", () => {
   // The full-page snapshots cannot see this (they stitch a scrolled page, and
   // the file records above why a fixed element breaks that), so it is

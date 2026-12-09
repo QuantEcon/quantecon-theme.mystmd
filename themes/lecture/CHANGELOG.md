@@ -72,6 +72,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ([#301](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/301)).
 
 ### Fixed
+- Below `md`, the "More actions" menu can be used from the keyboard. Its
+  entries were plain buttons and links, which Radix's menu does not move focus
+  to, so a keyboard user could open it and reach nothing in it. Each entry is
+  now a menu item, reached with the arrow keys, Home, End or typeahead and
+  chosen with Enter, and Downloads opens its list as a sub-menu (the right
+  arrow, Enter or Space). Downloads and Edit are left out of the menu on a
+  page with no downloads or no edit link, as Launch already was. The menu
+  looks as it did, and the toolbar from `md` up is unchanged
+  ([#371](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/371))
+  ([#385](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/385)).
 - `npm ci` works with npm 10 as well as 11: the root `katex` override is an
   explicit range rather than `$katex`, which npm 10 rejects (the root package
   does not depend on `katex`) and npm 11 silently skipped
