@@ -25,8 +25,8 @@ import {
 } from '@myst-theme/site';
 import { useScrollToCellFragment } from 'myst-to-react';
 import classNames from 'classnames';
-import type { DefaultColorScheme } from '../colorScheme';
-import { DefaultThemeLoader, useDefaultTheme } from '../colorScheme';
+import type { ColorSchemeChoice, DefaultColorScheme } from '../colorScheme';
+import { ColorSchemeProvider, DefaultThemeLoader, useColorScheme } from '../colorScheme';
 
 /**
  * The document shell: `<html>`, `<head>` and `<body>`.
@@ -63,7 +63,10 @@ import { DefaultThemeLoader, useDefaultTheme } from '../colorScheme';
  * nothing when unset: `bodyClassName` replaces the <body> classes, and
  * `defaultColorScheme` swaps upstream's theme hook and blocking loader for
  * the ones in ../colorScheme.tsx, which fall back to a site default rather
- * than the OS preference.
+ * than the OS preference, keep the reader's choice apart from OS switches,
+ * and know a third state, Auto. With it set, <html> also carries
+ * `data-color-scheme` (the state a toggle shows), and ColorSchemeToggle can
+ * read and change the choice.
  *
  * Everything else is upstream's, unchanged, so a future upstream `lang` /
  * `dir` prop (see UPSTREAM-CANDIDATES.yml) lets this file be deleted.
@@ -120,11 +123,14 @@ export function Document({
 
   // (Local) theme state, persisted in localStorage on every kind of site.
   // `defaultColorScheme` is fixed for the life of the app (a theme passes a
-  // site option or nothing), so the same hook runs on every render; a theme
+  // site option or nothing), so the same hooks run on every render; a theme
   // that leaves it unset runs upstream's hook exactly as before.
-  const [theme, setTheme] = defaultColorScheme
+  const colorScheme = defaultColorScheme
     ? // eslint-disable-next-line react-hooks/rules-of-hooks
-      useDefaultTheme({ defaultScheme: defaultColorScheme })
+      useColorScheme({ defaultScheme: defaultColorScheme })
+    : null;
+  const [theme, setTheme] = colorScheme
+    ? [colorScheme.scheme as Theme | null, colorScheme.setTheme]
     : // eslint-disable-next-line react-hooks/rules-of-hooks
       useTheme({
         overrideMediaTheme: overrideMediaTheme ?? undefined,
@@ -144,27 +150,30 @@ export function Document({
   );
 
   return (
-    <ThemeProvider
-      theme={theme}
-      setTheme={setTheme}
-      renderers={renderers}
-      {...links}
-      top={top}
-      staticBuild={staticBuild}
-    >
-      <DocumentWithoutProviders
-        children={children}
-        scripts={scripts}
-        head={headAndLoader}
-        config={config}
-        title={title}
-        baseurl={baseurl}
+    <ColorSchemeProvider value={colorScheme}>
+      <ThemeProvider
+        theme={theme}
+        setTheme={setTheme}
+        renderers={renderers}
+        {...links}
         top={top}
-        lang={lang}
-        dir={dir}
-        bodyClassName={bodyClassName}
-      />
-    </ThemeProvider>
+        staticBuild={staticBuild}
+      >
+        <DocumentWithoutProviders
+          children={children}
+          scripts={scripts}
+          head={headAndLoader}
+          config={config}
+          title={title}
+          baseurl={baseurl}
+          top={top}
+          lang={lang}
+          dir={dir}
+          bodyClassName={bodyClassName}
+          colorScheme={colorScheme?.shown}
+        />
+      </ThemeProvider>
+    </ColorSchemeProvider>
   );
 }
 
@@ -179,6 +188,7 @@ export function DocumentWithoutProviders({
   lang = 'en',
   dir,
   bodyClassName = 'm-0 transition-colors duration-500 bg-white dark:bg-stone-900',
+  colorScheme,
 }: {
   children: React.ReactNode;
   scripts?: React.ReactNode;
@@ -190,6 +200,8 @@ export function DocumentWithoutProviders({
   lang?: string;
   dir?: 'ltr' | 'rtl';
   bodyClassName?: string;
+  /** The state a colour-scheme toggle shows; set only with a site default. */
+  colorScheme?: ColorSchemeChoice | null;
 }) {
   // Theme value from theme context; the server renders none, and the
   // BlockingThemeLoader sets the stored or preferred one before hydration.
@@ -197,7 +209,13 @@ export function DocumentWithoutProviders({
   // Honor incoming `#cell-id=<id>` notebook-cell deep-links (load + hashchange)
   useScrollToCellFragment();
   return (
-    <html lang={lang} dir={dir} className={classNames(theme)} style={{ scrollPadding: top }}>
+    <html
+      lang={lang}
+      dir={dir}
+      className={classNames(theme)}
+      data-color-scheme={colorScheme ?? undefined}
+      style={{ scrollPadding: top }}
+    >
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width,initial-scale=1" />

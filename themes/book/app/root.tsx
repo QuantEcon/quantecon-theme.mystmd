@@ -98,9 +98,8 @@ export default function App() {
   const searchFactory = useCallback((index: MystSearchIndex) => createSearch(index), []);
   const options: BookOptions = (config as any)?.options ?? {};
   // Light unless the book says otherwise: figures are drawn for white paper.
-  const scheme = options.default_color_scheme
-    ? normaliseColorScheme(options.default_color_scheme)
-    : 'light';
+  // A value that is not light, dark or system also gives light, with a warning.
+  const scheme = normaliseColorScheme(options.default_color_scheme, 'light');
 
   return (
     <SearchFactoryProvider factory={searchFactory}>

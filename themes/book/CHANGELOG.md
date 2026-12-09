@@ -7,6 +7,27 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 
 ## [Unreleased]
 
+### Changed
+
+- A reader's colour-scheme choice is stored under `quantecon:color-scheme`
+  (and still under `myst:theme`), and a `myst:theme` on its own no longer
+  counts as a choice: upstream's colour-scheme code stores the operating
+  system's switches there too, so the book's default would not reach readers
+  whose system once switched. No release of the book theme has stored a
+  choice, so no reader loses one. A stored Auto, chosen on a site whose theme
+  offers it, makes the book follow the operating system
+  ([#373](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/373))
+  ([#389](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/389)).
+
+### Fixed
+
+- An invalid `default_color_scheme`, such as `ligth`, gives the documented
+  default, light, and a warning on the `myst start` or `myst build --html`
+  output and in the browser's console. It used to become `system` without a
+  word, so a typo for light opened dark on a dark system
+  ([#373](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/373))
+  ([#389](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/389)).
+
 ## [0.1.0] - unreleased
 
 > The theme runs on React Router 8 and Vite with `@myst-theme/*` 2.1.1, as the

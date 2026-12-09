@@ -135,15 +135,106 @@ test.describe('colour scheme', () => {
 
   test("the reader's choice wins, and hydrates cleanly", async ({ browser }) => {
     const ctx = await browser.newContext();
-    await ctx.addInitScript(() => localStorage.setItem('myst:theme', 'dark'));
+    await ctx.addInitScript(() => localStorage.setItem('quantecon:color-scheme', 'dark'));
     const page = await ctx.newPage();
     const errors = watchErrors(page);
     await page.goto('/ch-one/');
     await expect(page.locator('html')).toHaveClass(/\bdark\b/);
     await page.getByRole('button', { name: 'Toggle dark mode' }).click();
     await expect(page.locator('html')).toHaveClass(/\blight\b/);
-    expect(await page.evaluate(() => localStorage.getItem('myst:theme'))).toBe('light');
+    await expect(page.locator('html')).toHaveAttribute('data-color-scheme', 'light');
+    // The choice under the theme's key, and under upstream's for pages on its hook.
+    expect(await storedSchemes(page)).toEqual(['light', 'light']);
     expect(errors).toEqual([]);
     await ctx.close();
   });
+
+  test('a myst:theme with no choice of ours beside it is no choice: the default applies', async ({ browser }) => {
+    // Upstream's hook stores OS switches under myst:theme, so it may not be a
+    // choice the reader made (#373).
+    const ctx = await browser.newContext({ colorScheme: 'dark' });
+    await ctx.addInitScript(() => {
+      if (!sessionStorage.getItem('seeded')) {
+        sessionStorage.setItem('seeded', '1');
+        localStorage.setItem('myst:theme', 'dark');
+      }
+    });
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    await page.goto('/ch-one/');
+    await expect(page.locator('html')).toHaveClass(/\blight\b/);
+    await expect(page.locator('html')).toHaveAttribute('data-color-scheme', 'light');
+    expect(await storedSchemes(page)).toEqual([null, 'dark']);
+    // Choosing with the toggle makes it a choice, which the next page keeps.
+    await page.getByRole('button', { name: 'Toggle dark mode' }).click();
+    await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+    expect(await storedSchemes(page)).toEqual(['dark', 'dark']);
+    await page.goto('/ch-two/');
+    await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+    expect(errors).toEqual([]);
+    await ctx.close();
+  });
+
+  test('a stored Auto (chosen in a theme that offers it) follows the OS', async ({ browser }) => {
+    const ctx = await browser.newContext({ colorScheme: 'dark' });
+    await ctx.addInitScript(() => localStorage.setItem('quantecon:color-scheme', 'auto'));
+    const page = await ctx.newPage();
+    await page.goto('/ch-one/');
+    await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+    await expect(page.locator('html')).toHaveAttribute('data-color-scheme', 'auto');
+    await page.emulateMedia({ colorScheme: 'light' });
+    await expect(page.locator('html')).toHaveClass(/\blight\b/);
+    await ctx.close();
+  });
+
+  for (const [name, setup, scheme] of [
+    ['no choice', () => {}, 'light'],
+    ['a choice of dark', () => localStorage.setItem('quantecon:color-scheme', 'dark'), 'dark'],
+    [
+      'storage blocked',
+      () =>
+        Object.defineProperty(window, 'localStorage', {
+          get() {
+            throw new DOMException('storage is blocked', 'SecurityError');
+          },
+        }),
+      'light',
+    ],
+  ] as const) {
+    test(`no flash: the scheme is on <html> before first paint, and stays (${name})`, async ({ browser }) => {
+      const ctx = await browser.newContext({ colorScheme: 'dark' });
+      await ctx.addInitScript(setup);
+      // Every change to <html>'s class, with when it happened.
+      await ctx.addInitScript(() => {
+        const log: { t: number; cls: string }[] = [];
+        (window as any).__schemeLog = log;
+        new MutationObserver((records) => {
+          for (const r of records) {
+            if (r.target === document.documentElement) {
+              log.push({ t: performance.now(), cls: document.documentElement.className });
+            }
+          }
+        }).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'] });
+      });
+      const page = await ctx.newPage();
+      const errors = watchErrors(page);
+      await page.goto('/ch-one/', { waitUntil: 'networkidle' });
+      const { log, paint } = await page.evaluate(() => ({
+        log: (window as any).__schemeLog as { t: number; cls: string }[],
+        paint: performance.getEntriesByType('paint').find((e) => e.name === 'first-paint')?.startTime,
+      }));
+      // Set by the loader before the first paint, and never changed after:
+      // hydration agrees with it.
+      expect(log.map((e) => e.cls)).toEqual([scheme]);
+      expect(paint).toBeDefined();
+      expect(log[0].t).toBeLessThan(paint!);
+      expect(errors).toEqual([]);
+      await ctx.close();
+    });
+  }
 });
+
+/** What the reader's choice is stored as: the theme's key and upstream's. */
+function storedSchemes(page: Page) {
+  return page.evaluate(() => [localStorage.getItem('quantecon:color-scheme'), localStorage.getItem('myst:theme')]);
+}
