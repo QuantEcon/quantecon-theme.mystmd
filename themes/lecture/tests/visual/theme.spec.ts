@@ -535,7 +535,7 @@ test.describe("More actions menu", () => {
       const panel = (await downloads.boundingBox())!;
       expect(panel.x, `${width}px: the panel's left edge`).toBeGreaterThanOrEqual(0);
       expect(panel.x + panel.width, `${width}px: its right edge`).toBeLessThanOrEqual(width);
-      const long = item("Lecture notes and exercises (ipynb)");
+      const long = item("Lecture notes and exercises (Markdown)");
       const row = (await long.boundingBox())!;
       expect(row.x).toBeGreaterThanOrEqual(panel.x);
       expect(row.x + row.width).toBeLessThanOrEqual(panel.x + panel.width);
