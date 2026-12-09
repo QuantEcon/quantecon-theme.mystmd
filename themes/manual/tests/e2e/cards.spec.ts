@@ -416,9 +416,9 @@ for (const { scheme, site } of SCHEMES) {
       // Its parts in order, the `:header:` and `:footer:` options as bands,
       // then the words that say it opens in a new tab.
       expect(await card.evaluate(childTags)).toEqual([
-        'header.qm-card__header',
+        'div.qm-card__header',
         'div.qm-card__body',
-        'footer.qm-card__footer',
+        'div.qm-card__footer',
         'span.qm-visually-hidden',
       ]);
       await expect(card.locator(':scope > .qm-card__header')).toHaveText('Rule');
@@ -437,9 +437,9 @@ for (const { scheme, site } of SCHEMES) {
       expect(await card.evaluate((el) => [el.tagName, el.className])).toEqual(['DIV', 'qm-card']);
       await expect(card.locator('a')).toHaveCount(0);
       expect(await card.evaluate(childTags)).toEqual([
-        'header.qm-card__header',
+        'div.qm-card__header',
         'div.qm-card__body',
-        'footer.qm-card__footer',
+        'div.qm-card__footer',
       ]);
       await expect(card.locator(':scope > .qm-card__header')).toHaveText('Reference');
       await expect(card.locator(':scope > .qm-card__body > p')).toHaveText([
@@ -663,9 +663,9 @@ test.describe('the cards page to a screen reader', () => {
     await client.detach();
     const nameOf = (backendNodeId: number) =>
       nodes.find((n) => n.backendDOMNodeId === backendNodeId && n.role?.value === 'link')?.name?.value;
-    const names = links.map(({ node }) => nameOf(node.backendNodeId));
-    expect(names[0]).toMatch(/^.*Review by hand Make every suggestion .* For every review round \(opens in a new tab\)$/);
-    expect(names.slice(1)).toEqual([
+    // A card's header and footer are read with it, in their places.
+    expect(links.map(({ node }) => nameOf(node.backendNodeId))).toEqual([
+      'Rule Review by hand Make every suggestion yourself, without AI tools or machine translation. For every review round (opens in a new tab)',
       'The suggestion button The button in GitHub’s review box that inserts a suggestion. (opens in a new tab)',
       'How an edition is built The two phases of an edition.',
       'How a review round works One lecture, from draft to merge.',

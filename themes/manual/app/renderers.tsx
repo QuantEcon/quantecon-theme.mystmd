@@ -293,14 +293,19 @@ function InlineDiagram({ parts }: { parts: string[] }) {
  * stock card's parts and links but none of its utility classes:
  *
  *   <a class="qm-card" href="…">           (a <div> when it has no link)
- *     <header class="qm-card__header">…</header>
+ *     <div class="qm-card__header">…</div>
  *     <div class="qm-card__body">
  *       <div class="qm-card__title">…the card's title…</div>
  *       <p class="qm-card__name"><strong>…</strong></p>
  *       <p>…the rest of its text…</p>
  *     </div>
- *     <footer class="qm-card__footer">…</footer>
+ *     <div class="qm-card__footer">…</div>
  *   </a>
+ *
+ * The header and footer are <div>s where the stock card has <header> and
+ * <footer>: inside the article, Chromium gives a <header> the role
+ * `sectionheader` and leaves its text out of the name of the link around
+ * it, so a linked card's header would not be read with the card.
  *
  * A paragraph that is bold text alone (app/cards.ts) is marked
  * `qm-card__name`: the card's second name, set at the text size where the
@@ -319,9 +324,9 @@ const Card: NodeRenderer = ({ node, className }) => {
   const parts = (
     <>
       {header && (
-        <header className="qm-card__header">
+        <div className="qm-card__header">
           <MyST ast={header.children as GenericNode[]} />
-        </header>
+        </div>
       )}
       <div className="qm-card__body">
         {body.map((child) =>
@@ -340,9 +345,9 @@ const Card: NodeRenderer = ({ node, className }) => {
         )}
       </div>
       {footer && (
-        <footer className="qm-card__footer">
+        <div className="qm-card__footer">
           <MyST ast={footer.children as GenericNode[]} />
-        </footer>
+        </div>
       )}
       {newTab && <span className="qm-visually-hidden"> (opens in a new tab)</span>}
     </>
