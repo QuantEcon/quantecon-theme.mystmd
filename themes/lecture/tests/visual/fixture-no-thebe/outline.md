@@ -1,8 +1,8 @@
 ---
 title: Outline page
-# The one page in the fixtures that declares downloads, for the
-# `downloads-listed` test; every other page has none, so its Downloads
-# control is absent.
+# The one page in the fixtures that declares downloads of its own, listed
+# after the project's (myst.yml.in) by `downloads-listed`. The main fixture
+# declares none, so its Downloads control is absent.
 downloads:
   - url: https://example.org/outline-page.pdf
     title: Outline page (PDF)

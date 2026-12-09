@@ -349,22 +349,30 @@ test.describe("QuantEcon theme — visual regression", () => {
     }
   });
 
-  // A page that declares downloads keeps the control at both widths, and its
-  // menu lists them by title: the no-thebe fixture's outline page carries one.
+  // A page with downloads keeps the control at both widths, and its menu lists
+  // every entry by title, the project's before the page's own: the no-thebe
+  // fixture declares one in myst.yml.in and its outline page one more. A page
+  // that declares none lists the project's alone, so both halves of the merge,
+  // and the guard over it, are covered.
   test("downloads-listed", async ({ page }, testInfo) => {
     const noThebeBase = `http://localhost:${process.env.NO_THEBE_PORT || "3112"}`;
-    await page.goto(`${noThebeBase}/outline`, { waitUntil: "domcontentloaded" });
-    await settle(page);
-    if (testInfo.project.name === "mobile-chrome") {
-      await page.getByRole("button", { name: "More actions" }).click();
-      await expect(page.getByRole("menu")).toBeVisible();
-    }
-    const trigger = page.getByRole("button", { name: "Downloads" });
-    await expect(trigger).toBeVisible();
-    await trigger.click();
-    const items = page.getByRole("menu").last().getByRole("menuitem");
-    await expect(items).toHaveCount(1);
-    await expect(items).toHaveText("Outline page (PDF)");
+    const listed = async (path: string) => {
+      await page.goto(`${noThebeBase}${path}`, { waitUntil: "domcontentloaded" });
+      await settle(page);
+      if (testInfo.project.name === "mobile-chrome") {
+        await page.getByRole("button", { name: "More actions" }).click();
+        await expect(page.getByRole("menu")).toBeVisible();
+      }
+      const trigger = page.getByRole("button", { name: "Downloads" });
+      await expect(trigger).toBeVisible();
+      await trigger.click();
+      return page.getByRole("menu").last().getByRole("menuitem");
+    };
+    await expect(await listed("/outline")).toHaveText([
+      "Notebook outputs (ipynb)",
+      "Outline page (PDF)",
+    ]);
+    await expect(await listed("/notebook")).toHaveText(["Notebook outputs (ipynb)"]);
   });
 
   // Live compute: the fixture sets `project.thebe: { lite: true }`, which
