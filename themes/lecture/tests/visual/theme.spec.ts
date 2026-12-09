@@ -270,14 +270,17 @@ test.describe("QuantEcon theme — visual regression", () => {
   for (const f of drawerFixtures) {
     test(f.name, async ({ page }, testInfo) => {
       test.skip(testInfo.project.name !== "desktop-chrome", "not viewport-dependent");
-      type TocEntry = { file?: string; title?: string; children?: TocEntry[] };
+      // Hidden pages (`hidden: true`) are not in the drawer: the guard and the rows skip them.
+      type TocEntry = { file?: string; title?: string; hidden?: boolean; children?: TocEntry[] };
       const fs = await import("node:fs");
       const { parse } = await import("yaml");
       const toc: TocEntry[] = parse(
         fs.readFileSync(`tests/visual/${f.dir}/myst.yml.in`, "utf8")
       ).project.toc;
       const tocFiles = (entries: TocEntry[]): string[] =>
-        entries.flatMap((e) => [...(e.file ? [e.file] : []), ...tocFiles(e.children ?? [])]);
+        entries
+          .filter((e) => !e.hidden)
+          .flatMap((e) => [...(e.file ? [e.file] : []), ...tocFiles(e.children ?? [])]);
       expect(
         tocFiles(toc).sort(),
         `the ${f.dir} toc's files differ from this test's titles: update the titles ` +
@@ -295,7 +298,7 @@ test.describe("QuantEcon theme — visual regression", () => {
       const expected: Entry[] = [];
       const add = (entries: TocEntry[], level: number) => {
         for (const e of entries) {
-          if (level > 2) continue;
+          if (level > 2 || e.hidden) continue;
           const href = e.file ? `/${e.file.replace(/\.(md|ipynb)$/, "")}` : null;
           expected.push({ level, text: e.file ? label(e.file, level) : e.title!, href });
           add(e.children ?? [], level + 1);
