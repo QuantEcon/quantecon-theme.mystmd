@@ -10,6 +10,9 @@
  * Plain (erasable) TypeScript, run directly under `node --test` with type
  * stripping, like the other unit tests.
  *
+ * themes/lecture and themes/book each have their own rendererOutput.ts and a
+ * copy of this file; keep both pairs identical.
+ *
  * Run with: npm run test:unit
  */
 import assert from 'node:assert/strict';
@@ -57,7 +60,7 @@ test('refuses the home directory and its ancestors', () => {
 
 test('refuses the working directory and its ancestors', () => {
   assert.throws(() => clearableOutputDirectory('.', opts), /Refusing/);
-  // The lecture project itself, which holds the theme under _build/templates.
+  // The project itself, which holds the theme under _build/templates.
   assert.throws(() => clearableOutputDirectory('/work/lectures', opts), /Refusing/);
 });
 
@@ -76,6 +79,87 @@ test('accepts a sibling whose name only starts like a protected one', () => {
   const out = path.resolve('/nonexistent-home/reader-site/html');
   assert.equal(clearableOutputDirectory(out, opts), out);
 });
+
+// Names that begin with two dots, such as `..manual`, are ordinary names: only
+// `..` itself, or `..` followed by a separator, is a step up to the parent.
+const elsewhereCwd = path.resolve('/elsewhere');
+
+test('accepts a sibling of the bundle, including one whose name begins with two dots', () => {
+  // Between siblings the relative path is `../<name>`, in both directions.
+  for (const [bundle, sibling] of [
+    ['/work/lectures/theme', '/work/lectures/html'],
+    ['/work/lectures/..manual', '/work/lectures/html'],
+    ['/work/lectures/theme', '/work/lectures/..html'],
+  ]) {
+    const o = { cwd: elsewhereCwd, home, keep: [path.resolve(bundle)] };
+    const out = path.resolve(sibling);
+    assert.equal(clearableOutputDirectory(out, o), out);
+  }
+});
+
+test('accepts an output directly inside the working directory, its true parent', () => {
+  // From the output directory, the working directory is exactly `..`.
+  const o = { cwd: path.resolve('/work/lectures'), home, keep: [cwd] };
+  for (const name of ['html', '..html']) {
+    const out = path.resolve('/work/lectures', name);
+    assert.equal(clearableOutputDirectory(name, o), out);
+  }
+});
+
+test('refuses the parent of a bundle named ..manual', () => {
+  const o = { cwd: elsewhereCwd, home, keep: [path.resolve('/work/lectures/..manual')] };
+  assert.throws(
+    () => clearableOutputDirectory(path.resolve('/work/lectures'), o),
+    /Refusing.*overlaps .*\.\.manual/,
+  );
+});
+
+test('refuses an output named ..manual inside the bundle', () => {
+  const o = { cwd: elsewhereCwd, home, keep: [path.resolve('/work/lectures')] };
+  assert.throws(
+    () => clearableOutputDirectory(path.resolve('/work/lectures/..manual'), o),
+    /Refusing.*overlaps .*lectures\. /,
+  );
+});
+
+test('refuses the parent of a home directory named ..reader', () => {
+  const o = { cwd: elsewhereCwd, home: path.resolve('/work/users/..reader'), keep: [] };
+  assert.throws(
+    () => clearableOutputDirectory(path.resolve('/work/users'), o),
+    /Refusing.*overlaps .*\.\.reader/,
+  );
+});
+
+test('refuses the parent of a working directory named ..manual', () => {
+  const o = { cwd: path.resolve('/work/lectures/..manual'), home, keep: [] };
+  assert.throws(
+    () => clearableOutputDirectory(path.resolve('/work/lectures'), o),
+    /Refusing.*overlaps .*\.\.manual/,
+  );
+});
+
+// The same with `..something` at several depths, on either side of the check.
+for (const [out, bundle] of [
+  ['/work', '/work/..something'],
+  ['/work/a/b', '/work/a/b/..something/theme'],
+  ['/work', '/work/..something/..something/theme'],
+  ['/work/..something', '/work/..something/..something/theme'],
+]) {
+  test(`refuses ${out} above a bundle at ${bundle}`, () => {
+    const o = { cwd: elsewhereCwd, home, keep: [path.resolve(bundle)] };
+    assert.throws(() => clearableOutputDirectory(path.resolve(out), o), /Refusing/);
+  });
+}
+for (const [bundle, out] of [
+  ['/work/a', '/work/a/..something'],
+  ['/work/a', '/work/a/..something/html'],
+  ['/work/..something', '/work/..something/..something/html'],
+]) {
+  test(`refuses ${out} inside a bundle at ${bundle}`, () => {
+    const o = { cwd: elsewhereCwd, home, keep: [path.resolve(bundle)] };
+    assert.throws(() => clearableOutputDirectory(path.resolve(out), o), /Refusing/);
+  });
+}
 
 // Symlink cases, on a real temporary tree.
 function tree() {

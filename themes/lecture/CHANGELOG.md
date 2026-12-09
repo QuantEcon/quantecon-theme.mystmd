@@ -76,6 +76,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   explicit range rather than `$katex`, which npm 10 rejects (the root package
   does not depend on `katex`) and npm 11 silently skipped
   ([#283](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/283)).
+- The renderer's check on its output directory no longer takes a folder whose
+  name begins with two dots, such as `..manual`, for a step up to its parent.
+  A `BUILD_DIRECTORY` whose path to the home directory, the current directory
+  or the theme bundle started with such a folder was accepted and emptied, as
+  was such a folder inside the bundle; both are now refused.
+  `myst build --html` always passes `_build/html`, so only the renderer run by
+  hand was affected
+  ([#378](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/378))
+  ([#390](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/390)).
 
 ### Security
 - Moving off Remix v1 clears every deferred Remix-family advisory

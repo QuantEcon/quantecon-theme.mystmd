@@ -7,6 +7,18 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 
 ## [Unreleased]
 
+### Fixed
+
+- The renderer's check on its output directory no longer takes a folder whose
+  name begins with two dots, such as `..manual`, for a step up to its parent.
+  A `BUILD_DIRECTORY` whose path to the home directory, the current directory
+  or the theme bundle started with such a folder was accepted and emptied, as
+  was such a folder inside the bundle; both are now refused.
+  `myst build --html` always passes `_build/html`, so only the renderer run by
+  hand was affected
+  ([#378](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/378))
+  ([#390](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/390)).
+
 ## [0.1.0] - unreleased
 
 > The theme runs on React Router 8 and Vite with `@myst-theme/*` 2.1.1, as the

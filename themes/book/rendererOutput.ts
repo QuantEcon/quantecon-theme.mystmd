@@ -2,10 +2,16 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-/** Whether `dir` is `other` or one of its ancestors. */
+/**
+ * Whether `dir` is `other` or one of its ancestors. Only `..` itself, or `..`
+ * followed by a separator, climbs out of `dir`: a child with a name such as
+ * `..manual` is still inside it.
+ */
 function containsOrIs(dir: string, other: string): boolean {
   const rel = path.relative(dir, other);
-  return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+  if (rel === '') return true;
+  const climbs = rel === '..' || rel.startsWith('..' + path.sep);
+  return !climbs && !path.isAbsolute(rel);
 }
 
 /**
