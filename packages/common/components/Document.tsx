@@ -63,10 +63,10 @@ import { ColorSchemeProvider, DefaultThemeLoader, useColorScheme } from '../colo
  * nothing when unset: `bodyClassName` replaces the <body> classes, and
  * `defaultColorScheme` swaps upstream's theme hook and blocking loader for
  * the ones in ../colorScheme.tsx, which fall back to a site default rather
- * than the OS preference, keep the reader's choice apart from OS switches,
- * and know a third state, Auto. With it set, <html> also carries
- * `data-color-scheme` (the state a toggle shows), and ColorSchemeToggle can
- * read and change the choice.
+ * than the OS preference, store only the reader's own choice (under
+ * upstream's key), and know a third state, Auto. With it set, <html> also
+ * carries `data-color-scheme` (the state a toggle shows), and
+ * ColorSchemeToggle can read and change the choice.
  *
  * Everything else is upstream's, unchanged, so a future upstream `lang` /
  * `dir` prop (see UPSTREAM-CANDIDATES.yml) lets this file be deleted.

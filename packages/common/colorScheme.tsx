@@ -8,10 +8,10 @@ import type {
 import {
   MYST_THEME_KEY,
   PREFERS_LIGHT_MQ,
-  QUANTECON_KEY,
   colorSchemeLoaderSource,
   completeColorSchemeState,
   isColorSchemeChoice,
+  isStoredChoice,
   resolveColorScheme,
 } from './colorSchemeCore';
 
@@ -27,9 +27,9 @@ export { normaliseColorScheme } from './colorSchemeCore';
  * back to the reader's OS preference. A book whose figures are drawn for white
  * paper wants light unless the reader chooses otherwise, which the converted
  * editions got by rewriting every built page (`light_default.py`). These are
- * upstream's pair with the fallback made configurable and the reader's choice
- * kept apart from OS switches; colorSchemeCore.ts has the rules and says how
- * the choice is stored.
+ * upstream's pair with the fallback made configurable, a third state, Auto,
+ * and only the reader's own choice stored, under upstream's key;
+ * colorSchemeCore.ts has the rules and says how the choice is stored.
  */
 
 /** Runs before hydration and sets the <html> class and `data-color-scheme`. */
@@ -37,10 +37,10 @@ export function DefaultThemeLoader({ defaultScheme }: { defaultScheme: DefaultCo
   return <script dangerouslySetInnerHTML={{ __html: colorSchemeLoaderSource(defaultScheme) }} />;
 }
 
-function storedChoice(): ColorSchemeChoice | null {
+function storedChoice(): ResolvedColorScheme | null {
   try {
-    const value = localStorage.getItem(QUANTECON_KEY);
-    return isColorSchemeChoice(value) ? value : null;
+    const value = localStorage.getItem(MYST_THEME_KEY);
+    return isStoredChoice(value) ? value : null;
   } catch {
     return null;
   }
@@ -54,9 +54,9 @@ function localStorageIfAllowed(): Storage | null {
   }
 }
 
+/** Light or dark is stored; Auto is no value, so it removes the key. */
 function storeChoice(choice: ColorSchemeChoice) {
   try {
-    localStorage.setItem(QUANTECON_KEY, choice);
     if (choice === 'auto') localStorage.removeItem(MYST_THEME_KEY);
     else localStorage.setItem(MYST_THEME_KEY, choice);
   } catch {
@@ -72,7 +72,12 @@ interface ColorSchemeState {
 }
 
 export interface ColorScheme extends ColorSchemeState {
-  /** The reader chose `next` with a toggle: apply it and store it. */
+  /** The site default, which says whether a toggle offers Auto. */
+  defaultScheme: DefaultColorScheme;
+  /**
+   * The reader chose `next` with a toggle: apply it and store it. Auto clears
+   * the choice, so the page takes the site default, as the next page will.
+   */
   choose: (next: ColorSchemeChoice) => void;
   /** ThemeProvider's setter, which upstream's `nextTheme` calls: also a choice. */
   setTheme: (theme: Theme) => void;
@@ -85,10 +90,10 @@ export interface ColorScheme extends ColorSchemeState {
  * scheme class already there and left <html> alone, the state is completed
  * on mount (`completeColorSchemeState`), and Document then puts the class and
  * `data-color-scheme` on <html>. The OS-preference listener moves the page
- * only while the state on show is Auto: a default of `system` with no choice,
- * or a choice of Auto. Nothing the OS picks is stored. A choice stored in
- * another tab is taken up here at once, so a page never shows Auto while it
- * no longer follows the OS.
+ * only while the state on show is Auto: a default of `system` with no choice.
+ * Nothing the OS picks is stored. A choice stored in another tab, or its
+ * removal, is taken up here at once, so a page never shows Auto while it no
+ * longer follows the OS.
  */
 export function useColorScheme({
   defaultScheme,
@@ -110,7 +115,9 @@ export function useColorScheme({
   const choose = useCallback(
     (next: ColorSchemeChoice) => {
       const prefersLight = window.matchMedia(PREFERS_LIGHT_MQ).matches;
-      setState({ shown: next, scheme: resolveColorScheme(next, defaultScheme, prefersLight).scheme });
+      const stored = next === 'auto' ? null : next;
+      const { shown, scheme } = resolveColorScheme(stored, defaultScheme, prefersLight);
+      setState({ shown, scheme });
       storeChoice(next);
     },
     [defaultScheme],
@@ -129,10 +136,11 @@ export function useColorScheme({
     };
     // Once now, for a switch between the loader and hydration.
     onChange();
-    // A choice made in another tab, or its removal (`localStorage.clear()`
-    // there too): this page takes it up, the default where there is none.
+    // A choice made in another tab, by our toggle or upstream's, or its
+    // removal (Auto there, or `localStorage.clear()`): this page takes it up,
+    // the default where there is none.
     const onStorage = (event: StorageEvent) => {
-      if (event.key !== QUANTECON_KEY && event.key !== null) return;
+      if (event.key !== MYST_THEME_KEY && event.key !== null) return;
       if (event.storageArea !== localStorageIfAllowed()) return;
       const stored = event.key === null ? null : event.newValue;
       const { shown, scheme } = resolveColorScheme(stored, defaultScheme, mq.matches);
@@ -146,7 +154,7 @@ export function useColorScheme({
     };
   }, [defaultScheme]);
 
-  return { ...state, choose, setTheme };
+  return { ...state, defaultScheme, choose, setTheme };
 }
 
 const ColorSchemeContext = createContext<ColorScheme | null>(null);

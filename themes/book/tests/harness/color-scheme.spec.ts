@@ -3,13 +3,15 @@ import { test, expect, type Browser, type Page } from '@playwright/test';
 /**
  * The shared colour-scheme toggle with Auto turned on, which no theme does
  * yet: tests/harness/serve.mjs renders app.tsx on the server and hydrates it,
- * with the real loader, hook and toggle from packages/common. The book's own
- * two-way toggle and storage rule are tested on the fixture book
- * (tests/e2e/book.spec.ts); the loader's every state, in tests/unit of
- * packages/common.
+ * with the real loader, hook and toggle from packages/common. Auto is offered
+ * only where the site default is system, so the three-way cases run with
+ * `?default=system`. The book's own two-way toggle and storage rule are
+ * tested on the fixture book (tests/e2e/book.spec.ts); the loader's every
+ * state, in tests/unit of packages/common.
  */
 
-type Stored = 'light' | 'dark' | 'auto' | 'blocked' | undefined;
+/** What `myst:theme` holds when the page opens, or storage blocked. */
+type Stored = 'light' | 'dark' | 'blocked' | undefined;
 
 /** Records every change to <html>'s scheme class and `data-color-scheme`. */
 function recordScheme() {
@@ -30,7 +32,7 @@ function setStorage(stored: Stored) {
       },
     });
   } else if (stored) {
-    localStorage.setItem('quantecon:color-scheme', stored);
+    localStorage.setItem('myst:theme', stored);
   }
 }
 
@@ -68,14 +70,16 @@ function rewritePage(edit: (html: string, headers: Record<string, string>) => st
   };
 }
 
+/** Everything in storage: the choice under `myst:theme`, and nothing else. */
 const stored = (page: Page) =>
-  page.evaluate(() => [localStorage.getItem('quantecon:color-scheme'), localStorage.getItem('myst:theme')]);
+  page.evaluate(() => Object.fromEntries(Object.keys(localStorage).map((k) => [k, localStorage.getItem(k)])));
 
 const CASES: { name: string; query: string; os: 'light' | 'dark'; stored: Stored; cls: string; shown: string; label: string }[] = [
   { name: 'default light, no choice, OS dark', query: '?default=light', os: 'dark', stored: undefined, cls: 'light', shown: 'light', label: 'light' },
-  { name: 'choice dark', query: '?default=light', os: 'light', stored: 'dark', cls: 'dark', shown: 'dark', label: 'dark' },
-  { name: 'choice Auto, OS dark', query: '?default=light', os: 'dark', stored: 'auto', cls: 'dark', shown: 'auto', label: 'Auto, following the system' },
+  { name: 'default light, choice dark', query: '?default=light', os: 'light', stored: 'dark', cls: 'dark', shown: 'dark', label: 'dark' },
   { name: 'default system, no choice, OS light', query: '?default=system', os: 'light', stored: undefined, cls: 'light', shown: 'auto', label: 'Auto, following the system' },
+  { name: 'default system, no choice, OS dark', query: '?default=system', os: 'dark', stored: undefined, cls: 'dark', shown: 'auto', label: 'Auto, following the system' },
+  { name: 'default system, choice light, OS dark', query: '?default=system', os: 'dark', stored: 'light', cls: 'light', shown: 'light', label: 'light' },
   { name: 'storage blocked', query: '?default=light', os: 'dark', stored: 'blocked', cls: 'light', shown: 'light', label: 'light' },
 ];
 
@@ -101,17 +105,16 @@ test.describe('three-way colour-scheme toggle', () => {
 
   test('the state is shown before any script runs', async ({ browser }) => {
     const ctx = await browser.newContext({ colorScheme: 'dark' });
-    await ctx.addInitScript(setStorage, 'auto' as Stored);
     const page = await ctx.newPage();
     await page.route('**/client.js', (route) => route.abort());
-    await page.goto('/?default=light');
+    await page.goto('/?default=system');
     await expect(page.locator('html')).toHaveClass('dark');
     await expect(page.getByRole('button')).toHaveAccessibleName('Colour scheme: Auto, following the system');
     await ctx.close();
   });
 
   test('one button, by keyboard: light, dark, Auto, with the state named and announced', async ({ browser }) => {
-    const { ctx, page, errors } = await open(browser, 'light', undefined, '?default=light');
+    const { ctx, page, errors } = await open(browser, 'light', 'light', '?default=system');
     await page.locator('body[data-hydrated]').waitFor();
     const html = page.locator('html');
     const button = page.getByRole('button');
@@ -130,27 +133,27 @@ test.describe('three-way colour-scheme toggle', () => {
     await expect(html).toHaveAttribute('data-color-scheme', 'dark');
     await expect(button).toHaveAccessibleName('Colour scheme: dark');
     await expect(status).toHaveText('Colour scheme: dark');
-    expect(await stored(page)).toEqual(['dark', 'dark']);
+    expect(await stored(page)).toEqual({ 'myst:theme': 'dark' });
 
     await page.keyboard.press('Space');
     await expect(html).toHaveClass('light'); // Auto, and the OS is light
     await expect(html).toHaveAttribute('data-color-scheme', 'auto');
     await expect(button).toHaveAccessibleName('Colour scheme: Auto, following the system');
     await expect(status).toHaveText('Colour scheme: Auto, following the system');
-    // Auto removes upstream's key, so pages on its hook follow the OS too.
-    expect(await stored(page)).toEqual(['auto', null]);
+    // Auto is stored as no value: the key goes.
+    expect(await stored(page)).toEqual({});
 
     await page.keyboard.press('Enter');
     await expect(html).toHaveClass('light');
     await expect(html).toHaveAttribute('data-color-scheme', 'light');
     await expect(button).toHaveAccessibleName('Colour scheme: light');
-    expect(await stored(page)).toEqual(['light', 'light']);
+    expect(await stored(page)).toEqual({ 'myst:theme': 'light' });
     expect(errors).toEqual([]);
     await ctx.close();
   });
 
   test('Auto follows an OS switch while it is on show, and only then', async ({ browser }) => {
-    const { ctx, page } = await open(browser, 'dark', 'auto', '?default=light');
+    const { ctx, page } = await open(browser, 'dark', undefined, '?default=system');
     await page.locator('body[data-hydrated]').waitFor();
     const html = page.locator('html');
     await expect(html).toHaveClass('dark');
@@ -164,9 +167,12 @@ test.describe('three-way colour-scheme toggle', () => {
   });
 
   test('with storage blocked the toggle still works on the page, Auto included', async ({ browser }) => {
-    const { ctx, page, errors } = await open(browser, 'light', 'blocked', '?default=light');
+    const { ctx, page, errors } = await open(browser, 'light', 'blocked', '?default=system');
     await page.locator('body[data-hydrated]').waitFor();
     const html = page.locator('html');
+    await expect(html).toHaveAttribute('data-color-scheme', 'auto');
+    await page.getByRole('button').click();
+    await expect(html).toHaveAttribute('data-color-scheme', 'light');
     await page.getByRole('button').click();
     await expect(html).toHaveClass('dark');
     await expect(page.getByRole('button')).toHaveAccessibleName('Colour scheme: dark');
@@ -224,11 +230,11 @@ test.describe('three-way colour-scheme toggle', () => {
     await expect(html).toHaveClass('dark');
     await expect(html).toHaveAttribute('data-color-scheme', 'dark');
     await expect(button).toHaveAccessibleName('Colour scheme: dark');
-    await button.click(); // dark -> Auto, and the OS is light
+    await button.click(); // dark -> light: with a dark default, two-way
     await expect(html).toHaveClass('light');
-    await expect(html).toHaveAttribute('data-color-scheme', 'auto');
-    await expect(button).toHaveAccessibleName('Colour scheme: Auto, following the system');
-    expect(await stored(page)).toEqual(['auto', null]);
+    await expect(html).toHaveAttribute('data-color-scheme', 'light');
+    await expect(button).toHaveAccessibleName('Colour scheme: light');
+    expect(await stored(page)).toEqual({ 'myst:theme': 'light' });
     await ctx.close();
   });
 
@@ -239,7 +245,7 @@ test.describe('three-way colour-scheme toggle', () => {
     const withClass = rewritePage((html) => html.replace('<html lang="en">', '<html lang="en" class="dark">'));
     // Before any script but the loader: no `data-color-scheme`, and the
     // class's state on show.
-    const first = await open(browser, 'light', undefined, '?default=light', async (page) => {
+    const first = await open(browser, 'light', undefined, '?default=system', async (page) => {
       await withClass(page);
       await page.route('**/client.js', (route) => route.abort());
     });
@@ -249,7 +255,7 @@ test.describe('three-way colour-scheme toggle', () => {
     await first.ctx.close();
 
     // Hydrated: the class stays, and the toggle shows it and steps on from it.
-    const { ctx, page, errors } = await open(browser, 'light', undefined, '?default=light', withClass);
+    const { ctx, page, errors } = await open(browser, 'light', undefined, '?default=system', withClass);
     await page.locator('body[data-hydrated]').waitFor();
     const html = page.locator('html');
     const button = page.getByRole('button');
@@ -297,6 +303,15 @@ test.describe('three-way colour-scheme toggle', () => {
     await expect(html).toHaveClass('light');
     await a.emulateMedia({ colorScheme: 'dark' });
     await expect(html).toHaveClass('dark');
+
+    // Upstream's toggle, on a lecture page in B, say, stores light: A takes it
+    // as a choice. Then B's storage is cleared: A is back on the default, Auto.
+    await b.evaluate(() => localStorage.setItem('myst:theme', 'light'));
+    await expect(html).toHaveAttribute('data-color-scheme', 'light');
+    await expect(html).toHaveClass('light');
+    await b.evaluate(() => localStorage.clear());
+    await expect(html).toHaveAttribute('data-color-scheme', 'auto');
+    await expect(html).toHaveClass('dark');
     expect(errors).toEqual([]);
     await ctx.close();
   });
@@ -321,16 +336,40 @@ test.describe('three-way colour-scheme toggle', () => {
   });
 
   test("a translated edition's labels name the button and are announced", async ({ browser }) => {
-    const { ctx, page, errors } = await open(browser, 'light', undefined, '?default=light&labels=fr');
+    const { ctx, page, errors } = await open(browser, 'light', undefined, '?default=system&labels=fr');
     await page.locator('body[data-hydrated]').waitFor();
     const button = page.getByRole('button');
+    await expect(button).toHaveAccessibleName('Thème : automatique, selon le système');
+    await button.click();
     await expect(button).toHaveAccessibleName('Thème : clair');
+    await expect(page.getByRole('status')).toHaveText('Thème : clair');
     await button.click();
     await expect(button).toHaveAccessibleName('Thème : sombre');
-    await expect(page.getByRole('status')).toHaveText('Thème : sombre');
-    await button.click();
-    await expect(button).toHaveAccessibleName('Thème : automatique, selon le système');
     expect(errors).toEqual([]);
     await ctx.close();
   });
+
+  for (const defaultScheme of ['light', 'dark'] as const) {
+    test(`with a ${defaultScheme} default, Auto is not offered: the toggle stays two-way`, async ({ browser }) => {
+      // Auto is stored as no value, so the next page would open in the
+      // default, not follow the OS. The OS is set against the default, so a
+      // step to Auto would show.
+      const other = defaultScheme === 'light' ? 'dark' : 'light';
+      const { ctx, page, errors } = await open(browser, other, undefined, `?default=${defaultScheme}`);
+      await page.locator('body[data-hydrated]').waitFor();
+      const html = page.locator('html');
+      const button = page.getByRole('button');
+      await expect(button.locator('.quantecon-color-scheme__state')).toHaveCount(2);
+      await expect(button).toHaveAccessibleName(`Colour scheme: ${defaultScheme}`);
+      for (const next of [other, defaultScheme, other]) {
+        await button.click();
+        await expect(html).toHaveClass(next);
+        await expect(html).toHaveAttribute('data-color-scheme', next);
+        await expect(button).toHaveAccessibleName(`Colour scheme: ${next}`);
+        expect(await stored(page)).toEqual({ 'myst:theme': next });
+      }
+      expect(errors).toEqual([]);
+      await ctx.close();
+    });
+  }
 });

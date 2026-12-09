@@ -4,13 +4,16 @@ import classNames from 'classnames';
 import type { ColorSchemeChoice } from '../colorScheme';
 import { useColorSchemeChoice } from '../colorScheme';
 import type { ColorSchemeLabels } from '../colorSchemeCore';
-import { colorSchemeLabels, nextColorSchemeChoice } from '../colorSchemeCore';
+import { colorSchemeLabels, nextColorSchemeChoice, offersAuto } from '../colorSchemeCore';
 
 /**
  * The shared colour-scheme toggle: one button. By default it switches between
- * light and dark, as upstream's `nextTheme` does. With `auto` it steps light,
- * dark, Auto (follow the operating system) and round again; Auto needs the
- * Document's `defaultColorScheme`, which provides the state it reads.
+ * light and dark, as upstream's `nextTheme` does. With `auto`, on a site
+ * whose default is `system` (the Document's `defaultColorScheme`, which
+ * provides the state it reads), it steps light, dark, Auto (follow the
+ * operating system) and round again. Auto is stored as no value, so on a
+ * site with a light or dark default the next page would open in that
+ * default, not follow the system: there the toggle stays two-way.
  *
  * The theme brings its own look: `className` for the button and `icons` for
  * each state. It must also import ../styles/color-scheme.css, which picks the
@@ -35,6 +38,7 @@ export function ColorSchemeToggle({
   icons,
   labels,
 }: {
+  /** Offer Auto as a third state, where the site default is `system`. */
   auto?: boolean;
   className?: string;
   icons: { light: React.ReactNode; dark: React.ReactNode; auto?: React.ReactNode };
@@ -45,7 +49,7 @@ export function ColorSchemeToggle({
   const { theme, nextTheme } = useThemeSwitcher();
   const names = colorSchemeLabels(labels);
   const [announced, setAnnounced] = useState('');
-  const threeWay = auto && colorScheme !== null;
+  const threeWay = offersAuto(auto, colorScheme?.defaultScheme);
   const states: ColorSchemeChoice[] = threeWay ? ['light', 'dark', 'auto'] : ['light', 'dark'];
 
   const onClick = () => {

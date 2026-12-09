@@ -135,7 +135,7 @@ test.describe('colour scheme', () => {
 
   test("the reader's choice wins, and hydrates cleanly", async ({ browser }) => {
     const ctx = await browser.newContext();
-    await ctx.addInitScript(() => localStorage.setItem('quantecon:color-scheme', 'dark'));
+    await ctx.addInitScript(() => localStorage.setItem('myst:theme', 'dark'));
     const page = await ctx.newPage();
     const errors = watchErrors(page);
     await page.goto('/ch-one/');
@@ -143,16 +143,19 @@ test.describe('colour scheme', () => {
     await page.getByRole('button', { name: 'Toggle dark mode' }).click();
     await expect(page.locator('html')).toHaveClass(/\blight\b/);
     await expect(page.locator('html')).toHaveAttribute('data-color-scheme', 'light');
-    // The choice under the theme's key, and under upstream's for pages on its hook.
-    expect(await storedSchemes(page)).toEqual(['light', 'light']);
+    // The choice under upstream's key, and nothing else.
+    expect(await storage(page)).toEqual({ 'myst:theme': 'light' });
     expect(errors).toEqual([]);
     await ctx.close();
   });
 
-  test('a myst:theme with no choice of ours beside it is no choice: the default applies', async ({ browser }) => {
-    // Upstream's hook stores OS switches under myst:theme, so it may not be a
-    // choice the reader made (#373).
-    const ctx = await browser.newContext({ colorScheme: 'dark' });
+  test("a myst:theme stored by upstream's toggle is the reader's choice, and wins over the default", async ({
+    browser,
+  }) => {
+    // As a reader of a lecture site on the same origin, whose theme runs
+    // upstream's code, left it (#373). The OS agrees with the book's default,
+    // so only the stored choice can make the page dark.
+    const ctx = await browser.newContext({ colorScheme: 'light' });
     await ctx.addInitScript(() => {
       if (!sessionStorage.getItem('seeded')) {
         sessionStorage.setItem('seeded', '1');
@@ -162,15 +165,14 @@ test.describe('colour scheme', () => {
     const page = await ctx.newPage();
     const errors = watchErrors(page);
     await page.goto('/ch-one/');
-    await expect(page.locator('html')).toHaveClass(/\blight\b/);
-    await expect(page.locator('html')).toHaveAttribute('data-color-scheme', 'light');
-    expect(await storedSchemes(page)).toEqual([null, 'dark']);
-    // Choosing with the toggle makes it a choice, which the next page keeps.
+    await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+    await expect(page.locator('html')).toHaveAttribute('data-color-scheme', 'dark');
+    // A new choice with the toggle replaces it, and the next page keeps it.
     await page.getByRole('button', { name: 'Toggle dark mode' }).click();
-    await expect(page.locator('html')).toHaveClass(/\bdark\b/);
-    expect(await storedSchemes(page)).toEqual(['dark', 'dark']);
+    await expect(page.locator('html')).toHaveClass(/\blight\b/);
+    expect(await storage(page)).toEqual({ 'myst:theme': 'light' });
     await page.goto('/ch-two/');
-    await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+    await expect(page.locator('html')).toHaveClass(/\blight\b/);
     expect(errors).toEqual([]);
     await ctx.close();
   });
@@ -180,7 +182,7 @@ test.describe('colour scheme', () => {
     // element is there, but it does nothing, so the page arrives with no
     // scheme on <html>, and Document puts it there.
     const ctx = await browser.newContext({ colorScheme: 'light' });
-    await ctx.addInitScript(() => localStorage.setItem('quantecon:color-scheme', 'dark'));
+    await ctx.addInitScript(() => localStorage.setItem('myst:theme', 'dark'));
     const page = await ctx.newPage();
     const errors = watchErrors(page);
     let disabled = 0;
@@ -205,21 +207,22 @@ test.describe('colour scheme', () => {
     await ctx.close();
   });
 
-  test('a stored Auto (chosen in a theme that offers it) follows the OS', async ({ browser }) => {
+  test('a myst:theme that is not light or dark is no choice: the default applies', async ({ browser }) => {
+    // Auto is stored as no value, so not even `auto` counts.
     const ctx = await browser.newContext({ colorScheme: 'dark' });
-    await ctx.addInitScript(() => localStorage.setItem('quantecon:color-scheme', 'auto'));
+    await ctx.addInitScript(() => localStorage.setItem('myst:theme', 'auto'));
     const page = await ctx.newPage();
+    const errors = watchErrors(page);
     await page.goto('/ch-one/');
-    await expect(page.locator('html')).toHaveClass(/\bdark\b/);
-    await expect(page.locator('html')).toHaveAttribute('data-color-scheme', 'auto');
-    await page.emulateMedia({ colorScheme: 'light' });
     await expect(page.locator('html')).toHaveClass(/\blight\b/);
+    await expect(page.locator('html')).toHaveAttribute('data-color-scheme', 'light');
+    expect(errors).toEqual([]);
     await ctx.close();
   });
 
   for (const [name, setup, scheme] of [
     ['no choice', () => {}, 'light'],
-    ['a choice of dark', () => localStorage.setItem('quantecon:color-scheme', 'dark'), 'dark'],
+    ['a choice of dark', () => localStorage.setItem('myst:theme', 'dark'), 'dark'],
     [
       'storage blocked',
       () =>
@@ -264,7 +267,7 @@ test.describe('colour scheme', () => {
   }
 });
 
-/** What the reader's choice is stored as: the theme's key and upstream's. */
-function storedSchemes(page: Page) {
-  return page.evaluate(() => [localStorage.getItem('quantecon:color-scheme'), localStorage.getItem('myst:theme')]);
+/** Everything in storage: the reader's choice under `myst:theme`, and nothing else. */
+function storage(page: Page) {
+  return page.evaluate(() => Object.fromEntries(Object.keys(localStorage).map((k) => [k, localStorage.getItem(k)])));
 }

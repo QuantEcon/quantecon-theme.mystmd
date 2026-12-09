@@ -71,14 +71,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the typecheck in the loaders; the theme stays on 2.x
   ([#301](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/301)).
 - The shared colour-scheme code in `packages/common`, which a theme with a
-  default colour scheme runs, keeps the reader's choice under its own key,
-  `quantecon:color-scheme`, so that a site default reaches readers who never
-  chose; it warns about an invalid `default_color_scheme` and falls back to
-  the theme's default; and it has a third, Auto, state for a shared toggle
-  that a theme can turn on. Nothing changes for a lecture site yet: the theme
-  sets no default, so it runs upstream's colour-scheme code and its own button
-  as before, and its CSS and server-rendered markup are the same apart from
-  the hashed name of the root script. See `docs/dark-mode.md`
+  default colour scheme runs, keeps the reader's choice under `myst:theme`,
+  the key upstream's code uses, so a choice made on a lecture page holds on
+  a book page on the same site, and stores only what the reader picks, never
+  a scheme the operating system picks; it warns about an invalid
+  `default_color_scheme` and falls back to the theme's default; and it has a
+  third, Auto, state for a shared toggle that a theme can turn on where the
+  default is `system`, stored as no value. Nothing changes for a lecture site
+  yet: the theme sets no default, so it runs upstream's colour-scheme code and
+  its own button as before, and its CSS and server-rendered markup are the
+  same apart from the hashed name of the root script. See `docs/dark-mode.md`
   ([#373](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/373))
   ([#389](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/389)).
 

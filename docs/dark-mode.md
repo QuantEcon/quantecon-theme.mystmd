@@ -19,24 +19,24 @@ the book theme today. The lecture theme does not set one yet, so it still runs
 upstream's colour-scheme code, as described above.
 
 **How a choice is stored.** A reader's choice with the toggle is stored in the
-browser under `quantecon:color-scheme`, as `light`, `dark` or `auto`, and wins
-over the site default on every later visit. Light and dark are also written to
-`myst:theme`, upstream's key, so that pages on the same site that run
-upstream's code open in the same scheme; Auto removes `myst:theme`, so those
-pages follow the operating system too. With storage blocked, the page opens in
-the site default and the toggle still works on the page. A choice made in
-another tab applies at once to the pages open in the others.
+browser under `myst:theme`, as `light` or `dark`, the key and values
+upstream's code uses, and wins over the site default on every later visit.
+Choosing Auto removes the key, so the page takes the site default again. A
+`light` or `dark` stored there by upstream's toggle, on a lecture site on the
+same origin, say, counts as a choice too: no reader loses the choice they
+made, and the lecture and book themes cannot disagree on one site. Anything
+else stored there is no choice. With storage blocked, the page opens in the
+site default and the toggle still works on the page. A choice made in another
+tab applies at once to the pages open in the others.
 
-**A `myst:theme` on its own is not a choice.** Upstream's code, which the
-lecture theme runs while it sets no default, stores the operating system's
-light/dark switches under `myst:theme` as though the reader had chosen them. So
-a `myst:theme` with no `quantecon:color-scheme` beside it is treated as no
-choice, and the site default applies. The cost is that a reader who had chosen
-before this change must choose once more. At the time of writing that affects
-nobody: the book theme has not been released, and the lecture theme sets no
-default. The alternative, honouring a bare `myst:theme`, would leave a reader
-whose operating system once switched on the scheme it switched to, and the
-site default would never reach them.
+**What the operating system picks.** This code never stores the scheme the
+operating system picks: only a reader's press of the toggle is stored.
+Upstream's code, which the lecture theme runs until it sets a default
+(#363), does: it stores the operating system's light/dark switches under
+`myst:theme` as though the reader had chosen them. So a lecture reader whose
+operating system switched may carry that scheme to a page with a default,
+where it counts as their choice until they choose with the toggle. That is
+the accepted cost of sharing the key with upstream.
 
 **Invalid values.** `default_color_scheme` takes `light`, `dark` or `system`,
 in any case. Any other value gives the theme's documented default (light, for
@@ -49,8 +49,12 @@ default_color_scheme "ligth" is not light, dark or system; the site opens in the
 
 **Auto, for theme authors.** `ColorSchemeToggle`
 (`packages/common/components/ColorSchemeToggle.tsx`) is one button that
-switches between light and dark. With its `auto` prop it steps light, dark,
-Auto (follow the operating system) and round again. It needs the shared
+switches between light and dark. With its `auto` prop, on a site whose
+default is `system`, it steps light, dark, Auto (follow the operating system)
+and round again. A site cannot have both a fixed default and an Auto option:
+with a light or dark default the toggle stays two-way, `auto` or not. Auto is
+stored as no value, so on a fixed-default site the next page would open in
+the default, not follow the operating system. It needs the shared
 `Document`'s `defaultColorScheme` and the stylesheet
 `packages/common/styles/color-scheme.css`, which shows each state's icon and
 label from `<html>`, so the right state is on show before first paint. Where

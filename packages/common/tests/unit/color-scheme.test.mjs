@@ -13,13 +13,13 @@ import vm from 'node:vm';
 import {
   DEFAULT_COLOR_SCHEME_LABELS,
   MYST_THEME_KEY,
-  QUANTECON_KEY,
   colorSchemeLabels,
   colorSchemeLoaderSource,
   completeColorSchemeState,
   invalidColorSchemeMessage,
   nextColorSchemeChoice,
   normaliseColorScheme,
+  offersAuto,
   resolveColorScheme,
 } from '../../colorSchemeCore.ts';
 
@@ -91,12 +91,17 @@ test('resolveColorScheme: choice > default > OS', () => {
   assert.deepEqual(resolveColorScheme(null, 'dark', true), { choice: null, shown: 'dark', scheme: 'dark' });
   assert.deepEqual(resolveColorScheme(null, 'system', true), { choice: null, shown: 'auto', scheme: 'light' });
   assert.deepEqual(resolveColorScheme(null, 'system', false), { choice: null, shown: 'auto', scheme: 'dark' });
-  // A choice wins over any default.
+  // A choice, light or dark, wins over any default.
   assert.deepEqual(resolveColorScheme('dark', 'light', true), { choice: 'dark', shown: 'dark', scheme: 'dark' });
   assert.deepEqual(resolveColorScheme('light', 'system', false), { choice: 'light', shown: 'light', scheme: 'light' });
-  assert.deepEqual(resolveColorScheme('auto', 'light', false), { choice: 'auto', shown: 'auto', scheme: 'dark' });
-  // Anything else stored is no choice.
-  assert.deepEqual(resolveColorScheme('sepia', 'light', false), { choice: null, shown: 'light', scheme: 'light' });
+  // Anything else stored is no choice, Auto included: Auto is stored as none.
+  assert.deepEqual(resolveColorScheme('auto', 'light', false), { choice: null, shown: 'light', scheme: 'light' });
+  assert.deepEqual(resolveColorScheme('auto', 'system', false), { choice: null, shown: 'auto', scheme: 'dark' });
+  assert.deepEqual(resolveColorScheme('sepia', 'dark', true), { choice: null, shown: 'dark', scheme: 'dark' });
+});
+
+test("the choice is stored under upstream's key", () => {
+  assert.equal(MYST_THEME_KEY, 'myst:theme');
 });
 
 test('completeColorSchemeState: a state the loader set is kept as it is', () => {
@@ -108,9 +113,9 @@ test('completeColorSchemeState: with no scheme class, the rules of resolveColorS
   // The loader blocked: nothing on <html>.
   const none = { scheme: null, shown: null };
   assert.deepEqual(completeColorSchemeState(none, null, 'dark', true), { scheme: 'dark', shown: 'dark' });
-  assert.deepEqual(completeColorSchemeState(none, 'auto', 'light', false), { scheme: 'dark', shown: 'auto' });
   assert.deepEqual(completeColorSchemeState(none, null, 'system', true), { scheme: 'light', shown: 'auto' });
   assert.deepEqual(completeColorSchemeState(none, 'light', 'dark', false), { scheme: 'light', shown: 'light' });
+  assert.deepEqual(completeColorSchemeState(none, 'dark', 'system', true), { scheme: 'dark', shown: 'dark' });
 });
 
 test('completeColorSchemeState: a scheme class the loader left alone stays', () => {
@@ -119,7 +124,7 @@ test('completeColorSchemeState: a scheme class the loader left alone stays', () 
     scheme: 'dark',
     shown: 'dark',
   });
-  assert.deepEqual(completeColorSchemeState({ scheme: 'dark', shown: null }, 'auto', 'light', false), {
+  assert.deepEqual(completeColorSchemeState({ scheme: 'dark', shown: null }, null, 'system', false), {
     scheme: 'dark',
     shown: 'auto',
   });
@@ -128,7 +133,7 @@ test('completeColorSchemeState: a scheme class the loader left alone stays', () 
     scheme: 'dark',
     shown: 'dark',
   });
-  assert.deepEqual(completeColorSchemeState({ scheme: 'light', shown: null }, 'auto', 'light', false), {
+  assert.deepEqual(completeColorSchemeState({ scheme: 'light', shown: null }, null, 'system', false), {
     scheme: 'light',
     shown: 'light',
   });
@@ -143,6 +148,14 @@ test("colorSchemeLabels: a theme's labels, each falling back to the English one"
   // An empty label would leave the button with no name.
   assert.deepEqual(colorSchemeLabels({ light: '', auto: '  ' }), DEFAULT_COLOR_SCHEME_LABELS);
   assert.equal(DEFAULT_COLOR_SCHEME_LABELS.auto, 'Colour scheme: Auto, following the system');
+});
+
+test('offersAuto: only where the site default is system', () => {
+  // Auto is stored as no value, so with a light or dark default the next page
+  // would open in that default rather than follow the OS.
+  assert.equal(offersAuto(true, 'system'), true);
+  for (const defaultScheme of ['light', 'dark', undefined]) assert.equal(offersAuto(true, defaultScheme), false);
+  for (const defaultScheme of ['light', 'dark', 'system', undefined]) assert.equal(offersAuto(false, defaultScheme), false);
 });
 
 test('nextColorSchemeChoice: two-way swaps the scheme on screen', () => {
@@ -168,6 +181,7 @@ function runLoader(defaultScheme, { storage = {}, prefersLight = true, initialCl
   const classes = new Set(initialClass);
   const attributes = {};
   const queries = [];
+  const reads = [];
   const localStorage =
     storage === 'blocked'
       ? {
@@ -175,7 +189,12 @@ function runLoader(defaultScheme, { storage = {}, prefersLight = true, initialCl
             throw new Error('SecurityError');
           },
         }
-      : { getItem: (k) => (k in storage ? storage[k] : null) };
+      : {
+          getItem: (k) => {
+            reads.push(k);
+            return k in storage ? storage[k] : null;
+          },
+        };
   const sandbox = {
     document: {
       documentElement: {
@@ -203,28 +222,34 @@ function runLoader(defaultScheme, { storage = {}, prefersLight = true, initialCl
     sandbox.localStorage = localStorage;
   }
   vm.runInNewContext(colorSchemeLoaderSource(defaultScheme), sandbox);
-  return { classes: [...classes], scheme: attributes['data-color-scheme'], queries };
+  return { classes: [...classes], scheme: attributes['data-color-scheme'], queries, reads };
 }
 
 test('loader: agrees with resolveColorScheme in every state', () => {
   for (const defaultScheme of ['light', 'dark', 'system']) {
-    for (const stored of [undefined, 'light', 'dark', 'auto', 'sepia']) {
+    for (const stored of [undefined, 'light', 'dark', 'auto', '', 'sepia']) {
       for (const prefersLight of [true, false]) {
-        const storage = stored === undefined ? {} : { [QUANTECON_KEY]: stored };
+        const storage = stored === undefined ? {} : { 'myst:theme': stored };
         const got = runLoader(defaultScheme, { storage, prefersLight });
         const want = resolveColorScheme(stored ?? null, defaultScheme, prefersLight);
         const label = `${defaultScheme} / ${stored} / OS ${prefersLight ? 'light' : 'dark'}`;
         assert.deepEqual(got.classes, [want.scheme], label);
         assert.equal(got.scheme, want.shown, label);
+        assert.deepEqual(got.reads, ['myst:theme'], label);
       }
     }
   }
 });
 
-test('loader: a bare myst:theme is no choice, so the default applies', () => {
-  const got = runLoader('light', { storage: { [MYST_THEME_KEY]: 'dark' }, prefersLight: false });
-  assert.deepEqual(got.classes, ['light']);
-  assert.equal(got.scheme, 'light');
+test("loader: a myst:theme from upstream's toggle is the reader's choice, and wins over the default", () => {
+  // Stored by the lecture theme's button, say, before the site set a default.
+  const got = runLoader('light', { storage: { 'myst:theme': 'dark' }, prefersLight: true });
+  assert.deepEqual(got.classes, ['dark']);
+  assert.equal(got.scheme, 'dark');
+  // Auto is stored as no value, so a stored `auto` is none: the default.
+  const auto = runLoader('light', { storage: { 'myst:theme': 'auto' }, prefersLight: false });
+  assert.deepEqual(auto.classes, ['light']);
+  assert.equal(auto.scheme, 'light');
 });
 
 test('loader: with storage blocked, the default (or the OS, for system)', () => {
@@ -238,9 +263,8 @@ test('loader: with storage blocked, the default (or the OS, for system)', () => 
 test('loader: asks the OS only when the state is Auto', () => {
   assert.deepEqual(runLoader('light').queries, []);
   assert.deepEqual(runLoader('system').queries, ['(prefers-color-scheme: light)']);
-  assert.deepEqual(runLoader('light', { storage: { [QUANTECON_KEY]: 'auto' } }).queries, [
-    '(prefers-color-scheme: light)',
-  ]);
+  assert.deepEqual(runLoader('system', { storage: { 'myst:theme': 'dark' } }).queries, []);
+  assert.deepEqual(runLoader('light', { storage: { 'myst:theme': 'auto' } }).queries, []);
 });
 
 test('loader: leaves <html> alone when a scheme class is already there', () => {

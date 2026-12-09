@@ -8,36 +8,37 @@
  *
  *   the reader's choice  >  the site default  >  the OS preference
  *
- * where the OS preference applies when the default is `system`, and when the
- * reader chose Auto. A choice is one of light, dark or auto, and it is stored
- * under QUANTECON_KEY only when the reader uses a toggle.
+ * where the OS preference applies when the default is `system`.
  *
- * WHY A KEY OF OUR OWN
+ * HOW A CHOICE IS STORED
  *
- * Upstream's hook (@myst-theme/site `useTheme`), which the lecture theme runs
- * while it sets no default, stores every switch of the OS appearance under
- * `myst:theme`, as though the reader had chosen it. A stored `myst:theme` is
- * therefore not evidence of a choice, and once a site sets a default, readers
- * whose OS once switched would keep that scheme and never see the default.
- * So the choice lives under its own key, and a `myst:theme` with no
- * QUANTECON_KEY beside it counts as no choice: the site default applies. A
- * reader who chose before this change chooses once more. A choice of light or
- * dark is still written to `myst:theme` too, so that pages on the same origin
- * which run upstream's hook open in it; a choice of Auto removes it, so those
- * pages follow the OS as well.
+ * Under `myst:theme`, as `light` or `dark`: the key and values upstream's hook
+ * (@myst-theme/site `useTheme`) reads and writes. So a reader keeps a choice
+ * made before a site set a default, and two themes on one origin open in the
+ * same scheme. Anything else stored there is no choice. Auto is stored as no
+ * value: choosing it removes the key, and the page takes the site default,
+ * which follows the OS only where it is `system`; so a toggle offers Auto
+ * only there (`offersAuto`). Our code stores only what the reader chooses,
+ * never what the OS picks. Upstream's hook, which the lecture theme runs
+ * while it sets no default, does store the OS's switches under the key, so a
+ * stored value may be one of those: the cost of sharing the key, accepted so
+ * that no reader loses a choice (docs/dark-mode.md).
  */
 export type DefaultColorScheme = 'light' | 'dark' | 'system';
 export type ColorSchemeChoice = 'light' | 'dark' | 'auto';
 export type ResolvedColorScheme = 'light' | 'dark';
 
-/** The reader's choice: light, dark or auto. Written only by a toggle. */
-export const QUANTECON_KEY = 'quantecon:color-scheme';
-/** Upstream's key, kept in step for pages that run upstream's hook. */
+/** The reader's choice, light or dark: upstream's key, shared with its hook. */
 export const MYST_THEME_KEY = 'myst:theme';
 export const PREFERS_LIGHT_MQ = '(prefers-color-scheme: light)';
 
 export function isColorSchemeChoice(value: unknown): value is ColorSchemeChoice {
   return value === 'light' || value === 'dark' || value === 'auto';
+}
+
+/** A stored choice: light or dark. Anything else stored is none. */
+export function isStoredChoice(value: unknown): value is ResolvedColorScheme {
+  return value === 'light' || value === 'dark';
 }
 
 const warned = new Set<string>();
@@ -92,16 +93,16 @@ export function defaultChoice(defaultScheme: DefaultColorScheme): ColorSchemeCho
 }
 
 /**
- * The scheme a page opens in. `stored` is whatever QUANTECON_KEY holds (null
- * when storage is blocked or empty); anything but light, dark or auto counts
- * as no choice. `shown` is the state a toggle displays.
+ * The scheme a page opens in. `stored` is whatever MYST_THEME_KEY holds (null
+ * when storage is blocked or empty); anything but light or dark counts as no
+ * choice. `shown` is the state a toggle displays.
  */
 export function resolveColorScheme(
   stored: unknown,
   defaultScheme: DefaultColorScheme,
   prefersLight: boolean,
-): { choice: ColorSchemeChoice | null; shown: ColorSchemeChoice; scheme: ResolvedColorScheme } {
-  const choice = isColorSchemeChoice(stored) ? stored : null;
+): { choice: ResolvedColorScheme | null; shown: ColorSchemeChoice; scheme: ResolvedColorScheme } {
+  const choice = isStoredChoice(stored) ? stored : null;
   const shown = choice ?? defaultChoice(defaultScheme);
   const scheme: ResolvedColorScheme =
     shown === 'auto' ? (prefersLight ? 'light' : 'dark') : shown;
@@ -159,6 +160,16 @@ export function colorSchemeLabels(labels?: Partial<ColorSchemeLabels>): ColorSch
 }
 
 /**
+ * Whether a toggle with `auto` offers Auto. Auto is stored as no value, so
+ * the next page opens in the site default: it follows the OS only where that
+ * default is `system`. With a light or dark default, or none (upstream's
+ * hook), the toggle stays two-way.
+ */
+export function offersAuto(auto: boolean, defaultScheme: DefaultColorScheme | undefined): boolean {
+  return auto && defaultScheme === 'system';
+}
+
+/**
  * The next state of a toggle. Two-way (the default), it swaps the scheme on
  * screen, as upstream's `nextTheme` does. Three-way, it steps light, dark,
  * Auto and round again, from the state on show.
@@ -181,13 +192,13 @@ export function nextColorSchemeChoice(
  */
 export function colorSchemeLoaderSource(defaultScheme: DefaultColorScheme): string {
   const fallback = JSON.stringify(defaultChoice(defaultScheme));
-  const key = JSON.stringify(QUANTECON_KEY);
+  const key = JSON.stringify(MYST_THEME_KEY);
   const mq = JSON.stringify(PREFERS_LIGHT_MQ);
   return (
     '(function(){var d=document.documentElement,c=d.classList;' +
     "if(c.contains('light')||c.contains('dark'))return;" +
     `var s=null;try{s=localStorage.getItem(${key})}catch(e){}` +
-    `var v=s==='light'||s==='dark'||s==='auto'?s:${fallback};` +
+    `var v=s==='light'||s==='dark'?s:${fallback};` +
     `var t=v==='auto'?(window.matchMedia(${mq}).matches?'light':'dark'):v;` +
     "c.add(t);d.setAttribute('data-color-scheme',v);})();"
   );

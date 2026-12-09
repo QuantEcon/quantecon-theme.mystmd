@@ -9,20 +9,21 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 
 ### Changed
 
-- A reader's colour-scheme choice is stored under `quantecon:color-scheme`
-  (and still under `myst:theme`), and a `myst:theme` on its own no longer
-  counts as a choice: upstream's colour-scheme code stores the operating
-  system's switches there too, so the book's default would not reach readers
-  whose system once switched. No release of the book theme has stored a
-  choice, so no reader loses one. A stored Auto, chosen on a site whose theme
-  offers it, makes the book follow the operating system
+- The reader's colour-scheme choice stays under `myst:theme`, as `light` or
+  `dark`, the key upstream's toggle reads and writes, so a choice made on a
+  lecture site on the same origin is the reader's choice in the book too, and
+  wins over its default. The book stores only what the reader picks with the
+  toggle, never a scheme the operating system picks. Upstream's code, which
+  the lecture theme runs while it sets no default, does store the operating
+  system's switches there, so a reader may arrive with one of those: the
+  accepted cost of sharing the key. See `docs/dark-mode.md`
   ([#373](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/373))
   ([#389](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/389)).
-- A colour-scheme choice made in another tab applies at once to the pages
-  open in the others. A page whose inline colour-scheme script did not run,
-  blocked by a content security policy, say, takes its scheme when it
-  hydrates, rather than staying in the light styles whatever the reader
-  chose and the site default
+- A colour-scheme choice made in another tab, with the book's toggle or
+  upstream's, applies at once to the pages open in the others. A page whose
+  inline colour-scheme script did not run, blocked by a content security
+  policy, say, takes its scheme when it hydrates, rather than staying in the
+  light styles whatever the reader chose and the site default
   ([#373](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/373))
   ([#389](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/389)).
 
