@@ -13,7 +13,9 @@ Thank you for your interest in contributing to the QuantEcon theme!
 - **mystmd** ≥ 1.11.0 on `PATH` for the visual and FOUC suites (`npm install -g mystmd`),
   which build and serve the fixture. 1.11.0 is where `myst build --html` learned to run
   a template's `build.render` command, which this theme needs for static builds. `npm run test:plugin` *skips* rather than fails without
-  it, so a green run there does not mean it executed.
+  it, so a green run there does not mean it executed. CI installs the version pinned in
+  `.github/mystmd/package.json` (see "CI: visual tests and PR previews"); to run the
+  same one, `npm install -g "mystmd@$(node -p "require('./.github/mystmd/package.json').dependencies.mystmd")"`.
 
 ## Development Setup
 
@@ -342,6 +344,20 @@ the book's public site (networks.quantecon.org) as the project thumbnail,
 which the cover draws on its book. A shared change that breaks either theme's
 static build fails the preview.
 
+**The mystmd version.** `ci.yml`, `preview.yml` and `update-snapshots.yml`
+install the mystmd CLI at the version in `.github/mystmd/package.json`, so a
+new mystmd release changes what CI runs only through a pull request. Dependabot
+checks for one weekly and opens that pull request (`.github/dependabot.yml`).
+To bump it by hand, set the new version in that file; nothing else names it.
+The pull request's visual job and preview then run on the new mystmd: if the
+baselines change because mystmd renders the fixture differently, check the
+diffs and refresh them with `/update-snapshots`. The book preview's mystmd
+fork is pinned separately, by `MYSTMD_FORK_REF` in `preview.yml`.
+
+**Timeouts.** Every job in `.github/workflows` sets `timeout-minutes`, a few
+times its usual duration, so a hung job fails in minutes instead of at GitHub's
+six-hour default. Give a new job one too.
+
 ## Commit Convention
 
 We use conventional commits:
@@ -390,8 +406,10 @@ To cut a release:
 5. The tag triggers [`release.yml`](./.github/workflows/release.yml), which builds the
    theme, zips the bundle, and publishes a **GitHub Release** for the tag with
    `quantecon-theme.zip` attached, using the version's `CHANGELOG.md` section as the
-   release notes. The workflow **fails** if the tag does not match
-   `themes/lecture/package.json` or if `themes/lecture/CHANGELOG.md` has no `## [X.Y.Z]` section.
+   release notes. The workflow **fails**, before it publishes anything, if the tagged
+   commit is not on `main`, if the tag does not match `themes/lecture/package.json`, or
+   if `themes/lecture/CHANGELOG.md` has no `## [X.Y.Z] - YYYY-MM-DD` section: a heading
+   with no date, such as `## [X.Y.Z] - unreleased`, fails it.
 
 ### Releasing the book theme
 
@@ -401,15 +419,29 @@ tags: its changelog is `themes/book/CHANGELOG.md`, its version
 [`release-book.yml`](./.github/workflows/release-book.yml), which attaches
 `quantecon-theme-book.zip` to a release that is **not** marked latest, so the
 repository's latest release stays the lecture theme's. The two tag patterns
-cannot overlap (`v*.*.*` matches from the start of the tag name).
+cannot overlap (`v*.*.*` matches from the start of the tag name). The book's
+changelog already has its first version's heading, `## [0.1.0] - unreleased`;
+the release PR sets its date (step 1), since the release fails a heading with
+no date.
+
+Both release workflows have the same two jobs. `build`, with a read-only token
+that its checkout does not keep, fails unless the tagged commit is on `main`,
+runs the guards, installs, tests, builds and zips, and uploads the zip and the
+release notes as an artifact. `publish`, the only job that can write, checks
+nothing out: it downloads the artifact and creates the release, with its
+actions pinned to a commit SHA that Dependabot updates. Apart from the theme's
+name, paths, tag pattern and whether the release is marked latest, the two
+workflows are the same; keep them so.
 
 If a release run fails, the failed run published nothing, so recovery is safe:
 
 - **Transient build failure** (e.g. a hung build hitting the step's timeout): no
-  changes needed — re-run the failed workflow from the Actions UI.
-- **Guard failure** (version mismatch / missing changelog section): land the fix on
-  `main` via a PR, then **move the tag** to the new commit — a pushed tag cannot simply
-  be re-pushed:
+  changes needed — re-run the failed workflow from the Actions UI. If only `publish`
+  failed, "Re-run failed jobs" runs it again with the same artifact, which is kept for
+  seven days; after that, re-run all jobs.
+- **Guard failure** (tagged commit not on `main` / version mismatch / missing or
+  undated changelog section): land the fix on `main` via a PR, then **move the tag**
+  to the new commit on `main` — a pushed tag cannot simply be re-pushed:
   ```bash
   git tag -f vX.Y.Z <new-commit-sha>
   git push --force origin vX.Y.Z

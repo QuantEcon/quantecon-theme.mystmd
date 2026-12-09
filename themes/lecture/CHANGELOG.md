@@ -70,12 +70,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dependabot no longer proposes `node-fetch` 3, which is ESM-only and fails
   the typecheck in the loaders; the theme stays on 2.x
   ([#301](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/301)).
+- The release workflow (`release.yml`) runs in two jobs. `build`, with a
+  read-only token, installs, tests, builds and zips the theme, and uploads the
+  zip and the release notes; `publish`, the only job that can write, downloads
+  them and creates the release, with `actions/download-artifact` and
+  `softprops/action-gh-release` pinned to a commit SHA. Before anything is
+  published, the release now also fails if the tagged commit is not on `main`,
+  or if the version's changelog heading has no date
+  (`## [X.Y.Z] - YYYY-MM-DD`). The zip's name and contents are unchanged
+  ([#369](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/369))
+  ([#383](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/383)).
+- CI installs mystmd 1.15.0, the version pinned in
+  `.github/mystmd/package.json`, which Dependabot checks weekly, instead of
+  whichever release was latest at each run; and every workflow job has a
+  `timeout-minutes`, so a hung job no longer runs to GitHub's six-hour limit
+  ([#369](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/369))
+  ([#383](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/383)).
 
 ### Fixed
 - `npm ci` works with npm 10 as well as 11: the root `katex` override is an
   explicit range rather than `$katex`, which npm 10 rejects (the root package
   does not depend on `katex`) and npm 11 silently skipped
   ([#283](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/283)).
+- The release notes join every wrapped line. mawk, Ubuntu's default `awk`,
+  reads the unwrapping pattern `^ {2,}` as exactly two spaces, so the
+  continuation lines of a nested bullet, indented four, would have stayed on
+  lines of their own, each a line break in the release body. No published
+  release was affected
+  ([#369](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/369))
+  ([#383](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/383)).
 
 ### Security
 - Moving off Remix v1 clears every deferred Remix-family advisory
