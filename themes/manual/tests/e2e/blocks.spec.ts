@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { BLOCK_COLOURS } from '../block-colours';
+import { BLOCK_COLOURS, type BlockColours } from '../block-colours';
 import { DARK_SITE, SITE } from './sites';
 
 /**
@@ -7,8 +7,9 @@ import { DARK_SITE, SITE } from './sites';
  * and code renderers in app/renderers.tsx) on the fixture's element pages,
  * elements/steps.md and elements/reference.md, in light (the fixture under
  * `myst start`) and in dark (its dark-default static build): step lists,
- * tables, definition lists, code, keys, block quotes and thematic breaks,
- * against the tokens in tests/block-colours.ts, and no overflow on a phone.
+ * tables, definition lists, code, keys, block quotes, an epigraph and
+ * thematic breaks, against the tokens in tests/block-colours.ts, and no
+ * overflow on a phone.
  */
 
 const STEPS = '/steps/';
@@ -22,6 +23,7 @@ const STEP_NUMBERS = [
   ['1', '2', '3', '4'],
   ['1', '2', '3'],
   ['1', '2', '3'],
+  ['1', '2'],
   ['1', '2'],
   ['3', '4'],
 ];
@@ -55,7 +57,13 @@ async function open(page: Page, url: string, scheme: string) {
 
 /** Each `--qm-*` token the blocks use, as a computed colour in the page's current mode. */
 function tokens(page: Page) {
-  const names = [...new Set(Object.values(BLOCK_COLOURS).flatMap((c) => Object.values(c)))];
+  const names = [
+    ...new Set(
+      (Object.values(BLOCK_COLOURS) as BlockColours[]).flatMap((c) =>
+        [c.text, c.background, c.border, c.tint?.colour].filter((n): n is string => !!n),
+      ),
+    ),
+  ];
   return page.evaluate((names) => {
     const probe = document.createElement('span');
     document.body.append(probe);
@@ -136,6 +144,10 @@ for (const { scheme, site } of SCHEMES) {
       );
       for (const marker of markers) {
         expect(marker).toEqual(['counter(step)', t[c.text], t[c.background], t[c.border], '50%', px(2), px(2)]);
+      }
+      // Each list keeps its list role where its markers are hidden.
+      for (const list of await page.locator('main .steps > ol').all()) {
+        await expect(list).toHaveAttribute('role', 'list');
       }
       // The continued list carries its start, and its counter starts there.
       const continued = page.locator('main .steps > ol').last();
@@ -223,6 +235,45 @@ test.describe('step lists', () => {
     // The step after the one with the list carries on from it.
     const step = page.locator('main .steps > ol').nth(1).locator(':scope > li').nth(2);
     await expect(step.locator('strong').first()).toHaveText('Ask if you are still unsure.');
+  });
+
+  test("a step's blocks stand apart: a command or a table 0.5rem from the text around it", async ({ page }) => {
+    await page.goto(STEPS);
+    await page.evaluate(() => document.fonts.ready);
+    const steps = page.locator('main .steps > ol').nth(3);
+    await expect(steps.locator(':scope > li > .qm-code')).toHaveCount(1);
+    await expect(steps.locator(':scope > li > .qm-table')).toHaveCount(1);
+    // Every block of a step after its first, in page order, and the space
+    // between its top and the bottom of the block before it.
+    const gaps = await page.locator('main .steps > ol > li > * + *').evaluateAll((blocks) =>
+      blocks.map((block) => {
+        const name = ['qm-code', 'qm-table'].find((c) => block.classList.contains(c)) ?? block.tagName.toLowerCase();
+        const gap = block.getBoundingClientRect().top - block.previousElementSibling!.getBoundingClientRect().bottom;
+        return [name, Math.round(gap * 10) / 10];
+      }),
+    );
+    expect(gaps).toEqual([
+      // A list inside a step, 0.4rem below its paragraph, and the paragraph after it.
+      ['ol', 6.4],
+      ['p', 8],
+      ['ul', 6.4],
+      // A step in two paragraphs.
+      ['p', 8],
+      // A command, and a table, each between two paragraphs.
+      ['qm-code', 8],
+      ['p', 8],
+      ['qm-table', 8],
+      ['p', 8],
+    ]);
+  });
+
+  test("code in a table's header cell keeps its case", async ({ page }) => {
+    await page.goto(STEPS);
+    const th = page.locator('main .steps .qm-table thead th').nth(1);
+    // The rendered text: the header's words upper-cased, its code as written.
+    await expect(th).toHaveText('FILE IN glossary/', { useInnerText: true });
+    await expect(th.locator('code')).toHaveCSS('text-transform', 'none');
+    await expect(th.locator('code')).toHaveCSS('letter-spacing', 'normal');
   });
 });
 
@@ -368,7 +419,35 @@ for (const { scheme, site } of SCHEMES) {
       const numbers = block.locator('.react-syntax-highlighter-line-number');
       await expect(numbers).toHaveText(['1', '2', '3']);
       for (const n of await numbers.all()) await expect(n).toHaveCSS('color', t[BLOCK_COLOURS.lineNumber.text]);
-      await expect(block.locator('[data-highlight="true"]')).toHaveCount(1);
+      // The emphasised line, under the accent's tint across the whole line,
+      // its number and code included: the pair the contrast test mixes.
+      const emphasised = block.locator('[data-highlight="true"]');
+      await expect(emphasised).toHaveCount(1);
+      const { tint } = BLOCK_COLOURS.emphasisedLineNumber;
+      expect(BLOCK_COLOURS.emphasisedLine.tint).toEqual(tint);
+      await expect(emphasised.locator('.react-syntax-highlighter-line-number')).toHaveCSS(
+        'color',
+        t[BLOCK_COLOURS.emphasisedLineNumber.text],
+      );
+      await expect(emphasised).toHaveCSS('color', t[BLOCK_COLOURS.emphasisedLine.text]);
+      const overlay = await emphasised.evaluate((line) => {
+        const s = getComputedStyle(line, '::after');
+        const box = line.getBoundingClientRect();
+        const number = line.querySelector('.react-syntax-highlighter-line-number')!.getBoundingClientRect();
+        const left = box.left + parseFloat(s.left);
+        return {
+          colour: s.backgroundColor,
+          opacity: s.opacity,
+          coversNumber: left <= number.left,
+          coversLine: left + parseFloat(s.width) >= box.right,
+        };
+      });
+      expect(overlay).toEqual({
+        colour: t[tint.colour],
+        opacity: String(tint.opacity),
+        coversNumber: true,
+        coversLine: true,
+      });
       const caption = figure.locator('> figcaption');
       await expect(caption).toHaveText('A code cell with its comment translated into Japanese.');
       await expect(caption).toHaveCSS('color', t[BLOCK_COLOURS.tableCaption.text]);
@@ -402,7 +481,7 @@ for (const { scheme, site } of SCHEMES) {
       }
     });
 
-    test('a block quote has a rule at its start and muted text; a thematic break is a rule', async ({ page }) => {
+    test('a block quote has a rule at its start and muted text, an epigraph too with its attribution under it; a thematic break is a rule', async ({ page }) => {
       await open(page, `${site}${REFERENCE}`, scheme);
       const t = await tokens(page);
       const quote = page.locator('main .qm-doc-body > blockquote');
@@ -415,6 +494,26 @@ for (const { scheme, site } of SCHEMES) {
         await expect(p).toHaveCSS('color', t[BLOCK_COLOURS.quote.text]);
         await expect(p).toHaveCSS('font-style', 'normal');
       }
+      // An `{epigraph}`: a figure whose quotation is drawn as the block
+      // quote is, with its attribution under it, small and muted.
+      const epigraph = page.locator('main .qm-doc-body > figure.fig-quote.epigraph');
+      await expect(epigraph).toHaveCount(1);
+      const words = epigraph.locator('> blockquote');
+      await expect(words).toHaveCSS('border-left', `3px solid ${t[BLOCK_COLOURS.quote.border]}`);
+      await expect(words).toHaveCSS('padding-left', px(1));
+      await expect(words.locator('p')).toHaveText(/^QuantEcon writes its lecture series/);
+      await expect(words.locator('p')).toHaveCSS('color', t[BLOCK_COLOURS.quote.text]);
+      const attribution = epigraph.locator('> figcaption');
+      // mystmd sets the apostrophe as a typographic one.
+      await expect(attribution).toHaveText(/^From Translating QuantEcon lectures, this manual.s first page$/);
+      await expect(attribution).toHaveCSS('margin-top', px(0.4));
+      await expect(attribution).toHaveCSS('text-align', 'right');
+      const source = attribution.locator('p');
+      await expect(source).toHaveCSS('color', t[BLOCK_COLOURS.attribution.text]);
+      await expect(source).toHaveCSS('font-size', '14px');
+      await expect(source.getByRole('link', { name: 'Translating QuantEcon lectures' })).toHaveCSS('color', t.accent);
+      const [q, a] = [(await words.boundingBox())!, (await attribution.boundingBox())!];
+      expect(a.y).toBeGreaterThanOrEqual(q.y + q.height);
       const hr = page.locator('main .qm-doc-body > hr');
       await expect(hr).toHaveCSS('border-top', `1px solid ${t[BLOCK_COLOURS.break.border]}`);
       await expect(hr).toHaveCSS('border-bottom-width', '0px');
@@ -469,6 +568,46 @@ test.describe('blocks at 390px', () => {
       for (const block of await page.locator('main .qm-code').all()) {
         const b = (await block.boundingBox())!;
         expect(b.x + b.width).toBeLessThanOrEqual(390);
+      }
+    });
+
+    test(`in ${scheme} mode, a code block that scrolls shows its focus ring, around its frame`, async ({ page }) => {
+      for (const path of [STEPS, REFERENCE]) {
+        await open(page, `${site}${path}`, scheme);
+        const t = await tokens(page);
+        // The stock CodeBlock makes the body of a code block wider than its
+        // frame a region in the tab order.
+        const body = page.locator('main .qm-code > .myst-code-body[role="region"]').first();
+        await expect(body).toHaveAttribute('tabindex', '0');
+        await body.focus();
+        expect(await body.evaluate((el) => el.matches(':focus-visible')), path).toBe(true);
+        const frame = body.locator('..');
+        await expect(frame).toHaveCSS('outline', `2px solid ${t.accent}`);
+        await expect(frame).toHaveCSS('outline-offset', '2px');
+        // The body's own ring, which the frame would clip, is not drawn.
+        await expect(body).toHaveCSS('outline-style', 'none');
+        // No ancestor that clips its content cuts into the ring.
+        const clipped = await frame.evaluate((el) => {
+          const ring = el.getBoundingClientRect();
+          const [top, right, bottom, left] = [ring.top - 4, ring.right + 4, ring.bottom + 4, ring.left - 4];
+          const cuts: string[] = [];
+          for (let a = el.parentElement; a && a !== document.documentElement; a = a.parentElement) {
+            const s = getComputedStyle(a);
+            if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
+            const box = a.getBoundingClientRect();
+            const inner = {
+              top: box.top + parseFloat(s.borderTopWidth),
+              right: box.right - parseFloat(s.borderRightWidth),
+              bottom: box.bottom - parseFloat(s.borderBottomWidth),
+              left: box.left + parseFloat(s.borderLeftWidth),
+            };
+            if (top < inner.top || right > inner.right || bottom > inner.bottom || left < inner.left) {
+              cuts.push(`${a.tagName}.${a.className}`);
+            }
+          }
+          return cuts;
+        });
+        expect(clipped, path).toEqual([]);
       }
     });
   }

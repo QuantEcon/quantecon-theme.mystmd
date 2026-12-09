@@ -10,7 +10,8 @@ import {
 import { CodeBlock, DEFAULT_RENDERERS, Details, MyST } from 'myst-to-react';
 import { listStart, opensWithStrong, tableSections } from './blocks';
 import { calloutOf } from './callouts';
-import { cardParts, gridColumnClasses, isBoldLine, isPathGrid } from './cards';
+import { cardParts, gridColumnClasses, isBoldLine, isPathGrid, opensInNewTab } from './cards';
+import { ExternalArrow } from './components/ExternalArrow';
 import { diagramParts, isDiagramFigure } from './diagrams';
 import { prefixSvg } from './svg';
 
@@ -69,10 +70,10 @@ const Heading: NodeRenderer = ({ node, className }) => {
  *
  * app/callouts.ts decides the kind, its family and what the title row
  * shows. `:class: dropdown` makes the callout a native <details> whose
- * <summary> is the title row, open when the author sets `:open:`. A
- * labelled callout carries its label as its id, so a cross-reference lands
- * on it; inside a cross-reference preview the id is left out, as it is
- * already on the page.
+ * <summary> is the title row, which every dropdown has, open when the
+ * author sets `:open:`. A labelled callout carries its label as its id, so
+ * a cross-reference lands on it; inside a cross-reference preview the id
+ * is left out, as it is already on the page.
  */
 const Callout: NodeRenderer = ({ node, className }) => {
   const { inCrossRef } = useXRefState();
@@ -113,11 +114,18 @@ const Callout: NodeRenderer = ({ node, className }) => {
 };
 
 /**
- * A list, as the stock renderer draws it, with one addition: an ordered
- * list that starts at another number than 1 carries the number before its
- * first item as `--qm-ol-offset`. A step list (styles/blocks.css) draws its
- * own numbered markers with a CSS counter, which the `start` attribute does
- * not move, and starts its counter there.
+ * A list, as the stock renderer draws it, with two additions to an ordered
+ * list:
+ *
+ *   - one that starts at another number than 1 carries the number before
+ *     its first item as `--qm-ol-offset`. A step list (styles/blocks.css)
+ *     draws its own numbered markers with a CSS counter, which the `start`
+ *     attribute does not move, and starts its counter there;
+ *   - it has `role="list"`. A step list hides its items' markers
+ *     (`list-style: none`), and WebKit then stops exposing an <ol> outside
+ *     a <nav> as a list unless it has the role, so a screen reader would
+ *     not announce the list or each step's position in it. On a list that
+ *     shows its markers the role is the one it already has.
  */
 const List: NodeRenderer = ({ node, className }) => {
   if (!node.ordered) {
@@ -130,7 +138,7 @@ const List: NodeRenderer = ({ node, className }) => {
   const start = listStart(node);
   const style = start === 1 ? undefined : ({ '--qm-ol-offset': start - 1 } as CSSProperties);
   return (
-    <ol start={start} id={node.html_id} className={className} style={style}>
+    <ol role="list" start={start} id={node.html_id} className={className} style={style}>
       <MyST ast={node.children} />
     </ol>
   );
@@ -248,6 +256,10 @@ const Figure: NodeRenderer = ({ node, className }) => {
  *
  *   <div class="qm-diagram"><svg role="img" aria-label="…">…</svg></div>
  *
+ * In a cross-reference preview of another project, whose tree the browser
+ * fetches from that project's site, the markup did not pass through this
+ * site's sanitiser, so every image is the stock renderer's.
+ *
  * Each copy of the markup takes an id prefix of its own from React's
  * useId, which the server and the browser agree on, so two diagrams, two
  * copies of one, or a diagram and its cross-reference preview never share
@@ -256,7 +268,7 @@ const Figure: NodeRenderer = ({ node, className }) => {
  * order, as a scrolling table's is, so a keyboard can scroll it.
  */
 const Image: NodeRenderer = ({ node, className }) => {
-  const parts = diagramParts(node);
+  const parts = diagramParts(node, useXRefState());
   if (!parts) return <StockImage node={node} className={className} />;
   return <InlineDiagram parts={parts} />;
 };
@@ -281,37 +293,47 @@ function InlineDiagram({ parts }: { parts: string[] }) {
  * stock card's parts and links but none of its utility classes:
  *
  *   <a class="qm-card" href="…">           (a <div> when it has no link)
- *     <header class="qm-card__header">…</header>
+ *     <div class="qm-card__header">…</div>
  *     <div class="qm-card__body">
  *       <div class="qm-card__title">…the card's title…</div>
  *       <p class="qm-card__name"><strong>…</strong></p>
  *       <p>…the rest of its text…</p>
  *     </div>
- *     <footer class="qm-card__footer">…</footer>
+ *     <div class="qm-card__footer">…</div>
  *   </a>
+ *
+ * The header and footer are <div>s where the stock card has <header> and
+ * <footer>: inside the article, Chromium gives a <header> the role
+ * `sectionheader` and leaves its text out of the name of the link around
+ * it, so a linked card's header would not be read with the card.
  *
  * A paragraph that is bold text alone (app/cards.ts) is marked
  * `qm-card__name`: the card's second name, set at the text size where the
  * card's other text is small and muted. With `:link:` the whole card is
  * the link, as in the stock renderer: a page of the site through the
- * router, and an external address or a file in a new tab. The card keeps
- * its `:class:`, which the stock renderer drops.
+ * router, and an external address or a file in a new tab. A card that
+ * opens in a new tab says so, as the shell's links out of the site do:
+ * the arrow after its title, and "(opens in a new tab)", hidden on screen,
+ * last in the link's text, so at the end of its accessible name. The card
+ * keeps its `:class:`, which the stock renderer drops.
  */
 const Card: NodeRenderer = ({ node, className }) => {
   const { header, body, footer } = cardParts(node);
+  const newTab = opensInNewTab(node);
   const cls = ['qm-card', node.class, className].filter(Boolean).join(' ');
   const parts = (
     <>
       {header && (
-        <header className="qm-card__header">
+        <div className="qm-card__header">
           <MyST ast={header.children as GenericNode[]} />
-        </header>
+        </div>
       )}
       <div className="qm-card__body">
         {body.map((child) =>
           child.type === 'cardTitle' ? (
             <div key={child.key as string} className="qm-card__title">
               <MyST ast={child.children as GenericNode[]} />
+              {newTab && <ExternalArrow />}
             </div>
           ) : (
             <MyST
@@ -323,34 +345,35 @@ const Card: NodeRenderer = ({ node, className }) => {
         )}
       </div>
       {footer && (
-        <footer className="qm-card__footer">
+        <div className="qm-card__footer">
           <MyST ast={footer.children as GenericNode[]} />
-        </footer>
+        </div>
       )}
+      {newTab && <span className="qm-visually-hidden"> (opens in a new tab)</span>}
     </>
   );
   if (!node.url) return <div className={cls}>{parts}</div>;
   return (
-    <CardLink url={node.url} isStatic={!!node.static} className={cls}>
+    <CardLink url={node.url} newTab={newTab} className={cls}>
       {parts}
     </CardLink>
   );
 };
 
-/** The stock card's link: a page of the site through the router, anything else in a new tab. */
+/** The stock card's link: a page of the site through the router, or in a new tab (app/cards.ts). */
 function CardLink({
   url,
-  isStatic,
+  newTab,
   className,
   children,
 }: {
   url: string;
-  isStatic: boolean;
+  newTab: boolean;
   className: string;
   children: ReactNode;
 }) {
   const Link = useLinkProvider();
-  if (url.startsWith('http') || isStatic) {
+  if (newTab) {
     return (
       <a href={url} className={className} target="_blank" rel="noopener noreferrer">
         {children}

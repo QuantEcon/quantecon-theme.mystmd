@@ -1,5 +1,6 @@
 import { test, expect, type Page, type Request } from '@playwright/test';
-import { CONTENTS, DARK_SITE, PAGES, SITE } from './sites';
+import { hydrated, watchErrors } from './hydrated';
+import { CONTENTS, DARK_SITE, ORDER, PAGES, SITE } from './sites';
 
 /**
  * The page shell (app/components/Shell.tsx): the header, the contents rail
@@ -14,23 +15,13 @@ const DRAWER_BELOW = 900;
 /** From this width the outline is shown. */
 const OUTLINE_FROM = 1200;
 
-/** Every page in reading order, with its name in the contents. */
-const ORDER = CONTENTS.flatMap((g) => g.pages);
-
-/** Fails the test on any uncaught error, including React hydration errors (#418/#423). */
-function watchErrors(page: Page) {
-  const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(String(e)));
-  return errors;
-}
-
-/** Opens a page and waits for React to hydrate it, so its handlers are attached. */
+/**
+ * Opens a page and waits for React to hydrate it (tests/e2e/hydrated.ts), so
+ * its handlers are attached and any hydration error has been reported.
+ */
 async function open(page: Page, path: string) {
   await page.goto(path);
-  await page.waitForFunction(() => {
-    const link = document.querySelector('.qm-skip-link');
-    return !!link && Object.keys(link).some((k) => k.startsWith('__reactProps'));
-  });
+  await hydrated(page);
 }
 
 /** A link's path, with the trailing slash the fixture's page paths have. */
@@ -47,19 +38,28 @@ const menuButton = (page: Page) =>
 const outline = (page: Page) => page.getByRole('navigation', { name: 'On this page', includeHidden: true });
 const pager = (page: Page) => page.getByRole('navigation', { name: 'Previous and next pages' });
 
-/** The rail lists every toc group and page, in order, with `current` marked. */
+/** The text of a toc `url:` entry's link in the rail, which opens in a new tab. */
+const NEW_TAB = ' (opens in a new tab)';
+
+/**
+ * The rail lists every toc group, page and link, in order, with `current`
+ * marked.
+ */
 async function expectContents(page: Page, current: string) {
   const nav = rail(page);
   const lists = nav.getByRole('list');
   await expect(lists).toHaveCount(CONTENTS.length);
   for (const [i, group] of CONTENTS.entries()) {
-    // Each group's pages are a list named by the group's title, which is
+    // Each group's entries are a list named by the group's title, which is
     // shown as an uppercase heading; the index's list has no title.
     const list = group.group ? nav.getByRole('list', { name: group.group, exact: true }) : lists.nth(i);
     await expect(list).toBeVisible();
-    await expect(list.getByRole('link')).toHaveText(group.pages.map((p) => p.name));
+    await expect(list.getByRole('link')).toHaveText(group.pages.map((p) => ('url' in p ? p.name + NEW_TAB : p.name)));
     const hrefs = await list.getByRole('link').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
-    expect(hrefs.map(pathOf)).toEqual(group.pages.map((p) => p.path));
+    // A page by its path, a link out of the site by its URL as written.
+    expect(hrefs.map((href, j) => ('url' in group.pages[j] ? href : pathOf(href)))).toEqual(
+      group.pages.map((p) => ('url' in p ? p.url : p.path)),
+    );
     if (group.group) {
       const title = nav.getByText(group.group, { exact: true });
       await expect(title).toBeVisible();
@@ -87,9 +87,11 @@ for (const width of WIDTHS) {
       await expect(name).toHaveText('Translation Manual');
       // Not cut short by the buttons beside it.
       expect(await name.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-      // "QuantEcon" before the name, dropped on a phone.
+      // "QuantEcon" before the name; on a phone it is not shown, but the
+      // link keeps it in its name.
+      await expect(brand).toHaveAccessibleName('QuantEcon Translation Manual');
       const org = brand.locator('.qm-brand__org');
-      if (width < 480) await expect(org).toBeHidden();
+      if (width < 480) expect((await org.boundingBox())!.width).toBeLessThanOrEqual(1);
       else await expect(org).toBeVisible();
       await expect(header.getByRole('button', { name: 'Search' })).toBeVisible();
       await expect(header.getByRole('button', { name: 'Colour theme: Light' })).toBeVisible();
@@ -141,6 +143,31 @@ for (const width of WIDTHS) {
         expect(errors).toEqual([]);
       });
 
+      test('Escape in the search dialog over the drawer closes only the dialog', async ({ page }) => {
+        const errors = watchErrors(page);
+        await open(page, '/review-round/');
+        const nav = rail(page);
+        const menu = menuButton(page);
+        await menu.click();
+        await expect(nav).toBeVisible();
+        const search = page.getByRole('banner').getByRole('button', { name: 'Search' });
+        await search.click();
+        const dialog = page.getByRole('dialog');
+        await expect(dialog.getByRole('searchbox')).toBeFocused();
+
+        await page.keyboard.press('Escape');
+        await expect(dialog).toBeHidden();
+        await expect(nav).toBeVisible();
+        await expect(menu).toHaveAttribute('aria-expanded', 'true');
+        await expect(search).toBeFocused();
+
+        // The next Escape closes the drawer.
+        await page.keyboard.press('Escape');
+        await expect(nav).toBeHidden();
+        await expect(menu).toBeFocused();
+        expect(errors).toEqual([]);
+      });
+
       test('following a link in the drawer closes it', async ({ page }) => {
         const errors = watchErrors(page);
         await open(page, '/review-round/');
@@ -189,6 +216,39 @@ for (const width of WIDTHS) {
         );
       });
 
+      test("the outline's band is set in pixels from the window's height, and again on resize", async ({ page }) => {
+        // The spec resolves a percentage rootMargin against the window's
+        // width, Chromium against its height: record what the outline asks for.
+        await page.addInitScript(() => {
+          const Native = window.IntersectionObserver;
+          (window as any).__margins = [];
+          window.IntersectionObserver = class extends Native {
+            constructor(cb: IntersectionObserverCallback, opts?: IntersectionObserverInit) {
+              (window as any).__margins.push(opts?.rootMargin);
+              super(cb, opts);
+            }
+          } as typeof IntersectionObserver;
+        });
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await open(page, '/reviewing-on-github/');
+        const margins = () => page.evaluate(() => (window as any).__margins as string[]);
+        await expect.poll(async () => (await margins()).at(-1)).toBe('-56px 0px -540px 0px');
+        const headings = page.locator('main h2');
+        const titles = await headings.locator('.heading-text').allTextContents();
+        await headings.nth(2).evaluate((h) => h.scrollIntoView());
+        await expect(outline(page).getByRole('link', { name: titles[2], exact: true })).toHaveAttribute(
+          'aria-current',
+          'location',
+        );
+        await page.setViewportSize({ width: 1440, height: 600 });
+        await expect.poll(async () => (await margins()).at(-1)).toBe('-56px 0px -360px 0px');
+        await headings.nth(3).evaluate((h) => h.scrollIntoView());
+        await expect(outline(page).getByRole('link', { name: titles[3], exact: true })).toHaveAttribute(
+          'aria-current',
+          'location',
+        );
+      });
+
       test('an outline entry takes the reader to its heading, clear of the header', async ({ page }) => {
         await open(page, '/reviewing-on-github/');
         const heading = page.locator('main h2').nth(4);
@@ -198,6 +258,32 @@ for (const width of WIDTHS) {
         const header = (await page.getByRole('banner').boundingBox())!;
         await expect.poll(async () => (await heading.boundingBox())!.y).toBeGreaterThanOrEqual(header.height);
         expect((await heading.boundingBox())!.y).toBeLessThan(header.height + 40);
+      });
+
+      test('an outline taller than the window scrolls within it', async ({ page }) => {
+        await page.setViewportSize({ width, height: 320 });
+        await open(page, '/reviewing-on-github/');
+        const nav = outline(page);
+        const box = (await nav.boundingBox())!;
+        // As high as the window less the header's 3.5rem; the header's 1px
+        // border puts the outline 1px lower until it sticks.
+        expect(box.y + box.height).toBeLessThanOrEqual(321);
+        // Its last entry comes into view by scrolling the outline, not the page.
+        const last = nav.getByRole('link').last();
+        expect((await last.boundingBox())!.y).toBeGreaterThan(320);
+        await nav.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+        expect(await page.evaluate(() => window.scrollY)).toBe(0);
+        const end = (await last.boundingBox())!;
+        expect(end.y + end.height).toBeLessThanOrEqual(320);
+      });
+
+      test('a page without two h2s has no outline', async ({ page }) => {
+        // A missing page has no h2s; its shell has the rail beside it.
+        const response = await page.goto('/no-such-page/');
+        expect(response?.status()).toBe(404);
+        await hydrated(page);
+        await expect(rail(page)).toBeVisible();
+        await expect(outline(page)).toHaveCount(0);
       });
     } else {
       test('the outline is not shown', async ({ page }) => {
@@ -263,6 +349,22 @@ for (const width of WIDTHS) {
     });
   });
 }
+
+test('a toc url is a link out of the site in the rail, opening in a new tab, which the pager skips', async ({
+  page,
+}) => {
+  await open(page, '/review-round/');
+  const link = rail(page).getByRole('link', { name: `Reading a review pull request${NEW_TAB}`, exact: true });
+  await expect(link).toHaveAttribute('href', 'https://quantecon.github.io/project-translation/reading-a-pr.html');
+  await expect(link).toHaveAttribute('target', '_blank');
+  await expect(link).toHaveAttribute('rel', 'noreferrer');
+  // Marked with an arrow; the words about the new tab are not shown.
+  await expect(link.locator('svg')).toBeVisible();
+  const hint = link.locator('.qm-visually-hidden');
+  await expect(hint).toHaveText(NEW_TAB);
+  expect((await hint.boundingBox())!.width).toBeLessThanOrEqual(1);
+  await expect(pager(page).getByRole('link', { name: /^Next/ })).toHaveText('NextReviewing on GitHub');
+});
 
 test.describe('the page header and headings', () => {
   test("a page's eyebrow is its toc group, its lede the frontmatter subtitle", async ({ page }) => {

@@ -5,13 +5,14 @@ import type { SiteManifest } from 'myst-config';
 import { ArticleProvider, ProjectProvider } from '@myst-theme/providers';
 import { Bibliography, Footnotes, getMetaTagsForArticle } from '@myst-theme/site';
 import { MyST } from 'myst-to-react';
-import { copyNode, type GenericParent } from 'myst-common';
+import { copyNode, slugToUrl, type GenericParent } from 'myst-common';
 import { lastUpdated } from '~/date';
 import { locate } from '~/nav';
 import { NOINDEX_META, noindexMatcher } from '~/noindex';
 import { outlineOf } from '~/outline';
 import { documentTitle } from '~/title';
 import type { ManualOptions, ManualSiteLoader } from '~/types';
+import { EditLink } from './EditLink';
 import { Pager } from './Pager';
 import { ManualShell } from './Shell';
 import { useManualNav } from './useManualNav';
@@ -22,11 +23,24 @@ type ManifestProject = Required<SiteManifest>['projects'][0];
 export type PageData = { config: SiteManifest; project?: ManifestProject; page: PageLoader };
 
 /**
+ * A page's path below the base URL, as sitemap.xml lists it (`getSiteSlugs`
+ * in @myst-theme/site): its project's slug, if any, then the page's slug as
+ * a URL path, or nothing after the project for its index. Under `myst
+ * start` a page is also served at other paths, such as `/elements.callouts`
+ * for `/elements/callouts`; this is the same for all of them.
+ */
+function sitePath(page: PageLoader, project?: ManifestProject): string {
+  const under = project?.slug ? `/${project.slug}` : '';
+  if (!page.slug || page.slug === project?.index) return under || '/';
+  return `${under}/${slugToUrl(page.slug)}`;
+}
+
+/**
  * The page routes' `meta`: the document title and the article's tags, and a
  * `noindex` robots tag on a page under one of the site's `noindex` prefixes.
- * `pathname` is the router's, below the base URL; the base URL, which a
- * prefix may start with, comes from the root route's loader data in
- * `matches`.
+ * The tag goes by the page's own path, as sitemap.xml does, not by the
+ * request's. The base URL, which a prefix may start with, comes from the
+ * root route's loader data in `matches`.
  */
 export function pageMeta(data: PageData | undefined, pathname: string, matches: MetaArgs['matches']) {
   if (!data) return [];
@@ -45,14 +59,16 @@ export function pageMeta(data: PageData | undefined, pathname: string, matches: 
       undefined,
     keywords: page?.keywords ?? project?.keywords ?? config?.keywords ?? [],
   });
-  return noindexMatcher(options.noindex, root?.BASE_URL)(pathname) ? [...tags, NOINDEX_META] : tags;
+  const listed = noindexMatcher(options.noindex, root?.BASE_URL);
+  return listed(sitePath(data.page, project)) ? [...tags, NOINDEX_META] : tags;
 }
 
 /**
  * A page of the manual in the page shell: the page header (the toc group's
  * title as an eyebrow, the title, the frontmatter `subtitle` as the lede,
  * and the frontmatter `date` as "Last updated"), the body in the reading
- * column, then the previous and next links.
+ * column, the page's edit link when it has an edit URL, then the previous
+ * and next links.
  */
 export function ManualPage() {
   const { page, project } = useLoaderData() as PageData;
@@ -88,6 +104,7 @@ export function ManualPage() {
             </div>
             <Footnotes />
             <Bibliography />
+            <EditLink frontmatter={page.frontmatter} />
           </article>
         </ArticleProvider>
       </ProjectProvider>

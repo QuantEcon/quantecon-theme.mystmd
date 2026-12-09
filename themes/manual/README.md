@@ -27,8 +27,8 @@ the repository root and point `site.template` at the absolute path of
 
 `myst start` serves the manual with the theme, and `myst build --html` exports
 it as a static site with the theme's own renderer, which needs mystmd 1.11.0
-or later. The theme is tested with mystmd 1.15.0, and the built theme needs
-Node 22.22 or later.
+or later. CI tests the theme with the current mystmd release (1.15.0 when this
+was written), and the built theme needs Node 22.22 or later.
 
 ### A manual written as a Jupyter Book
 
@@ -51,28 +51,68 @@ that repository.
 
 Every page, the error pages included, sits in one shell:
 
-- **The header**, which stays at the top: the QuantEcon mark and the manual's
-  name (the project's `title`, with a leading "QuantEcon" set apart), search,
-  the light/dark toggle and, below 900px, a **Contents** button.
+- **The header**, which stays at the top: the QuantEcon mark, the word
+  "QuantEcon" and the manual's name, the "In development" chip on a manual
+  still being written ([A section in development](#a-section-in-development)),
+  search, the light/dark toggle and, below 900px, a **Contents** button.
 - **The contents**, from the `toc` in `myst.yml`: the index page first, named
   by its `short_title` (else its `title`), then each `title:` group as a
-  heading over its pages, with the current page marked. Below 900px they are a
-  drawer under the header; without scripts they follow the text.
+  heading over its pages, with the current page marked. They are one level
+  deep: a `title:` inside a group starts a group of its own, and pages nested
+  under a page are listed flat. A toc `url:` entry is listed where it stands,
+  with an arrow, and opens in a new tab unless it sets `open_in_same_tab`.
+  Below 900px the contents are a drawer under the header; without scripts
+  they follow the text.
 - **The page header**: the page's contents group as an eyebrow (none on the
   index), the title, the `subtitle` as a lede, and the `date` as "Last
   updated" ([Page frontmatter](#page-frontmatter)).
 - **The text**, about 70 characters wide. Each `##` and `###` heading has a `#`
   link to itself, shown on hover or keyboard focus.
+- **Edit this page**, at the foot of the text, when the page has an edit URL
+  ([The "Edit this page" link](#the-edit-this-page-link)).
 - **On this page**, from 1200px: the page's `##` headings when there are two
-  or more, with the one being read marked.
-- **Previous and Next**, in contents order.
+  or more, with the one being read marked: the first heading between the foot
+  of the header and 40% of the way down the window, or, while none is there,
+  the last one marked. A long outline scrolls on its own.
+- **Previous and Next**, in contents order, past any toc `url:` entry.
 - **The footer**: the manual's `footer` part, or its name
   ([Template part](#template-part)).
 
+The header's name is the project's `title`, else the site's (`site.title`),
+less a leading "QuantEcon": the header shows "QuantEcon" before every
+manual's name, so "Operations Manual" and "QuantEcon Operations Manual" both
+read "QuantEcon Operations Manual". Below 480px wide the word "QuantEcon" is
+hidden on screen, and stays in the link's accessible name. The footer, with
+no `footer` part, shows the same title as written.
+
 The browser tab shows the page's `short_title` (else its `title`), then the
-project's `title`: "Reviewing on GitHub · QuantEcon Translation Manual". The
-home page (the project's index page) has a larger title, and its header is no
-wider than 46rem.
+site's `title`, else the project's: "Reviewing on GitHub · QuantEcon
+Translation Manual". The header reads the two titles the other way round, so
+a manual that sets both shows the project's in the header and the site's in
+the tab. The home page (the project's index page) has a larger title, and its
+header is no wider than 46rem.
+
+### The "Edit this page" link
+
+Each page shows an "Edit this page" link at the foot of its text when mystmd
+gives the page an edit URL. The link opens in a new tab. mystmd gives every
+page one once the project's `github` is set and the manual is built from a
+git clone, pointing at the page's file on the default branch, and a page can
+also set its own `edit_url`. To turn the link off for every page, set
+`edit_url: null` under `project:` in `myst.yml`; set it in one page's
+frontmatter to turn it off for that page alone:
+
+```yaml
+# myst.yml
+project:
+  github: https://github.com/QuantEcon/quantecon-theme.mystmd
+  edit_url: null
+```
+
+`myst init` does not carry a Jupyter Book's `html.use_edit_page_button: false`
+across: it copies `repository.url` to `project.github`, so a converted book
+links readers into its repository until you add `edit_url: null`. The theme
+shows no repository or issue buttons.
 
 ## Site options
 
@@ -83,9 +123,9 @@ the theme's own.
 
 | Option | Value | Default | What it does |
 | ------ | ----- | ------- | ------------ |
-| `default_color_scheme` | `light`, `dark` or `system` | `light` | The colour scheme a reader sees until they choose one with the toggle. `system` follows the reader's operating system, and any other value is read as `system`. A reader's own choice is saved in their browser and wins. |
-| `noindex` | a list of site paths, or one path | none | Keeps the pages at and below those paths out of search engines ([A section in development](#a-section-in-development)). |
-| `favicon` | a file, relative to `myst.yml` | MyST's favicon | Served as `/favicon.ico`. |
+| `default_color_scheme` | `light`, `dark` or `system`, in any case | `light` | The colour scheme a reader sees until they choose one with the toggle. `system` follows the reader's operating system, and any other value is read as `light`. A reader's own choice is saved in their browser and wins. |
+| `noindex` | a list of site paths, or one path | none | Keeps the pages at and below those paths out of search engines. With `/` listed, the header shows an "In development" chip too ([A section in development](#a-section-in-development)). |
+| `favicon` | a file, relative to `myst.yml` | MyST's favicon | Served as `favicon.ico` at the site's root, under its base URL if it has one, and linked from every page. |
 | `analytics_google` | a Google Analytics key | none | Adds Google Analytics to every page. |
 | `analytics_plausible` | a Plausible domain | none | Adds Plausible Analytics to every page. |
 
@@ -118,8 +158,8 @@ footer and on pages alike.
 Each MyST example below is copied from a page of the fixture manual in
 [`tests/fixture`](./tests/fixture), which the theme's tests build and check,
 so a local build of the fixture shows how it is drawn. The element pages are
-`elements/callouts.md`, `elements/steps.md`, `elements/reference.md` and
-`elements/diagrams.md`.
+`elements/callouts.md`, `elements/steps.md`, `elements/reference.md`,
+`elements/diagrams.md` and `elements/cards.md`.
 
 ### Page frontmatter
 
@@ -138,8 +178,8 @@ date: 2026-10-23
   "Welcome".
 - `subtitle` is the lede under the title.
 - `description` is the page's meta description.
-- `date` is shown under the lede as "Last updated 2026-10-23". A page without
-  one shows no date.
+- `date` is shown under the lede as "Last updated 2026-10-23", or under the
+  title on a page with no `subtitle`. A page without one shows no date.
 
 Set `date` on each page, as a plain `YYYY-MM-DD`:
 
@@ -164,13 +204,15 @@ the surface or caution:
 | `{note}` | the accent tint, labelled "Note" |
 | `{important}` | the accent tint with an accent border and a filled label |
 | `{tip}`, `{seealso}`, `{hint}` | the surface colour, labelled "Tip", "See also" or "Hint" |
-| `{admonition}` with `:class: rule` | the caution tint, labelled "Rule", with the whole title in the caution colour |
+| `{admonition}`, or a callout of any kind, with `:class: rule` | the caution tint, labelled "Rule", with the whole title in the caution colour |
 | `{warning}`, `{caution}`, `{attention}`, `{danger}`, `{error}` | the caution tint, with the kind's label |
 | `{admonition}` with a title | the surface colour, with the title and no label |
 | `{admonition}` with a title and `:class: tip` (or another kind) | that kind's callout, with the title |
 
-The title follows the label unless it only repeats the kind's name. A callout
-with a `:label:` can be linked to as `[text](#label)`.
+The title follows the label unless it only repeats the kind's name, or, on a
+rule, the directive's: a `{warning}` with `:class: rule` and no title of its
+own is labelled "Rule" alone. A callout inside another keeps its own kind's
+look. A callout with a `:label:` can be linked to as `[text](#label)`.
 
 A note, with a title:
 
@@ -235,8 +277,9 @@ Ask on the line your question is about, in a plain comment with no suggestion in
 :::
 ```
 
-A dropdown, which shows only its title until the reader opens it (add
-`:open:` to start it open):
+A dropdown shows only its title until the reader opens it (add `:open:` to
+start it open). A plain `{admonition}` dropdown with no title opens from a row
+labelled "Details". A note as a dropdown:
 
 ```markdown
 :::{note} When sync starts
@@ -263,9 +306,10 @@ a line of its own.
 ```
 
 A list inside a step keeps its own markers and numbers, and a step can run to
-more than one paragraph. To stop a procedure for a note, close the `div`,
-write the note, and continue in a new `steps` div whose list starts at the
-next number; its markers count on from there:
+more than one paragraph. A step is no wider than the list: a code block or a
+table in it that is wider scrolls inside its own frame. To stop a procedure
+for a note, close the `div`, write the note, and continue in a new `steps` div
+whose list starts at the next number; its markers count on from there:
 
 ```markdown
 :::{note}
@@ -282,9 +326,10 @@ To change several lines together, click the blue **+** beside the first line and
 ### Tables
 
 A pipe table or a `{list-table}` sits in a frame, with its header row in
-muted capitals on the surface colour. A table wider than the column scrolls
-sideways inside its frame; while it does, the frame is a region named
-"Scrollable table" that a keyboard can reach and scroll.
+muted capitals on the surface colour; code and keys in it keep their own case.
+A table wider than the column scrolls sideways inside its frame; while it
+does, the frame is a region named "Scrollable table" that a keyboard can reach
+and scroll.
 
 ```markdown
 | What | Where | Use it for |
@@ -367,14 +412,25 @@ To insert a suggestion from the keyboard, press {kbd}`Ctrl`+{kbd}`G`, or {kbd}`C
 
 ### Quotations
 
-A block quote has a rule at its start and muted text. An `{epigraph}` is drawn
-the same way, with its attribution under it, and a thematic break (`---`) is a
-plain rule.
+A block quote has a rule at its start and muted text, and a thematic break
+(`---`) is a plain rule.
 
 ```markdown
 > Review complete. \@mmcky, this is ready to merge.
 >
 > I left two questions as comments, on lines 48 and 112.
+```
+
+An `{epigraph}`'s quotation is drawn as a block quote is. A last paragraph
+that starts with `--` is its attribution, set under it at the right, in small
+muted text:
+
+```markdown
+:::{epigraph}
+QuantEcon writes its lecture series in English and publishes them in other languages too.
+
+-- From [Translating QuantEcon lectures](../index.md), this manual's first page
+:::
 ```
 
 ### Diagrams
@@ -438,21 +494,32 @@ A diagram is drawn into the page when its SVG file:
 Any other diagram is shown as an ordinary image, in the colours it was drawn
 in, inside the same frame, and the build logs one warning for it, such as
 `The diagram diagrams/x.svg is shown as an image: it is larger than 256 KiB.`
+A link preview of another project's page, which the browser fetches from that
+project's site, shows its diagrams as images too: their markup has not been
+through this site's checks. An image in a diagram figure's caption or legend
+is an ordinary image.
 
 Before drawing a diagram, the theme keeps only the SVG elements and attributes
 it knows. Scripts, event handlers, `<foreignObject>`, animation, links out of
-the file and CSS that could load a file are removed. Every `id` in the SVG,
-and every reference to one (`url(#…)`, `href="#…"`, the `aria-*` id lists),
-gets a prefix of its own each time the diagram is drawn, so two diagrams on a
-page, one diagram drawn twice, or a diagram and its link preview never share
-an id.
+the file and a link's `ping`, and CSS that could load a file, in `style` or in
+a presentation attribute, are removed, and so are the root `<svg>`'s own
+`style` and `class`, so a diagram cannot place itself over the page. Every
+`id` in the SVG, and every reference to one (`url(#…)`, `href="#…"`, the
+`aria-*` id lists), percent-encoded or not, gets a prefix of its own each time
+the diagram is drawn, so two diagrams on a page, one diagram drawn twice, or a
+diagram and its link preview never share an id.
 
-The SVG keeps its own `role` and `aria-label`; one with no name gets
-`role="img"` and the figure's `:alt:`. A file with a `width` and `height` but
-no `viewBox` gets one, so it scales. A diagram fills the column and is at
-least 600px wide: on a narrow screen it scrolls inside its frame, which is
-then a region named "Scrollable diagram". `:width:` and `:align:` are ignored.
-A figure without the class `diagram` is an ordinary image.
+The SVG keeps its own accessible name: an `aria-label`, an `aria-labelledby`
+that points at text in the file, or a `<title>` of its own. Without one, the
+figure's `:alt:` becomes its `aria-label`; an `aria-label` or
+`aria-labelledby` that names nothing is dropped first. The SVG keeps its own
+`role`, and without one gets `role="img"`, unless it holds a link or an
+element with a `tabindex`: an image's content is hidden from assistive
+technology. A file with a `width` and `height` but no `viewBox` gets one, so
+it scales. A diagram fills the column and is at least 600px wide: on a narrow
+screen it scrolls inside its frame, which is then a region named "Scrollable
+diagram". `:width:` and `:align:` are ignored. A figure without the class
+`diagram` is an ordinary image.
 
 ### The home page's cards
 
@@ -484,8 +551,12 @@ How to suggest changes and approve, step by step.
   1", "Step 2" and so on in the accent. The labels are drawn by the
   stylesheet and hidden from screen readers, which announce the list's length
   and each card's place in it instead.
-- A card's `:link:` makes the whole card one link: to a page of the manual, or
-  to a URL, which opens in a new tab.
+- Only a grid's class makes a path: a card with the class `path` of its own is
+  an ordinary card, and so are the cards of a grid inside a step.
+- A card's `:link:` makes the whole card one link: to a page of the manual, in
+  place, or to a URL or a file, in a new tab. A card that opens in a new tab
+  has an arrow after its title, and "(opens in a new tab)", hidden on screen,
+  at the end of its link's name.
 - A grid's four numbers are its columns below 768px, from 768px, from 1024px
   and from 1280px.
 
@@ -493,8 +564,11 @@ Every other card is drawn as the home page's language cards are: the title
 large, a line of bold text alone as a second name, and the rest of the text
 small and muted. A linked card takes the accent border and a shadow on hover.
 A card's header (`^^^` or `:header:`) and footer (`+++` or `:footer:`) are
-bands on the surface colour. The fixture's home page puts five of these cards
-in a `::::{grid} 2 2 3 5`; this is one:
+bands on the surface colour, read with the rest of a linked card. A card
+outside a grid stands apart from the blocks around it, in a list, a callout,
+a tab, a dropdown or a div too; `elements/cards.md` has each of these. The
+fixture's home page puts five of these cards in a `::::{grid} 2 2 3 5`; this
+is one:
 
 ```markdown
 :::{card} 日本語
@@ -539,12 +613,19 @@ site:
 - A page at or below a listed path is left out of `sitemap.xml` and carries
   this tag: `<meta name="robots" content="noindex">`. It stays in the
   contents, the previous and next links, link previews and the manual's own
-  search: only search engines are asked to leave it out.
+  search: only search engines are asked to leave it out. The tag goes by the
+  page's own path, so the page carries it at every address `myst start`
+  serves it at.
 - A path is the one in the page's URL, matched by whole segments and by case:
   `drafts` covers `/drafts/` and `/drafts/intro/`, but not `/drafts-old/` or
-  `/Drafts/`. Leading and trailing slashes and the site's base URL make no
-  difference, and `/` covers every page, the index included. One path can be
-  given without a list.
+  `/Drafts/`. Leading and trailing slashes make no difference, and `/` covers
+  every page, the index included. One path can be given without a list.
+- A page's path is matched as it is below the site's base URL. A path in
+  `noindex` may also be written with the base URL in front, as the address bar
+  shows it: the base is taken off only where another segment follows it. So
+  with `BASE_URL=/manual`, `/manual/drafts/` means `drafts/`, `/manual/` means
+  the site's own `manual/` folder and every page in it, and `/` means the
+  whole site.
 - A page's URL is under its folder only with `folders: true`. Without it,
   `drafts/intro.md` is served at `/intro/`, and `drafts/` matches nothing.
   mystmd writes URLs in lower case and drops leading numbers from file names,
@@ -552,50 +633,74 @@ site:
 - `robots.txt` is unchanged. A `Disallow` there would stop search engines
   fetching the page, so they would never see its `noindex`.
 
+If the whole manual is still being written, list `/` in `noindex`. Every page
+is then kept out of search engines, and an "In development" chip appears next
+to the manual's name in the header (below 900px wide, at the top of each page
+instead). The chip has no setting of its own: to remove it, take `/` out of
+`noindex`. Listing only some sections, such as `drafts/`, keeps those pages
+out of search engines without showing the chip.
+
 ## What the theme does not do
 
-Each is recorded in the pull request named, most of them as a choice still
-open.
+Each of these is settled for now, and recorded in the pull request or issue
+named. Three are to come as steps of their own, each once the shared change
+it needs is in: "Auto" in the toggle, the maths fonts and syntax colours.
 
-- **"Edit this page"**, and repository or issue buttons ([#334]).
-- **An "In development" label** on a page; the recommendation is to show one on
-  the pages under a `noindex` path ([#334], [#359]).
+- **Repository or issue buttons.** The only link into the manual's source is
+  [Edit this page](#the-edit-this-page-link) ([#334]).
 - **"Auto" in the toggle.** The toggle switches between light and dark;
   `default_color_scheme: system` follows the operating system until the reader
-  chooses ([#333]).
-- **Marking text in another language.** Stock MyST's `{span}` takes no `lang`
-  or `dir`, so the per-language fonts (`--qm-font-ja` and the others) reach
-  only text that carries a `lang` attribute ([#329]).
-- **Maths fonts.** The theme ships no KaTeX stylesheet or fonts, so each
-  formula is shown twice, as MathML and as KaTeX's HTML ([#329], [#338]).
-- **Syntax colours.** Code is drawn in one colour ([#351]).
+  chooses. An Auto setting comes with the shared toggle's opt-in ([#373]), as
+  a step of its own once that is in ([#333]).
+- **Marking text in another language.** Not supported for now
+  ([QuantEcon/workspace-themes#50]): stock MyST's `{span}` takes no `lang` or
+  `dir`, and the theme sets no fonts for other scripts, so text in them is
+  drawn in the reader's system fonts ([#329], [#333]).
+- **Maths fonts.** The theme ships no KaTeX stylesheet or fonts yet, so each
+  formula is shown twice, as MathML and as KaTeX's HTML. It will take
+  self-hosted KaTeX from the shared helper ([#372]), as a step of its own once
+  that is in ([#329], [#338]).
+- **Syntax colours.** Code is drawn in one colour until the shared code palette
+  ([#330]) lands; the theme then takes it ([#351]).
+- **A minimum width for a table's columns.** In a table that scrolls on a
+  phone, the text columns narrow to their longest word ([#351]).
 - **Exercise, solution and proof blocks** in the callouts' style: they keep
-  stock MyST's ([#347]).
-- **A dark-mode file for a diagram** that cannot be drawn into the page: it
-  keeps its own colours ([#354]).
+  stock MyST's look, as decided ([#347]).
+- **A dark-mode file for a diagram** that cannot be drawn into the page: it is
+  shown as a plain image, in its own colours ([#354]).
 - **Dates from `myst.yml` or from git history.** A `date` set for the whole
-  project is not shown, and dates from git history need a build step that
-  writes each page's `date` ([#356]).
+  project is not shown on pages, and dates from git history need a build step
+  that writes each page's `date` ([#356]).
 - **Margin notes.** There is no margin column, so `{margin}` content sits in
   the text ([#338]).
 - **A `logo` option.** The header shows the QuantEcon mark and the manual's
   name ([#338]).
+- **One project per site.** The theme is for one manual per site, one
+  `project:` in `myst.yml`. The contents, the previous and next links and the
+  header's name come from the site's first project, so a `myst.yml` with
+  several projects shows only the first ([#334]).
 - **Base URLs in `sitemap.xml`.** Its entries carry none, and a static export
   names `http://pre.render` as the host, as the other themes' sitemaps do
   until [#341] lands ([#359]).
 
 ## Design tokens
 
-Every colour, face, type step and measure is a `--qm-*` custom property in
-[`styles/tokens.css`](./styles/tokens.css); the other stylesheets use nothing
-else. The light values are on `:root` and the dark ones on `:root.dark`, the
+Every colour and both font stacks are `--qm-*` custom properties in
+[`styles/tokens.css`](./styles/tokens.css), and so are the type scale of the
+text and headings and the measures in the second table below. No other
+stylesheet writes a colour or a font stack of its own. Smaller sizes (labels,
+the eyebrow, a diagram's text), the home page's title and the layout's widths
+(the 1440px page, the rail and outline columns, the home page's 46rem header,
+a diagram's 600px minimum) are set in the stylesheet that draws them. The
+light values are on `:root` and the dark ones on `:root.dark`, the
 class the shared `Document` puts on `<html>` before the first paint. With no
 class, as with scripts off, the light values apply. Stock MyST's
 `--myst-color-*` properties point at the tokens, so stock components and the
 shared search follow both modes.
 
 `tests/unit/readme.test.mjs` checks every value below against
-`styles/tokens.css`.
+`styles/tokens.css`, and that no other stylesheet writes a colour or a font
+stack.
 
 | Token | What it colours | Light | Dark |
 | ----- | --------------- | ----- | ---- |
@@ -622,10 +727,6 @@ The faces, type steps and measures are the same in both modes:
 | ----- | ------------ | ----- |
 | `--qm-font-body` | text | `'Atkinson Hyperlegible Next', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Helvetica Neue', Arial, sans-serif` |
 | `--qm-font-mono` | code, keys | `'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace` |
-| `--qm-font-ja` | text marked Japanese | `'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', YuGothic, 'Noto Sans JP', 'Noto Sans CJK JP', sans-serif` |
-| `--qm-font-zh` | text marked Chinese | `'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', 'Noto Sans CJK SC', sans-serif` |
-| `--qm-font-ml` | text marked Malayalam | `'Noto Sans Malayalam', 'Malayalam Sangam MN', 'Nirmala UI', Kartika, sans-serif` |
-| `--qm-font-fa` | text marked Persian | `Vazirmatn, Tahoma, 'Segoe UI', 'Noto Naskh Arabic', sans-serif` |
 | `--qm-step--1` | small text (14px): the page date, captions, the outline, the footer, a card's text | `0.875rem` |
 | `--qm-step-0` | body text (17px) | `1.0625rem` |
 | `--qm-step-1` | the lede and `###` headings (20px) | `1.25rem` |
@@ -648,11 +749,16 @@ The faces, type steps and measures are the same in both modes:
   `--qm-accent-rule`, `--qm-caution-rule`) are decorative and not tested.
 - **Keyboard.** A skip link to the text comes first. Focus shows the accent
   ring. The contents drawer closes on Escape and gives focus back to its
-  button. A table or diagram that scrolls is a named region in the tab order.
-- **Screen readers.** A callout's label is real text. The start-here cards are
-  a list. A diagram keeps its SVG's name, or takes the figure's `:alt:`.
-- **Without scripts**, diagrams are still drawn in the page's colours, and
-  below 900px the contents follow the text.
+  button. A table, code block or diagram that scrolls is a named region in the
+  tab order.
+- **Screen readers.** A callout's label is real text. A step list and the
+  start-here cards are lists, with each item's place in them, in WebKit too.
+  A link that opens a new tab says so in its name: a toc `url:` entry, the
+  edit link and a card. A diagram keeps its SVG's own name (an `aria-label`,
+  an `aria-labelledby` or a `<title>`), or takes the figure's `:alt:`.
+- **Without scripts**, diagrams are still drawn in the page's colours, the
+  page date and the "In development" chip are in the page, and below 900px the
+  contents follow the text.
 
 ## Fonts
 
@@ -666,11 +772,9 @@ The `woff2` files are in [`styles/fonts`](./styles/fonts) and their
 `@font-face` rules in [`styles/fonts.css`](./styles/fonts.css). Both are under
 the SIL Open Font License. The licences are in [`public/fonts`](./public/fonts)
 and ship in the bundle; a site serves them at
-`/fonts/OFL-atkinsonhyperlegiblenext.txt` and `/fonts/OFL-ibmplexmono.txt`. No
-other font ships, and no page requests a font or a stylesheet from another
-site. Text marked with another language (`:lang()`: Japanese, Chinese,
-Malayalam and Persian) is set in the reader's system fonts, listed in the
-`--qm-font-*` tokens.
+`fonts/OFL-atkinsonhyperlegiblenext.txt` and `fonts/OFL-ibmplexmono.txt`,
+under its base URL. No other font ships, and no page requests a font or a
+stylesheet from another site.
 
 ## Development
 
@@ -689,25 +793,31 @@ npm run test:release -w themes/manual     # the release workflow's steps, untagg
 file a release will attach.
 
 - **Unit tests** (`tests/unit`, on Node 24, which `.nvmrc` pins): the
-  contents, the outline, the title, callouts, blocks, cards, dates, `noindex`,
-  the diagram loader and the SVG sanitiser, the font files, contrast, the
-  release workflows' tag patterns, and this README.
+  contents, the outline, the title, the colour-scheme option, callouts,
+  blocks, cards, dates, the edit URL, `noindex`, the diagram loader and the
+  SVG sanitiser, the font files, contrast, the smoke check's own failure
+  message, the release workflows' tag patterns, and this README.
   `readme.test.mjs` fails unless every option and part in `template.yml` has
   a row under [Site options](#site-options), every token in
-  `styles/tokens.css` is in the tables above with its values, and every
-  `markdown` or `svg` block here is in a file under `tests/fixture`. A `yaml`
+  `styles/tokens.css` is in the tables above with its values, no other
+  stylesheet writes a colour or a font stack, and every `markdown` or `svg`
+  block here is in a file under `tests/fixture`. A `yaml`
   or `sh` block (a `myst.yml` setting, a command) is not fixture content and is
   not checked; a block with any other language, or none, fails the test.
 - **The smoke check** (`tests/smoke.sh`, needs `myst` on `PATH`) serves the
   fixture with `myst start` from the built theme, checks its index page, and
   fails if mystmd reports an unknown directive or role, which keeps the
   fixture to stock MyST.
-- **The Playwright tests** (`tests/e2e`, Chromium) build the fixture four
-  ways (`tests/serve.sh`): with `myst start`; as a static export with
-  `default_color_scheme: dark`; and with `folders: true` and `noindex`, both
-  with `myst start` and as a static export. They check the shell at 390, 768
-  and 1280px, each element in both modes, the colour scheme, the requests a
-  page makes, and `noindex`.
+- **The Playwright tests** (`tests/e2e`, Chromium) serve the fixture seven
+  ways (`tests/serve.sh`, `tests/e2e/sites.ts`): with `myst start`; as static
+  exports with `default_color_scheme` set to `dark`, to `system` with
+  `noindex: [/]`, and to a misspelt value with no project `date` and one page
+  without its `subtitle`; as a static export for a base URL, served under it,
+  with a `noindex` path written with the base URL in front; and with
+  `folders: true` and `noindex`, both with `myst start` and as a static
+  export. They check the shell at 390, 768 and 1280px, each element in both
+  modes, the colour scheme, page dates, the edit link, the requests a page
+  makes, links and the icon under a base URL, and `noindex` and the chip.
 - **The release dry run** (`tests/release-dry-run.sh`, needs `myst` on
   `PATH`) runs the guard, build and zip steps of
   `.github/workflows/release-manual.yml` on the checkout, without a tag. It
@@ -715,9 +825,10 @@ file a release will attach.
   that the zip matches `make build-manual-zip`'s byte for byte, and that the
   fixture builds with `myst build --html` from the zip at a release URL.
 
-CI runs all four in the `manual` job ("Manual theme"). The pull-request
-preview builds the operations manual (QuantEcon/manual) with the pull
-request's theme, at `pr-preview/pr-<n>/manual/`.
+CI runs all four in the `manual` job ("Manual theme"), on the current mystmd
+release. The pull-request preview builds the operations manual
+(QuantEcon/manual), from its default branch, with the pull request's theme,
+at `pr-preview/pr-<n>/manual/`.
 
 [#329]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/329
 [#333]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/333
@@ -728,4 +839,8 @@ request's theme, at `pr-preview/pr-<n>/manual/`.
 [#354]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/354
 [#356]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/356
 [#359]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/359
+[#330]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/330
 [#341]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/341
+[#372]: https://github.com/QuantEcon/quantecon-theme.mystmd/issues/372
+[#373]: https://github.com/QuantEcon/quantecon-theme.mystmd/issues/373
+[QuantEcon/workspace-themes#50]: https://github.com/QuantEcon/workspace-themes/issues/50

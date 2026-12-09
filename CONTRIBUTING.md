@@ -346,8 +346,8 @@ ones locally with `npm run test:visual:update`. Playwright is the only gate.
 exercises, so the preview catches static-build defects the Playwright suite
 cannot. It deploys to the `gh-pages` branch under `pr-preview/pr-<n>/`,
 sticky-comments the link, and tears the directory down when the PR closes.
-Deploying needs only `GITHUB_TOKEN`; `QUANTECON_SERVICES_PAT` is passed to the
-manual's checkout step alone (see below).
+Deploying needs only `GITHUB_TOKEN`; `MANUAL_READ_TOKEN` is passed to the
+"Fetch the operations manual" job alone (see below).
 
 The content repo is still a legacy Jupyter Book, so the workflow's `myst init`
 step doubles as a migration-readiness check: if the Jupyter Book upgrade breaks
@@ -368,23 +368,39 @@ static build fails the preview.
 The run also builds the manual theme on the operations manual
 (`QuantEcon/manual`) and publishes it at `pr-preview/pr-<n>/manual/`. The
 manual is a Jupyter Book too, converted by `myst init`, and is built with the
-released mystmd. Its repository is private, so the workflow checks it out with
-the `QUANTECON_SERVICES_PAT` secret, passed to that checkout step alone with
-`persist-credentials: false`, so no later step can read it. A run without the
-secret, such as Dependabot's, skips the manual, and the sticky comment says
-so. A manual that fails to build does not hold back the other two previews.
-On a pull request that changes what the manual preview is built from
-(`themes/manual`, `packages/common`, `preview.yml`, the `Makefile` or the root
-package files), a check after the deploy then fails the job unless the
-manual's home page and the first page of each of its contents groups are
-staged as pages of the manual theme. It warns, without failing, if GitHub
-Pages has not served those pages within ten minutes: a Pages deployment can
-be slow, or be cancelled by the next push to `gh-pages`.
+released mystmd. It is built from the manual's default branch, so every theme
+pull request previews that branch publicly, as the manual's owner has decided.
+
+The manual's repository is private, so a job of its own, "Fetch the operations
+manual" (`manual-source`), reads it. That job gives `GITHUB_TOKEN` no
+permissions (`permissions: {}`) and runs nothing from this repository: it
+checks the manual out with the `MANUAL_READ_TOKEN` secret, a token that can
+only read that repository, with `persist-credentials: false`, and uploads the
+book's folder as an artifact. The preview job downloads the artifact and
+builds it. A third job, "Delete the fetched manual" (`manual-source-cleanup`),
+deletes the artifact when the run ends, however it ended; the artifact's
+one-day retention is the fallback if the deletion fails. So "Re-run failed
+jobs" on the preview job alone finds no artifact and reports the manual as not
+fetched: re-run all jobs instead.
+
+A run without the secret, such as Dependabot's, skips the manual with a
+notice, and the sticky comment says so. A manual that fails to fetch or build
+does not hold back the other two previews, and the comment says whether it
+failed while fetching, converting, building or staging the manual. On a pull
+request that changes what the manual preview is built from (`themes/manual`,
+`packages/common`, `patches/`, `preview.yml`, the `Makefile` or the root
+package files), in a run with the secret, a check after the deploy then fails
+the job unless the manual's home page and the first page of each of its
+contents groups are staged as pages of the manual theme. It warns, without
+failing, if GitHub Pages has not served those pages within about three
+minutes: a Pages deployment can be slow, or be cancelled by the next push to
+`gh-pages`.
 
 **The manual theme's tests.** The `manual` job in `ci.yml` ("Manual theme")
-builds the manual theme with `make build-manual`, then runs its unit tests,
-its smoke check and its Playwright tests on the fixture manual. A pull request
-that breaks the manual theme's build or its tests fails it.
+runs the manual theme's unit tests, then installs the current mystmd release,
+builds the theme with `make build-manual`, and runs its smoke check and its
+Playwright tests on the fixture manual. A pull request that breaks the manual
+theme's build or its tests fails it.
 
 ## Commit Convention
 

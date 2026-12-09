@@ -5,6 +5,7 @@ import { ContentsRail } from './ContentsRail';
 import { Footer } from './Footer';
 import { Header } from './Header';
 import { Outline } from './Outline';
+import { StatusChip } from './StatusChip';
 import { useManualNav } from './useManualNav';
 
 /** The id of the main content, the skip link's target. */
@@ -19,11 +20,14 @@ const DRAWER_BELOW = 900;
 /**
  * The page shell around every page: a skip link, the sticky header, then
  * the contents rail, the main column and the on-page outline side by side,
- * then the footer.
+ * then the footer. When the site's `noindex` option covers every page, the
+ * main column starts with the "In development" chip below 900px wide,
+ * where the header has no room for it (./StatusChip.tsx).
  *
  * Below 900px wide the rail is a drawer under the header. While it is open
  * the page behind it does not scroll and cannot be reached with the
- * keyboard. Escape closes it and returns focus to the menu button; following
+ * keyboard. Escape closes it and returns focus to the menu button, unless a
+ * layer over it, such as the search dialog, takes the Escape; following
  * one of its links, or widening the window to 900px or more, closes it too.
  */
 export function ManualShell({
@@ -48,8 +52,10 @@ export function ManualShell({
   useEffect(() => {
     if (!open) return;
     document.body.classList.add('qm-nav-open');
+    // An Escape that a layer over the drawer has handled (the search dialog
+    // marks it handled) is that layer's alone.
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
       setOpen(false);
       menuButton.current?.focus();
     };
@@ -83,6 +89,7 @@ export function ManualShell({
       <div className="qm-shell" data-nav-open={open ? '' : undefined}>
         <ContentsRail nav={nav} slug={slug} onNavigate={close} />
         <main id={MAIN_ID} className="qm-main" tabIndex={-1} inert={open || undefined}>
+          <StatusChip place="main" />
           {children}
         </main>
         <Outline entries={outline} />

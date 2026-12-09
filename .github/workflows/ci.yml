@@ -202,19 +202,21 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      # First, as they need no bundle: a failing unit test shows in seconds,
+      # and a build failure still leaves their results.
+      - name: Run the manual theme's unit tests
+        run: npm run test:unit -w themes/manual
       - name: Install mystmd CLI
         run: npm install -g mystmd
       - name: Build the manual theme
         run: make build-manual
-      - name: Run the manual theme's unit tests
-        run: npm run test:unit -w themes/manual
       - name: Serve the fixture's index page with myst start
         run: npm run test:smoke -w themes/manual
         env:
           THEME_TEMPLATE: ${{ github.workspace }}/.deploy/quantecon-theme-manual
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
-      - name: Run the manual theme's tests
+      - name: Run the manual theme's Playwright tests
         run: npm run test:e2e -w themes/manual
         env:
           THEME_TEMPLATE: ${{ github.workspace }}/.deploy/quantecon-theme-manual
