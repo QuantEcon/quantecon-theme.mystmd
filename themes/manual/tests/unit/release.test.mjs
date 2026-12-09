@@ -183,6 +183,15 @@ test('the publish job pins each action to a commit, with its version in a commen
   );
 });
 
+test('CI runs the release dry run on the release build job\'s runner', () => {
+  const ci = workflow('ci.yml');
+  const jobs = Object.entries(ci.jobs).filter(([, job]) =>
+    job.steps?.some((step) => step.run === 'npm run test:release -w themes/manual'),
+  );
+  assert.equal(jobs.length, 1, `jobs that run the dry run: ${jobs.map(([id]) => id).join(', ') || 'none'}`);
+  assert.equal(jobs[0][1]['runs-on'], manual.jobs.build['runs-on']);
+});
+
 test('the dry run reads every step it runs, and what the artifact carries, from release-manual.yml', () => {
   const { env, scripts, artifact, publish } = readReleaseWorkflow(manual);
   assert.deepEqual(env, { MANUAL: 'themes/manual', ASSET: 'quantecon-theme-manual' });

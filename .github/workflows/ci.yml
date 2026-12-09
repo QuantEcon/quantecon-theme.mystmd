@@ -220,14 +220,33 @@ jobs:
         run: npm run test:e2e -w themes/manual
         env:
           THEME_TEMPLATE: ${{ github.workspace }}/.deploy/quantecon-theme-manual
-      # release-manual.yml's guard, build and zip steps, run without a tag
-      # (tests/release-dry-run.sh): the zip must match `make build-manual-zip`'s
-      # and the fixture must build from it at a release URL.
-      - name: Dry-run the manual theme's release
-        run: npm run test:release -w themes/manual
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: manual-playwright-report
           path: themes/manual/playwright-report/
           retention-days: 7
+
+  # release-manual.yml's steps, run without a tag
+  # (themes/manual/tests/release-dry-run.sh): its two jobs must have exactly
+  # the steps the dry run expects, the guards must fail what they should, the
+  # zip the publish step would attach must match `make build-manual-zip`'s,
+  # and the fixture must build from it at a release URL. On the runner the
+  # release builds on: tests/unit/release.test.mjs fails unless this job's
+  # `runs-on` is release-manual.yml's build job's.
+  manual-release:
+    name: Manual theme release (dry run)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Install mystmd CLI
+        run: npm install -g mystmd
+      - name: Dry-run the manual theme's release
+        run: npm run test:release -w themes/manual
