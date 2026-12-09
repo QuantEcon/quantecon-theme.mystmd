@@ -18,6 +18,7 @@ import {
 import type { MystSearchIndex } from "@myst-theme/search";
 import { slugToUrl } from "myst-common";
 import { migrate } from "myst-migrate";
+import { siteRootUrl } from "../seo";
 const CONTENT_CDN_PORT = process.env.CONTENT_CDN_PORT ?? "3100";
 const CONTENT_CDN = normalizeBaseURL(
   process.env.CONTENT_CDN ?? `http://localhost:${CONTENT_CDN_PORT}`
@@ -166,6 +167,23 @@ export async function getMystSearchJson(): Promise<MystSearchIndex | null> {
   const response = await fetch(url).catch(() => null);
   if (!response || response.status === 404) return null;
   return (await response.json()) as MystSearchIndex;
+}
+
+/**
+ * The root URL sitemap.xml and robots.txt name every path under, for the
+ * request a theme's `[sitemap.xml]` or `[robots.txt]` route is answering:
+ * `site_url`'s origin, else the request's own, then the build's base URL.
+ * `siteRootUrl` (../seo.ts) builds it; this gathers its inputs, so each route
+ * is one call.
+ */
+export function siteRoot(request: Request, config?: SiteManifest): string {
+  const siteUrl = config?.options?.site_url;
+  return siteRootUrl({
+    requestOrigin: getDomainFromRequest(request),
+    siteUrl: typeof siteUrl === "string" ? siteUrl : undefined,
+    domains: config?.domains,
+    baseurl: process.env.BASE_URL,
+  });
 }
 
 /**

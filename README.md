@@ -271,7 +271,12 @@ its page's canonical href, and `robots.txt` names the sitemap under the same
 root. The origin comes from `site_url` and the base path from the build's
 `BASE_URL`, as for the canonical link. With `site_url` unset the two files fall
 back to the host that served the request, which on a static build is the
-renderer's, not the site's.
+renderer's, not the site's. The sitemap's stylesheet, `sitemap_style.xsl`, is
+named under that root too, and a browser applies an XSLT stylesheet only from
+the sitemap's own origin: with `site_url` set, the formatted view of
+`sitemap.xml` shows on the site itself but not under `myst start` or on a
+preview deploy (and recent Chromium builds no longer apply XSLT at all).
+Crawlers read the XML either way.
 
 ### Collapsible stderr
 
