@@ -116,6 +116,54 @@ markers stand.
 2. **return** $x$
 ```
 
+Bulleted remarks under a step are not lines: they keep their bullets and take
+no number.
+
+```{prf:algorithm} Steps with remarks
+:label: algo-remarks
+:class: algorithm-continuous
+
+1. set $x \leftarrow x_0$
+   - any point of the space will do
+2. **while** $|x - Tx| > \epsilon$ **do**
+   1. $x \leftarrow Tx$
+      - one application of the operator
+      - the distance to the fixed point shrinks
+   2. record $x$
+3. **return** $x$
+```
+
+A list written to start at 5 is still numbered from line 1.
+
+```{prf:algorithm} Written from five
+:label: algo-start
+:class: algorithm-continuous
+
+5. set $k \leftarrow 0$
+6. **repeat**
+   1. $k \leftarrow k + 1$
+```
+
+As a dropdown, and with the class in capitals.
+
+```{prf:algorithm} Folded
+:label: algo-dropdown
+:class: dropdown algorithm-continuous
+
+1. **for** $i = 1, \dots, n$ **do**
+   1. update $x_i$
+2. **return** $x$
+```
+
+```{prf:algorithm} In capitals
+:label: algo-capitals
+:class: Algorithm-Continuous
+
+1. **for** $i = 1, \dots, n$ **do**
+   1. update $x_i$
+2. **return** $x$
+```
+
 ## Last section
 
 Deliberately short, so it can never reach the activation window on its own and

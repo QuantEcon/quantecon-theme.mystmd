@@ -1223,6 +1223,42 @@ test.describe("Algorithm line numbering", () => {
     expect(stamped.map((l) => l.marker)).toEqual(["(i)", "(a)", "(ii)"]);
   });
 
+  test("algorithm-continuous-counts-ordered-items-only", async ({ page }) => {
+    // Bulleted remarks under a step keep their bullets and take no number;
+    // the count runs on past them.
+    const lines = await items(page, "#algo-remarks");
+    const numbered = lines.filter((l) => /\d/.test(l.marker));
+    expect(numbered.map((l) => l.marker)).toEqual(["1. ", "2. ", "3. ", "4. ", "5. "]);
+    const remarks = lines.filter((l) => !/\d/.test(l.marker));
+    expect(remarks.map((l) => l.marker.trim())).toEqual(["•", "•", "•"]);
+    expect(lines.map((l) => l.depth)).toEqual([1, 2, 1, 2, 3, 3, 2, 1]);
+  });
+
+  test("algorithm-continuous-ignores-start", async ({ page }) => {
+    // The list is written from 5, and carries it; the lines still read 1-3.
+    await expect(page.locator("#algo-start ol").first()).toHaveAttribute("start", "5");
+    const lines = await items(page, "#algo-start");
+    expect(lines.map((l) => l.marker)).toEqual(["1. ", "2. ", "3. "]);
+  });
+
+  test("algorithm-continuous-in-a-dropdown", async ({ page }) => {
+    // `:class: dropdown algorithm-continuous`: upstream folds the algorithm
+    // into a <details>, which takes the class.
+    const folded = page.locator("#algo-dropdown");
+    await expect(folded).toHaveJSProperty("tagName", "DETAILS");
+    await expect(folded).toHaveClass(/(^|\s)algorithm-continuous(\s|$)/);
+    await folded.evaluate((el) => ((el as HTMLDetailsElement).open = true));
+    const lines = await items(page, "#algo-dropdown");
+    expect(lines.map((l) => l.marker)).toEqual(["1. ", "2. ", "3. "]);
+  });
+
+  test("algorithm-continuous-in-any-case", async ({ page }) => {
+    // `:class: Algorithm-Continuous`, matched as upstream matches `dropdown`.
+    await expect(page.locator("#algo-capitals")).toHaveClass(/(^|\s)algorithm-continuous(\s|$)/);
+    const lines = await items(page, "#algo-capitals");
+    expect(lines.map((l) => l.marker)).toEqual(["1. ", "2. ", "3. "]);
+  });
+
   for (const dir of ["ltr", "rtl"] as const) {
     test(`algorithm-continuous-layout-${dir}`, async ({ page }) => {
       // The Persian fixture is snapshotted whole, so it cannot carry an
@@ -1235,13 +1271,16 @@ test.describe("Algorithm line numbering", () => {
       // continuous item must sit exactly as the item at its depth there.
       const native = await items(page, "#algo-restart");
       const at = (depth: number) => {
-        const { inset, gap, top } = native.find((l) => l.depth === depth)!;
+        const item = native.find((l) => l.depth === depth);
+        expect(item, `a numbered line at depth ${depth}, as the native lists have`).toBeDefined();
+        const { inset, gap, top } = item!;
         return { inset, gap, top };
       };
       // Nesting keeps its indentation.
       expect(at(2).inset).toBeGreaterThan(at(1).inset);
-      for (const selector of ["#algo-jump-chain", "#algo-stamped-continuous"]) {
-        for (const l of await items(page, selector)) {
+      for (const selector of ["#algo-jump-chain", "#algo-stamped-continuous", "#algo-remarks"]) {
+        // The numbered lines; a remark keeps its own bullet, where it sits.
+        for (const l of (await items(page, selector)).filter((l) => /\d/.test(l.marker))) {
           const where = `${selector} ${l.marker}`;
           expect({ inset: l.inset, gap: l.gap, top: l.top }, where).toEqual(at(l.depth));
         }

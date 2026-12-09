@@ -57,9 +57,15 @@ do, so that prose can cite "line 7":
 The loop body reads 3–7 and the closing **end** 8. Nested steps keep their
 indentation; only the count runs on. The numbers are decimal even where the
 project gives its lists a roman or parenthesised style, and they sit where
-the list's own numbers would, on the right in a right-to-left edition. Every
-item counts, a bulleted one included. The class does nothing on other `prf:`
-kinds, and an algorithm without it renders as before.
+the list's own numbers would, on the right in a right-to-left edition.
+
+Only the items of numbered lists are lines. A bulleted item under a step is a
+remark: it keeps its bullet and takes no number, and the count runs on past
+it. A list's own start number is not read, so the first line is always 1,
+even where the list is written from `5.`: the count belongs to the whole
+algorithm, and a start number says where one list begins. The class can be
+written in any case and combined with `dropdown`. It does nothing on other
+`prf:` kinds, and an algorithm without it renders as before.
 
 The numbering is the theme's, so it is on the HTML site only: a PDF, LaTeX or
 Typst export from `myst build` numbers the lists as it always has.

@@ -145,15 +145,18 @@ export const LONG_CELL_RENDERERS: NodeRenderers = {
  * as algorithm2e does; the rule is at the foot of styles/quantecon.css. The
  * class reaches the proof node, but upstream's proof renderer reads
  * `node.class` only to find `dropdown` and renders none of it, so this hands
- * that one class to upstream's renderer, which puts it on the `<aside>`. Any
- * other class, and every other kind of proof, renders as upstream renders it.
+ * that one class to upstream's renderer, which puts it on the `<aside>`, or
+ * on the `<details>` of a dropdown. Any other class, and every other kind of
+ * proof, renders as upstream renders it. The class is matched in any case,
+ * as upstream matches `dropdown` in the same field.
  */
 const ALGORITHM_CONTINUOUS = 'algorithm-continuous';
 const UpstreamProof = (DEFAULT_RENDERERS.proof as { base: Renderer }).base;
 
 export const PROOF_RENDERERS: NodeRenderers = {
   proof(props: { node: GenericNode; className?: string }) {
-    const classes = typeof props.node.class === 'string' ? props.node.class.split(/\s+/) : [];
+    const classes =
+      typeof props.node.class === 'string' ? props.node.class.toLowerCase().split(/\s+/) : [];
     if (props.node.kind !== 'algorithm' || !classes.includes(ALGORITHM_CONTINUOUS)) {
       return <UpstreamProof {...props} />;
     }
