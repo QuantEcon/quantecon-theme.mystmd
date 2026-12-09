@@ -4,8 +4,8 @@ import { defineConfig, devices } from '@playwright/test';
  * Behavioural tests for the book theme: a static build of the fixture book
  * (tests/fixture) served by tests/serve.sh, with the theme under test chosen
  * by THEME_TEMPLATE. Assertions only, no pixel snapshots: the page types, the
- * navigation, the environments, the code cards, the colour-scheme default and
- * a clean hydration.
+ * navigation, the environments, the code cards, a copy of inline maths, the
+ * colour-scheme default and a clean hydration.
  */
 const PORT = process.env.PORT || '3121';
 

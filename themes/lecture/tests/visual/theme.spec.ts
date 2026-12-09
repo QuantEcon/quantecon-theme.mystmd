@@ -930,13 +930,13 @@ test.describe("Content typography", () => {
  * expression on the clipboard once, as its TeX: `$…$` inline and `$$…$$`
  * for display maths. Each test makes a selection, presses the real copy
  * shortcut, and reads what a later copy listener saw as well as what reached
- * the clipboard. A bare number (`$500$` copied as `500`) is covered by the
- * unit tests in packages/common: the mystmd that builds the fixture rewrites
- * `$500$` before the theme sees it.
+ * the clipboard.
  */
 test.describe("Copying maths", () => {
   test.use({ permissions: ["clipboard-read", "clipboard-write"] });
 
+  const noThebeBase = `http://localhost:${process.env.NO_THEBE_PORT || "3112"}`;
+  const rtlBase = `http://localhost:${process.env.RTL_PORT || "3113"}`;
   const EULER = "$e^{i\\pi} + 1 = 0$";
   const SENTENCE =
     `Some prose with emphasis, inline code, and an inline equation ${EULER}.` +
@@ -1114,15 +1114,24 @@ test.describe("Copying maths", () => {
   });
 
   // The HTML flavour keeps the markup around the maths and carries each
-  // expression once as TeX, so a rich-text paste reads the same as plain text.
+  // expression once as TeX: the paragraph it sits in, emphasis and links,
+  // with no classes and with links that work wherever it is pasted.
   test("html-flavour", async ({ page }) => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await settle(page);
     const copied = await copy(page, sentence);
     expect(count(copied.html, EULER), "TeX once in the HTML").toBe(1);
+    expect(copied.html, "TeX set left to right").toContain(`<span dir="ltr">${EULER}</span>`);
     expect(copied.html).not.toContain("katex");
     expect(copied.html).not.toContain("<math");
     expect(copied.html, "the surrounding markup is kept").toMatch(/<em\b[^>]*>emphasis<\/em>/);
+    expect(copied.html, "inside its paragraph").toMatch(/^<p\b[^>]*>Some prose/);
+    expect(copied.html, "no classes").not.toContain("class=");
+    // The footnote reference is an in-page link on the page: absolute here.
+    const hrefs = [...copied.html.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
+    expect(hrefs).toContain("https://quantecon.org/");
+    expect(hrefs.length).toBeGreaterThan(1);
+    for (const href of hrefs) expect(href).toMatch(/^https?:\/\//);
 
     await page.evaluate(() => {
       const box = document.createElement("div");
@@ -1138,6 +1147,264 @@ test.describe("Copying maths", () => {
     expect(count(pasted, EULER), "TeX once in the paste").toBe(1);
     expect(pasted).not.toMatch(/[π\u{1d70b}]/u);
     await expect(box.locator("em")).toHaveText("emphasis");
+  });
+
+  // A selection inside one block keeps the elements around it up to that
+  // block, and a definition its list, as a browser's own copy does.
+  test("html-keeps-its-block", async ({ page }) => {
+    await page.goto("/features", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    // Part of a definition: inside the <dd>, which takes its <dl>.
+    const copied = await copy(page, () => {
+      const dd = Array.from(document.querySelectorAll(".article dd")).find((el) =>
+        el.textContent!.includes("Its definition")
+      )!;
+      const walker = document.createTreeWalker(dd, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode() && !walker.currentNode.textContent!.startsWith("Its definition"));
+      // From "definition", past "Its ".
+      getSelection()!.setBaseAndExtent(walker.currentNode, 4, dd, dd.childNodes.length);
+    });
+    expect(copied.plain).toBe("definition, with $x \\in \\mathbb{R}$.");
+    expect(copied.html).toMatch(/^<dl\b[^>]*><dd\b[^>]*>(<p\b[^>]*>)?definition, with /);
+  });
+
+  // The shapes a mouse makes. A triple-click selects a paragraph up to the
+  // start of the next block, which must not come along as an empty shell. In
+  // a paragraph with maths, Chrome's paragraph also stops at an expression's
+  // hidden MathML: triple-clicked on its second line, this one is selected
+  // from inside the expression to the next block's start, so the expression
+  // is taken whole; on its first word, up to a point inside the hidden
+  // MathML, before any of the expression a reader sees, so it is left out.
+  test("triple-click", async ({ page }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    const paragraph = page.locator(".article p", { hasText: "Some prose" });
+    const box = (await paragraph.boundingBox())!;
+    const EMPTY_BLOCK = /<(p|ul|ol|li|h[1-6]|div|table)\b[^>]*>\s*<\/\1>/;
+    const end = () =>
+      page.evaluate(() => {
+        const range = getSelection()!.getRangeAt(0);
+        const p = Array.from(document.querySelectorAll(".article p")).find((el) =>
+          el.textContent!.startsWith("Some prose")
+        )!;
+        const node = range.endContainer;
+        const el = node.nodeType === Node.ELEMENT_NODE ? (node as Element) : node.parentElement!;
+        if (!p.contains(node)) return `next block, offset ${range.endOffset}`;
+        return el.closest(".katex-mathml") ? "hidden MathML" : "elsewhere";
+      });
+
+    await page.mouse.click(box.x + 30, box.y + box.height - 8, { clickCount: 3 });
+    expect(await end(), "the selection's shape").toBe("next block, offset 0");
+    const secondLine = await copy(page, () => {});
+    expect(secondLine.plain).toBe(`${EULER}. Here is a link and a footnote reference.[1]`);
+    expect(secondLine.clipboard).toBe(secondLine.plain);
+    expect(secondLine.html, "no empty block").not.toMatch(EMPTY_BLOCK);
+
+    await page.mouse.click(box.x + 10, box.y + 8, { clickCount: 3 });
+    expect(await end(), "the selection's shape").toBe("hidden MathML");
+    const firstWord = await copy(page, () => {});
+    // Taken over all the same, or the hidden MathML pastes as loose glyphs.
+    expect(firstWord.prevented).toBe(true);
+    expect(firstWord.plain).toBe("Some prose with emphasis, inline code, and an inline equation");
+    expect(firstWord.clipboard).toBe(firstWord.plain);
+
+    // The whole paragraph up to the next block's start, made exactly.
+    const exact = await copy(page, () => {
+      const p = Array.from(document.querySelectorAll(".article p")).find((el) =>
+        el.textContent!.startsWith("Some prose")
+      )!;
+      getSelection()!.setBaseAndExtent(p, 0, p.nextElementSibling!, 0);
+    });
+    expect(exact.plain).toBe(SENTENCE);
+    expect(exact.html, "no empty block").not.toMatch(EMPTY_BLOCK);
+  });
+
+  // A drag that starts past the end of a line starts at the end of that
+  // line's text: the heading above must not come along as an empty shell.
+  test("drag-from-a-line-end", async ({ page }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    const copied = await copy(page, () => {
+      const heading = Array.from(document.querySelectorAll(".article h2")).find(
+        (el) => el.textContent!.trim().startsWith("A section")
+      )!;
+      const walker = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
+      let text: Text | null = null;
+      while (walker.nextNode()) {
+        if (walker.currentNode.textContent!.includes("A section")) text = walker.currentNode as Text;
+      }
+      const p = heading.nextElementSibling!;
+      getSelection()!.setBaseAndExtent(text!, text!.length, p, p.childNodes.length);
+    });
+    expect(copied.plain).toBe(SENTENCE);
+    expect(copied.html, "the copy starts with the paragraph").toMatch(/^<p\b/);
+  });
+
+  // A selection that only touches an expression, ending at its start or
+  // starting at its end, leaves it out. The copy is still the handler's: the
+  // first of these holds the expression's hidden MathML.
+  test("touching-an-expression", async ({ page }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    // Up to the first glyph's start.
+    const endsAtStart = await copy(page, () => {
+      const p = Array.from(document.querySelectorAll(".article p")).find((el) =>
+        el.textContent!.startsWith("Some prose")
+      )!;
+      const walker = document.createTreeWalker(p.querySelector(".katex-html")!, NodeFilter.SHOW_TEXT);
+      walker.nextNode();
+      getSelection()!.setBaseAndExtent(p.firstChild!, 0, walker.currentNode, 0);
+    });
+    expect(endsAtStart.prevented).toBe(true);
+    expect(endsAtStart.plain).toBe("Some prose with emphasis, inline code, and an inline equation");
+    expect(endsAtStart.clipboard).toBe(endsAtStart.plain);
+
+    // From the last glyph's end.
+    const startsAtEnd = await copy(page, () => {
+      const p = Array.from(document.querySelectorAll(".article p")).find((el) =>
+        el.textContent!.startsWith("Some prose")
+      )!;
+      const walker = document.createTreeWalker(p.querySelector(".katex-html")!, NodeFilter.SHOW_TEXT);
+      let last: Node | null = null;
+      while (walker.nextNode()) last = walker.currentNode;
+      getSelection()!.setBaseAndExtent(last!, last!.textContent!.length, p, p.childNodes.length);
+    });
+    expect(startsAtEnd.plain).toBe(". Here is a link and a footnote reference.[1]");
+    expect(startsAtEnd.clipboard).toBe(startsAtEnd.plain);
+  });
+
+  // A copy from a form field or an editable region is the browser's, even
+  // where what is selected holds maths.
+  test("fields-and-editable-regions", async ({ page }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    await page.evaluate(() => {
+      const p = Array.from(document.querySelectorAll(".article p")).find((el) =>
+        el.textContent!.startsWith("Some prose")
+      )!;
+      const editable = p.cloneNode(true) as HTMLElement;
+      editable.id = "editable";
+      editable.contentEditable = "true";
+      const input = Object.assign(document.createElement("input"), { id: "field", value: "x = $y$" });
+      const area = Object.assign(document.createElement("textarea"), { id: "area", value: "x = $y$" });
+      p.after(editable, input, area);
+    });
+    const editable = await copy(page, () => {
+      const el = document.getElementById("editable")!;
+      el.focus();
+      getSelection()!.selectAllChildren(el);
+    });
+    expect(editable.prevented, "an editable region").toBe(false);
+    expect(editable.plain).toBe("");
+    for (const id of ["field", "area"]) {
+      await page.evaluate((id) => {
+        // The page's maths selected first, as a reader might before
+        // clicking into the field.
+        const p = Array.from(document.querySelectorAll(".article p")).find((el) =>
+          el.textContent!.startsWith("Some prose")
+        )!;
+        getSelection()!.selectAllChildren(p);
+        const el = document.getElementById(id) as HTMLInputElement;
+        el.focus();
+        el.setSelectionRange(0, el.value.length);
+      }, id);
+      const copied = await copy(page, () => {});
+      expect(copied.prevented, id).toBe(false);
+      expect(copied.plain, id).toBe("");
+      expect(copied.clipboard, id).toBe("x = $y$");
+    }
+  });
+
+  // With no range there is nothing to rewrite: a copy event fired then, by a
+  // script, is left alone.
+  test("no-range", async ({ page }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    const result = await page.evaluate(() => {
+      getSelection()!.removeAllRanges();
+      const data = new DataTransfer();
+      const event = new ClipboardEvent("copy", { clipboardData: data, bubbles: true, cancelable: true });
+      document.dispatchEvent(event);
+      return { rangeCount: getSelection()!.rangeCount, prevented: event.defaultPrevented, types: [...data.types] };
+    });
+    expect(result).toEqual({ rangeCount: 0, prevented: false, types: [] });
+    expect(errors).toEqual([]);
+  });
+
+  // Table rows keep their table in the HTML, and their cells are separated
+  // by tabs in the text.
+  test("table-rows", async ({ page }) => {
+    await page.goto("/features", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    const copied = await copy(page, () => {
+      // The body rows: the header row is a row of <th>s in the same <tbody>.
+      const rows = Array.from(document.querySelectorAll(".article table tr")).filter((tr) =>
+        tr.querySelector("td")
+      );
+      getSelection()!.setBaseAndExtent(rows[0], 0, rows[2], rows[2].childNodes.length);
+    });
+    expect(copied.plain).toBe(
+      "$r$\tinterest\t0.05\n$\\beta$\tdiscount\t0.96\n$c$\tconsumption\t1.20"
+    );
+    expect(copied.clipboard).toBe(copied.plain);
+    expect(copied.html).toMatch(/^<table\b[^>]*><tbody\b[^>]*><tr\b/);
+    expect(count(copied.html, "<tr")).toBe(3);
+    expect(copied.html).toContain('<span dir="ltr">$\\beta$</span>');
+  });
+
+  // Code keeps its white space, and its line numbers, which cannot be
+  // selected, are left out. The no-thebe notebook ends with a numbered block
+  // after a sentence with maths.
+  test("code-and-maths", async ({ page }) => {
+    await page.goto(`${noThebeBase}/notebook`, { waitUntil: "domcontentloaded" });
+    await settle(page);
+    const numbers = await page
+      .locator(".article pre", { hasText: "range(3)" })
+      .evaluate((pre) =>
+        Array.from(pre.querySelectorAll("*"))
+          .filter((el) => getComputedStyle(el).userSelect === "none")
+          .map((el) => el.textContent)
+          .join("")
+          .replace(/\s+/g, "")
+      );
+    expect(numbers, "the block shows its line numbers").toBe("123");
+    const copied = await copy(page, () => {
+      const p = Array.from(document.querySelectorAll(".article p")).find((el) =>
+        el.textContent!.startsWith("A growth rate")
+      )!;
+      const pre = Array.from(document.querySelectorAll(".article pre")).find((el) =>
+        el.textContent!.includes("range(3)")
+      )!;
+      getSelection()!.setBaseAndExtent(p, 0, pre, pre.childNodes.length);
+    });
+    const CODE = "a = 1.0\nfor t in range(3):\n    a = (1 + r) * a";
+    expect(copied.plain).toBe(
+      "A growth rate $r$, and the loop that applies it, its lines numbered:\n\n" + CODE
+    );
+    expect(copied.clipboard).toBe(copied.plain);
+    // The block's text in the HTML, its highlighting spans set aside.
+    const pre = /<pre\b[^>]*>([\s\S]*)<\/pre>/.exec(copied.html);
+    expect(pre, "the HTML keeps the block").not.toBeNull();
+    expect(pre![1].replace(/<[^>]+>/g, "")).toBe(CODE);
+  });
+
+  // On a right-to-left page the TeX is set left to right in the HTML. The
+  // plain text is left as it is.
+  test("right-to-left", async ({ page }) => {
+    await page.goto(`${rtlBase}/`, { waitUntil: "domcontentloaded" });
+    await settle(page);
+    const copied = await copy(page, () => {
+      const p = Array.from(document.querySelectorAll(".article p")).find((el) =>
+        el.querySelector(".katex")
+      )!;
+      getSelection()!.selectAllChildren(p);
+    });
+    expect(copied.prevented).toBe(true);
+    expect(count(copied.plain, EULER)).toBe(1);
+    expect(copied.plain).not.toContain("‎");
+    expect(copied.html).toContain(`<span dir="ltr">${EULER}</span>`);
   });
 
   // The deployed shape: a `myst build --html` behind a plain file server.

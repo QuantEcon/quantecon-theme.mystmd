@@ -6,18 +6,23 @@ import { joinTextRuns, texForClipboard, whiteSpaceOf } from './copyMathFormat';
  * its TeX, in place of the doubled, line-broken text a browser serialises
  * from KaTeX's two copies (the hidden MathML and the visible HTML). It
  * follows KaTeX's own `contrib/copy-tex`, which is opt-in and cannot be
- * configured, with three differences: a bare number is copied as the number
- * (see ./copyMathFormat.ts), the plain text keeps the selection's paragraph
- * breaks, and the HTML flavour carries the TeX too, rather than both copies.
+ * configured, with two differences: the plain text keeps the selection's
+ * paragraph breaks, and the HTML flavour carries the TeX too, rather than
+ * both copies.
  *
- *   - A selection that starts or ends inside an expression takes the whole
- *     expression.
+ *   - A selection that starts or ends inside an expression's text takes the
+ *     whole expression. One that only touches an expression, ending at its
+ *     start or starting at its end, leaves it out.
  *   - `text/plain` is laid out from the page as the browser's copy would be:
- *     line breaks at block boundaries, nothing that is not rendered, and
- *     nothing under `user-select: none`, such as a display equation's number.
- *   - `text/html` is the selected markup with each expression replaced by the
- *     same TeX, and the same parts left out, so a rich-text paste reads as the
- *     plain text does.
+ *     line breaks at block boundaries, tabs between table cells, nothing that
+ *     is not rendered, and nothing under `user-select: none`, such as a
+ *     display equation's number or a code block's line numbers.
+ *   - `text/html` is the selected markup, with the same parts left out and
+ *     each expression replaced by the same TeX, set left to right. It is
+ *     wrapped, as a browser's copy is, in the elements around the selection
+ *     up to the block it sits in, a table or list with its rows or items.
+ *     Classes, which mean nothing to the paste target, are dropped, and
+ *     relative links and image sources made absolute.
  *
  * A selection with no maths in it, or a copy from a form field or editable
  * region, is left to the browser's own copy.
@@ -46,6 +51,46 @@ function texOf(katex: Element): string {
   return texForClipboard(tex, !!katex.closest('.katex-display'));
 }
 
+/** The expressions `range` reaches into, one it lies inside included. */
+function mathsIn(range: Range): Element[] {
+  const ancestor = range.commonAncestorContainer;
+  const inside = closestKatex(ancestor);
+  if (inside) return [inside];
+  const root =
+    ancestor.nodeType === Node.ELEMENT_NODE ? (ancestor as Element) : ancestor.parentElement;
+  if (!root) return [];
+  return Array.from(root.querySelectorAll(KATEX)).filter((el) => range.intersectsNode(el));
+}
+
+/**
+ * Moves the range's ends out of any expression they fall in: to take the
+ * whole of it where the range holds some of the expression's visible text,
+ * and to leave it out where the range only touches it. The hidden MathML
+ * comes first in an expression, so only its visible HTML is measured.
+ */
+function widenToMaths(range: Range): void {
+  const doc = range.startContainer.ownerDocument!;
+  const visible = (katex: Element) => katex.querySelector('.katex-html') ?? katex;
+  const startMath = closestKatex(range.startContainer);
+  if (startMath) {
+    const html = visible(startMath);
+    const rest = doc.createRange();
+    rest.setStart(range.startContainer, range.startOffset);
+    rest.setEnd(html, html.childNodes.length);
+    if (rest.toString()) range.setStartBefore(startMath);
+    else range.setStartAfter(startMath);
+  }
+  const endMath = closestKatex(range.endContainer);
+  if (endMath) {
+    const html = visible(endMath);
+    const head = doc.createRange();
+    head.setStart(html, 0);
+    head.setEnd(range.endContainer, range.endOffset);
+    if (head.toString()) range.setEndAfter(endMath);
+    else range.setEndBefore(endMath);
+  }
+}
+
 function onCopy(event: ClipboardEvent): void {
   if (event.defaultPrevented || !event.clipboardData) return;
   const target = event.target;
@@ -62,23 +107,98 @@ function onCopy(event: ClipboardEvent): void {
   // A copy of the selection's range, so widening it leaves what the reader
   // selected as it is.
   const range = selection.getRangeAt(0).cloneRange();
-  const startMath = closestKatex(range.startContainer);
-  if (startMath) range.setStartBefore(startMath);
-  const endMath = closestKatex(range.endContainer);
-  if (endMath) range.setEndAfter(endMath);
+  // Any expression the selection reaches into, if only its hidden MathML:
+  // the browser's own copy would paste that MathML as loose glyphs, one to a
+  // line, so the copy is taken over even when the expression is left out. A
+  // triple-click before an expression ends inside it like that, Chrome's
+  // paragraph stopping at the hidden MathML.
+  if (mathsIn(range).length === 0) return;
+  widenToMaths(range);
+  if (range.collapsed) return;
 
   const ancestor = range.commonAncestorContainer;
   const root =
     ancestor.nodeType === Node.ELEMENT_NODE ? (ancestor as Element) : ancestor.parentElement;
   if (!root) return;
-  const maths = Array.from(root.querySelectorAll(KATEX)).filter((el) => range.intersectsNode(el));
-  if (maths.length === 0) return;
-  const texts = new Map(maths.map((el) => [el, texOf(el)] as const));
+  const texts = new Map(mathsIn(range).map((el) => [el, texOf(el)] as const));
 
   const { plain, html } = serialise(range, root, texts);
   event.clipboardData.setData('text/plain', plain);
   event.clipboardData.setData('text/html', html);
   event.preventDefault();
+}
+
+/** `srcset` candidates with their URLs made absolute. */
+function absoluteSrcset(value: string, base: string): string {
+  return value
+    .split(',')
+    .map((candidate) => {
+      const [url, ...descriptors] = candidate.trim().split(/\s+/);
+      return [new URL(url, base).href, ...descriptors].join(' ');
+    })
+    .join(', ');
+}
+
+/**
+ * An element without its children, as it goes into the HTML flavour: no
+ * class, and its links and sources absolute, so they still lead somewhere
+ * from wherever the markup is pasted.
+ */
+function shallowCopy(el: Element): Element {
+  const copy = el.cloneNode(false) as Element;
+  copy.removeAttribute('class');
+  for (const name of ['href', 'src', 'srcset']) {
+    const value = el.getAttribute(name);
+    if (value === null) continue;
+    try {
+      copy.setAttribute(
+        name,
+        name === 'srcset' ? absoluteSrcset(value, el.baseURI) : new URL(value, el.baseURI).href
+      );
+    } catch {
+      copy.removeAttribute(name);
+    }
+  }
+  return copy;
+}
+
+/**
+ * The blocks a copy keeps around a selection inside one of them. A list
+ * item, a term or a definition takes its list, and a cell or row its table:
+ * pasted without them, they are dropped or misread.
+ */
+const BLOCK = /^(P|H[1-6]|PRE|BLOCKQUOTE|LI|DT|DD|UL|OL|DL)$/;
+const LIST_ITEM = /^(LI|DT|DD)$/;
+const TABLE_PART = /^(TABLE|THEAD|TBODY|TFOOT|TR|TD|TH)$/;
+
+/**
+ * The elements the HTML flavour is wrapped in, innermost first: from the
+ * selection's common ancestor up through its inline ancestors (a link, a
+ * `strong`, a code span) to the nearest block, as a browser's own copy keeps
+ * them. A selection across blocks has a container such as a `div` or a
+ * `section` for its ancestor, which is left out.
+ */
+function wrappersOf(root: Element): Element[] {
+  const view = root.ownerDocument.defaultView!;
+  const chain: Element[] = [];
+  for (let el: Element | null = root; el; el = el.parentElement) {
+    const tag = el.tagName;
+    if (TABLE_PART.test(tag)) {
+      chain.push(el);
+      if (tag === 'TABLE') break;
+      continue;
+    }
+    if (BLOCK.test(tag)) {
+      chain.push(el);
+      const list = el.parentElement;
+      if (LIST_ITEM.test(tag) && list && /^(UL|OL|DL)$/.test(list.tagName)) chain.push(list);
+      break;
+    }
+    const display = view.getComputedStyle(el).display;
+    if (!display.startsWith('inline') && display !== 'contents') break;
+    chain.push(el);
+  }
+  return chain;
 }
 
 /**
@@ -94,11 +214,14 @@ function serialise(
   texts: Map<Element, string>
 ): { plain: string; html: string } {
   const runs: TextRun[] = [];
+  // What has been copied that a reader would see: text that is not all white
+  // space, an expression or an image.
+  let copied = 0;
   const doc = root.ownerDocument;
   const view = doc.defaultView!;
   const visit = (node: Node, into: Node) => {
-    if (!range.intersectsNode(node)) return;
     if (node.nodeType === Node.TEXT_NODE) {
+      if (!range.intersectsNode(node)) return;
       const parent = node.parentElement;
       if (!parent) return;
       const style = view.getComputedStyle(parent);
@@ -107,16 +230,23 @@ function serialise(
       const start = node === range.startContainer ? range.startOffset : 0;
       const end = node === range.endContainer ? range.endOffset : data.length;
       const text = data.slice(start, end);
+      if (!text) return;
+      if (text.trim()) copied++;
       runs.push({ text, whiteSpace: whiteSpaceOf(style.whiteSpace) });
       into.appendChild(doc.createTextNode(text));
       return;
     }
-    if (node.nodeType !== Node.ELEMENT_NODE) return;
+    if (node.nodeType !== Node.ELEMENT_NODE || !range.intersectsNode(node)) return;
     const el = node as Element;
     const tex = texts.get(el);
     if (tex !== undefined) {
+      copied++;
       runs.push({ text: tex, whiteSpace: 'pre' });
-      into.appendChild(doc.createTextNode(tex));
+      // TeX reads left to right, on a right-to-left page too.
+      const span = doc.createElement('span');
+      span.dir = 'ltr';
+      span.textContent = tex;
+      into.appendChild(span);
       return;
     }
     const style = view.getComputedStyle(el);
@@ -128,15 +258,17 @@ function serialise(
       display !== 'contents' && typeof el.checkVisibility === 'function' && !el.checkVisibility();
     if (display === 'none' || hidden) return;
     if ((style.userSelect || style.webkitUserSelect) === 'none') return;
-    const copy = into.appendChild(el.cloneNode(false));
+    const copy = into.appendChild(shallowCopy(el));
     if (el.tagName === 'BR') {
       runs.push({ text: '\n', whiteSpace: 'pre' });
       return;
     }
     if (el.tagName === 'IMG') {
+      copied++;
       runs.push({ text: (el as HTMLImageElement).alt, whiteSpace: 'collapse' });
       return;
     }
+    const before = { runs: runs.length, copied };
     const cell = display === 'table-cell';
     const block = !cell && !display.startsWith('inline') && display !== 'contents';
     if (block) runs.push({ breaks: 1 });
@@ -145,21 +277,25 @@ function serialise(
     // as the browser's own copy lays them out.
     if (block) runs.push({ breaks: el.tagName === 'P' ? 2 : 1 });
     if (cell) runs.push({ tab: true });
+    // An element the selection only reaches into at an edge, and takes
+    // nothing visible from, would be an empty shell: the next block, whose
+    // start a triple-click ends at, or a heading a drag starts at the end of.
+    // An empty element wholly inside the selection, such as an empty table
+    // cell, is kept.
+    const atEdge = el.contains(range.startContainer) || el.contains(range.endContainer);
+    if (atEdge && copied === before.copied) {
+      copy.remove();
+      runs.length = before.runs;
+    }
   };
   const fragment = doc.createDocumentFragment();
   root.childNodes.forEach((child) => visit(child, fragment));
 
-  // Rows and cells copied without their table are dropped when the paste
-  // target parses the HTML, so a selection of rows takes the table's
-  // elements around it, as the browser's own copy does.
   let content: Node = fragment;
-  const table = root.closest('table');
-  for (let el: Element | null = root; table && el; el = el.parentElement) {
-    if (!/^(TABLE|THEAD|TBODY|TFOOT|TR)$/.test(el.tagName)) break;
-    const shell = el.cloneNode(false) as Element;
+  for (const el of wrappersOf(root)) {
+    const shell = shallowCopy(el);
     shell.append(content);
     content = shell;
-    if (el === table) break;
   }
   const box = doc.createElement('div');
   box.append(content);

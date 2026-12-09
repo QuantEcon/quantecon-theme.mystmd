@@ -57,22 +57,29 @@ cue, not a different blue.
 
 KaTeX renders each expression twice, as MathML for screen readers and as HTML
 for the eye, so a browser's own copy pastes both, split across lines. The
-theme puts each expression on the clipboard once, as its TeX:
+lecture and book themes put each expression on the clipboard once, as its
+TeX:
 
 | Selected | Pasted |
 | --- | --- |
 | inline maths, `$\beta = 0.96$` | `$\beta = 0.96$` |
-| a bare number, `$500$` | `500` |
 | display maths | `$$…$$` on a line of its own, without its equation number |
 
-A bare number is digits, with an optional sign and decimal point, and nothing
-else: `$10^{-4}$`, `$x = 1$` and `$50{,}000$` keep their dollar signs. A
-selection that starts or ends inside an expression takes the whole of it, and
-paragraph breaks are kept. Macros are copied as written, so `$\EE x$` pastes
-as `$\EE x$`, not as their expansion; see
-[maths macros](migrating.md#maths-macros). A rich-text paste, into a document
-or an email, carries the same TeX. A selection with no maths in it is copied
-by the browser as before.
+Inline maths always keeps its dollar signs, a lone number such as `$500$`
+included. A selection that starts or ends inside an expression takes the whole
+of it; one that only touches an expression, ending at its start or starting at
+its end, leaves it out. Paragraph breaks are kept, table cells are separated by
+tabs, and code keeps its white space but not its line numbers. Macros are
+copied as written, so `$\EE x$` pastes as `$\EE x$`, not as their expansion;
+see [maths macros](migrating.md#maths-macros).
+
+A rich-text paste, into a document or an email, carries the same TeX, set left
+to right, in the markup that was selected: emphasis, links, code, lists and
+tables, inside the paragraph, list or table they came from. The page's
+stylesheet does not come with it: classes are dropped, and links and images are
+given their full addresses, so they still work from the paste. A selection
+with no maths in it, and a copy from a form field or an editable region, is
+copied by the browser as before.
 
 Find-in-page still cannot match a phrase that runs across an expression,
 because of the way KaTeX lays maths out. It cannot on the Sphinx sites

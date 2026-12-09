@@ -4,10 +4,6 @@
  * runs of text are joined into plain text. Plain TypeScript with no DOM, run
  * under `node --test` with type stripping like i18n.test.mjs.
  *
- * The fixtures are built with stock mystmd, which rewrites a bare `$500$` to
- * text, so the bare-number path is covered here rather than in the visual
- * tests.
- *
  * Run with: npm run test:unit
  */
 import assert from 'node:assert/strict';
@@ -15,13 +11,12 @@ import { test } from 'node:test';
 
 import { joinTextRuns, texForClipboard, whiteSpaceOf } from '../../copyMathFormat.ts';
 
-test('a bare number is copied as the number, signs and decimals included', () => {
-  assert.equal(texForClipboard('500', false), '500');
-  assert.equal(texForClipboard('0.05', false), '0.05');
-  assert.equal(texForClipboard('-1', false), '-1');
-  assert.equal(texForClipboard('+3.5', false), '+3.5');
-  assert.equal(texForClipboard('.5', false), '.5');
-  assert.equal(texForClipboard(' 1000 ', false), '1000');
+test('a lone number keeps its delimiters too, signs and decimals included', () => {
+  assert.equal(texForClipboard('500', false), '$500$');
+  assert.equal(texForClipboard('0.05', false), '$0.05$');
+  assert.equal(texForClipboard('-1', false), '$-1$');
+  assert.equal(texForClipboard('+3.5', false), '$+3.5$');
+  assert.equal(texForClipboard(' 1000 ', false), '$1000$');
 });
 
 test('anything with structure keeps its delimiters', () => {
@@ -35,7 +30,7 @@ test('anything with structure keeps its delimiters', () => {
   assert.equal(texForClipboard('\\Xsf', false), '$\\Xsf$');
 });
 
-test('display maths is always $$…$$, a bare number too', () => {
+test('display maths is always $$…$$, a lone number too', () => {
   assert.equal(texForClipboard('\\int_0^1 f', true), '$$\\int_0^1 f$$');
   assert.equal(texForClipboard('500', true), '$$500$$');
   assert.equal(texForClipboard('\n  a = b\n', true), '$$a = b$$');
@@ -65,8 +60,8 @@ test('a sentence with an expression reads as one line', () => {
     'an inline equation $e^{i\\pi} + 1 = 0$. Here is a'
   );
   assert.equal(
-    joinTextRuns([t('After '), t('500', 'pre'), t(' iterations')]),
-    'After 500 iterations'
+    joinTextRuns([t('After '), t('$500$', 'pre'), t(' iterations')]),
+    'After $500$ iterations'
   );
 });
 
@@ -108,6 +103,16 @@ test('preformatted text keeps its spaces and newlines', () => {
   assert.equal(joinTextRuns([t('a  b\n c', 'pre-line')]), 'a b\n c');
 });
 
+test('a line that ends in its own newline is not given a second', () => {
+  // Code lines, each a block, all but the last ending in a newline.
+  assert.equal(
+    joinTextRuns([br(1), t('a = 1.0\n', 'pre'), br(1), br(1), t('    a = 2', 'pre'), br(1)]),
+    'a = 1.0\n    a = 2'
+  );
+  // A paragraph after the code still gets its blank line.
+  assert.equal(joinTextRuns([t('x = 1\n', 'pre'), br(2), t('Next')]), 'x = 1\n\nNext');
+});
+
 test('table cells are tab-separated, with no tab before a row break', () => {
   assert.equal(
     joinTextRuns([
@@ -128,6 +133,21 @@ test('table cells are tab-separated, with no tab before a row break', () => {
     ]),
     '$r$\tinterest\t0.05\n$c$\tconsumption'
   );
+});
+
+test('an empty cell keeps its tab, in the middle of a row or at its start', () => {
+  // a | (empty) | c
+  assert.equal(
+    joinTextRuns([br(1), t('a'), tab, t('\n  '), tab, t('c'), tab, br(1)]),
+    'a\t\tc'
+  );
+  // (empty) | b, on a later row and as the first row copied.
+  assert.equal(
+    joinTextRuns([br(1), t('a'), tab, t('b'), tab, br(1), br(1), tab, t('d'), tab, br(1)]),
+    'a\tb\n\td'
+  );
+  assert.equal(joinTextRuns([br(1), tab, t('b'), tab, br(1)]), '\tb');
+  assert.equal(joinTextRuns([br(1), tab, tab, t('$c$', 'pre'), tab, br(1)]), '\t\t$c$');
 });
 
 test('nothing but white space joins to an empty string', () => {

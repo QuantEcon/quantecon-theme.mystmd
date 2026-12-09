@@ -56,6 +56,9 @@ book has more than one titled part.
 It adds `citation_*` meta (title, authors, publisher, DOI, PDF; a chapter as
 `citation_inbook_title` of the book) for Google Scholar and reference managers.
 
+Copied maths pastes once, as its TeX, as it does from the lecture theme: see
+[Copying maths](../../docs/typography.md#copying-maths).
+
 ## Site options
 
 Declared in [`template.yml`](./template.yml) (the CLI drops anything else):
@@ -86,8 +89,8 @@ QuantEcon fork's and upstream mystmd's manifest shapes) and the citation meta
 
 The behavioural suite builds the fixture book in `tests/fixture` with the
 `myst` on `PATH` and checks each page type, the breadcrumb, the drawer, the
-environments, the code cards, the colour-scheme default and a clean
-hydration (no pixel snapshots):
+environments, the code cards, the colour-scheme default, a copy of inline
+maths and a clean hydration (no pixel snapshots):
 
 ```sh
 make build-book
