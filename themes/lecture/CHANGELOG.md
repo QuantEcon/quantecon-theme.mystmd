@@ -29,10 +29,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   builds' heads do: `<link rel="prev">` and `<link rel="next">`, titled with the
   neighbour's title and, when the toc numbers it, its number ("3.
   Cross-References and Citations"). The home page, first in the series, has
-  only a `next` (the first lecture), and the last page only a `prev`. Hrefs are
-  root-relative, under the base URL and in the trailing-slash form a static
-  build serves, so they load without a redirect, whether or not `site_url` is
-  set. There is no visible previous / next control, as on the Sphinx sites
+  only a `next` (the first lecture), and the last page only a `prev`. The first
+  lecture's `prev` is titled with the project's title rather than the home
+  page's own, as upstream names the index in the project's headings; the Sphinx
+  builds use the page's title there. Hrefs are root-relative, under the base
+  URL and in the trailing-slash form a static build serves, so they load
+  without a redirect, whether or not `site_url` is set. There is no visible
+  previous / next control, as on the Sphinx sites
   ([#293](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/293))
   ([#340](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/340)).
 

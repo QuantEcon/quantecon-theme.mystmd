@@ -92,10 +92,14 @@ export function normalizeBaseurl(value?: string): string | undefined {
 type SitePathOptions = Pick<PageUrlInput, 'baseurl' | 'projectSlug' | 'indexSlug'>;
 
 /**
- * A page's site-relative path -- `/`, `/<slug>` or `/<project>/<slug>`, with no
- * base URL -- as the site serves it, under the base URL. The canonical link,
- * og:url and the prev / next links all name pages through this, so the two
- * rules below apply to all of them.
+ * Takes a page's site-relative path, with no base URL: `/`, `/<slug>` or
+ * `/<project>/<slug>`, as the manifest and the footer links name it. A path
+ * that already carries the base would get it twice, so `pageUrl` strips it
+ * from the router's path first.
+ *
+ * Returns the path the site serves the page at, with the base URL and a
+ * trailing slash. The canonical link, og:url and the prev / next links all
+ * name pages through this, so the two rules below apply to all of them.
  *
  * The home page resolves to the project's root, also when it is named by the
  * index slug's own path (as older mystmd static exports rendered it): that URL
@@ -189,6 +193,12 @@ export interface PrevNextInput extends SitePathOptions {
  * titled with the neighbour's title, numbered when the toc numbers it ("3.
  * Cross-References and Citations", the label the contents sidebar shows), and
  * left out on the first and last page.
+ *
+ * The home page is titled with the project's title, not the index page's own:
+ * upstream's `getProjectHeadings`, which `getFooterLinks` reads, builds the
+ * index entry from `project.title`. So the first lecture's `prev` reads
+ * "QuantEcon Theme — Visual Fixture" in the fixture, where intro.md's heading
+ * is "Introduction"; the Sphinx builds use the page's own title there.
  *
  * The href is root-relative: under the base URL and in the trailing-slash form
  * the static build serves, so it loads without a redirect. It stays
