@@ -32,7 +32,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   reading column, it reopens on the next page without sliding in, and a click
   or text selection in the article no longer closes it; the toggle and Escape
   do, and opening search still does. Narrower viewports, and sites without the
-  option, keep the light-dismissed drawer
+  option, keep the light-dismissed drawer. The stored value is `"open"` or
+  `"closed"`, kept per origin rather than per site: every site on one origin
+  that sets the option, such as project sites under one GitHub Pages host,
+  shares it, and renaming the key would lose readers' saved choices. The option
+  is site-wide only: a page that sets it in its front matter is ignored, with a
+  warning from `myst start` and `myst build --html`
   ([#214](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/214))
   ([#358](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/358)).
 

@@ -710,7 +710,9 @@ test.describe("Persistent contents drawer", () => {
     await page.waitForURL(/\/outline$/);
     await expect(drawer).toBeVisible();
     // A full page load, as every navigation is on a static build: open from
-    // the first paint, with no slide running.
+    // the first paint, with no slide running. The client bundle never loads,
+    // so this is the inline script's doing, not the hook's at hydration.
+    await page.route(/\.m?js(\?|$)/, (route) => route.abort());
     await page.reload({ waitUntil: "domcontentloaded" });
     expect(await atRest(page)).toEqual({ open: true, left: 0, sliding: 0 });
   });
@@ -751,10 +753,32 @@ test.describe("Persistent contents drawer", () => {
     expect(await stored(page)).toBe("closed");
   });
 
+  // Restored on load, the drawer never had an invoker, and the browser keeps
+  // no element to return focus to from a manual popover in any case.
+  test("persistent-drawer-escape-returns-focus", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chrome", "sets its own wide viewport");
+    await page.setViewportSize(WIDE);
+    await page.goto(`${noThebeBase}/outline`, { waitUntil: "domcontentloaded" });
+    await page.evaluate((key) => localStorage.setItem(key, "open"), KEY);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await settle(page);
+    const drawer = page.locator(".qe-toc");
+    await expect(drawer).toBeVisible();
+    const inDrawer = () => drawer.evaluate((el) => el.contains(document.activeElement));
+    for (let presses = 0; presses < 40 && !(await inDrawer()); presses++) {
+      await page.keyboard.press("Tab");
+    }
+    expect(await inDrawer()).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(drawer).toBeHidden();
+    await expect(toggle(page)).toBeFocused();
+  });
+
   test("persistent-drawer-reopens-after-search", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop-chrome", "sets its own wide viewport");
     await page.setViewportSize(WIDE);
-    await page.goto(`${noThebeBase}/`, { waitUntil: "domcontentloaded" });
+    // Two pages of the same route, so the drawer stays mounted between them.
+    await page.goto(`${noThebeBase}/notebook`, { waitUntil: "domcontentloaded" });
     await settle(page);
     const drawer = page.locator(".qe-toc");
     await toggle(page).click();
@@ -770,6 +794,7 @@ test.describe("Persistent contents drawer", () => {
     const result = dialog.getByRole("link", { name: /Outline page/ });
     await result.first().click();
     await page.waitForURL(/\/outline(#.*)?$/);
+    await expect(dialog).toBeHidden();
     await expect(drawer).toBeVisible();
   });
 

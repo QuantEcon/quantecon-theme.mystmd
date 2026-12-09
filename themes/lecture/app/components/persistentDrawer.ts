@@ -1,4 +1,5 @@
 import { useLayoutEffect, useSyncExternalStore } from 'react';
+import { useLocation } from 'react-router';
 import { useSiteManifest } from '@myst-theme/providers';
 import type { SiteManifest } from 'myst-config';
 import type { TemplateOptions } from '~/types';
@@ -64,7 +65,7 @@ const subscribeNever = () => () => {};
 
 /**
  * Keeps the drawer's mode in step with the viewport, stores the reader's
- * choice, and closes a persistent drawer on Escape.
+ * choice, restores it on every page, and closes a persistent drawer on Escape.
  *
  * Returns whether the drawer renders the inline script: with the option set,
  * on the server and while hydrating. A drawer mounted later renders none: the
@@ -74,6 +75,7 @@ const subscribeNever = () => () => {};
 export function usePersistentDrawer(): boolean {
   const options = (useSiteManifest() as SiteManifest & TemplateOptions)?.options;
   const enabled = options?.persistent_sidebar === true;
+  const { pathname } = useLocation();
   // The server snapshot is used on the server and while hydrating. Without the
   // option both snapshots are false, so hydration costs no second render.
   const restoreScript = useSyncExternalStore(
@@ -83,7 +85,9 @@ export function usePersistentDrawer(): boolean {
   );
 
   // A layout effect, so a drawer mounted on client-side navigation is restored
-  // before it is painted.
+  // before it is painted. Run again on every page, not only on mount: between
+  // two pages of the same route the drawer stays mounted, and one that search
+  // closed is reopened on the page the reader picks.
   useLayoutEffect(() => {
     if (!enabled) return;
     const drawer = document.getElementById(TOC_POPOVER_ID);
@@ -129,10 +133,17 @@ export function usePersistentDrawer(): boolean {
     };
 
     // The browser gives Escape only to `popover="auto"`. Left alone when
-    // something else, an open menu say, has already handled the key.
+    // something else, an open menu say, has already handled the key. Nor does
+    // the browser return focus from a manual popover, so focus in the drawer
+    // would drop to <body> as it closes: move it to the toggle.
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
-      if (drawer.getAttribute('popover') === 'manual' && isOpen()) drawer.hidePopover();
+      if (drawer.getAttribute('popover') !== 'manual' || !isOpen()) return;
+      const hadFocus = drawer.contains(document.activeElement);
+      drawer.hidePopover();
+      if (hadFocus) {
+        document.querySelector<HTMLElement>(`[popovertarget="${TOC_POPOVER_ID}"]`)?.focus();
+      }
     };
 
     drawer.addEventListener('beforetoggle', onBeforeToggle);
@@ -143,7 +154,7 @@ export function usePersistentDrawer(): boolean {
       document.removeEventListener('keydown', onKeyDown);
       wide.removeEventListener('change', applyMode);
     };
-  }, [enabled]);
+  }, [enabled, pathname]);
 
   return restoreScript;
 }

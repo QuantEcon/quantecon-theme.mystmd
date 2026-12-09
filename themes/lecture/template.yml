@@ -112,7 +112,7 @@ options:
       Remember whether the reader left the contents drawer open. On viewports
       at least 1314px wide it then reopens on the next page and stays open
       while they read, until they close it with its toggle or Escape. Off when
-      unset.
+      unset. Site-wide only: a page's front matter cannot set it.
   # --- Notebook launcher (see docs/launch.md) ---
   # Opt-in on both axes: the control renders only with `launch_notebook_repo`
   # set and `launch_colab` true. Names are flat because template options are

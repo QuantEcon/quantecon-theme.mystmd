@@ -33,6 +33,15 @@ so a lecture reached through search opens with the drawer in place. Below
 1314px the drawer behaves as without the option: it loads closed and closes at
 a click outside it. Without the option nothing is stored.
 
+The stored value is `"open"` or `"closed"`. `localStorage` belongs to the
+origin, not to the site, so every site on one origin that sets the option
+shares one remembered state: project sites under one GitHub Pages host
+(`<owner>.github.io/<repo>/`) open and close the drawer together. Renaming the
+key in a later release would lose every reader's saved choice. The option is
+read from `site.options` in `myst.yml` only; a page's front matter cannot set
+it, and `myst start` and `myst build --html` print a warning naming any page
+that tries.
+
 ## "On this page"
 
 The right-hand outline is pinned (`position: fixed` in the margin column),
