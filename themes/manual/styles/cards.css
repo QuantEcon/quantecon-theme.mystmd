@@ -41,6 +41,19 @@
   text-decoration: none;
   overflow-wrap: break-word;
 }
+/* A card stands apart from the blocks around it by a paragraph's margins
+   (the typography plugin's 1.25em), as a path does by a list's, which
+   are the same. They show where a card's container does not set the
+   space between its blocks: in a tab, a dropdown or a div. Where it does
+   (the reading column, a list item, a callout, a definition, a block
+   quote), its rule wins over this one, which weighs nothing (`:where`).
+   A card in a grid has none: the grid's gap spaces it. */
+:where(.qm-doc .qm-card) {
+  margin-block: 1.25em;
+}
+.qm-doc :is(.myst-grid > .qm-card, .myst-grid.path > li > .qm-card) {
+  margin-block: 0;
+}
 /* Only a card that is a link reacts to the pointer. */
 .qm-doc a.qm-card:hover {
   border-color: var(--qm-accent);
@@ -66,6 +79,18 @@
   font-size: 1.6rem;
   line-height: 1.25;
   font-weight: 600;
+}
+/* The arrow after the title of a card that opens in a new tab
+   (app/components/ExternalArrow.tsx), as the contents rail and the edit
+   link draw it after a link out of the site: muted, and 0.8rem whatever
+   the title's size. */
+.qm-doc .qm-card__title > svg {
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  margin-left: 0.35rem;
+  vertical-align: baseline;
+  color: var(--qm-muted);
 }
 /* The card's text: small and muted, as a language's phase. */
 .qm-doc .qm-card__body > p {
@@ -105,7 +130,11 @@
 /* ---------- reading paths ----------
    `:class: path` on a grid: an ordered list of cards (the grid renderer),
    each labelled "Step 1", "Step 2", … in the accent above its title, from
-   a counter over the list's items, so authors do not number them. */
+   a counter over the list's items, so authors do not number them.
+
+   The step rules below match only the list's own cards, the one card in
+   each of its items: not a card with the class `path` of its own, which
+   is not in a list, nor the cards of a grid inside a step. */
 .qm-doc .myst-grid.path {
   padding: 0;
   list-style: none;
@@ -116,7 +145,7 @@
   padding: 0;
   counter-increment: path;
 }
-.qm-doc .path .qm-card__body {
+.qm-doc .myst-grid.path > li > .qm-card > .qm-card__body {
   gap: 0.25rem;
   padding: 0.95rem 1rem 1rem;
 }
@@ -126,7 +155,7 @@
    the list instead ("1 of 4"). A browser that does not know the
    alternative-text syntax drops the second declaration and keeps the
    first. */
-.qm-doc .path .qm-card__body::before {
+.qm-doc .myst-grid.path > li > .qm-card > .qm-card__body::before {
   content: 'Step ' counter(path);
   content: 'Step ' counter(path) / '';
   font-size: 0.72rem;
@@ -137,11 +166,11 @@
 }
 /* A step's title is bold at the text size, and its description small and
    muted. */
-.qm-doc .path .qm-card__title {
+.qm-doc .myst-grid.path > li > .qm-card > .qm-card__body > .qm-card__title {
   font-size: inherit;
   line-height: 1.3;
   font-weight: 720;
 }
-.qm-doc .path .qm-card__body > p {
+.qm-doc .myst-grid.path > li > .qm-card > .qm-card__body > p {
   line-height: 1.45;
 }

@@ -40,6 +40,16 @@ function luminance(hex) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
+/** `a` seen through `b` laid over it at `opacity`, as a browser composites it. */
+function mix(a, b, opacity) {
+  const [x, y] = [rgb(a), rgb(b)];
+  const channel = (i) =>
+    Math.round((x[i] * (1 - opacity) + y[i] * opacity) * 255)
+      .toString(16)
+      .padStart(2, '0');
+  return `#${channel(0)}${channel(1)}${channel(2)}`;
+}
+
 function contrast(a, b) {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
@@ -75,7 +85,7 @@ const TEXT = [
   ['accent-strong', 'surface', 'diagram flow labels on the figure'],
   ['accent-strong', 'surface-2', 'diagram flow labels over a band'],
   ['accent-strong', 'accent-soft', 'the current page in the contents, a note label, a step number'],
-  ['caution', 'caution-soft', 'a rule callout title, the status chip'],
+  ['caution', 'caution-soft', 'a rule callout title, the "In development" chip (app/components/StatusChip.tsx)'],
 ];
 // Each callout's pill and title on its own background, and a link in its
 // body: the tokens tests/e2e/callouts.spec.ts finds on the rendered
@@ -97,22 +107,22 @@ const CALLOUT_TEXT = (() => {
 })();
 // The procedure and reference blocks' text on what it sits on: the tokens
 // tests/e2e/blocks.spec.ts finds on the rendered blocks
-// (tests/block-colours.ts). A block quote can also stand inside a callout,
-// on each family's background.
+// (tests/block-colours.ts). Under a block's tint, both are mixed with it. A
+// block quote can also stand inside a callout, on each family's background.
 const BLOCK_TEXT = [
   ...Object.entries(BLOCK_COLOURS)
     .filter(([, c]) => c.text)
-    .map(([block, c]) => [c.text, c.background, `blocks: ${block}`]),
+    .map(([block, c]) => [c.text, c.background, `blocks: ${block}`, c.tint]),
   ...['accent-soft', 'surface', 'caution-soft'].map((bg) => [
     BLOCK_COLOURS.quote.text,
     bg,
     'blocks: a block quote inside a callout',
   ]),
 ];
-// Cards' text on the card: the title, a second name, the rest of the text
-// and a step's label, and a header's or footer's on its band: the tokens
-// tests/e2e/cards.spec.ts finds on the home page's cards
-// (tests/card-colours.ts).
+// Cards' text on the card: the title, a second name, the rest of the text,
+// a step's label and the arrow of a card that opens in a new tab, and a
+// header's or footer's on its band: the tokens tests/e2e/cards.spec.ts
+// finds on the fixture's cards (tests/card-colours.ts).
 const CARD_TEXT = Object.entries(CARD_COLOURS)
   .filter(([, c]) => c.text)
   .map(([part, c]) => [c.text, c.background, `cards: ${part}`]);
@@ -144,11 +154,17 @@ for (const [mode, t] of Object.entries(MODES)) {
     [NON_TEXT, 3],
     [DIAGRAM_MARKS, 3],
   ]) {
-    for (const [fg, bg, where] of list) {
-      const a = t[`--qm-${fg}`];
-      const b = t[`--qm-${bg}`];
+    for (const [fg, bg, where, tint] of list) {
+      let a = t[`--qm-${fg}`];
+      let b = t[`--qm-${bg}`];
+      let pair = `--qm-${fg} ${a} on --qm-${bg} ${b}`;
+      if (tint) {
+        const over = t[`--qm-${tint.colour}`];
+        [a, b] = [mix(a, over, tint.opacity), mix(b, over, tint.opacity)];
+        pair += `, under --qm-${tint.colour} ${over} at ${tint.opacity * 100}% (${a} on ${b})`;
+      }
       const ratio = contrast(a, b);
-      test(`${mode}: ${where}: --qm-${fg} ${a} on --qm-${bg} ${b} is ${ratio.toFixed(2)}:1, at least ${floor}:1`, () => {
+      test(`${mode}: ${where}: ${pair} is ${ratio.toFixed(2)}:1, at least ${floor}:1`, () => {
         assert.ok(ratio >= floor, `${ratio.toFixed(3)}:1 is under ${floor}:1`);
       });
     }

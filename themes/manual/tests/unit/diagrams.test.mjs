@@ -17,6 +17,7 @@ import {
   contentUrl,
   diagramImages,
   diagramParts,
+  fromOtherSite,
   inlineDiagrams,
   isDiagramFigure,
   isSvgUrl,
@@ -63,6 +64,20 @@ test("the images of a page's diagram figures, and of no other figure", () => {
     figure('diagram', figure(undefined, nested)),
   );
   assert.deepEqual(diagramImages(tree), [a, b, nested]);
+});
+
+test("an image in a diagram figure's caption or legend is inline, not a diagram", () => {
+  const own = image(`${CDN}own.svg`);
+  const sub = image(`${CDN}sub.svg`);
+  const icon = image(`${CDN}icon.svg`);
+  const legendIcon = image(`${CDN}legend-icon.svg`);
+  const subIcon = image(`${CDN}sub-icon.svg`);
+  const text = (type, img) => ({ type, children: [{ type: 'paragraph', children: [{ type: 'text', value: 'See ' }, img] }] });
+  const tree = root(
+    figure('diagram', own, text('caption', icon), text('legend', legendIcon)),
+    figure('diagram', figure(undefined, sub, text('caption', subIcon))),
+  );
+  assert.deepEqual(diagramImages(tree), [own, sub]);
 });
 
 test('an SVG URL ends in .svg, before any query or fragment, in any case', () => {
@@ -120,21 +135,46 @@ test('readSvg reads a file of the size limit, and stops at the first byte over i
     ok: false,
     reason: 'it is larger than 1 KiB',
   });
-  // A declared length over the limit is refused before the body is read.
-  let pulled = false;
+  // A declared length over the limit is refused before the body is read,
+  // and the body is cancelled, so its connection is not held open.
+  const { body, seen } = watchedBody();
+  const declared = async () => new Response(body, { headers: { 'content-length': String(limit + 1) } });
+  assert.equal((await readSvg(`${CDN}x.svg`, { fetch: declared, maxBytes: limit })).ok, false);
+  assert.deepEqual(seen, { pulled: false, cancelled: true });
+});
+
+/** A body that records whether it was read and whether it was cancelled. */
+function watchedBody() {
+  const seen = { pulled: false, cancelled: false };
   const body = new ReadableStream(
     {
       pull(controller) {
-        pulled = true;
+        seen.pulled = true;
         controller.close();
+      },
+      cancel() {
+        seen.cancelled = true;
       },
     },
     // Pulled only when read.
     { highWaterMark: 0 },
   );
-  const declared = async () => new Response(body, { headers: { 'content-length': String(limit + 1) } });
-  assert.equal((await readSvg(`${CDN}x.svg`, { fetch: declared, maxBytes: limit })).ok, false);
-  assert.equal(pulled, false);
+  return { body, seen };
+}
+
+test('readSvg cancels the body of an answer it refuses, so the connection is not held open', async () => {
+  const { body, seen } = watchedBody();
+  const fetch = async () => new Response(body, { status: 404 });
+  assert.deepEqual(await readSvg(`${CDN}x.svg`, { fetch }), { ok: false, reason: 'the content server answered 404' });
+  assert.deepEqual(seen, { pulled: false, cancelled: true });
+  // A body that fails to cancel does not change the reason.
+  const failing = new ReadableStream({
+    cancel() {
+      throw new Error('cancel failed');
+    },
+  });
+  const refused = await readSvg(`${CDN}x.svg`, { fetch: async () => new Response(failing, { status: 500 }) });
+  assert.deepEqual(refused, { ok: false, reason: 'the content server answered 500' });
 });
 
 test('the size limit is 256 KiB', () => {
@@ -157,8 +197,9 @@ test('inlineDiagrams places each diagram that can be, and warns once for each th
   const remote = image('https://example.org/remote.svg');
   const raster = image(`${CDN}photo.png`, { urlSource: 'photo.png' });
   const plain = image(`${CDN}good.svg`, { urlSource: 'diagrams/good.svg' });
+  const icon = image(`${CDN}icon.svg`, { urlSource: 'icon.svg' });
   const tree = root(
-    figure('diagram', good, caption),
+    figure('diagram', good, { type: 'caption', children: [{ type: 'paragraph', children: [icon] }] }),
     figure('diagram', again),
     figure('diagram', broken),
     figure('diagram', missing),
@@ -192,7 +233,7 @@ test('inlineDiagrams places each diagram that can be, and warns once for each th
       `<svg viewBox="0 0 10 10" role="img" aria-label="${placed.alt}"><marker id="p-arrow"/><line class="d-flow" marker-end="url(#p-arrow)"/></svg>`,
     );
   }
-  for (const left of [broken, missing, big, styled, remote, raster, plain]) {
+  for (const left of [broken, missing, big, styled, remote, raster, plain, icon]) {
     assert.equal(left[DIAGRAM_FIELD], undefined, left.url);
     assert.equal(diagramParts(left), undefined);
   }
@@ -203,7 +244,8 @@ test('inlineDiagrams places each diagram that can be, and warns once for each th
     'The diagram diagrams/styled.svg is shown as an image: it has a <style> element, whose rules would apply to the whole page.',
     "The diagram https://example.org/remote.svg is shown as an image: it is not one of the site's own files.",
   ]);
-  // No request for a remote file, a raster image or a figure that is not a diagram.
+  // No request for a remote file, a raster image, a figure that is not a
+  // diagram or an icon in a diagram's caption.
   assert.deepEqual(seen.sort(), [
     `${CDN}big.svg`,
     `${CDN}broken.svg`,
@@ -232,6 +274,44 @@ test('a diagram whose sanitising throws is left an image, with a warning, and th
   assert.deepEqual(warnings, [
     'The diagram diagrams/bad.svg is shown as an image: it could not be sanitised (Maximum call stack size exceeded).',
   ]);
+});
+
+test('inlineDiagrams removes markup the page already carried, wherever it is', async () => {
+  const carried = () => ({ [DIAGRAM_FIELD]: ['<svg onload="alert(1)">', '</svg>'] });
+  const placed = image(`${CDN}good.svg`, { urlSource: 'diagrams/good.svg', ...carried() });
+  const remote = image('https://example.org/remote.svg', carried());
+  const missing = image(`${CDN}missing.svg`, { urlSource: 'diagrams/missing.svg', ...carried() });
+  const plain = image(`${CDN}plain.svg`, carried());
+  const elsewhere = { type: 'paragraph', ...carried() };
+  const tree = root(
+    figure('diagram', placed),
+    figure('diagram', remote),
+    figure('diagram', missing),
+    figure(undefined, plain),
+    elsewhere,
+  );
+  await inlineDiagrams(tree, { roots: ROOTS, fetch: serve({ [`${CDN}good.svg`]: SVG }), sanitize: sanitizeSvg, warn: () => {} });
+  assert.ok(!diagramParts(placed).join('').includes('alert'), 'the placed diagram has its own markup');
+  for (const node of [remote, missing, plain, elsewhere]) assert.equal(DIAGRAM_FIELD in node, false);
+});
+
+test('a tree from another site is drawn with no diagram markup', () => {
+  const node = { [DIAGRAM_FIELD]: ['<svg>', '</svg>'] };
+  // Not in a preview, or in a preview of this site's own pages.
+  for (const source of [{}, { inCrossRef: true, remote: false }, { remote: true, url: '/diagrams', dataUrl: '/diagrams.json' }]) {
+    assert.equal(fromOtherSite(source), false, JSON.stringify(source));
+    assert.deepEqual(diagramParts(node, source), ['<svg>', '</svg>']);
+  }
+  // A preview of another project, whose page the browser fetches from that project's site.
+  for (const source of [
+    { remote: true, remoteBaseUrl: 'https://other.example', url: '/page', dataUrl: '/page.json' },
+    { remote: true, url: '/page', dataUrl: 'https://other.example/page.json' },
+    { remote: true, url: '/page', dataUrl: '//other.example/page.json' },
+    { remote: true, url: 'HTTPS://other.example/page' },
+  ]) {
+    assert.equal(fromOtherSite(source), true, JSON.stringify(source));
+    assert.equal(diagramParts(node, source), undefined);
+  }
 });
 
 test('diagramParts reads only a list of strings', () => {

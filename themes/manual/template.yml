@@ -27,7 +27,7 @@ options:
     description: >
       The colour scheme a reader sees until they choose one with the toggle:
       `light` (the default), `dark`, or `system` to follow the reader's
-      operating system.
+      operating system. Any other value is `light`.
   - id: favicon
     type: file
     description: Favicon file, relative to myst.yml.
@@ -46,10 +46,13 @@ options:
       below one of them carries a `noindex` robots tag and is left out of
       sitemap.xml. A path is the one in the page's URL and matches whole
       segments: `drafts` covers `/drafts/` and `/drafts/intro/`, but not
-      `/drafts-old/`. Leading and trailing slashes, and the site's base URL,
-      make no difference, and `/` covers every page. One path may be given
-      without a list. A page's URL is under its folder only when the site
-      sets `folders: true`, as `myst init` does for a Jupyter Book.
+      `/drafts-old/`. Leading and trailing slashes make no difference, nor
+      does the site's base URL in front of a path (on a site served at
+      `/manual`, `/manual/drafts/` is `drafts/`), and `/` covers every page.
+      With `/` listed, so the whole site is in development, the header shows
+      an "In development" chip too. One path may be given without a list. A page's URL is under its
+      folder only when the site sets `folders: true`, as `myst init` does
+      for a Jupyter Book.
 # How mystmd runs the theme, as the lecture and book themes do: two
 # self-contained bundles (every dependency compiled in), so the `install` step
 # only has to succeed. `start` is the server `myst start` runs; `render` is the

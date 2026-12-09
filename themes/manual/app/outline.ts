@@ -20,7 +20,24 @@ type Node = {
 };
 
 /** The outline is shown only when it has at least this many entries. */
-export const MIN_OUTLINE_ENTRIES = 2;
+const MIN_OUTLINE_ENTRIES = 2;
+
+/** Whether a page with these entries shows the outline. */
+export const showsOutline = (entries: OutlineEntry[]) => entries.length >= MIN_OUTLINE_ENTRIES;
+
+/** How far down the window the band for the current heading reaches. */
+const BAND_FROM_TOP = 0.4;
+
+/**
+ * The outline observer's `rootMargin`: the band from the foot of the sticky
+ * header to 40% of the way down the window, in pixels. A percentage would
+ * not do: the spec resolves `rootMargin` percentages against the window's
+ * width, even for the top and bottom, while Chromium uses its height.
+ */
+export function bandMargin(windowHeight: number, headerHeight: number): string {
+  const below = Math.max(0, Math.round(windowHeight * (1 - BAND_FROM_TOP)));
+  return `-${headerHeight}px 0px -${below}px 0px`;
+}
 
 /** A node's text, as myst-common's `toText` gives it. */
 function textOf(node: Node): string {

@@ -12,7 +12,7 @@ import { test } from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { DEFAULT_RENDERERS } from 'myst-to-react';
-import { cardParts, gridColumnClasses, isBoldLine, isPathGrid } from '../../app/cards.ts';
+import { cardParts, gridColumnClasses, isBoldLine, isPathGrid, opensInNewTab } from '../../app/cards.ts';
 
 const text = (value) => ({ type: 'text', value });
 const strong = (value) => ({ type: 'strong', children: [text(value)] });
@@ -65,6 +65,35 @@ test('a bold line is a paragraph of bold text and nothing else', () => {
   assert.equal(isBoldLine({ type: 'heading', depth: 3, children: [strong('Japanese')] }), false);
   assert.equal(isBoldLine(strong('Japanese')), false);
   assert.equal(isBoldLine(title('日本語')), false);
+});
+
+/** The cards' links as mystmd 1.15 writes them: a page, an address, a file, and the rest. */
+const LINKS = [
+  { url: '/how-it-works', internal: true },
+  { url: 'https://quantecon.github.io/project-translation/languages/ja.html' },
+  { url: 'http://example.org/' },
+  { url: '/suggestion-button-d2be178611b5c1528def7532a6374734.svg', static: true },
+  { url: 'http://localhost:3100/suggestion-button-d2be178611b5c1528def7532a6374734.svg', static: true },
+  { url: '#a-section' },
+  { url: 'mailto:someone@example.org' },
+  { url: '', static: true },
+  {},
+];
+
+test('a card opens in a new tab when it links to an address or a file', () => {
+  assert.deepEqual(
+    LINKS.map((link) => opensInNewTab({ type: 'card', children: [], ...link })),
+    [false, true, true, true, true, false, false, false, false],
+  );
+});
+
+test("a card opens in a new tab exactly where the stock card's link does", () => {
+  const Card = DEFAULT_RENDERERS.card.base;
+  for (const link of LINKS) {
+    const node = { type: 'card', children: [], ...link };
+    const html = renderToStaticMarkup(createElement(Card, { node }));
+    assert.equal(opensInNewTab(node), /target="_blank"/.test(html), JSON.stringify(link));
+  }
 });
 
 test('a reading path is a grid with the class `path`', () => {

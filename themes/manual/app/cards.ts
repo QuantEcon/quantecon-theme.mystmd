@@ -8,6 +8,8 @@
  *     name is written (`**Japanese**`), which the card sets at the text
  *     size in the text colour, where the card's other text is small and
  *     muted;
+ *   - whether a card's link opens in a new tab, as the stock card's does
+ *     for an external address or a file;
  *   - whether a grid is a reading path (`:class: path`), whose cards are
  *     steps in order;
  *   - the column classes the stock grid renderer gives a grid's column
@@ -46,6 +48,17 @@ export function isBoldLine(node: CardNode): boolean {
     (child) => !(child.type === 'text' && typeof child.value === 'string' && child.value.trim() === ''),
   );
   return parts.length === 1 && parts[0].type === 'strong';
+}
+
+/**
+ * True when a card has a `:link:` that opens in a new tab, as in the stock
+ * card renderer: an address that starts with `http`, or a file
+ * (`static`), which mystmd resolves to the file's own address. A page of
+ * the site opens in place, through the router.
+ */
+export function opensInNewTab(card: CardNode): boolean {
+  if (typeof card.url !== 'string' || !card.url) return false;
+  return card.url.startsWith('http') || !!card.static;
 }
 
 /** The classes of a node's `:class:` option. */

@@ -1,14 +1,25 @@
 import { defineConfig, devices } from '@playwright/test';
 import {
+  BASE_NOINDEX,
+  BASE_PATH,
+  BASE_PORT,
+  BASE_SITE,
   DARK_PORT,
   DARK_SITE,
+  MISSPELT_PORT,
+  MISSPELT_SCHEME,
+  MISSPELT_SITE,
   NOINDEX,
   NOINDEX_PORT,
   NOINDEX_SITE,
   NOINDEX_STATIC_PORT,
   NOINDEX_STATIC_SITE,
+  NO_LEDE,
   PORT,
   SITE,
+  SYSTEM_NOINDEX,
+  SYSTEM_PORT,
+  SYSTEM_SITE,
 } from './tests/e2e/sites';
 
 /**
@@ -16,11 +27,16 @@ import {
  * served through tests/serve.sh, with the theme under test chosen by
  * THEME_TEMPLATE. Assertions only, no pixel snapshots.
  *
- * Four servers (tests/e2e/sites.ts): the fixture under `myst start`; a
- * static build of it whose site default is dark, for the colour-scheme tests
- * and for the request checks on what a static host serves; and the fixture
- * with folder URLs and `noindex` prefixes, under `myst start` and as a static
- * build, for the noindex tests.
+ * Seven servers (tests/e2e/sites.ts): the fixture under `myst start`;
+ * three static builds of it whose site default is dark, `system` and a
+ * misspelt value, for the colour-scheme tests, the dark one also for the
+ * request checks on what a static host serves, the `system` one also with
+ * every page under `noindex`, for the "In development" chip, the misspelt
+ * one also with no project date and a dated page with no lede, for the
+ * page-date tests; a static build for a base URL, served under it, for the
+ * link checks, and with a `noindex` prefix that starts with the base URL;
+ * and the fixture with folder URLs and `noindex` prefixes, under `myst
+ * start` and as a static build, for the noindex tests.
  */
 const timeout = 300 * 1000;
 
@@ -41,10 +57,22 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
       timeout,
     },
+    // The file servers start only once their static build is done.
+    ...(
+      [
+        [DARK_PORT, 'dark', DARK_SITE, ''],
+        [SYSTEM_PORT, 'system', SYSTEM_SITE, `NOINDEX='${SYSTEM_NOINDEX}' `],
+        [MISSPELT_PORT, MISSPELT_SCHEME, MISSPELT_SITE, `NO_PROJECT_DATE=1 NO_LEDE=${NO_LEDE.file} `],
+      ] as const
+    ).map(([port, scheme, site, env]) => ({
+      command: `${env}PORT=${port} DEFAULT_COLOR_SCHEME=${scheme} STATIC=1 bash tests/serve.sh`,
+      url: `${site}/`,
+      reuseExistingServer: !process.env.CI,
+      timeout,
+    })),
     {
-      command: `PORT=${DARK_PORT} DEFAULT_COLOR_SCHEME=dark STATIC=1 bash tests/serve.sh`,
-      // The file server starts only once the static build is done.
-      url: `${DARK_SITE}/`,
+      command: `PORT=${BASE_PORT} BASE_URL=${BASE_PATH} NOINDEX='${BASE_NOINDEX.option}' STATIC=1 bash tests/serve.sh`,
+      url: `${BASE_SITE}${BASE_PATH}/`,
       reuseExistingServer: !process.env.CI,
       timeout,
     },

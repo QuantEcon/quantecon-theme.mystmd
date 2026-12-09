@@ -1,8 +1,9 @@
 import type { Ref } from 'react';
 import { getProject } from '@myst-theme/common';
-import { useBaseurl, useLinkProvider, useSiteManifest, withBaseurl } from '@myst-theme/providers';
+import { useLinkProvider, useSiteManifest } from '@myst-theme/providers';
 import { Search } from '@quantecon/theme-common/components/Search';
 import { brandOf } from '~/title';
+import { StatusChip } from './StatusChip';
 import { ThemeToggle } from './ThemeToggle';
 
 /**
@@ -28,7 +29,9 @@ function Mark() {
 
 /**
  * The header: the menu button (shown when the contents rail is a drawer),
- * the brand linking to the index, then search and the colour toggle.
+ * the brand linking to the index, the "In development" chip when the
+ * site's `noindex` option covers every page, then search and the colour
+ * toggle.
  */
 export function Header({
   menuOpen,
@@ -41,7 +44,6 @@ export function Header({
 }) {
   const config = useSiteManifest();
   const Link = useLinkProvider();
-  const baseurl = useBaseurl();
   const { org, name } = brandOf(getProject(config)?.title ?? config?.title);
   return (
     <header className="qm-header">
@@ -65,13 +67,15 @@ export function Header({
           </svg>
           <span className="qm-menu-button__label">Contents</span>
         </button>
-        <Link to={withBaseurl('/', baseurl)} className="qm-brand">
+        {/* A router link: the router adds the base URL. */}
+        <Link to="/" className="qm-brand">
           <Mark />
           <span className="qm-brand__text">
             {org && <span className="qm-brand__org">{org}</span>}{' '}
             <span className="qm-brand__name">{name}</span>
           </span>
         </Link>
+        <StatusChip place="header" />
         <span className="qm-header__spacer" />
         <div className="qm-search">
           <Search />

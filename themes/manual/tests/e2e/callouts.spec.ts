@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import { CALLOUT_COLOURS } from '../callout-colours';
 import { DARK_SITE, SITE } from './sites';
 
@@ -6,30 +6,43 @@ import { DARK_SITE, SITE } from './sites';
  * Callouts (the admonition renderer in app/renderers.tsx, styles/callouts.css)
  * on the fixture's element page, elements/callouts.md, in light (the fixture
  * under `myst start`) and in dark (its dark-default static build): each
- * kind's pill, title and colours against the tokens, the spacing and lists
- * inside a callout, a dropdown, a label, and no overflow on a phone.
+ * kind's pill, title and colours against the tokens, a callout inside
+ * another, the spacing and lists inside a callout, a dropdown, a label, and
+ * no overflow on a phone.
  */
 
 const PAGE = '/callouts/';
 
-/** The page's callouts in order: kind, pill text and title text (null: none shown). */
+/**
+ * The page's callouts in document order, a callout inside another just after
+ * it: kind, pill text and title text (null: none shown).
+ */
 const CALLOUTS: [kind: string, pill: string | null, title: string | null][] = [
   ['note', 'Note', null],
   ['note', 'Note', 'No sync during initial translation'],
   ['tip', 'Tip', null],
   ['tip', 'Tip', 'If in doubt, ask'],
   ['rule', 'Rule', 'Do not use AI tools'],
+  // `{warning}` with `:class: rule`: mystmd's default title, "Warning", is not shown.
+  ['rule', 'Rule', null],
   ['warning', 'Warning', null],
   ['important', 'Important', null],
   ['seealso', 'See also', null],
   ['admonition', null, 'Where to ask'],
   ['tip', 'Tip', 'Keep your suggestions in one review'],
   ['note', 'Note', 'When sync starts'],
+  // An untitled `{admonition}` with `:class: dropdown`.
+  ['admonition', null, 'Details'],
   ['hint', 'Hint', null],
   ['caution', 'Caution', null],
   ['attention', 'Attention', null],
   ['danger', 'Danger', null],
   ['error', 'Error', null],
+  // A note inside a rule, and a tip inside an important.
+  ['rule', 'Rule', 'Read the preview'],
+  ['note', 'Note', null],
+  ['important', 'Important', null],
+  ['tip', 'Tip', null],
 ];
 const index = (kind: string, title: string | null = null) =>
   CALLOUTS.findIndex(([k, , t]) => k === kind && t === title);
@@ -47,6 +60,16 @@ function watchErrors(page: Page) {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   return errors;
+}
+
+/** A callout's box, pill and title row, as computed: two callouts of one kind look the same. */
+function look(box: Locator) {
+  return box.evaluate((box) => {
+    const row = box.querySelector(':scope > .qm-callout__title')!;
+    const pill = row.querySelector(':scope > .qm-callout__pill')!;
+    const [b, p, r] = [box, pill, row].map((el) => getComputedStyle(el));
+    return [b.backgroundColor, b.borderTopColor, b.borderRadius, b.padding, p.color, p.borderColor, p.backgroundColor, r.color];
+  });
 }
 
 /** Opens a page and waits for React to hydrate it. */
@@ -79,9 +102,10 @@ function drawn(page: Page) {
   return page.locator('main .qm-callout').evaluateAll((boxes) =>
     boxes.map((box) => {
       const style = getComputedStyle(box);
-      const pill = box.querySelector('.qm-callout__pill');
-      const name = box.querySelector('.qm-callout__name');
-      const row = box.querySelector('.qm-callout__title');
+      // The callout's own title row, not that of a callout inside it.
+      const row = box.querySelector(':scope > .qm-callout__title');
+      const pill = row?.querySelector(':scope > .qm-callout__pill') ?? null;
+      const name = row?.querySelector(':scope > .qm-callout__name') ?? null;
       return {
         kind: [...box.classList].find((c) => c.startsWith('qm-callout--'))?.slice('qm-callout--'.length),
         pill: pill?.textContent ?? null,
@@ -146,17 +170,27 @@ for (const { scheme, site, bg } of SCHEMES) {
     test('a titled admonition with `:class: tip` is drawn as a tip', async ({ page }) => {
       await open(page, `${site}${PAGE}`);
       const callouts = page.locator('main .qm-callout');
-      const look = (i: number) =>
-        callouts.nth(i).evaluate((box) => {
-          const pill = box.querySelector('.qm-callout__pill')!;
-          const row = box.querySelector('.qm-callout__title')!;
-          const [b, p, r] = [box, pill, row].map((el) => getComputedStyle(el));
-          return [b.backgroundColor, b.borderTopColor, b.borderRadius, b.padding, p.color, p.borderColor, r.color];
-        });
-      const classed = index('tip', 'Keep your suggestions in one review');
-      await expect(callouts.nth(classed)).toHaveClass(/\bqm-callout--tip\b/);
-      await expect(callouts.nth(classed).locator('.qm-callout__pill')).toHaveText('Tip');
-      expect(await look(classed)).toEqual(await look(index('tip')));
+      const classed = callouts.nth(index('tip', 'Keep your suggestions in one review'));
+      await expect(classed).toHaveClass(/\bqm-callout--tip\b/);
+      await expect(classed.locator('.qm-callout__pill')).toHaveText('Tip');
+      expect(await look(classed)).toEqual(await look(callouts.nth(index('tip'))));
+    });
+
+    test("a callout inside another looks as its own kind does, not as the outer one's", async ({ page }) => {
+      await open(page, `${site}${PAGE}`);
+      const callouts = page.locator('main .qm-callout');
+      const inner = page.locator('main .qm-callout .qm-callout');
+      await expect(inner).toHaveCount(2);
+      // A note inside a rule: not the rule's caution title and pill.
+      // A tip inside an important: not the important's filled accent pill.
+      for (const [i, kind, outer] of [
+        [0, 'note', 'rule'],
+        [1, 'tip', 'important'],
+      ] as const) {
+        await expect(inner.nth(i)).toHaveClass(new RegExp(`\\bqm-callout--${kind}\\b`));
+        await expect(inner.nth(i).locator('xpath=../..')).toHaveClass(new RegExp(`\\bqm-callout--${outer}\\b`));
+        expect(await look(inner.nth(i))).toEqual(await look(callouts.nth(index(kind))));
+      }
     });
   });
 }
@@ -216,7 +250,7 @@ test.describe('callouts on the page', () => {
 
   test('`:class: dropdown` is a native details element, opened by its title row', async ({ page }) => {
     await open(page, PAGE);
-    const dropdown = page.locator('main details.qm-callout');
+    const dropdown = page.locator('main details.qm-callout--note');
     await expect(dropdown).toHaveCount(1);
     await expect(dropdown).toHaveClass(/\bqm-callout--note\b/);
     const summary = dropdown.locator(':scope > summary.qm-callout__title');
@@ -229,6 +263,25 @@ test.describe('callouts on the page', () => {
     await expect(dropdown).toHaveAttribute('open', '');
     await expect(body).toBeVisible();
     await expect(body).toContainText('Once an edition is complete');
+  });
+
+  test('an untitled plain dropdown opens from a title row of its own, labelled "Details"', async ({ page }) => {
+    await open(page, PAGE);
+    const dropdown = page.locator('main details.qm-callout--admonition');
+    await expect(dropdown).toHaveCount(1);
+    const summary = dropdown.locator(':scope > summary');
+    await expect(summary).toHaveCount(1);
+    await expect(summary).toHaveClass('qm-callout__title');
+    await expect(summary).toHaveText('Details');
+    await expect(summary.locator('.qm-callout__pill')).toHaveCount(0);
+    // The row's own chevron, not the browser's disclosure marker.
+    await expect(summary).toHaveCSS('list-style-type', 'none');
+    expect(await summary.evaluate((el) => getComputedStyle(el, '::after').borderRightStyle)).toBe('solid');
+    const body = dropdown.locator('.qm-callout__body');
+    await expect(body).toBeHidden();
+    await summary.click();
+    await expect(dropdown).toHaveAttribute('open', '');
+    await expect(body).toContainText('is in the first line of each draft');
   });
 
   test('a labelled callout has its label as its id, and a link to it lands on it', async ({ page }) => {
@@ -255,7 +308,7 @@ test.describe('callouts at 390px', () => {
     test(`in ${scheme} mode, no callout and nothing on the page is wider than the window`, async ({ page }) => {
       await open(page, `${site}${PAGE}`);
       await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${scheme}\\b`));
-      await page.locator('main details.qm-callout > summary').click();
+      for (const summary of await page.locator('main details.qm-callout > summary').all()) await summary.click();
       await page.evaluate(() => document.fonts.ready);
       const [scrollWidth, innerWidth] = await page.evaluate(() => [
         document.documentElement.scrollWidth,

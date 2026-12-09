@@ -256,14 +256,33 @@ function elementsOf(el: SvgElement): SvgElement[] {
   return out;
 }
 
-/** Whether CSS in an attribute could load something from outside the page. */
-function loadsOutside(name: string, value: string): boolean {
+/**
+ * Whether CSS in an attribute could load something from outside the page.
+ * The image functions and `src()` take a URL as a bare string, so they are
+ * refused in `style` and in every presentation attribute alike: `cursor`
+ * takes an image, and so does `mask`, which is the `mask` shorthand.
+ */
+function loadsOutside(value: string): boolean {
   // An escape can spell `url(` so that no plain-text check sees it.
   if (value.includes('\\')) return true;
   const urls = [...value.matchAll(URL_FN)];
   if (urls.length !== (value.match(/url\(/gi) ?? []).length) return true;
   if (urls.some(([, , target]) => !target.trim().startsWith('#'))) return true;
-  return name === 'style' && /(?:image-set|image|cross-fade|element)\s*\(|@import/i.test(value);
+  return /(?:image-set|image|cross-fade|element|src)\s*\(|@import/i.test(value);
+}
+
+/**
+ * Whether a fragment (the text after `#`) names one of the diagram's ids.
+ * A browser looks a fragment up as it is written and then percent-decoded,
+ * so `#%6eode` names `node`.
+ */
+function namesId(fragment: string, ids: Set<string>): boolean {
+  if (ids.has(fragment)) return true;
+  try {
+    return ids.has(decodeURIComponent(fragment));
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -280,21 +299,25 @@ function cleanAttr(name: string, value: string, ids: Set<string>): Piece[] | nul
   if (lower.includes(':') && !NAMESPACED.has(lower)) return null;
   // A diagram must not take the page's focus when it loads.
   if (lower === 'autofocus') return null;
+  // A link's `ping` sends a request to its URLs when the link is followed.
+  if (lower === 'ping') return null;
   if (lower === 'id') return [PREFIX, value];
+  // A reference keeps its fragment as written: the prefix is plain text,
+  // so it decodes to the prefixed id as the fragment decodes to the id.
   if (lower === 'href' || lower === 'xlink:href') {
     const target = value.trim();
     if (!target.startsWith('#')) return null;
-    return ids.has(target.slice(1)) ? ['#', PREFIX, target.slice(1)] : [target];
+    return namesId(target.slice(1), ids) ? ['#', PREFIX, target.slice(1)] : [target];
   }
   if (CSS_URLS.has(lower)) {
-    if (loadsOutside(lower, value)) return null;
+    if (loadsOutside(value)) return null;
     const out: Piece[] = [];
     let last = 0;
     for (const m of value.matchAll(URL_FN)) {
       const [whole, quote, target] = m;
-      const id = target.trim().slice(1);
-      if (!ids.has(id)) continue;
-      out.push(value.slice(last, m.index), `url(${quote}#`, PREFIX, `${id}${quote})`);
+      const fragment = target.trim().slice(1);
+      if (!namesId(fragment, ids)) continue;
+      out.push(value.slice(last, m.index), `url(${quote}#`, PREFIX, `${fragment}${quote})`);
       last = m.index! + whole.length;
     }
     out.push(value.slice(last));
@@ -344,21 +367,67 @@ function serialize(el: SvgElement, ids: Set<string>, out: Piece[]) {
   out.push(`</${el.name}>`);
 }
 
+/** An element's attribute, its name compared in lower case, as an HTML parser reads it. */
+const attrOf = (el: SvgElement, name: string) => el.attrs.find(([k]) => k.toLowerCase() === name)?.[1];
+
+/** The text inside an element. */
+const textOf = (el: SvgElement): string =>
+  el.children.map((c) => (typeof c === 'string' ? c : textOf(c))).join('');
+
 /**
- * The root `<svg>`'s accessible name and role: it keeps its own, and takes
- * `role="img"` and the figure's alt text as its `aria-label` when it has
- * none. With no `viewBox` but a width and a height in user units, it gets
- * the `viewBox` they imply, so it scales to the width of its frame.
+ * The attributes of the root `<svg>`, the one element of a diagram that
+ * takes part in the page's layout:
+ *
+ * - Its `style` and `class` are dropped, so it cannot place itself over the
+ *   page (`position: fixed`) or take the page's own classes. Inside the
+ *   SVG, CSS positioning does not apply, so an element's `style` and
+ *   `class` reach only the drawing.
+ * - It keeps its own accessible name: a nonblank `aria-label`, an
+ *   `aria-labelledby` that names an element with text, or a `<title>` of
+ *   its own with text. An `aria-label` or `aria-labelledby` that names
+ *   nothing is dropped. With no name, it takes the figure's alt text as its
+ *   `aria-label`.
+ * - It keeps its own role. With none, it takes `role="img"`, unless it
+ *   holds a link or an element with a `tabindex`: the content of an image
+ *   is presentational, so those would be stops in the tab order inside an
+ *   image. It then keeps the implicit role of `<svg>`, whose content is not.
+ * - With no `viewBox` but a width and a height in user units, it gets the
+ *   `viewBox` they imply, so it scales to the width of its frame.
  */
-function rootAttrs(attrs: [string, string][], alt: string | undefined): [string, string][] {
-  const has = (name: string) => attrs.some(([k]) => k.toLowerCase() === name.toLowerCase());
-  const value = (name: string) => attrs.find(([k]) => k.toLowerCase() === name.toLowerCase())?.[1];
-  const out = [...attrs];
-  if (!has('role')) out.push(['role', 'img']);
-  if (!has('aria-label') && !has('aria-labelledby') && alt?.trim()) out.push(['aria-label', alt.trim()]);
+function rootAttrs(root: SvgElement, alt: string | undefined): [string, string][] {
+  const has = (name: string) => attrOf(root, name) !== undefined;
+  const byId = new Map(
+    elementsOf(root).flatMap((el): [string, SvgElement][] => {
+      const id = attrOf(el, 'id');
+      return id === undefined ? [] : [[id, el]];
+    }),
+  );
+  const named = (el: SvgElement) => !!(attrOf(el, 'aria-label')?.trim() || textOf(el).trim());
+  const labelled = !!attrOf(root, 'aria-label')?.trim();
+  const labelledBy = (attrOf(root, 'aria-labelledby') ?? '')
+    .split(/\s+/)
+    .some((id) => byId.has(id) && named(byId.get(id)!));
+  const title = root.children.find((c): c is SvgElement => typeof c !== 'string' && c.name === 'title');
+  const titled = !!title && !!textOf(title).trim();
+  // A link the sanitiser keeps: one to a fragment.
+  const isLink = (el: SvgElement) =>
+    el.name === 'a' && ['href', 'xlink:href'].some((k) => attrOf(el, k)?.trim().startsWith('#'));
+  const focusable = elementsOf(root)
+    .slice(1)
+    .some((el) => isLink(el) || attrOf(el, 'tabindex') !== undefined);
+
+  const out = root.attrs.filter(([k]) => {
+    const name = k.toLowerCase();
+    if (name === 'style' || name === 'class') return false;
+    if (name === 'aria-label') return labelled;
+    if (name === 'aria-labelledby') return labelledBy;
+    return true;
+  });
+  if (!has('role') && !focusable) out.push(['role', 'img']);
+  if (!labelled && !labelledBy && !titled && alt?.trim()) out.push(['aria-label', alt.trim()]);
   const size = (v: string | undefined) => (v && /^\s*\d+(\.\d+)?(px)?\s*$/.test(v) ? parseFloat(v) : NaN);
-  const [w, h] = [size(value('width')), size(value('height'))];
-  if (!has('viewBox') && w > 0 && h > 0) out.push(['viewBox', `0 0 ${w} ${h}`]);
+  const [w, h] = [size(attrOf(root, 'width')), size(attrOf(root, 'height'))];
+  if (!has('viewbox') && w > 0 && h > 0) out.push(['viewBox', `0 0 ${w} ${h}`]);
   return out;
 }
 
@@ -369,17 +438,19 @@ function rootAttrs(attrs: [string, string][], alt: string | undefined): [string,
  * `<foreignObject>` and the other elements ELEMENTS leaves out, with their
  * content; every `on*` attribute; an `href` or `xlink:href` that is not a
  * reference to a fragment (`#id`), so no link, `javascript:` URL or file
- * outside the page; namespaced attributes other than NAMESPACED; and CSS
- * that could load anything (`url()` other than `url(#id)`, an escape,
- * `image-set()`, `@import`). Kept: the rest, including `role`, the `aria-*`
- * attributes, `<title>` and `<desc>`.
+ * outside the page; a link's `ping`; namespaced attributes other than
+ * NAMESPACED; CSS, in `style` or a presentation attribute, that could load
+ * anything (`url()` other than `url(#id)`, an escape, `image-set()` and the
+ * other image functions, `@import`); and the root's `style` and `class`
+ * (rootAttrs). Kept: the rest, including `role`, the `aria-*` attributes,
+ * `<title>` and `<desc>`.
  *
  * A file with a `<style>` element is not placed inline: its rules would
  * apply to the whole page, so it is shown as an image, as it was drawn.
  *
  * Every id the diagram declares, and every reference to one (`href="#id"`,
  * `url(#id)`, an `aria-*` id list), is marked to take a prefix, which
- * prefixSvg adds.
+ * prefixSvg adds. A reference's fragment may be percent-encoded.
  */
 export function sanitizeSvg(input: string, { alt }: { alt?: string } = {}): SanitizedSvg {
   let parsed: SvgElement;
@@ -391,10 +462,12 @@ export function sanitizeSvg(input: string, { alt }: { alt?: string } = {}): Sani
   }
   if (parsed.name !== 'svg') return { ok: false, reason: `its root element is <${parsed.name}>, not <svg>` };
   const found = { style: false };
-  const kept = cleanElement({ ...parsed, attrs: rootAttrs(parsed.attrs, alt) }, found)!;
+  const kept = cleanElement(parsed, found)!;
   if (found.style) {
     return { ok: false, reason: 'it has a <style> element, whose rules would apply to the whole page' };
   }
+  // Read from what is kept, so a name in a dropped element is no name.
+  kept.attrs = rootAttrs(kept, alt);
   const ids = new Set(
     elementsOf(kept).flatMap((el) => el.attrs.filter(([k]) => k.toLowerCase() === 'id').map(([, v]) => v)),
   );

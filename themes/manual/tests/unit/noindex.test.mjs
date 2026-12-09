@@ -4,7 +4,7 @@
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { NOINDEX_META, noindexMatcher } from '../../app/noindex.ts';
+import { NOINDEX_META, noindexCoversSite, noindexMatcher } from '../../app/noindex.ts';
 
 /** Assert which of `paths` the option's prefixes match, and that the rest are not matched. */
 function expectMatches(option, baseurl, matched, unmatched) {
@@ -82,26 +82,39 @@ test('`/` matches every page, the index included', () => {
 test('the base URL is removed from the front of a prefix', () => {
   // Written as the address bar shows it, under the site's base URL.
   for (const base of ['/manual', '/manual/', 'manual', ' /manual ']) {
-    expectMatches(['/manual/drafts/'], base, ['/drafts/', '/drafts/x/', '/manual/drafts/x/'], ['/', '/x/', '/manual/x/']);
+    expectMatches(['/manual/drafts/'], base, ['/drafts/', '/drafts/x/'], ['/', '/x/', '/manual/x/', '/manual/drafts/']);
   }
   // A base of more than one segment.
-  expectMatches(['/a/b/drafts'], '/a/b', ['/drafts/', '/a/b/drafts/x/'], ['/a/drafts/', '/b/drafts/']);
+  expectMatches(['/a/b/drafts'], '/a/b', ['/drafts/', '/drafts/x/'], ['/a/drafts/', '/b/drafts/', '/a/b/drafts/x/']);
 });
 
-test('the base URL is removed from the front of a path', () => {
-  expectMatches(['drafts/'], '/manual', ['/manual/drafts/', '/manual/drafts/x/', '/drafts/'], ['/manual/', '/manual/x/']);
+test('a page path is matched as it is: it is below the base URL already', () => {
+  // The router's pathname and sitemap.xml's paths do not carry the base, so
+  // a path that starts with it is in the site's folder of that name.
+  expectMatches(['drafts/'], '/manual', ['/drafts/', '/drafts/x/'], ['/manual/drafts/', '/manual/drafts/x/', '/manual/', '/manual/x/']);
 });
 
-test('a base URL that does not lead a path or prefix leaves it as it is', () => {
+test('a base URL that does not lead a prefix leaves it as it is', () => {
   expectMatches(['/manuals/drafts/'], '/manual', ['/manuals/drafts/'], ['/drafts/']);
   expectMatches(['drafts/'], '/manual', ['/drafts/'], ['/manuals/drafts/', '/other/drafts/']);
 });
 
-test('a path or prefix that is just the base URL keeps it', () => {
-  // The router hands over paths below the base, so `/manual/` is the site's
-  // own `manual/` folder: an exact match is not the site root.
-  expectMatches(['/manual/'], '/manual', ['/manual/', '/manual/manual/'], ['/', '/drafts/']);
-  expectMatches(['/'], '/manual', ['/manual'], []);
+test("a prefix that is just the base URL names the site's own folder of that name", () => {
+  // Not the site root, which is `/`: an exact match keeps the base.
+  expectMatches(['/manual/'], '/manual', ['/manual/', '/manual/x/', '/manual/manual/'], ['/', '', '/drafts/', '/x/']);
+  expectMatches(['/'], '/manual', ['/', '/manual', '/x/'], []);
+});
+
+test('a first folder named as the base URL is a folder like any other', () => {
+  // The site's `manual/` folder, under the base URL `/manual`: its index
+  // page and a page below it, listed by naming the folder ...
+  for (const prefix of ['/manual/', 'manual', '/manual']) {
+    expectMatches([prefix], '/manual', ['/manual/', '/manual', '/manual/x/', '/manual/x/y'], ['/', '/x/']);
+  }
+  // ... or one page below it, written as the address bar shows it.
+  expectMatches(['/manual/manual/x/'], '/manual', ['/manual/x/', '/manual/x/y/'], ['/manual/', '/x/']);
+  // A prefix below the base does not reach into that folder.
+  expectMatches(['drafts/'], '/manual', ['/drafts/'], ['/manual/drafts/', '/manual/drafts/intro/']);
 });
 
 test('no base URL, or an empty one, removes nothing', () => {
@@ -117,4 +130,38 @@ test('the paths getSiteSlugs gives the sitemap: the index is the empty string', 
     slugs.filter((path) => !listed(path)),
     ['', '/how-it-works', '/review-round'],
   );
+});
+
+test('the whole site: a list with `/` in it, however it is written', () => {
+  for (const option of [['/'], '/', ['//'], [' / '], ['drafts/', '/'], ['', '/', 3]]) {
+    for (const base of [undefined, '', '/manual', '/a/b']) {
+      assert.equal(noindexCoversSite(option, base), true, `${JSON.stringify(option)} under ${base}`);
+    }
+  }
+});
+
+test('not the whole site: no option, or prefixes that cover some pages only', () => {
+  for (const option of [undefined, null, [], '', [''], ['  '], [null, 3], ['elements/'], ['elements/', '/vocabulary'], 'drafts']) {
+    for (const base of [undefined, '/manual']) {
+      assert.equal(noindexCoversSite(option, base), false, `${JSON.stringify(option)} under ${base}`);
+    }
+  }
+  // A prefix that is just the base URL names the site's `manual/` folder.
+  assert.equal(noindexCoversSite(['/manual/'], '/manual'), false);
+  assert.equal(noindexCoversSite(['/manual'], '/manual/'), false);
+});
+
+test('the whole site exactly when the matcher matches every page', () => {
+  const pages = ['/', '', '/manual/', '/manual/x/', '/drafts/', '/elements/callouts/', '/a/b/c/'];
+  const options = [['/'], ['elements/'], ['/manual/'], ['/manual/drafts/'], ['drafts/', '/'], [], ['manual', 'drafts', 'elements', 'a']];
+  for (const option of options) {
+    for (const base of [undefined, '/manual']) {
+      const listed = noindexMatcher(option, base);
+      assert.equal(
+        noindexCoversSite(option, base),
+        pages.every((path) => listed(path)),
+        `${JSON.stringify(option)} under ${base}`,
+      );
+    }
+  }
 });

@@ -9,8 +9,15 @@ project:
   description: The process and procedures for the translators and editors who review the translated editions of QuantEcon's lectures.
   # mystmd copies this into every page that sets no `date` of its own. The
   # theme shows only a page's own date as "Last updated", so the element
-  # pages show none. No page sets this day.
+  # pages show none. No page sets this day. tests/serve.sh drops this line
+  # for one test site (NO_PROJECT_DATE).
   date: 2026-10-01
+  # The repository the fixture is in. From it, mystmd gives each page an
+  # edit URL, its file there, which the theme shows as "Edit this page".
+  # `edit_url: null` turns that off for every page, as a manual whose
+  # repository readers cannot see turns it off. review-round.md sets its own.
+  github: https://github.com/QuantEcon/quantecon-theme.mystmd
+  edit_url: null
   # mystmd needs a file first, so the index page stands before the groups.
   toc:
     - file: index.md
@@ -23,6 +30,10 @@ project:
     - title: Reviewing a lecture
       children:
         - file: review-round.md
+        # A page that is not here, as a toc `url:` entry: the rail lists it
+        # as a link out of the site, and the previous and next links skip it.
+        - title: Reading a review pull request
+          url: https://quantecon.github.io/project-translation/reading-a-pr.html
         - file: reviewing-on-github.md
     - title: Reference
       children:
@@ -35,6 +46,7 @@ project:
         - file: elements/steps.md
         - file: elements/reference.md
         - file: elements/diagrams.md
+        - file: elements/cards.md
 # Keep `site` the last block: tests/serve.sh appends site options to it.
 site:
   template: __THEME__
