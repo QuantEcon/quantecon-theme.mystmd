@@ -52,14 +52,17 @@ that repository.
 Every page, the error pages included, sits in one shell:
 
 - **The header**, which stays at the top: the QuantEcon mark, the word
-  "QuantEcon" and the manual's name, the
-  "In development" chip on a manual still being written
-  ([A section in development](#a-section-in-development)), search, the
-  light/dark toggle and, below 900px, a **Contents** button.
+  "QuantEcon" and the manual's name, the "In development" chip on a manual
+  still being written ([A section in development](#a-section-in-development)),
+  search, the light/dark toggle and, below 900px, a **Contents** button.
 - **The contents**, from the `toc` in `myst.yml`: the index page first, named
   by its `short_title` (else its `title`), then each `title:` group as a
-  heading over its pages, with the current page marked. Below 900px they are a
-  drawer under the header; without scripts they follow the text.
+  heading over its pages, with the current page marked. They are one level
+  deep: a `title:` inside a group starts a group of its own, and pages nested
+  under a page are listed flat. A toc `url:` entry is listed where it stands,
+  with an arrow, and opens in a new tab unless it sets `open_in_same_tab`.
+  Below 900px the contents are a drawer under the header; without scripts
+  they follow the text.
 - **The page header**: the page's contents group as an eyebrow (none on the
   index), the title, the `subtitle` as a lede, and the `date` as "Last
   updated" ([Page frontmatter](#page-frontmatter)).
@@ -68,8 +71,10 @@ Every page, the error pages included, sits in one shell:
 - **Edit this page**, at the foot of the text, when the page has an edit URL
   ([The "Edit this page" link](#the-edit-this-page-link)).
 - **On this page**, from 1200px: the page's `##` headings when there are two
-  or more, with the one being read marked.
-- **Previous and Next**, in contents order.
+  or more, with the one being read marked: the first heading between the foot
+  of the header and 40% of the way down the window, or, while none is there,
+  the last one marked. A long outline scrolls on its own.
+- **Previous and Next**, in contents order, past any toc `url:` entry.
 - **The footer**: the manual's `footer` part, or its name
   ([Template part](#template-part)).
 
@@ -118,9 +123,9 @@ the theme's own.
 
 | Option | Value | Default | What it does |
 | ------ | ----- | ------- | ------------ |
-| `default_color_scheme` | `light`, `dark` or `system` | `light` | The colour scheme a reader sees until they choose one with the toggle. `system` follows the reader's operating system, and any other value is read as `system`. A reader's own choice is saved in their browser and wins. |
+| `default_color_scheme` | `light`, `dark` or `system`, in any case | `light` | The colour scheme a reader sees until they choose one with the toggle. `system` follows the reader's operating system, and any other value is read as `light`. A reader's own choice is saved in their browser and wins. |
 | `noindex` | a list of site paths, or one path | none | Keeps the pages at and below those paths out of search engines. With `/` listed, the header shows an "In development" chip too ([A section in development](#a-section-in-development)). |
-| `favicon` | a file, relative to `myst.yml` | MyST's favicon | Served as `/favicon.ico`. |
+| `favicon` | a file, relative to `myst.yml` | MyST's favicon | Served as `favicon.ico` at the site's root, under its base URL if it has one, and linked from every page. |
 | `analytics_google` | a Google Analytics key | none | Adds Google Analytics to every page. |
 | `analytics_plausible` | a Plausible domain | none | Adds Plausible Analytics to every page. |
 
@@ -153,8 +158,8 @@ footer and on pages alike.
 Each MyST example below is copied from a page of the fixture manual in
 [`tests/fixture`](./tests/fixture), which the theme's tests build and check,
 so a local build of the fixture shows how it is drawn. The element pages are
-`elements/callouts.md`, `elements/steps.md`, `elements/reference.md` and
-`elements/diagrams.md`.
+`elements/callouts.md`, `elements/steps.md`, `elements/reference.md`,
+`elements/diagrams.md` and `elements/cards.md`.
 
 ### Page frontmatter
 
@@ -173,8 +178,8 @@ date: 2026-10-23
   "Welcome".
 - `subtitle` is the lede under the title.
 - `description` is the page's meta description.
-- `date` is shown under the lede as "Last updated 2026-10-23". A page without
-  one shows no date.
+- `date` is shown under the lede as "Last updated 2026-10-23", or under the
+  title on a page with no `subtitle`. A page without one shows no date.
 
 Set `date` on each page, as a plain `YYYY-MM-DD`:
 
@@ -199,13 +204,15 @@ the surface or caution:
 | `{note}` | the accent tint, labelled "Note" |
 | `{important}` | the accent tint with an accent border and a filled label |
 | `{tip}`, `{seealso}`, `{hint}` | the surface colour, labelled "Tip", "See also" or "Hint" |
-| `{admonition}` with `:class: rule` | the caution tint, labelled "Rule", with the whole title in the caution colour |
+| `{admonition}`, or a callout of any kind, with `:class: rule` | the caution tint, labelled "Rule", with the whole title in the caution colour |
 | `{warning}`, `{caution}`, `{attention}`, `{danger}`, `{error}` | the caution tint, with the kind's label |
 | `{admonition}` with a title | the surface colour, with the title and no label |
 | `{admonition}` with a title and `:class: tip` (or another kind) | that kind's callout, with the title |
 
-The title follows the label unless it only repeats the kind's name. A callout
-with a `:label:` can be linked to as `[text](#label)`.
+The title follows the label unless it only repeats the kind's name, or, on a
+rule, the directive's: a `{warning}` with `:class: rule` and no title of its
+own is labelled "Rule" alone. A callout inside another keeps its own kind's
+look. A callout with a `:label:` can be linked to as `[text](#label)`.
 
 A note, with a title:
 
@@ -270,8 +277,9 @@ Ask on the line your question is about, in a plain comment with no suggestion in
 :::
 ```
 
-A dropdown, which shows only its title until the reader opens it (add
-`:open:` to start it open):
+A dropdown shows only its title until the reader opens it (add `:open:` to
+start it open). A plain `{admonition}` dropdown with no title opens from a row
+labelled "Details". A note as a dropdown:
 
 ```markdown
 :::{note} When sync starts
@@ -298,9 +306,10 @@ a line of its own.
 ```
 
 A list inside a step keeps its own markers and numbers, and a step can run to
-more than one paragraph. To stop a procedure for a note, close the `div`,
-write the note, and continue in a new `steps` div whose list starts at the
-next number; its markers count on from there:
+more than one paragraph. A step is no wider than the list: a code block or a
+table in it that is wider scrolls inside its own frame. To stop a procedure
+for a note, close the `div`, write the note, and continue in a new `steps` div
+whose list starts at the next number; its markers count on from there:
 
 ```markdown
 :::{note}
@@ -317,9 +326,10 @@ To change several lines together, click the blue **+** beside the first line and
 ### Tables
 
 A pipe table or a `{list-table}` sits in a frame, with its header row in
-muted capitals on the surface colour. A table wider than the column scrolls
-sideways inside its frame; while it does, the frame is a region named
-"Scrollable table" that a keyboard can reach and scroll.
+muted capitals on the surface colour; code and keys in it keep their own case.
+A table wider than the column scrolls sideways inside its frame; while it
+does, the frame is a region named "Scrollable table" that a keyboard can reach
+and scroll.
 
 ```markdown
 | What | Where | Use it for |
@@ -484,14 +494,20 @@ A diagram is drawn into the page when its SVG file:
 Any other diagram is shown as an ordinary image, in the colours it was drawn
 in, inside the same frame, and the build logs one warning for it, such as
 `The diagram diagrams/x.svg is shown as an image: it is larger than 256 KiB.`
+A link preview of another project's page, which the browser fetches from that
+project's site, shows its diagrams as images too: their markup has not been
+through this site's checks. An image in a diagram figure's caption or legend
+is an ordinary image.
 
 Before drawing a diagram, the theme keeps only the SVG elements and attributes
 it knows. Scripts, event handlers, `<foreignObject>`, animation, links out of
-the file and CSS that could load a file are removed. Every `id` in the SVG,
-and every reference to one (`url(#…)`, `href="#…"`, the `aria-*` id lists),
-gets a prefix of its own each time the diagram is drawn, so two diagrams on a
-page, one diagram drawn twice, or a diagram and its link preview never share
-an id.
+the file and a link's `ping`, and CSS that could load a file, in `style` or in
+a presentation attribute, are removed, and so are the root `<svg>`'s own
+`style` and `class`, so a diagram cannot place itself over the page. Every
+`id` in the SVG, and every reference to one (`url(#…)`, `href="#…"`, the
+`aria-*` id lists), percent-encoded or not, gets a prefix of its own each time
+the diagram is drawn, so two diagrams on a page, one diagram drawn twice, or a
+diagram and its link preview never share an id.
 
 The SVG keeps its own accessible name: an `aria-label`, an `aria-labelledby`
 that points at text in the file, or a `<title>` of its own. Without one, the
@@ -500,10 +516,10 @@ figure's `:alt:` becomes its `aria-label`; an `aria-label` or
 `role`, and without one gets `role="img"`, unless it holds a link or an
 element with a `tabindex`: an image's content is hidden from assistive
 technology. A file with a `width` and `height` but no `viewBox` gets one, so
-it scales. A diagram fills the column and is at
-least 600px wide: on a narrow screen it scrolls inside its frame, which is
-then a region named "Scrollable diagram". `:width:` and `:align:` are ignored.
-A figure without the class `diagram` is an ordinary image.
+it scales. A diagram fills the column and is at least 600px wide: on a narrow
+screen it scrolls inside its frame, which is then a region named "Scrollable
+diagram". `:width:` and `:align:` are ignored. A figure without the class
+`diagram` is an ordinary image.
 
 ### The home page's cards
 
@@ -535,8 +551,12 @@ How to suggest changes and approve, step by step.
   1", "Step 2" and so on in the accent. The labels are drawn by the
   stylesheet and hidden from screen readers, which announce the list's length
   and each card's place in it instead.
-- A card's `:link:` makes the whole card one link: to a page of the manual, or
-  to a URL, which opens in a new tab.
+- Only a grid's class makes a path: a card with the class `path` of its own is
+  an ordinary card, and so are the cards of a grid inside a step.
+- A card's `:link:` makes the whole card one link: to a page of the manual, in
+  place, or to a URL or a file, in a new tab. A card that opens in a new tab
+  has an arrow after its title, and "(opens in a new tab)", hidden on screen,
+  at the end of its link's name.
 - A grid's four numbers are its columns below 768px, from 768px, from 1024px
   and from 1280px.
 
@@ -544,8 +564,11 @@ Every other card is drawn as the home page's language cards are: the title
 large, a line of bold text alone as a second name, and the rest of the text
 small and muted. A linked card takes the accent border and a shadow on hover.
 A card's header (`^^^` or `:header:`) and footer (`+++` or `:footer:`) are
-bands on the surface colour. The fixture's home page puts five of these cards
-in a `::::{grid} 2 2 3 5`; this is one:
+bands on the surface colour, read with the rest of a linked card. A card
+outside a grid stands apart from the blocks around it, in a list, a callout,
+a tab, a dropdown or a div too; `elements/cards.md` has each of these. The
+fixture's home page puts five of these cards in a `::::{grid} 2 2 3 5`; this
+is one:
 
 ```markdown
 :::{card} 日本語
@@ -590,12 +613,19 @@ site:
 - A page at or below a listed path is left out of `sitemap.xml` and carries
   this tag: `<meta name="robots" content="noindex">`. It stays in the
   contents, the previous and next links, link previews and the manual's own
-  search: only search engines are asked to leave it out.
+  search: only search engines are asked to leave it out. The tag goes by the
+  page's own path, so the page carries it at every address `myst start`
+  serves it at.
 - A path is the one in the page's URL, matched by whole segments and by case:
   `drafts` covers `/drafts/` and `/drafts/intro/`, but not `/drafts-old/` or
-  `/Drafts/`. Leading and trailing slashes and the site's base URL make no
-  difference, and `/` covers every page, the index included. One path can be
-  given without a list.
+  `/Drafts/`. Leading and trailing slashes make no difference, and `/` covers
+  every page, the index included. One path can be given without a list.
+- A page's path is matched as it is below the site's base URL. A path in
+  `noindex` may also be written with the base URL in front, as the address bar
+  shows it: the base is taken off only where another segment follows it. So
+  with `BASE_URL=/manual`, `/manual/drafts/` means `drafts/`, `/manual/` means
+  the site's own `manual/` folder and every page in it, and `/` means the
+  whole site.
 - A page's URL is under its folder only with `folders: true`. Without it,
   `drafts/intro.md` is served at `/intro/`, and `drafts/` matches nothing.
   mystmd writes URLs in lower case and drops leading numbers from file names,
@@ -719,12 +749,16 @@ The faces, type steps and measures are the same in both modes:
   `--qm-accent-rule`, `--qm-caution-rule`) are decorative and not tested.
 - **Keyboard.** A skip link to the text comes first. Focus shows the accent
   ring. The contents drawer closes on Escape and gives focus back to its
-  button. A table or diagram that scrolls is a named region in the tab order.
-- **Screen readers.** A callout's label is real text. The start-here cards are
-  a list. A diagram keeps its SVG's own name (an `aria-label`, an
-  `aria-labelledby` or a `<title>`), or takes the figure's `:alt:`.
-- **Without scripts**, diagrams are still drawn in the page's colours, and
-  below 900px the contents follow the text.
+  button. A table, code block or diagram that scrolls is a named region in the
+  tab order.
+- **Screen readers.** A callout's label is real text. A step list and the
+  start-here cards are lists, with each item's place in them, in WebKit too.
+  A link that opens a new tab says so in its name: a toc `url:` entry, the
+  edit link and a card. A diagram keeps its SVG's own name (an `aria-label`,
+  an `aria-labelledby` or a `<title>`), or takes the figure's `:alt:`.
+- **Without scripts**, diagrams are still drawn in the page's colours, the
+  page date and the "In development" chip are in the page, and below 900px the
+  contents follow the text.
 
 ## Fonts
 
@@ -738,9 +772,9 @@ The `woff2` files are in [`styles/fonts`](./styles/fonts) and their
 `@font-face` rules in [`styles/fonts.css`](./styles/fonts.css). Both are under
 the SIL Open Font License. The licences are in [`public/fonts`](./public/fonts)
 and ship in the bundle; a site serves them at
-`/fonts/OFL-atkinsonhyperlegiblenext.txt` and `/fonts/OFL-ibmplexmono.txt`. No
-other font ships, and no page requests a font or a stylesheet from another
-site.
+`fonts/OFL-atkinsonhyperlegiblenext.txt` and `fonts/OFL-ibmplexmono.txt`,
+under its base URL. No other font ships, and no page requests a font or a
+stylesheet from another site.
 
 ## Development
 
@@ -758,9 +792,10 @@ npm run test:e2e -w themes/manual
 file a release will attach.
 
 - **Unit tests** (`tests/unit`, on Node 24, which `.nvmrc` pins): the
-  contents, the outline, the title, callouts, blocks, cards, dates, `noindex`,
-  the diagram loader and the SVG sanitiser, the font files, contrast, and this
-  README.
+  contents, the outline, the title, the colour-scheme option, callouts,
+  blocks, cards, dates, the edit URL, `noindex`, the diagram loader and the
+  SVG sanitiser, the font files, contrast, the smoke check's own failure
+  message, and this README.
   `readme.test.mjs` fails unless every option and part in `template.yml` has
   a row under [Site options](#site-options), every token in
   `styles/tokens.css` is in the tables above with its values, no other
@@ -772,16 +807,21 @@ file a release will attach.
   fixture with `myst start` from the built theme, checks its index page, and
   fails if mystmd reports an unknown directive or role, which keeps the
   fixture to stock MyST.
-- **The Playwright tests** (`tests/e2e`, Chromium) build the fixture four
-  ways (`tests/serve.sh`): with `myst start`; as a static export with
-  `default_color_scheme: dark`; and with `folders: true` and `noindex`, both
-  with `myst start` and as a static export. They check the shell at 390, 768
-  and 1280px, each element in both modes, the colour scheme, the requests a
-  page makes, and `noindex`.
+- **The Playwright tests** (`tests/e2e`, Chromium) serve the fixture seven
+  ways (`tests/serve.sh`, `tests/e2e/sites.ts`): with `myst start`; as static
+  exports with `default_color_scheme` set to `dark`, to `system` with
+  `noindex: [/]`, and to a misspelt value with no project `date` and one page
+  without its `subtitle`; as a static export for a base URL, served under it,
+  with a `noindex` path written with the base URL in front; and with
+  `folders: true` and `noindex`, both with `myst start` and as a static
+  export. They check the shell at 390, 768 and 1280px, each element in both
+  modes, the colour scheme, page dates, the edit link, the requests a page
+  makes, links and the icon under a base URL, and `noindex` and the chip.
 
-CI runs all three in the `manual` job ("Manual theme"). The pull-request
-preview builds the operations manual (QuantEcon/manual) with the pull
-request's theme, at `pr-preview/pr-<n>/manual/`.
+CI runs all three in the `manual` job ("Manual theme"), on the current mystmd
+release. The pull-request preview builds the operations manual
+(QuantEcon/manual), from its default branch, with the pull request's theme,
+at `pr-preview/pr-<n>/manual/`.
 
 [#329]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/329
 [#333]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/333
