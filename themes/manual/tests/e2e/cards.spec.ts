@@ -13,12 +13,18 @@ import { DARK_SITE, SITE } from './sites';
  *   - the language cards, a `{grid} 2 2 3 5`: three linked, two not, each
  *     with its own name large, its English name bold and its phase muted;
  *
+ * and on the fixture's element page, elements/cards.md: cards with a
+ * header, a footer and a class, linked to a site, to a file or to nothing,
+ * and a reading path with a step that has no page;
+ *
  * against the tokens in tests/card-colours.ts. Each grid keeps the columns
  * its author set, which the stock grid renderer lays out at Tailwind's
  * 768, 1024 and 1280px widths.
  */
 
 const HOME = '/';
+/** The fixture's element page of cards (elements/cards.md). */
+const CARDS = '/cards/';
 
 /** The start-here list, in order: each card's title, its page and its description. */
 const STEPS = [
@@ -103,6 +109,14 @@ function tokens(page: Page) {
 }
 
 const pathList = (page: Page) => page.locator('main ol.myst-grid.path');
+/** The card whose own title is exactly `title`. */
+const cardTitled = (page: Page, title: string) =>
+  page
+    .locator('main .qm-card__title')
+    .filter({ hasText: new RegExp(`^${title}$`) })
+    .locator('xpath=../..');
+/** The tag and classes of each of an element's children, as `tag.class class`. */
+const childTags = (el: Element) => [...el.children].map((c) => `${c.tagName.toLowerCase()}.${c.className}`);
 const languageGrid = (page: Page) => page.locator('main .myst-grid:not(.path)');
 
 /** How many columns a grid's items fall in: their distinct left edges. */
@@ -111,11 +125,12 @@ function columns(page: Page, items: string) {
 }
 
 /**
- * The text of each step's label, as Chromium lays it out: the `::before` of
- * each card's body in the path (a CSS counter, whose value no DOM API
- * gives), read from a DOM snapshot, in page order.
+ * The label drawn above each card's body on the page, in page order, as
+ * Chromium lays it out: the text of the body's `::before` (a CSS counter,
+ * whose value no DOM API gives), read from a DOM snapshot, or '' for a
+ * body that has none.
  */
-async function stepLabels(page: Page) {
+async function cardLabels(page: Page) {
   const client = await page.context().newCDPSession(page);
   const { documents, strings } = await client.send('DOMSnapshot.captureSnapshot', { computedStyles: [] });
   await client.detach();
@@ -127,17 +142,24 @@ async function stepLabels(page: Page) {
     for (let i = 0; i < attrs.length; i += 2) if (str(attrs[i]) === 'class') return str(attrs[i + 1]).split(/\s+/);
     return [];
   };
-  const inPath = (n: number): boolean => n >= 0 && (classes(n).includes('path') || inPath(parent[n]));
   const text = new Map<number, string>();
   layout.nodeIndex.forEach((n, k) => text.set(n, (text.get(n) ?? '') + str(layout.text[k])));
-  const labels: string[] = [];
+  const before = new Map<number, string>();
   nodes.pseudoType!.index.forEach((n, k) => {
-    const body = parent[n];
-    if (str(nodes.pseudoType!.value[k]) === 'before' && classes(body).includes('qm-card__body') && inPath(body)) {
-      labels.push(text.get(n) ?? '');
-    }
+    if (str(nodes.pseudoType!.value[k]) === 'before') before.set(parent[n], text.get(n) ?? '');
   });
-  return labels;
+  // The snapshot lists the nodes in document order.
+  return parent.flatMap((_, n) => (classes(n).includes('qm-card__body') ? [before.get(n) ?? ''] : []));
+}
+
+/** Each card body's label on the page (cardLabels), by the card's title. */
+async function labelsByTitle(page: Page) {
+  const titles = await page
+    .locator('main .qm-card__body')
+    .evaluateAll((els) => els.map((el) => el.querySelector(':scope > .qm-card__title')?.textContent ?? ''));
+  const labels = await cardLabels(page);
+  expect(labels).toHaveLength(titles.length);
+  return new Map(titles.map((title, i) => [title, labels[i]]));
 }
 
 for (const { scheme, site } of SCHEMES) {
@@ -165,7 +187,11 @@ for (const { scheme, site } of SCHEMES) {
           await expect(card.locator('.qm-card__title')).toHaveText(step.title);
           await expect(card.locator('.qm-card__body > p')).toHaveText([step.description]);
         }
-        expect(await stepLabels(page)).toEqual(['STEP 1', 'STEP 2', 'STEP 3', 'STEP 4']);
+        // The steps' labels, and none on the language cards.
+        expect(await cardLabels(page)).toEqual([
+          ...STEPS.map((_, i) => `STEP ${i + 1}`),
+          ...LANGUAGES.map(() => ''),
+        ]);
         expect(await columns(page, 'main ol.path > li')).toBe(steps);
         expect(errors).toEqual([]);
       });
@@ -364,3 +390,140 @@ test.describe("the home page's title", () => {
     expect(await width('main .qm-doc-header')).toBe(await width('main .qm-doc-body'));
   });
 });
+
+for (const { scheme, site } of SCHEMES) {
+  test.describe(`the cards page in ${scheme} mode`, () => {
+    test('a card with a header, a footer and a class, linked to a site, which opens in a new tab', async ({ page }) => {
+      const errors = watchErrors(page);
+      await open(page, `${site}${CARDS}`, scheme);
+      const card = cardTitled(page, 'Review by hand');
+      await expect(card).toHaveCount(1);
+      expect(await card.evaluate((el) => [el.tagName, [...el.classList]])).toEqual(['A', ['qm-card', 'featured']]);
+      await expect(card).toHaveAttribute('href', 'https://quantecon.github.io/project-translation/review-by-hand.html');
+      await expect(card).toHaveAttribute('target', '_blank');
+      await expect(card).toHaveAttribute('rel', 'noopener noreferrer');
+      // Its parts in order, the `:header:` and `:footer:` options as bands.
+      expect(await card.evaluate(childTags)).toEqual([
+        'header.qm-card__header',
+        'div.qm-card__body',
+        'footer.qm-card__footer',
+      ]);
+      await expect(card.locator(':scope > .qm-card__header')).toHaveText('Rule');
+      await expect(card.locator(':scope > .qm-card__body > .qm-card__title')).toHaveText('Review by hand');
+      await expect(card.locator(':scope > .qm-card__body > p')).toHaveText([
+        'Make every suggestion yourself, without AI tools or machine translation.',
+      ]);
+      await expect(card.locator(':scope > .qm-card__footer')).toHaveText('For every review round');
+      expect(errors).toEqual([]);
+    });
+
+    test('a card with a header and a footer around ^^^ and +++, and no link', async ({ page }) => {
+      await open(page, `${site}${CARDS}`, scheme);
+      const card = cardTitled(page, 'Glossaries');
+      await expect(card).toHaveCount(1);
+      expect(await card.evaluate((el) => [el.tagName, el.className])).toEqual(['DIV', 'qm-card']);
+      await expect(card.locator('a')).toHaveCount(0);
+      expect(await card.evaluate(childTags)).toEqual([
+        'header.qm-card__header',
+        'div.qm-card__body',
+        'footer.qm-card__footer',
+      ]);
+      await expect(card.locator(':scope > .qm-card__header')).toHaveText('Reference');
+      await expect(card.locator(':scope > .qm-card__body > p')).toHaveText([
+        'One file for each language, with the terms the engine uses.',
+      ]);
+      await expect(card.locator(':scope > .qm-card__footer')).toHaveText('Updated after each review');
+    });
+
+    test("a header and a footer are bands on the surface, in the muted text, ruled off from the card's body", async ({
+      page,
+    }) => {
+      await open(page, `${site}${CARDS}`, scheme);
+      const t = await tokens(page);
+      const bands = page.locator('main .qm-card > :is(.qm-card__header, .qm-card__footer)');
+      await expect(bands).toHaveCount(4);
+      for (const band of await bands.all()) {
+        await expect(band).toHaveCSS('background-color', t[CARD_COLOURS.band.background]);
+        await expect(band).toHaveCSS('color', t[CARD_COLOURS.band.text]);
+        await expect(band).toHaveCSS('font-size', '14px');
+        await expect(band).toHaveCSS('padding', `${0.45 * 16}px 16px`);
+        await expect(band.locator(':scope > p')).toHaveCSS('margin', '0px');
+      }
+      for (const header of await page.locator('main .qm-card > .qm-card__header').all()) {
+        await expect(header).toHaveCSS('border-bottom', `1px solid ${t[CARD_COLOURS.band.border]}`);
+        await expect(header).toHaveCSS('border-top-width', '0px');
+      }
+      for (const footer of await page.locator('main .qm-card > .qm-card__footer').all()) {
+        await expect(footer).toHaveCSS('border-top', `1px solid ${t[CARD_COLOURS.band.border]}`);
+        await expect(footer).toHaveCSS('border-bottom-width', '0px');
+      }
+      // A card's class does not change how it is drawn.
+      const featured = page.locator('main .qm-card.featured');
+      await expect(featured).toHaveCSS('background-color', t[CARD_COLOURS.card.background]);
+      await expect(featured).toHaveCSS('border-top-color', t[CARD_COLOURS.card.border]);
+    });
+
+    test('a card that links to a file opens the file in a new tab', async ({ page }) => {
+      await open(page, `${site}${CARDS}`, scheme);
+      const card = cardTitled(page, 'The suggestion button');
+      expect(await card.evaluate((el) => el.tagName)).toBe('A');
+      await expect(card).toHaveAttribute('href', /\/suggestion-button-[0-9a-f]+\.svg$/);
+      await expect(card).toHaveAttribute('target', '_blank');
+      await expect(card).toHaveAttribute('rel', 'noopener noreferrer');
+      const href = await card.evaluate((el) => (el as HTMLAnchorElement).href);
+      const response = await page.request.get(href);
+      expect(response.status()).toBe(200);
+      expect(await response.text()).toContain('<svg');
+    });
+
+    test("a reading path's step with no page is a card that is not a link, numbered with the others", async ({
+      page,
+    }) => {
+      await open(page, `${site}${CARDS}`, scheme);
+      const t = await tokens(page);
+      const items = pathList(page).first().locator(':scope > li');
+      await expect(items).toHaveCount(3);
+      expect(
+        await items.evaluateAll((lis) => lis.map((li) => [li.children.length, li.firstElementChild?.tagName])),
+      ).toEqual([
+        [1, 'A'],
+        [1, 'DIV'],
+        [1, 'A'],
+      ]);
+      await expect(items.nth(0).locator(':scope > a')).toHaveAttribute('href', /^\/how-it-works\/?$/);
+      await expect(items.nth(2).locator(':scope > a')).toHaveAttribute('href', /^\/review-round\/?$/);
+      await expect(items.nth(1).locator('a')).toHaveCount(0);
+      const labels = await labelsByTitle(page);
+      const steps = ['How an edition is built', 'Your language’s page', 'How a review round works'];
+      expect(steps.map((title) => labels.get(title))).toEqual(['STEP 1', 'STEP 2', 'STEP 3']);
+      // Drawn as the linked steps are, and still under the pointer.
+      const unlinked = items.nth(1).locator(':scope > div.qm-card');
+      await expect(unlinked.locator('.qm-card__title')).toHaveCSS('font-size', '17px');
+      await expect(unlinked.locator('.qm-card__title')).toHaveCSS('font-weight', '720');
+      await expect(unlinked.locator('.qm-card__body > p')).toHaveCSS('color', t[CARD_COLOURS.text.text]);
+      await unlinked.hover();
+      await page.waitForTimeout(50);
+      const drawn = await unlinked.evaluate((el) => {
+        const s = getComputedStyle(el);
+        return [s.borderTopColor, s.boxShadow];
+      });
+      expect(drawn).toEqual([t[CARD_COLOURS.card.border], 'none']);
+    });
+
+    test("nothing is wider than the window at 390px, and every card's text fits inside it", async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 900 });
+      await open(page, `${site}${CARDS}`, scheme);
+      const [scrollWidth, innerWidth] = await page.evaluate(() => [
+        document.documentElement.scrollWidth,
+        window.innerWidth,
+      ]);
+      expect(scrollWidth).toBeLessThanOrEqual(innerWidth);
+      for (const card of await page.locator('main .qm-card').all()) {
+        const fits = await card.evaluate((el) =>
+          [el, ...el.querySelectorAll('*')].every((e) => e.scrollWidth <= e.clientWidth || e.clientWidth === 0),
+        );
+        expect(fits).toBe(true);
+      }
+    });
+  });
+}
