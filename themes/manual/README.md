@@ -52,8 +52,10 @@ that repository.
 Every page, the error pages included, sits in one shell:
 
 - **The header**, which stays at the top: the QuantEcon mark and the manual's
-  name (the project's `title`, with a leading "QuantEcon" set apart), search,
-  the light/dark toggle and, below 900px, a **Contents** button.
+  name (the project's `title`, with a leading "QuantEcon" set apart), the
+  "In development" chip on a manual still being written
+  ([A section in development](#a-section-in-development)), search, the
+  light/dark toggle and, below 900px, a **Contents** button.
 - **The contents**, from the `toc` in `myst.yml`: the index page first, named
   by its `short_title` (else its `title`), then each `title:` group as a
   heading over its pages, with the current page marked. Below 900px they are a
@@ -63,6 +65,8 @@ Every page, the error pages included, sits in one shell:
   updated" ([Page frontmatter](#page-frontmatter)).
 - **The text**, about 70 characters wide. Each `##` and `###` heading has a `#`
   link to itself, shown on hover or keyboard focus.
+- **Edit this page**, at the foot of the text, when the page has an edit URL
+  ([The "Edit this page" link](#the-edit-this-page-link)).
 - **On this page**, from 1200px: the page's `##` headings when there are two
   or more, with the one being read marked.
 - **Previous and Next**, in contents order.
@@ -74,6 +78,28 @@ project's `title`: "Reviewing on GitHub · QuantEcon Translation Manual". The
 home page (the project's index page) has a larger title, and its header is no
 wider than 46rem.
 
+### The "Edit this page" link
+
+Each page shows an "Edit this page" link at the foot of its text when mystmd
+gives the page an edit URL. The link opens in a new tab. mystmd gives every
+page one once the project's `github` is set and the manual is built from a
+git clone, pointing at the page's file on the default branch, and a page can
+also set its own `edit_url`. To turn the link off for every page, set
+`edit_url: null` under `project:` in `myst.yml`; set it in one page's
+frontmatter to turn it off for that page alone:
+
+```yaml
+# myst.yml
+project:
+  github: https://github.com/QuantEcon/quantecon-theme.mystmd
+  edit_url: null
+```
+
+`myst init` does not carry a Jupyter Book's `html.use_edit_page_button: false`
+across: it copies `repository.url` to `project.github`, so a converted book
+links readers into its repository until you add `edit_url: null`. The theme
+shows no repository or issue buttons.
+
 ## Site options
 
 Set under `site.options` in `myst.yml`. They are declared in
@@ -84,7 +110,7 @@ the theme's own.
 | Option | Value | Default | What it does |
 | ------ | ----- | ------- | ------------ |
 | `default_color_scheme` | `light`, `dark` or `system` | `light` | The colour scheme a reader sees until they choose one with the toggle. `system` follows the reader's operating system, and any other value is read as `system`. A reader's own choice is saved in their browser and wins. |
-| `noindex` | a list of site paths, or one path | none | Keeps the pages at and below those paths out of search engines ([A section in development](#a-section-in-development)). |
+| `noindex` | a list of site paths, or one path | none | Keeps the pages at and below those paths out of search engines. With `/` listed, the header shows an "In development" chip too ([A section in development](#a-section-in-development)). |
 | `favicon` | a file, relative to `myst.yml` | MyST's favicon | Served as `/favicon.ico`. |
 | `analytics_google` | a Google Analytics key | none | Adds Google Analytics to every page. |
 | `analytics_plausible` | a Plausible domain | none | Adds Plausible Analytics to every page. |
@@ -552,34 +578,52 @@ site:
 - `robots.txt` is unchanged. A `Disallow` there would stop search engines
   fetching the page, so they would never see its `noindex`.
 
+If the whole manual is still being written, list `/` in `noindex`. Every page
+is then kept out of search engines, and an "In development" chip appears next
+to the manual's name in the header (below 900px wide, at the top of each page
+instead). The chip has no setting of its own: to remove it, take `/` out of
+`noindex`. Listing only some sections, such as `drafts/`, keeps those pages
+out of search engines without showing the chip.
+
 ## What the theme does not do
 
-Each is recorded in the pull request named, most of them as a choice still
-open.
+Each of these is settled for now, and recorded in the pull request or issue
+named. Three are to come as steps of their own, each once the shared change
+it needs is in: "Auto" in the toggle, the maths fonts and syntax colours.
 
-- **"Edit this page"**, and repository or issue buttons ([#334]).
-- **An "In development" label** on a page; the recommendation is to show one on
-  the pages under a `noindex` path ([#334], [#359]).
+- **Repository or issue buttons.** The only link into the manual's source is
+  [Edit this page](#the-edit-this-page-link) ([#334]).
 - **"Auto" in the toggle.** The toggle switches between light and dark;
   `default_color_scheme: system` follows the operating system until the reader
-  chooses ([#333]).
-- **Marking text in another language.** Stock MyST's `{span}` takes no `lang`
-  or `dir`, so the per-language fonts (`--qm-font-ja` and the others) reach
-  only text that carries a `lang` attribute ([#329]).
-- **Maths fonts.** The theme ships no KaTeX stylesheet or fonts, so each
-  formula is shown twice, as MathML and as KaTeX's HTML ([#329], [#338]).
-- **Syntax colours.** Code is drawn in one colour ([#351]).
+  chooses. An Auto setting comes with the shared toggle's opt-in ([#373]), as
+  a step of its own once that is in ([#333]).
+- **Marking text in another language.** Not supported for now
+  ([QuantEcon/workspace-themes#50]): stock MyST's `{span}` takes no `lang` or
+  `dir`, and the theme sets no fonts for other scripts, so text in them is
+  drawn in the reader's system fonts ([#329], [#333]).
+- **Maths fonts.** The theme ships no KaTeX stylesheet or fonts yet, so each
+  formula is shown twice, as MathML and as KaTeX's HTML. It will take
+  self-hosted KaTeX from the shared helper ([#372]), as a step of its own once
+  that is in ([#329], [#338]).
+- **Syntax colours.** Code is drawn in one colour until the shared code palette
+  ([#330]) lands; the theme then takes it ([#351]).
+- **A minimum width for a table's columns.** In a table that scrolls on a
+  phone, the text columns narrow to their longest word ([#351]).
 - **Exercise, solution and proof blocks** in the callouts' style: they keep
-  stock MyST's ([#347]).
-- **A dark-mode file for a diagram** that cannot be drawn into the page: it
-  keeps its own colours ([#354]).
+  stock MyST's look, as decided ([#347]).
+- **A dark-mode file for a diagram** that cannot be drawn into the page: it is
+  shown as a plain image, in its own colours ([#354]).
 - **Dates from `myst.yml` or from git history.** A `date` set for the whole
-  project is not shown, and dates from git history need a build step that
-  writes each page's `date` ([#356]).
+  project is not shown on pages, and dates from git history need a build step
+  that writes each page's `date` ([#356]).
 - **Margin notes.** There is no margin column, so `{margin}` content sits in
   the text ([#338]).
 - **A `logo` option.** The header shows the QuantEcon mark and the manual's
   name ([#338]).
+- **One project per site.** The theme is for one manual per site, one
+  `project:` in `myst.yml`. The contents, the previous and next links and the
+  header's name come from the site's first project, so a `myst.yml` with
+  several projects shows only the first ([#334]).
 - **Base URLs in `sitemap.xml`.** Its entries carry none, and a static export
   names `http://pre.render` as the host, as the other themes' sitemaps do
   until [#341] lands ([#359]).
@@ -622,10 +666,6 @@ The faces, type steps and measures are the same in both modes:
 | ----- | ------------ | ----- |
 | `--qm-font-body` | text | `'Atkinson Hyperlegible Next', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Helvetica Neue', Arial, sans-serif` |
 | `--qm-font-mono` | code, keys | `'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace` |
-| `--qm-font-ja` | text marked Japanese | `'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', YuGothic, 'Noto Sans JP', 'Noto Sans CJK JP', sans-serif` |
-| `--qm-font-zh` | text marked Chinese | `'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', 'Noto Sans CJK SC', sans-serif` |
-| `--qm-font-ml` | text marked Malayalam | `'Noto Sans Malayalam', 'Malayalam Sangam MN', 'Nirmala UI', Kartika, sans-serif` |
-| `--qm-font-fa` | text marked Persian | `Vazirmatn, Tahoma, 'Segoe UI', 'Noto Naskh Arabic', sans-serif` |
 | `--qm-step--1` | small text (14px): the page date, captions, the outline, the footer, a card's text | `0.875rem` |
 | `--qm-step-0` | body text (17px) | `1.0625rem` |
 | `--qm-step-1` | the lede and `###` headings (20px) | `1.25rem` |
@@ -668,9 +708,7 @@ the SIL Open Font License. The licences are in [`public/fonts`](./public/fonts)
 and ship in the bundle; a site serves them at
 `/fonts/OFL-atkinsonhyperlegiblenext.txt` and `/fonts/OFL-ibmplexmono.txt`. No
 other font ships, and no page requests a font or a stylesheet from another
-site. Text marked with another language (`:lang()`: Japanese, Chinese,
-Malayalam and Persian) is set in the reader's system fonts, listed in the
-`--qm-font-*` tokens.
+site.
 
 ## Development
 
@@ -721,4 +759,8 @@ request's theme, at `pr-preview/pr-<n>/manual/`.
 [#354]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/354
 [#356]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/356
 [#359]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/359
+[#330]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/330
 [#341]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/341
+[#372]: https://github.com/QuantEcon/quantecon-theme.mystmd/issues/372
+[#373]: https://github.com/QuantEcon/quantecon-theme.mystmd/issues/373
+[QuantEcon/workspace-themes#50]: https://github.com/QuantEcon/workspace-themes/issues/50
