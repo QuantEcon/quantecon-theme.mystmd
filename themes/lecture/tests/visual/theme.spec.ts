@@ -753,6 +753,25 @@ test.describe("Layout options", () => {
     await page.waitForTimeout(500);
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
+
+  // Both pages are `hidden: true` toc entries. myst lists them under the site
+  // manifest's `hiddenPages` rather than `pages`, which the drawer and the
+  // landing-page contents (ProjectTOC.tsx) are built from, so neither shows
+  // them.
+  test("hidden-pages-unlisted", async ({ page }) => {
+    await page.goto(`${noThebeBase}/`, { waitUntil: "domcontentloaded" });
+    await settle(page);
+    const drawer = page.locator("#qe-toc");
+    const contents = page.getByRole("navigation", { name: "Table of contents" });
+    // Both list the fixture's other pages, so an empty list cannot pass.
+    await expect(drawer).toContainText("Outline page");
+    await expect(contents).toContainText("Outline page");
+    for (const title of ["Contents drawer hidden", "Search hidden"]) {
+      await expect(drawer).not.toContainText(title);
+      await expect(contents).not.toContainText(title);
+    }
+    await expect(page.locator('a[href*="hide-toc"], a[href*="hide-search"]')).toHaveCount(0);
+  });
 });
 
 /**
