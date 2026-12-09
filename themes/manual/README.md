@@ -27,8 +27,8 @@ the repository root and point `site.template` at the absolute path of
 
 `myst start` serves the manual with the theme, and `myst build --html` exports
 it as a static site with the theme's own renderer, which needs mystmd 1.11.0
-or later. The theme is tested with mystmd 1.15.0, and the built theme needs
-Node 22.22 or later.
+or later. CI tests the theme with the current mystmd release (1.15.0 when this
+was written), and the built theme needs Node 22.22 or later.
 
 ### A manual written as a Jupyter Book
 
@@ -51,8 +51,8 @@ that repository.
 
 Every page, the error pages included, sits in one shell:
 
-- **The header**, which stays at the top: the QuantEcon mark and the manual's
-  name (the project's `title`, with a leading "QuantEcon" set apart), the
+- **The header**, which stays at the top: the QuantEcon mark, the word
+  "QuantEcon" and the manual's name, the
   "In development" chip on a manual still being written
   ([A section in development](#a-section-in-development)), search, the
   light/dark toggle and, below 900px, a **Contents** button.
@@ -73,10 +73,19 @@ Every page, the error pages included, sits in one shell:
 - **The footer**: the manual's `footer` part, or its name
   ([Template part](#template-part)).
 
+The header's name is the project's `title`, else the site's (`site.title`),
+less a leading "QuantEcon": the header shows "QuantEcon" before every
+manual's name, so "Operations Manual" and "QuantEcon Operations Manual" both
+read "QuantEcon Operations Manual". Below 480px wide the word "QuantEcon" is
+hidden on screen, and stays in the link's accessible name. The footer, with
+no `footer` part, shows the same title as written.
+
 The browser tab shows the page's `short_title` (else its `title`), then the
-project's `title`: "Reviewing on GitHub · QuantEcon Translation Manual". The
-home page (the project's index page) has a larger title, and its header is no
-wider than 46rem.
+site's `title`, else the project's: "Reviewing on GitHub · QuantEcon
+Translation Manual". The header reads the two titles the other way round, so
+a manual that sets both shows the project's in the header and the site's in
+the tab. The home page (the project's index page) has a larger title, and its
+header is no wider than 46rem.
 
 ### The "Edit this page" link
 
@@ -473,9 +482,14 @@ gets a prefix of its own each time the diagram is drawn, so two diagrams on a
 page, one diagram drawn twice, or a diagram and its link preview never share
 an id.
 
-The SVG keeps its own `role` and `aria-label`; one with no name gets
-`role="img"` and the figure's `:alt:`. A file with a `width` and `height` but
-no `viewBox` gets one, so it scales. A diagram fills the column and is at
+The SVG keeps its own accessible name: an `aria-label`, an `aria-labelledby`
+that points at text in the file, or a `<title>` of its own. Without one, the
+figure's `:alt:` becomes its `aria-label`; an `aria-label` or
+`aria-labelledby` that names nothing is dropped first. The SVG keeps its own
+`role`, and without one gets `role="img"`, unless it holds a link or an
+element with a `tabindex`: an image's content is hidden from assistive
+technology. A file with a `width` and `height` but no `viewBox` gets one, so
+it scales. A diagram fills the column and is at
 least 600px wide: on a narrow screen it scrolls inside its frame, which is
 then a region named "Scrollable diagram". `:width:` and `:align:` are ignored.
 A figure without the class `diagram` is an ordinary image.
@@ -696,7 +710,8 @@ The faces, type steps and measures are the same in both modes:
   ring. The contents drawer closes on Escape and gives focus back to its
   button. A table or diagram that scrolls is a named region in the tab order.
 - **Screen readers.** A callout's label is real text. The start-here cards are
-  a list. A diagram keeps its SVG's name, or takes the figure's `:alt:`.
+  a list. A diagram keeps its SVG's own name (an `aria-label`, an
+  `aria-labelledby` or a `<title>`), or takes the figure's `:alt:`.
 - **Without scripts**, diagrams are still drawn in the page's colours, and
   below 900px the contents follow the text.
 
