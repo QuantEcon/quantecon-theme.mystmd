@@ -22,9 +22,12 @@
 #   1. the main guard passes a tagged commit on main and fails one off it, in
 #      a scratch repository whose `origin` has a main branch;
 #   2. the version guard fails a tag that is not `manual-v` + the version;
-#   3. the notes guard fails when CHANGELOG.md has no section for the version;
+#   3. the notes guard fails when CHANGELOG.md has no section for the version,
+#      or when the section's heading is not dated `YYYY-MM-DD`;
 #   4. with the right tag both guards pass, and the notes are the version's
-#      section, one line per entry;
+#      section, one line per entry. Until the release PR dates the version's
+#      heading, the notes guard must fail it, and the notes come from a copy
+#      dated today;
 #   5. the publish step attaches the zip the steps assemble, and the notes the
 #      notes step writes, as the artifact carries them from the build job,
 #      and that zip holds the same files, byte for byte, as
@@ -156,7 +159,8 @@ grep -qF "Tag $WRONG_TAG does not match $MANUAL/package.json version $TAG" <<< "
 say "ok: the version guard fails $WRONG_TAG against $VERSION:"
 show <<< "$out"
 
-# 3. The notes guard fails when CHANGELOG.md has no section for the version.
+# 3. The notes guard fails when CHANGELOG.md has no section for the version,
+#    and when the section's heading has no YYYY-MM-DD date.
 changelog_dir "$scratch/no-section" ''
 run_step verify "$scratch/no-section" "$TAG" || fail "the version guard failed $TAG against $VERSION"
 if out="$(run_step notes "$scratch/no-section" "$TAG" 2>&1)"; then
@@ -166,15 +170,44 @@ grep -qF "$MANUAL/CHANGELOG.md has no \"## [$VERSION]\" section" <<< "$out" ||
   fail "the notes guard failed without its message: $out"
 say "ok: the notes guard fails a CHANGELOG.md with no \"## [$VERSION]\" section:"
 show <<< "$out"
+n=0
+for heading in "## [$VERSION] - unreleased" "## [$VERSION]" "## [$VERSION] - 9 December 2026" "## [$VERSION] - 2026-12-09 (draft)"; do
+  n=$((n + 1))
+  changelog_dir "$scratch/undated-$n" "$heading"
+  if out="$(run_step notes "$scratch/undated-$n" "$TAG" 2>&1)"; then
+    fail "the notes guard passed the heading \"$heading\""
+  fi
+  grep -qF "$MANUAL/CHANGELOG.md has \"$heading\", not \"## [$VERSION] - YYYY-MM-DD\"" <<< "$out" ||
+    fail "the notes guard failed \"$heading\" without its message: $out"
+  say "ok: the notes guard fails the heading \"$heading\""
+done
+show <<< "$out"
 
 # 4. With the right tag, both guards pass on this checkout, and the notes are
-#    the version's section, one line per entry.
+#    the version's section, one line per entry. Until the release PR dates the
+#    version's heading, the notes guard must fail it, as it would fail a tag
+#    pushed now, and the notes come from a copy dated today.
 release="$scratch/release"
 checkout_dir "$release"
 run_step verify "$release" "$TAG" || fail "the version guard failed $TAG"
-run_step notes "$release" "$TAG" || fail "the notes guard failed $TAG"
-say "ok: $TAG passes both guards"
+heading="$(awk -v ver="$VERSION" 'index($0, "## [" ver "]") == 1 { print; exit }' "$repo/$MANUAL/CHANGELOG.md")"
 changelog="$repo/$MANUAL/CHANGELOG.md"
+if [[ "$heading" =~ ^"## [$VERSION] - "[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+  run_step notes "$release" "$TAG" || fail "the notes guard failed $TAG"
+  say "ok: $TAG passes both guards"
+else
+  if out="$(run_step notes "$release" "$TAG" 2>&1)"; then
+    fail "the notes guard passed the undated heading \"$heading\""
+  fi
+  say "ok: $TAG passes the version guard; the notes guard fails \"$heading\" until the release PR dates it:"
+  show <<< "$out"
+  today="$(date -u +%Y-%m-%d)"
+  changelog_dir "$scratch/dated" "## [$VERSION] - $today"
+  run_step notes "$scratch/dated" "$TAG" || fail "the notes guard failed \"## [$VERSION] - $today\""
+  cp "$scratch/dated/release-notes.md" "$release/release-notes.md"
+  changelog="$scratch/dated/$MANUAL/CHANGELOG.md"
+  say "ok: with the heading dated $today, $TAG passes both guards"
+fi
 notes="$release/release-notes.md"
 section="$(section_of "$changelog")"
 entries="$(grep -c '^- ' <<< "$section" || true)"

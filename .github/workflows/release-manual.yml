@@ -25,8 +25,8 @@ name: Release (manual theme)
 # Guards (each fails the release before anything is published):
 #   - the tagged commit must be on main
 #   - the tag must be `manual-v` + themes/manual/package.json `version`
-#   - themes/manual/CHANGELOG.md must have a `## [X.Y.Z]` section, which
-#     becomes the release notes
+#   - themes/manual/CHANGELOG.md must have a `## [X.Y.Z] - YYYY-MM-DD`
+#     section, which becomes the release notes
 #
 # The release is never marked "latest": that badge, and
 # /releases/latest, stay with the lecture theme's series.
@@ -114,6 +114,15 @@ jobs:
             echo "::error::$MANUAL/CHANGELOG.md has no \"## [$VERSION]\" section — add the entry and re-tag."
             exit 1
           fi
+          # The release PR dates the heading: `## [X.Y.Z] - YYYY-MM-DD`.
+          HEADING=$(awk -v ver="$VERSION" 'index($0, "## [" ver "]") == 1 { print; exit }' "$MANUAL/CHANGELOG.md")
+          case "$HEADING" in
+            "## [$VERSION] - "[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;;
+            *)
+              echo "::error::$MANUAL/CHANGELOG.md has \"$HEADING\", not \"## [$VERSION] - YYYY-MM-DD\" — date the heading (see CONTRIBUTING.md \"Releasing the manual theme\") and re-tag."
+              exit 1
+              ;;
+          esac
 
       - run: npm ci
       - run: npm run compile
