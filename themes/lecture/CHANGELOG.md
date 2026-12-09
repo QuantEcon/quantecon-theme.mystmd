@@ -72,7 +72,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   every page of the site and on later visits, from the first paint, where it
   used to reset on every load. Below `md`, where the toolbar's buttons are
   hidden, the control is now in the "More actions" menu. The steps are
-  unchanged: `0.9rem`, the browser's own size and `1.1rem`
+  unchanged: `0.9rem`, the browser's own size and `1.1rem`. The key holds a
+  step name (`small` or `large`) and is per origin, so sites served from one
+  origin under different paths share one choice; renaming it later would reset
+  readers' choices unless the head script also read the old key
   ([#220](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/220))
   ([#355](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/355)).
 - Dependabot no longer proposes `node-fetch` 3, which is ESM-only and fails

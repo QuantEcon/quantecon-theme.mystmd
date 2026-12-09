@@ -1277,10 +1277,43 @@ test.describe("Font size", () => {
     const atTop = async () => {
       expect(await rootSize(page)).toBe("17.6px");
       await expect(increase).toBeDisabled();
-      await expect(increase.locator("svg")).toHaveAttribute("width", "24");
+      const icon = increase.locator("svg");
+      await expect(icon).toHaveAttribute("width", "20");
+      await expect(icon).toHaveCSS("transform", "matrix(1.2, 0, 0, 1.2, 0, 0)");
       await expect(reduce).toBeEnabled();
     };
-    await page.reload({ waitUntil: "domcontentloaded" });
+    // Reloaded with the app's scripts held back, the page has the stored size
+    // (the head script's) but the control still shows the server's default
+    // step, as before hydration. Hydration then puts it at the top step,
+    // scaling its icon by a transform, which leaves the buttons' layout boxes
+    // alone. Compared: their sizes and the gap between them, not where they
+    // sit, since other items join the toolbar at hydration too (the
+    // live-compute toggle on this notebook page) and move the pair as a whole.
+    const boxes = async () => {
+      const [up, down] = await Promise.all([increase.boundingBox(), reduce.boundingBox()]);
+      return {
+        increase: [up!.width, up!.height],
+        reduce: [down!.width, down!.height],
+        apart: down!.x - up!.x,
+      };
+    };
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(/\.m?js(\?|$)/, async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.reload({ waitUntil: "commit" });
+    await page.waitForFunction(() => document.readyState === "interactive");
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    expect(await rootSize(page)).toBe("17.6px");
+    await expect(increase).toBeEnabled();
+    const beforeHydration = await boxes();
+    release();
+    await expect(increase).toBeDisabled();
+    expect(await boxes(), "the buttons' boxes once hydration scales the icon").toEqual(
+      beforeHydration
+    );
     await settle(page);
     await atTop();
     await page.getByRole("link", { name: "Home" }).click();
@@ -1362,6 +1395,23 @@ test.describe("Font size", () => {
     const menu = page.getByRole("menu");
     const increase = menu.getByRole("menuitem", { name: "Increase font size" });
     const reduce = menu.getByRole("menuitem", { name: "Reduce font size" });
+    // A menuitem's required context: nothing with a role of its own between it
+    // and its menu (an <li> or <ul> keeps its list roles unless `role="none"`);
+    // generic <div>s and <span>s may sit between.
+    await expect(increase).toBeVisible();
+    const between = await menu.evaluate((m) =>
+      Array.from(m.querySelectorAll('[role="menuitem"]')).flatMap((item) => {
+        const roles: string[] = [];
+        for (let el = item.parentElement; el && el !== m; el = el.parentElement) {
+          const role = el.getAttribute("role");
+          if (role === "none" || role === "presentation") continue;
+          if (!role && (el.tagName === "DIV" || el.tagName === "SPAN")) continue;
+          roles.push(`${el.tagName.toLowerCase()}${role ? `[role=${role}]` : ""}`);
+        }
+        return roles;
+      })
+    );
+    expect(between, "elements between a menuitem and its menu").toEqual([]);
     await increase.click();
     await expect.poll(() => rootSize(page)).toBe("17.6px");
     // The menu stays open at the new step, and the toolbar's own (hidden)

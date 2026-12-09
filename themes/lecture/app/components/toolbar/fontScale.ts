@@ -17,7 +17,11 @@
 // Kept free of React so the stored-value handling and the inline script can be
 // unit-tested in isolation (see tests/unit/font-scale.test.mjs).
 
-/** The localStorage key, namespaced as upstream's colour theme (`myst:theme`) is. */
+/**
+ * The localStorage key, namespaced as upstream's colour theme (`myst:theme`)
+ * is. Per origin, so every site on one origin shares it. Renaming it resets
+ * every reader's stored choice unless FONT_SCALE_SCRIPT also reads the old key.
+ */
 export const FONT_SCALE_STORAGE_KEY = 'quantecon:font-size';
 
 /** The id of the <style> element that carries a chosen size. */

@@ -30,7 +30,9 @@ export function MobileActionsMenu({ sizeClasses, size }: { sizeClasses: string; 
             `}
         >
           <DropdownMenu.Arrow className="shadow-md stroke-2 fill-white dark:fill-qepage-dark" />
-          <ul className="mt-0 space-y-2">
+          {/* `role="none"`: the font-size entries are menuitems, which may not
+              sit in a list inside the menu (see FontScaleMenuItems). */}
+          <ul role="none" className="mt-0 space-y-2">
             <li>
               <DownloadsButton size={size} showLabel />
             </li>

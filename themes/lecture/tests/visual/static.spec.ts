@@ -102,3 +102,52 @@ test.describe("Static build -- in-page anchors", () => {
     });
   }
 });
+
+test.describe("Static build -- font size", () => {
+  // Following a link on a static build loads a new document, so what carries a
+  // stored size from page to page is the inline script in <head>
+  // (app/components/toolbar/fontScale.ts), not the toolbar's components. The
+  // next page's scripts are held back until the size is read, so it is the
+  // size before hydration.
+  test("a stored size holds across a link, before hydration", async ({ page }) => {
+    const rootSize = () => page.evaluate(() => getComputedStyle(document.documentElement).fontSize);
+    // Stored after this page has loaded, at the default size, so the next
+    // page can only have it from storage.
+    await page.goto("/", { waitUntil: "load" });
+    expect(await rootSize()).toBe("16px");
+    await page.evaluate(() => localStorage.setItem("quantecon:font-size", "large"));
+    await page.evaluate(() => {
+      (window as unknown as Record<string, unknown>).__qeBeforeLink = true;
+    });
+
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    let heldScripts = 0;
+    await page.route(/\.m?js(\?|$)/, async (route) => {
+      heldScripts++;
+      await held;
+      await route.continue();
+    });
+    await page.getByRole("button", { name: "Table of contents" }).click();
+    await page.locator('.qe-toc a[href="/features"]').click();
+    await page.waitForURL(/\/features\/$/, { waitUntil: "commit" });
+    // Parsed, with the app's module scripts still waiting on the network.
+    await page.waitForFunction(() => document.readyState === "interactive");
+    expect(
+      await page.evaluate(
+        () => (window as unknown as Record<string, unknown>).__qeBeforeLink === undefined
+      ),
+      "the link loaded a new document"
+    ).toBe(true);
+    expect(heldScripts, "the new page's scripts are held").toBeGreaterThan(0);
+    // Chromium's default is 16px, so the top step is 17.6px.
+    expect(await rootSize(), "the stored size, before hydration").toBe("17.6px");
+    // The server rendered the default step, which hydration has not replaced.
+    await expect(page.getByRole("button", { name: "Increase font size" })).toBeEnabled();
+
+    release();
+    // Hydrated, the control reads the stored step too.
+    await expect(page.getByRole("button", { name: "Increase font size" })).toBeDisabled();
+    expect(await rootSize()).toBe("17.6px");
+  });
+});

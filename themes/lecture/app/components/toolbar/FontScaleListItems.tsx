@@ -21,14 +21,16 @@ function useFontScaleStep(): number {
   );
 }
 
-// In the toolbar, at either end of the range the icon is drawn larger and
-// fully opaque.
+// In the toolbar, at either end of the range the icon is drawn 1.2 times
+// larger and fully opaque. Scaled with a transform, not drawn at a larger
+// `width`: a stored step is only known after hydration, and a transform
+// leaves the layout box the server rendered, so the toolbar does not shift.
 function ScaleIcon({ Icon, atLimit, size }: { Icon: LucideIcon; atLimit: boolean; size: number }) {
   return (
     <Icon
-      className={atLimit ? 'opacity-100' : 'opacity-70 hover:scale-110 '}
-      width={atLimit ? 1.2 * size : size}
-      height={atLimit ? 1.2 * size : size}
+      className={atLimit ? 'opacity-100 scale-[1.2]' : 'opacity-70 hover:scale-110 '}
+      width={size}
+      height={size}
     />
   );
 }
@@ -74,6 +76,10 @@ export function FontScaleListItems({ className, size }: { className: string; siz
  * Choosing one keeps the menu open, so a reader can take a second step. The
  * icons keep one size, so the labels stay aligned with the other entries'; an
  * item at the end of the range is dimmed instead.
+ *
+ * A menuitem must sit in its menu with nothing but presentational elements
+ * between, so these <li>s, and the <ul> MobileActionsMenu puts them in, are
+ * `role="none"`.
  */
 export function FontScaleMenuItems({ size }: { size: number }) {
   const step = useFontScaleStep();
@@ -82,7 +88,7 @@ export function FontScaleMenuItems({ size }: { size: number }) {
 
   return (
     <>
-      <li>
+      <li role="none">
         <DropdownMenu.Item
           className="flex items-center cursor-pointer data-[disabled]:cursor-default data-[disabled]:opacity-50"
           disabled={largest}
@@ -95,7 +101,7 @@ export function FontScaleMenuItems({ size }: { size: number }) {
           <span className="ms-2">Increase font size</span>
         </DropdownMenu.Item>
       </li>
-      <li>
+      <li role="none">
         <DropdownMenu.Item
           className="flex items-center cursor-pointer data-[disabled]:cursor-default data-[disabled]:opacity-50"
           disabled={smallest}

@@ -17,8 +17,13 @@ The font-size control has three steps for the root size: `0.9rem`, the
 browser's own size and `1.1rem`, so a reader's browser text-size setting still
 applies. The choice is kept in the browser's `localStorage`
 (`quantecon:font-size`) and applies on every page of the site and on later
-visits, from the first paint; choosing the middle step again clears it. In the
-overflow menu its two steps are menu items, which the arrow keys reach.
+visits, from the first paint; choosing the middle step again clears it. The
+key is per origin, not per site: lecture sites served from one origin under
+different paths (project sites on one GitHub Pages host, say) share one choice,
+while sites on different subdomains do not. It holds a step name, `small` or
+`large`, not a size. Renaming the key would reset every reader's choice unless
+the head script also read the old one. In the overflow menu its two steps are
+menu items, which the arrow keys reach.
 
 Below the toolbar, the page header carries the title, the author line, the
 translator credit and the "Last changed" control, above a QuantEcon blue rule.
