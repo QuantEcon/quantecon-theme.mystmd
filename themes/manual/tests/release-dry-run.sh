@@ -24,16 +24,18 @@
 #   2. the version guard fails a tag that is not `manual-v` + the version;
 #   3. the notes guard fails when CHANGELOG.md has no section for the version,
 #      or when the section's heading is not dated `YYYY-MM-DD`;
-#   4. with the right tag both guards pass, and the notes are the version's
-#      section, one line per entry. Until the release PR dates the version's
-#      heading, the notes guard must fail it, and the notes come from a copy
-#      dated today;
-#   5. the publish step attaches the zip the steps assemble, and the notes the
+#   4. the notes step joins each hard-wrapped entry and quotation into one
+#      line: a sample section comes out exactly as expected;
+#   5. with the right tag both guards pass, and the notes are the version's
+#      section with the same words, one line per entry and no wrapped line
+#      left. Until the release PR dates the version's heading, the notes
+#      guard must fail it, and the notes come from a copy dated today;
+#   6. the publish step attaches the zip the steps assemble, and the notes the
 #      notes step writes, as the artifact carries them from the build job,
 #      and that zip holds the same files, byte for byte, as
 #      `make build-manual-zip`'s, with the version stamped into template.yml
 #      and package.json;
-#   6. a site whose `site.template` is the zip's release URL builds with
+#   7. a site whose `site.template` is the zip's release URL builds with
 #      `myst build --html`. The fixture manual is built against the zip,
 #      served by a local server at the path GitHub serves release assets
 #      from, behind a redirect as GitHub's are.
@@ -183,8 +185,62 @@ for heading in "## [$VERSION] - unreleased" "## [$VERSION]" "## [$VERSION] - 9 D
 done
 show <<< "$out"
 
-# 4. With the right tag, both guards pass on this checkout, and the notes are
-#    the version's section, one line per entry. Until the release PR dates the
+# 4. The notes step joins each wrapped entry, nested entry and quotation into
+#    one line, and leaves a code block as it is.
+mkdir -p "$scratch/unwrap/$MANUAL"
+cp "$repo/$MANUAL/package.json" "$scratch/unwrap/$MANUAL/package.json"
+cat > "$scratch/unwrap/$MANUAL/CHANGELOG.md" << EOF
+# Changelog
+
+## [Unreleased]
+
+- Not this.
+
+## [$VERSION] - 2026-12-09
+
+> A quotation that is
+> wrapped over two lines.
+
+### Added
+
+- An entry that is wrapped
+  over two lines, with \`code\`.
+  - A nested entry, also
+    wrapped.
+- A one-line entry.
+
+\`\`\`sh
+echo kept
+  as written
+\`\`\`
+
+## [0.0.1] - 2026-01-01
+
+- Nor this.
+EOF
+cat > "$scratch/unwrap/expected.md" << EOF
+
+> A quotation that is wrapped over two lines.
+
+### Added
+
+- An entry that is wrapped over two lines, with \`code\`.
+  - A nested entry, also wrapped.
+- A one-line entry.
+
+\`\`\`sh
+echo kept
+  as written
+\`\`\`
+
+EOF
+run_step notes "$scratch/unwrap" "$TAG" > /dev/null || fail "the notes step failed the sample section"
+diff -u "$scratch/unwrap/expected.md" "$scratch/unwrap/release-notes.md" ||
+  fail "the notes step did not unwrap the sample section as expected (- expected, + the notes)"
+say "ok: the notes step joins wrapped entries and quotations into one line each, and keeps code blocks"
+
+# 5. With the right tag, both guards pass on this checkout, and the notes are
+#    the version's section, unwrapped. Until the release PR dates the
 #    version's heading, the notes guard must fail it, as it would fail a tag
 #    pushed now, and the notes come from a copy dated today.
 release="$scratch/release"
@@ -215,10 +271,19 @@ notes_entries="$(grep -c '^- ' "$notes" || true)"
 [ "$entries" = "$notes_entries" ] ||
   fail "the notes have $notes_entries entries, the section $entries"
 ! grep -q '^## ' "$notes" || fail "the notes run into another section"
-say "ok: the release notes ($notes_entries entries):"
+# Outside code blocks, a line that starts with spaces is a nested entry, and
+# a quotation is one line.
+wrapped="$(awk '/^```/ { fence = !fence; next } !fence && /^  +[^ ]/ && !/^ +[-*] /' "$notes")"
+[ -z "$wrapped" ] || fail "the notes still have wrapped lines: $wrapped"
+quoted="$(awk '/^```/ { fence = !fence; next } !fence && /^> / { if (prev) print; prev = 1; next } { prev = 0 }' "$notes")"
+[ -z "$quoted" ] || fail "the notes still have a quotation over more than one line: $quoted"
+words() { sed -E 's/^> //' | tr -s '[:space:]' '\n'; }
+diff <(words <<< "$section") <(words < "$notes") > /dev/null ||
+  fail "the notes do not have the section's words, in order"
+say "ok: the release notes are the section's $notes_entries entries, one line each:"
 show < "$notes"
 
-# 5. Build and zip as the workflow does, carry the files to the publish
+# 6. Build and zip as the workflow does, carry the files to the publish
 #    step as the artifact does, then build as `make build-manual-zip` does,
 #    and compare. The build starts without a build/ folder, as on a fresh
 #    checkout.
@@ -270,7 +335,7 @@ say "ok: the zip the publish step attaches and make build-manual-zip's hold the 
 say "the zip's top level:"
 grep -E "^$ASSET/[^/]+/?$" "$scratch/workflow.list" | show
 
-# 6. A site whose site.template is the release URL builds. The local server
+# 7. A site whose site.template is the release URL builds. The local server
 #    answers GitHub's release path with a redirect to the file, as GitHub
 #    redirects release downloads to its asset host.
 release_path="/QuantEcon/quantecon-theme.mystmd/releases/download/$TAG/$ASSET.zip"

@@ -92,7 +92,9 @@ jobs:
         run: |
           VERSION=$(node -p "require('./$MANUAL/package.json').version")
           # Same unwrapping as release.yml: GitHub renders release bodies
-          # with single newlines as line breaks.
+          # with single newlines as line breaks. A wrapped line is one that
+          # starts with two or more spaces, `^  +`: mawk 1.3.4 20240123
+          # (Ubuntu 24.04's awk) reads `^ {2,}` as exactly two.
           awk -v ver="$VERSION" '
             index($0, "## [" ver "]") == 1 { flag = 1; next }
             /^## /                         { flag = 0 }
@@ -101,7 +103,7 @@ jobs:
             function flush() { if (have) { print buf; have = 0 } }
             /^```/  { flush(); print; infence = !infence; next }
             infence { print; next }
-            /^ {2,}[^ ]/ && have && $0 !~ /^ +[-*] / {
+            /^  +[^ ]/ && have && $0 !~ /^ +[-*] / {
               line = $0; sub(/^ +/, "", line); buf = buf " " line; next
             }
             /^> [^ ]/ && have && buf ~ /^> / {
