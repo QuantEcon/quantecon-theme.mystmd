@@ -10,7 +10,8 @@ import {
 import { CodeBlock, DEFAULT_RENDERERS, Details, MyST } from 'myst-to-react';
 import { listStart, opensWithStrong, tableSections } from './blocks';
 import { calloutOf } from './callouts';
-import { cardParts, gridColumnClasses, isBoldLine, isPathGrid } from './cards';
+import { cardParts, gridColumnClasses, isBoldLine, isPathGrid, opensInNewTab } from './cards';
+import { ExternalArrow } from './components/ExternalArrow';
 import { diagramParts, isDiagramFigure } from './diagrams';
 import { prefixSvg } from './svg';
 
@@ -305,11 +306,15 @@ function InlineDiagram({ parts }: { parts: string[] }) {
  * `qm-card__name`: the card's second name, set at the text size where the
  * card's other text is small and muted. With `:link:` the whole card is
  * the link, as in the stock renderer: a page of the site through the
- * router, and an external address or a file in a new tab. The card keeps
- * its `:class:`, which the stock renderer drops.
+ * router, and an external address or a file in a new tab. A card that
+ * opens in a new tab says so, as the shell's links out of the site do:
+ * the arrow after its title, and "(opens in a new tab)", hidden on screen,
+ * last in the link's text, so at the end of its accessible name. The card
+ * keeps its `:class:`, which the stock renderer drops.
  */
 const Card: NodeRenderer = ({ node, className }) => {
   const { header, body, footer } = cardParts(node);
+  const newTab = opensInNewTab(node);
   const cls = ['qm-card', node.class, className].filter(Boolean).join(' ');
   const parts = (
     <>
@@ -323,6 +328,7 @@ const Card: NodeRenderer = ({ node, className }) => {
           child.type === 'cardTitle' ? (
             <div key={child.key as string} className="qm-card__title">
               <MyST ast={child.children as GenericNode[]} />
+              {newTab && <ExternalArrow />}
             </div>
           ) : (
             <MyST
@@ -338,30 +344,31 @@ const Card: NodeRenderer = ({ node, className }) => {
           <MyST ast={footer.children as GenericNode[]} />
         </footer>
       )}
+      {newTab && <span className="qm-visually-hidden"> (opens in a new tab)</span>}
     </>
   );
   if (!node.url) return <div className={cls}>{parts}</div>;
   return (
-    <CardLink url={node.url} isStatic={!!node.static} className={cls}>
+    <CardLink url={node.url} newTab={newTab} className={cls}>
       {parts}
     </CardLink>
   );
 };
 
-/** The stock card's link: a page of the site through the router, anything else in a new tab. */
+/** The stock card's link: a page of the site through the router, or in a new tab (app/cards.ts). */
 function CardLink({
   url,
-  isStatic,
+  newTab,
   className,
   children,
 }: {
   url: string;
-  isStatic: boolean;
+  newTab: boolean;
   className: string;
   children: ReactNode;
 }) {
   const Link = useLinkProvider();
-  if (url.startsWith('http') || isStatic) {
+  if (newTab) {
     return (
       <a href={url} className={className} target="_blank" rel="noopener noreferrer">
         {children}

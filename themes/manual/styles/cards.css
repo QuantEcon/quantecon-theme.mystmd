@@ -80,6 +80,18 @@
   line-height: 1.25;
   font-weight: 600;
 }
+/* The arrow after the title of a card that opens in a new tab
+   (app/components/ExternalArrow.tsx), as the contents rail and the edit
+   link draw it after a link out of the site: muted, and 0.8rem whatever
+   the title's size. */
+.qm-doc .qm-card__title > svg {
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  margin-left: 0.35rem;
+  vertical-align: baseline;
+  color: var(--qm-muted);
+}
 /* The card's text: small and muted, as a language's phase. */
 .qm-doc .qm-card__body > p {
   font-size: var(--qm-step--1);

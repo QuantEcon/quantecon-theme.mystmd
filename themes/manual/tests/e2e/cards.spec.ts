@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import { CARD_COLOURS } from '../card-colours';
 import { DARK_SITE, SITE } from './sites';
 
@@ -118,6 +118,19 @@ const cardTitled = (page: Page, title: string) =>
 /** The tag and classes of each of an element's children, as `tag.class class`. */
 const childTags = (el: Element) => [...el.children].map((c) => `${c.tagName.toLowerCase()}.${c.className}`);
 const languageGrid = (page: Page) => page.locator('main .myst-grid:not(.path)');
+
+/**
+ * True when no box in a card, the card's own included, is cut off: each is
+ * as wide as its content, or has no width. Text hidden on screen
+ * (`qm-visually-hidden`), clipped to a pixel on purpose, is left out.
+ */
+function textFits(card: Locator) {
+  return card.evaluate((el) =>
+    [el, ...el.querySelectorAll('*')]
+      .filter((e) => !e.closest('.qm-visually-hidden'))
+      .every((e) => e.scrollWidth <= e.clientWidth || e.clientWidth === 0),
+  );
+}
 
 /** How many columns a grid's items fall in: their distinct left edges. */
 function columns(page: Page, items: string) {
@@ -297,10 +310,7 @@ for (const { scheme, site } of SCHEMES) {
         expect(scrollWidth).toBeLessThanOrEqual(innerWidth);
         const column = await page.locator('main .qm-doc-body').evaluate((el) => el.getBoundingClientRect().right);
         for (const card of await page.locator('main .qm-card').all()) {
-          const fits = await card.evaluate((el) =>
-            [el, ...el.querySelectorAll('*')].every((e) => e.scrollWidth <= e.clientWidth || e.clientWidth === 0),
-          );
-          expect(fits).toBe(true);
+          expect(await textFits(card)).toBe(true);
           const box = (await card.boundingBox())!;
           expect(box.x + box.width).toBeLessThanOrEqual(Math.ceil(column));
         }
@@ -358,9 +368,10 @@ test.describe('home page cards to a screen reader', () => {
     const items = kids(list!);
     expect(items.map((k) => k.role?.value)).toEqual(STEPS.map(() => 'listitem'));
     expect(items.map((k) => link(k)!.name?.value)).toEqual(STEPS.map((s) => `${s.title} ${s.description}`));
-    // A linked language card is one link, named by all its lines.
+    // A linked language card is one link, named by all its lines, and,
+    // as it opens in a new tab, by that last.
     const japanese = nodes.find((n) => n.role?.value === 'link' && n.name?.value?.startsWith('日本語'));
-    expect(japanese?.name?.value).toBe('日本語 Japanese Initial translation, starting');
+    expect(japanese?.name?.value).toBe('日本語 Japanese Initial translation, starting (opens in a new tab)');
   });
 });
 
@@ -402,11 +413,13 @@ for (const { scheme, site } of SCHEMES) {
       await expect(card).toHaveAttribute('href', 'https://quantecon.github.io/project-translation/review-by-hand.html');
       await expect(card).toHaveAttribute('target', '_blank');
       await expect(card).toHaveAttribute('rel', 'noopener noreferrer');
-      // Its parts in order, the `:header:` and `:footer:` options as bands.
+      // Its parts in order, the `:header:` and `:footer:` options as bands,
+      // then the words that say it opens in a new tab.
       expect(await card.evaluate(childTags)).toEqual([
         'header.qm-card__header',
         'div.qm-card__body',
         'footer.qm-card__footer',
+        'span.qm-visually-hidden',
       ]);
       await expect(card.locator(':scope > .qm-card__header')).toHaveText('Rule');
       await expect(card.locator(':scope > .qm-card__body > .qm-card__title')).toHaveText('Review by hand');
@@ -586,6 +599,41 @@ for (const { scheme, site } of SCHEMES) {
       }
     });
 
+    test('a card that opens in a new tab has an arrow after its title and says so; others have neither', async ({
+      page,
+    }) => {
+      for (const [path, newTabs] of [
+        [HOME, 3],
+        [CARDS, 2],
+      ] as const) {
+        await open(page, `${site}${path}`, scheme);
+        const t = await tokens(page);
+        const cards = await page.locator('main .qm-card').evaluateAll((els) =>
+          els.map((el) => ({
+            newTab: el.getAttribute('target') === '_blank',
+            arrows: el.querySelectorAll(':scope > .qm-card__body > .qm-card__title > svg[aria-hidden="true"]').length,
+            svgs: el.querySelectorAll('svg').length,
+            said: [...el.querySelectorAll('.qm-visually-hidden')].map((s) => [s.textContent, s === el.lastElementChild]),
+          })),
+        );
+        expect(cards.filter((card) => card.newTab), path).toHaveLength(newTabs);
+        for (const card of cards) {
+          expect(card, path).toEqual(
+            card.newTab
+              ? { newTab: true, arrows: 1, svgs: 1, said: [[' (opens in a new tab)', true]] }
+              : { newTab: false, arrows: 0, svgs: 0, said: [] },
+          );
+        }
+        for (const arrow of await page.locator('main .qm-card__title > svg').all()) {
+          await expect(arrow).toHaveCSS('color', t[CARD_COLOURS.arrow.text]);
+          // 0.8rem, to the layout's 1/64px.
+          const { width, height } = (await arrow.boundingBox())!;
+          expect(width).toBeCloseTo(0.8 * 16, 1);
+          expect(height).toBeCloseTo(0.8 * 16, 1);
+        }
+      }
+    });
+
     test("nothing is wider than the window at 390px, and every card's text fits inside it", async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 900 });
       await open(page, `${site}${CARDS}`, scheme);
@@ -595,11 +643,33 @@ for (const { scheme, site } of SCHEMES) {
       ]);
       expect(scrollWidth).toBeLessThanOrEqual(innerWidth);
       for (const card of await page.locator('main .qm-card').all()) {
-        const fits = await card.evaluate((el) =>
-          [el, ...el.querySelectorAll('*')].every((e) => e.scrollWidth <= e.clientWidth || e.clientWidth === 0),
-        );
-        expect(fits).toBe(true);
+        expect(await textFits(card)).toBe(true);
       }
     });
   });
 }
+
+test.describe('the cards page to a screen reader', () => {
+  test('a card that opens in a new tab ends its name with that; a card that opens in place does not', async ({
+    page,
+  }) => {
+    await page.goto(CARDS);
+    const client = await page.context().newCDPSession(page);
+    // The cards that are links, and Chromium's accessibility tree, matched by DOM node.
+    const { root } = await client.send('DOM.getDocument', { depth: 0 });
+    const { nodeIds } = await client.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: 'main a.qm-card' });
+    const links = await Promise.all(nodeIds.map((nodeId) => client.send('DOM.describeNode', { nodeId })));
+    const { nodes } = await client.send('Accessibility.getFullAXTree');
+    await client.detach();
+    const nameOf = (backendNodeId: number) =>
+      nodes.find((n) => n.backendDOMNodeId === backendNodeId && n.role?.value === 'link')?.name?.value;
+    const names = links.map(({ node }) => nameOf(node.backendNodeId));
+    expect(names[0]).toMatch(/^.*Review by hand Make every suggestion .* For every review round \(opens in a new tab\)$/);
+    expect(names.slice(1)).toEqual([
+      'The suggestion button The button in GitHub’s review box that inserts a suggestion. (opens in a new tab)',
+      'How an edition is built The two phases of an edition.',
+      'How a review round works One lecture, from draft to merge.',
+      'Vocabulary The words this manual uses.',
+    ]);
+  });
+});

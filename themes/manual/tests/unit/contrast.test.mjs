@@ -119,10 +119,10 @@ const BLOCK_TEXT = [
     'blocks: a block quote inside a callout',
   ]),
 ];
-// Cards' text on the card: the title, a second name, the rest of the text
-// and a step's label, and a header's or footer's on its band: the tokens
-// tests/e2e/cards.spec.ts finds on the home page's cards
-// (tests/card-colours.ts).
+// Cards' text on the card: the title, a second name, the rest of the text,
+// a step's label and the arrow of a card that opens in a new tab, and a
+// header's or footer's on its band: the tokens tests/e2e/cards.spec.ts
+// finds on the fixture's cards (tests/card-colours.ts).
 const CARD_TEXT = Object.entries(CARD_COLOURS)
   .filter(([, c]) => c.text)
   .map(([part, c]) => [c.text, c.background, `cards: ${part}`]);

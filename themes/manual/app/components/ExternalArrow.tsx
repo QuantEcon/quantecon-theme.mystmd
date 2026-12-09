@@ -1,7 +1,8 @@
 /**
  * The arrow that marks a link out of the site, after its text: a toc `url:`
- * entry in the contents rail, and the page's edit link. It is hidden from
- * assistive technology: a link that opens a new tab says so in its text.
+ * entry in the contents rail, the page's edit link, and the title of a card
+ * that opens in a new tab. It is hidden from assistive technology: a link
+ * that opens a new tab says so in its text.
  */
 export function ExternalArrow() {
   return (
