@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { MIN_OUTLINE_ENTRIES, type OutlineEntry } from '~/outline';
+import { bandMargin, showsOutline, type OutlineEntry } from '~/outline';
 import { HEADER_HEIGHT } from './Header';
 
 /**
@@ -10,16 +10,27 @@ import { HEADER_HEIGHT } from './Header';
  *
  * The marked entry is the first heading, in page order, inside a band from
  * the foot of the sticky header to 40% of the way down the window; while no
- * heading is in the band, the last one marked stays marked. Ported from the
- * QuantEcon Translation Manual's outline (project-translation,
- * manual/site/assets/manual.js).
+ * heading is in the band, the last one marked stays marked. The band is set
+ * in pixels from the window's height (app/outline.ts), and set again when
+ * the window is resized. Ported from the QuantEcon Translation Manual's
+ * outline (project-translation, manual/site/assets/manual.js).
  */
 export function Outline({ entries }: { entries: OutlineEntry[] }) {
   const [active, setActive] = useState<string>();
+  const [windowHeight, setWindowHeight] = useState<number>();
+
+  // A new page starts with nothing marked.
+  useEffect(() => setActive(undefined), [entries]);
 
   useEffect(() => {
-    setActive(undefined);
-    if (typeof IntersectionObserver === 'undefined') return;
+    const update = () => setWindowHeight(window.innerHeight);
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, []);
+
+  useEffect(() => {
+    if (windowHeight === undefined || typeof IntersectionObserver === 'undefined') return;
     const headings = entries
       .map((entry) => document.getElementById(entry.id))
       .filter((el): el is HTMLElement => !!el);
@@ -30,13 +41,13 @@ export function Outline({ entries }: { entries: OutlineEntry[] }) {
         const first = headings.find((h) => inBand.get(h));
         if (first) setActive(first.id);
       },
-      { rootMargin: `-${HEADER_HEIGHT}px 0px -60% 0px` },
+      { rootMargin: bandMargin(windowHeight, HEADER_HEIGHT) },
     );
     headings.forEach((h) => observer.observe(h));
     return () => observer.disconnect();
-  }, [entries]);
+  }, [entries, windowHeight]);
 
-  if (entries.length < MIN_OUTLINE_ENTRIES) return null;
+  if (!showsOutline(entries)) return null;
   return (
     <nav className="qm-outline" aria-label="On this page">
       <p className="qm-outline__title">On this page</p>

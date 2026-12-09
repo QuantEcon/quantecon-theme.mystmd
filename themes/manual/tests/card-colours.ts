@@ -5,7 +5,8 @@
  *
  * tests/unit/contrast.test.mjs checks every text colour against its
  * background; tests/e2e/cards.spec.ts checks the rendered cards on the
- * home page against the same tokens, in both colour modes.
+ * home page and the cards page against the same tokens, in both colour
+ * modes.
  *
  * Plain TypeScript with no imports, so tests/unit reads it under
  * `node --test`.
@@ -31,6 +32,8 @@ export const CARD_COLOURS = {
   text: { text: 'muted', background: 'bg' },
   /** A step's "Step 1" label. */
   stepLabel: { text: 'accent', background: 'bg' },
+  /** The arrow after the title of a card that opens in a new tab. */
+  arrow: { text: 'muted', background: 'bg' },
   /** A card that is a link, under the pointer: its border. */
   hover: { background: 'bg', border: 'accent' },
   /** A card's header and footer, ruled off from its body. */
