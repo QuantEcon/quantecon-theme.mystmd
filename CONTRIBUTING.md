@@ -72,6 +72,7 @@ packages/
                      #   PageHeaderHistory, PageProvider, LongCell
     renderers/       #   lists.tsx (fancy ordered lists)
     styles/          #   lists.css, rtl.css
+    katex.ts         #   the self-hosted KaTeX stylesheet, imported by each theme's app/links.ts
     i18n.ts seo.ts longCell.ts revalidate.ts colorScheme.tsx
     tests/unit/      #   unit tests for the helpers above
 themes/
@@ -108,10 +109,30 @@ landing-page table of contents, the launch and compute toolbar — stays in
 - **The package is source, not a build.** It has no `dist/`: each theme's
   Vite build compiles it (production builds bundle every dependency,
   `ssr.noExternal`), and its third-party imports are `peerDependencies` that
-  the theme supplies.
+  the theme supplies. The exception is `katex`, a `dependency` of the package,
+  so that every theme serves one version of its stylesheet (see Maths below).
+- **Side-effect imports need a `sideEffects` entry.** The package's
+  `package.json` marks it free of side effects except the files it lists under
+  `sideEffects`. A module that a theme imports only for its side effect, such
+  as `katex.ts`, must be listed there, or the production build drops the
+  import.
 - **Tailwind must see it.** A theme's `tailwind.config.js` lists
   `../../packages/common/**` in `content`, or classes used only in common
   components are purged from the build.
+
+**Maths.** A theme gets KaTeX by importing the shared module for its side
+effect, as the last import in its `app/links.ts` (which `app/root.tsx` imports
+after the Tailwind bundle):
+
+```ts
+import '@quantecon/theme-common/katex';
+```
+
+That serves the KaTeX stylesheet and its fonts from the theme's own
+`_assets/`, under the site's base URL, instead of from a CDN;
+`packages/common/katex.ts` explains why it is an import and not a `links()`
+helper. A theme does not declare `katex` itself. Theme-specific maths styling,
+such as the book's display-maths spacing, stays in the theme's own CSS.
 
 ## Architecture: what the theme can and cannot compute
 

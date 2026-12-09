@@ -3,10 +3,16 @@
   "version": "0.0.0",
   "private": true,
   "description": "Components, helpers and styles shared by the QuantEcon MyST themes. Consumed as TypeScript source: each theme's Vite build compiles it.",
-  "sideEffects": false,
+  "sideEffects": [
+    "*.css",
+    "./katex.ts"
+  ],
   "scripts": {
     "compile": "tsc --noEmit --skipLibCheck",
     "test:unit": "node --test \"tests/unit/**/*.test.mjs\""
+  },
+  "dependencies": {
+    "katex": "^0.16.47"
   },
   "peerDependencies": {
     "@heroicons/react": "^2.2.0",
