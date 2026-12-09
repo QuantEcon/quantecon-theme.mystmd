@@ -1,7 +1,9 @@
 /* ============================================================
-   The manual theme's tokens: every colour, face, type step and measure
-   the theme uses, as `--qm-*` custom properties. Nothing else in the
-   theme names a raw colour, font stack or measure.
+   The manual theme's tokens, as `--qm-*` custom properties: every colour
+   and font stack the theme uses, the type scale of its text and headings,
+   and its main measures. No other stylesheet writes a colour or a font
+   stack of its own; smaller sizes and layout widths are set in the
+   stylesheet that draws them.
 
    Ported from the QuantEcon Translation Manual's stylesheet
    (project-translation, manual/site/assets/manual.css, `:root`). Its
