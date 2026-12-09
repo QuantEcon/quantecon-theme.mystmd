@@ -1,5 +1,8 @@
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
 import {
+  BASE_NOINDEX,
+  BASE_PATH,
+  BASE_SITE,
   DARK_SITE,
   NOINDEX_LISTED,
   NOINDEX_SITE,
@@ -15,20 +18,28 @@ import {
  * a crawler fetches and in the page once React has hydrated it, and is left
  * out of sitemap.xml; every other page carries no robots tag and is listed.
  * On the noindex sites (tests/e2e/sites.ts), under `myst start` and as a
- * static export, and on the main fixture, which sets no `noindex`.
+ * static export; on BASE_SITE, whose prefix starts with its base URL; and
+ * on the main fixture, which sets no `noindex`.
  */
+
+/** A robots tag that says `noindex`, as served. */
+const NOINDEX_TAG = expect.stringMatching(/\bcontent=["']noindex["']/);
 
 const NOINDEX_SITES = [
   { name: 'myst start', site: NOINDEX_SITE },
   { name: 'static export', site: NOINDEX_STATIC_SITE },
 ] as const;
 
-/** Every `<meta>` tag named `robots` in a page's HTML as served. */
-async function robotsTagsServed(request: APIRequestContext, url: string): Promise<string[]> {
+/** A page's HTML as served. */
+async function served(request: APIRequestContext, url: string): Promise<string> {
   const response = await request.get(url);
   expect(response.ok(), url).toBe(true);
-  const html = await response.text();
-  return html.match(/<meta\b[^>]*\bname=["']robots["'][^>]*>/gi) ?? [];
+  return response.text();
+}
+
+/** Every `<meta>` tag named `robots` in a page's HTML as served. */
+async function robotsTagsServed(request: APIRequestContext, url: string): Promise<string[]> {
+  return (await served(request, url)).match(/<meta\b[^>]*\bname=["']robots["'][^>]*>/gi) ?? [];
 }
 
 /** Opens a page and waits for React to hydrate it. */
@@ -59,9 +70,7 @@ for (const { name, site } of NOINDEX_SITES) {
     test('a page under a listed prefix carries one noindex robots tag', async ({ page, request }) => {
       for (const path of NOINDEX_LISTED) {
         const url = `${site}${path}`;
-        expect(await robotsTagsServed(request, url), url).toEqual([
-          expect.stringMatching(/\bcontent=["']noindex["']/),
-        ]);
+        expect(await robotsTagsServed(request, url), url).toEqual([NOINDEX_TAG]);
         await open(page, url);
         const robots = page.locator('meta[name="robots"]');
         await expect(robots, url).toHaveCount(1);
@@ -104,7 +113,7 @@ test.describe('noindex, myst start', () => {
     // also serves the page at /elements.callouts.
     for (const path of NOINDEX_LISTED.filter((p) => p.startsWith('/elements/'))) {
       const url = `${NOINDEX_SITE}${withoutSlash(path).replace('/elements/', '/elements.')}`;
-      expect(await robotsTagsServed(request, url), url).toEqual([expect.stringMatching(/\bcontent=["']noindex["']/)]);
+      expect(await robotsTagsServed(request, url), url).toEqual([NOINDEX_TAG]);
     }
     await open(page, `${NOINDEX_SITE}/elements.callouts`);
     await expect(page.locator('main h1')).toHaveText('Callouts');
@@ -139,4 +148,31 @@ test.describe('the main fixture, which sets no noindex', () => {
       expect(await sitemapPaths(request, site)).toEqual(PAGES.map(withoutSlash).sort());
     });
   }
+});
+
+test.describe('noindex under a base URL', () => {
+  // BASE_SITE's one prefix starts with its base URL, as the address bar
+  // shows the page. The page routes' `meta` take the base from the root
+  // route's loader data, and sitemap.xml from BASE_URL.
+  const at = (path: string) => `${BASE_SITE}${BASE_PATH}${path}`;
+
+  test('a prefix written with the base URL in front lists its page, and no other', async ({ page, request }) => {
+    for (const path of PAGES) {
+      const listed = path === BASE_NOINDEX.path;
+      expect(await robotsTagsServed(request, at(path)), path).toEqual(listed ? [NOINDEX_TAG] : []);
+    }
+    for (const path of [BASE_NOINDEX.path, '/review-round/']) {
+      await open(page, at(path));
+      await expect(page.locator('meta[name="robots"]'), path).toHaveCount(path === BASE_NOINDEX.path ? 1 : 0);
+    }
+  });
+
+  test('sitemap.xml leaves that page out', async ({ request }) => {
+    // Its entries are paths below the base URL for now; either way, the
+    // same pages.
+    const paths = (await sitemapPaths(request, `${BASE_SITE}${BASE_PATH}`)).map((path) =>
+      path.startsWith(`${BASE_PATH}/`) ? path.slice(BASE_PATH.length) : path === BASE_PATH ? '/' : path,
+    );
+    expect(paths.sort()).toEqual(PAGES.filter((path) => path !== BASE_NOINDEX.path).map(withoutSlash).sort());
+  });
 });

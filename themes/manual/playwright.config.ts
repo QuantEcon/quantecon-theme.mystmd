@@ -1,5 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import {
+  BASE_NOINDEX,
   BASE_PATH,
   BASE_PORT,
   BASE_SITE,
@@ -30,9 +31,10 @@ import {
  * misspelt value, for the colour-scheme tests, the dark one also for the
  * request checks on what a static host serves, the misspelt one also with
  * no project date and a dated page with no lede, for the page-date tests;
- * a static build for a base URL, served under it, for the link checks; and
- * the fixture with folder URLs and `noindex` prefixes, under `myst start`
- * and as a static build, for the noindex tests.
+ * a static build for a base URL, served under it, for the link checks, and
+ * with a `noindex` prefix that starts with the base URL; and the fixture
+ * with folder URLs and `noindex` prefixes, under `myst start` and as a
+ * static build, for the noindex tests.
  */
 const timeout = 300 * 1000;
 
@@ -67,7 +69,7 @@ export default defineConfig({
       timeout,
     })),
     {
-      command: `PORT=${BASE_PORT} BASE_URL=${BASE_PATH} STATIC=1 bash tests/serve.sh`,
+      command: `PORT=${BASE_PORT} BASE_URL=${BASE_PATH} NOINDEX='${BASE_NOINDEX.option}' STATIC=1 bash tests/serve.sh`,
       url: `${BASE_SITE}${BASE_PATH}/`,
       reuseExistingServer: !process.env.CI,
       timeout,

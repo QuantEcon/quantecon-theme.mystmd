@@ -11,11 +11,14 @@
  *                        without its `subtitle`
  *   BASE_SITE            the fixture built by `myst build --html` for the
  *                        base URL BASE_PATH, as the preview is, and served
- *                        under it
+ *                        under it, with one `noindex` prefix written with the
+ *                        base URL in front (BASE_NOINDEX)
  *   NOINDEX_SITE         the fixture with `folders: true` and the `noindex`
- *                        prefixes below, served by `myst start`
+ *                        prefixes NOINDEX, served by `myst start`
  *   NOINDEX_STATIC_SITE  the same, built by `myst build --html` and served as
  *                        a static host serves it
+ *
+ * SITE, DARK_SITE, SYSTEM_SITE and MISSPELT_SITE set no `noindex`.
  */
 export const PORT = process.env.PORT || '3131';
 export const DARK_PORT = process.env.DARK_PORT || '3132';
@@ -33,6 +36,12 @@ export const NOINDEX_SITE = `http://localhost:${NOINDEX_PORT}`;
 export const NOINDEX_STATIC_SITE = `http://localhost:${NOINDEX_STATIC_PORT}`;
 /** The base URL BASE_SITE is built for: every page is under it. */
 export const BASE_PATH = '/some/base';
+/**
+ * BASE_SITE's `noindex` option, as YAML: one page, named as the address bar
+ * shows it, with the base URL in front; and that page's path below the base
+ * URL, as the router and sitemap.xml give it.
+ */
+export const BASE_NOINDEX = { option: `[${BASE_PATH}/vocabulary/]`, path: '/vocabulary/' };
 /** The misspelt value MISSPELT_SITE is built with. */
 export const MISSPELT_SCHEME = 'ligth';
 /**
