@@ -17,21 +17,23 @@ function segmentsOf(path: string): string[] {
 }
 
 /**
- * `path` without the base URL's segments in front. The base is removed only
- * where it is a real prefix, with a segment after it, and never on an exact
- * match, as `pageUrl` in packages/common/seo.ts does: the router hands over
- * paths below the base already, and a site whose first folder is named as
- * its base would otherwise have that folder read as the whole site.
+ * A prefix without the base URL's segments in front, so that one written as
+ * the address bar shows it (`/manual/drafts/` under the base URL `/manual`)
+ * names the same pages as one written below the base (`drafts/`). The base
+ * is removed only where it is a real prefix, with a segment after it, and
+ * never on an exact match, as `pageUrl` in packages/common/seo.ts does: a
+ * prefix that is just the base (`/manual/`) names the site's own `manual/`
+ * folder, not the whole site, which is `/`.
  */
-function belowBase(path: string[], base: string[]): string[] {
-  if (!base.length || path.length <= base.length) return path;
-  return base.every((segment, i) => path[i] === segment) ? path.slice(base.length) : path;
+function belowBase(prefix: string[], base: string[]): string[] {
+  if (!base.length || prefix.length <= base.length) return prefix;
+  return base.every((segment, i) => prefix[i] === segment) ? prefix.slice(base.length) : prefix;
 }
 
 /**
  * Whether a page is under one of the option's prefixes, as a function of the
- * page's path (`/drafts/intro/`, `/drafts/intro`, or `/` or `''` for the
- * index).
+ * page's path below the site's base URL (`/drafts/intro/`, `/drafts/intro`,
+ * or `/` or `''` for the index), as the router and sitemap.xml give it.
  *
  * - `option` is the option's value: a list of prefixes. The CLI turns a
  *   single string into a list of one, and a bare string here counts as one
@@ -40,8 +42,10 @@ function belowBase(path: string[], base: string[]): string[] {
  * - A prefix matches whole path segments: `drafts` matches `/drafts/` and
  *   `/drafts/intro/`, but not `/drafts-old/`. Matching is case-sensitive,
  *   as URL paths are.
- * - Leading and trailing slashes count for nothing on either side, nor does
- *   the base URL at the front of either (see `belowBase`).
+ * - Leading and trailing slashes count for nothing on either side.
+ * - A prefix may start with the base URL `baseurl` (see `belowBase`). The
+ *   page's path is matched as it is: it is already below the base, so a
+ *   first folder named as the base is a folder like any other.
  * - `/` matches every page, the index included.
  */
 export function noindexMatcher(option: unknown, baseurl?: string): (path: string) => boolean {
@@ -52,7 +56,7 @@ export function noindexMatcher(option: unknown, baseurl?: string): (path: string
     .map((item) => belowBase(segmentsOf(item.trim()), base));
   if (!prefixes.length) return () => false;
   return (path) => {
-    const page = belowBase(segmentsOf(path ?? ''), base);
+    const page = segmentsOf(path ?? '');
     return prefixes.some(
       (prefix) => prefix.length <= page.length && prefix.every((segment, i) => page[i] === segment),
     );
