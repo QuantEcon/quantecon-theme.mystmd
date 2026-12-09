@@ -1,7 +1,7 @@
 ---
 title: Reference blocks
 subtitle: "Tables, definitions, code, keys and quotations: the blocks a reference page is built from."
-description: "Tables, a definition list, code blocks, inline code, keys and a block quote, each written in stock MyST."
+description: "Tables, a definition list, code blocks, inline code, keys, a block quote and an epigraph, each written in stock MyST."
 ---
 
 ## Tables
@@ -101,6 +101,14 @@ Write a one-line summary that mentions \@mmcky when you submit your review, for 
 > Review complete. \@mmcky, this is ready to merge.
 >
 > I left two questions as comments, on lines 48 and 112.
+
+An epigraph is a quotation with its source under it:
+
+:::{epigraph}
+QuantEcon writes its lecture series in English and publishes them in other languages too.
+
+-- From [Translating QuantEcon lectures](../index.md), this manual's first page
+:::
 
 ---
 

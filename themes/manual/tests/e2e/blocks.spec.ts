@@ -7,8 +7,9 @@ import { DARK_SITE, SITE } from './sites';
  * and code renderers in app/renderers.tsx) on the fixture's element pages,
  * elements/steps.md and elements/reference.md, in light (the fixture under
  * `myst start`) and in dark (its dark-default static build): step lists,
- * tables, definition lists, code, keys, block quotes and thematic breaks,
- * against the tokens in tests/block-colours.ts, and no overflow on a phone.
+ * tables, definition lists, code, keys, block quotes, an epigraph and
+ * thematic breaks, against the tokens in tests/block-colours.ts, and no
+ * overflow on a phone.
  */
 
 const STEPS = '/steps/';
@@ -480,7 +481,7 @@ for (const { scheme, site } of SCHEMES) {
       }
     });
 
-    test('a block quote has a rule at its start and muted text; a thematic break is a rule', async ({ page }) => {
+    test('a block quote has a rule at its start and muted text, an epigraph too with its attribution under it; a thematic break is a rule', async ({ page }) => {
       await open(page, `${site}${REFERENCE}`, scheme);
       const t = await tokens(page);
       const quote = page.locator('main .qm-doc-body > blockquote');
@@ -493,6 +494,26 @@ for (const { scheme, site } of SCHEMES) {
         await expect(p).toHaveCSS('color', t[BLOCK_COLOURS.quote.text]);
         await expect(p).toHaveCSS('font-style', 'normal');
       }
+      // An `{epigraph}`: a figure whose quotation is drawn as the block
+      // quote is, with its attribution under it, small and muted.
+      const epigraph = page.locator('main .qm-doc-body > figure.fig-quote.epigraph');
+      await expect(epigraph).toHaveCount(1);
+      const words = epigraph.locator('> blockquote');
+      await expect(words).toHaveCSS('border-left', `3px solid ${t[BLOCK_COLOURS.quote.border]}`);
+      await expect(words).toHaveCSS('padding-left', px(1));
+      await expect(words.locator('p')).toHaveText(/^QuantEcon writes its lecture series/);
+      await expect(words.locator('p')).toHaveCSS('color', t[BLOCK_COLOURS.quote.text]);
+      const attribution = epigraph.locator('> figcaption');
+      // mystmd sets the apostrophe as a typographic one.
+      await expect(attribution).toHaveText(/^From Translating QuantEcon lectures, this manual.s first page$/);
+      await expect(attribution).toHaveCSS('margin-top', px(0.4));
+      await expect(attribution).toHaveCSS('text-align', 'right');
+      const source = attribution.locator('p');
+      await expect(source).toHaveCSS('color', t[BLOCK_COLOURS.attribution.text]);
+      await expect(source).toHaveCSS('font-size', '14px');
+      await expect(source.getByRole('link', { name: 'Translating QuantEcon lectures' })).toHaveCSS('color', t.accent);
+      const [q, a] = [(await words.boundingBox())!, (await attribution.boundingBox())!];
+      expect(a.y).toBeGreaterThanOrEqual(q.y + q.height);
       const hr = page.locator('main .qm-doc-body > hr');
       await expect(hr).toHaveCSS('border-top', `1px solid ${t[BLOCK_COLOURS.break.border]}`);
       await expect(hr).toHaveCSS('border-bottom-width', '0px');

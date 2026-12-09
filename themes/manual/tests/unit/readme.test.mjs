@@ -183,6 +183,7 @@ test('the README has an example of each element the theme draws', () => {
     ['a code block', /^```\{code-block\}/m],
     ['a key', /\{kbd\}`/],
     ['a block quote', /^> \S/m],
+    ['an epigraph', /^:::\{epigraph\}$/m],
     ['a diagram', /^:class: diagram$/m],
     ['an SVG drawn with the d-* classes', /class="d-/],
     ['a page date', /^date: \d{4}-\d{2}-\d{2}$/m],

@@ -402,14 +402,25 @@ To insert a suggestion from the keyboard, press {kbd}`Ctrl`+{kbd}`G`, or {kbd}`C
 
 ### Quotations
 
-A block quote has a rule at its start and muted text. An `{epigraph}` is drawn
-the same way, with its attribution under it, and a thematic break (`---`) is a
-plain rule.
+A block quote has a rule at its start and muted text, and a thematic break
+(`---`) is a plain rule.
 
 ```markdown
 > Review complete. \@mmcky, this is ready to merge.
 >
 > I left two questions as comments, on lines 48 and 112.
+```
+
+An `{epigraph}`'s quotation is drawn as a block quote is. A last paragraph
+that starts with `--` is its attribution, set under it at the right, in small
+muted text:
+
+```markdown
+:::{epigraph}
+QuantEcon writes its lecture series in English and publishes them in other languages too.
+
+-- From [Translating QuantEcon lectures](../index.md), this manual's first page
+:::
 ```
 
 ### Diagrams
