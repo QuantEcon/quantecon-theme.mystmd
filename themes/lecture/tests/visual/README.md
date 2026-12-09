@@ -132,7 +132,10 @@ THEME_TEMPLATE="$PWD/../../.deploy/quantecon-theme" \
 - `base-url.spec.ts` — the icon and `/myst-theme.css` links, at the root and
   under a sub-path: `serve-static.sh` with `BASE_URL=/qe-site` builds the
   no-thebe fixture for it and serves it there (fifth port), no snapshots
-  (Chromium, `static-chrome`)
+  (Chromium, `static-chrome`). Its root error page tests start the theme's
+  own server from `THEME_TEMPLATE` (a local build; skipped for a zip URL) on
+  ports from the operating system, against an unreachable content server and
+  a stand-in one with no projects
 - `theme.spec.ts` — one full-page snapshot per surface, plus a sidebar-open
   viewport snapshot (the sidebar is off-canvas in the full-page shots — #70
   was invisible to them) (Chromium)

@@ -12,18 +12,26 @@ import { Document } from './Document';
  * by its route and renders inside the site as usual.
  *
  * The body is upstream's `AppErrorBoundary` (@myst-theme/site,
- * src/pages/Root.tsx), unchanged. The document is the shared one rather than
- * upstream's, so an error page gets the head links every other page gets:
- * the icon and `/myst-theme.css` under the site's base URL, and the
- * edition's `lang` and `dir`. They come from the root loader's data, which
- * is there unless the root loader itself threw; then there is no base URL to
- * add, and the links are root-absolute.
+ * src/pages/Root.tsx), with `lang="en"` added to the article: upstream's
+ * error text is English whatever the edition's language, so the article says
+ * so, and a screen reader reads it as English. The document is the shared one
+ * rather than upstream's, so an error page gets the head links every other
+ * page gets: the icon and `/myst-theme.css` under the site's base URL, and
+ * the edition's `lang` and `dir` on `<html>`. They come from the root
+ * loader's data, which is there unless the root loader itself threw (the
+ * content server could not be reached); then there is no base URL to add, the
+ * icon link is root-absolute, and there is no `/myst-theme.css` link, as the
+ * Document explains.
  *
- * Upstream passes `Theme.light`, which seeds its theme hook but never reaches
- * the page: its blocking loader has already applied the reader's stored
- * choice, or else the system preference, before hydration, and React keeps
- * that class. This passes nothing, so the hook starts from the same value
- * the loader applied, and the colours are what they were.
+ * Upstream passes `Theme.light`, which seeds its theme hook. On an error page
+ * the server renders, that never shows: the blocking loader has already
+ * applied the reader's stored choice, or else the system preference, before
+ * hydration, and React keeps that class. When the boundary first mounts in
+ * the browser instead (a client-side navigation to a page whose loader
+ * throws, with no boundary of its own), the hook's first value is applied,
+ * and upstream's gave light to a reader with nothing stored, whatever the
+ * system preference. This passes nothing, so in both cases the hook starts
+ * from the stored choice or else the system preference, as the loader does.
  */
 export function ErrorBoundary() {
   const error = useRouteError();
@@ -38,7 +46,7 @@ export function ErrorBoundary() {
       dir={htmlDir(options)}
     >
       <main className="article-grid subgrid-gap col-screen">
-        <article className="article">
+        <article className="article" lang="en">
           {isRouteErrorResponse(error) ? <Error404 /> : <ErrorUnhandled error={error} />}
         </article>
       </main>

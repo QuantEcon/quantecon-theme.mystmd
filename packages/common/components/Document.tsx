@@ -213,9 +213,14 @@ export function DocumentWithoutProviders({
             resolves to the domain root and 404s on a site under a sub-path.
             These are the page's only icon and consumer stylesheet links, on
             error pages too: the root error boundary renders this Document
-            (./ErrorBoundary.tsx). */}
+            (./ErrorBoundary.tsx).
+
+            `/myst-theme.css` is built from the site config, so it is left out
+            when there is none: on the missing-site page, where the root
+            loader could not read the config, its request would only fail
+            with a 500. */}
         <link rel="icon" href={`${baseurl ?? ''}/favicon.ico`} />
-        <link rel="stylesheet" href={`${baseurl ?? ''}/myst-theme.css`} />
+        {config && <link rel="stylesheet" href={`${baseurl ?? ''}/myst-theme.css`} />}
         <Analytics
           analytics_google={config?.options?.analytics_google}
           analytics_plausible={config?.options?.analytics_plausible}
