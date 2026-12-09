@@ -510,6 +510,37 @@ for (const { scheme, site } of SCHEMES) {
       expect(drawn).toEqual([t[CARD_COLOURS.card.border], 'none']);
     });
 
+    test("only a path's own cards are steps: not a card with the class path, nor a grid's cards in a step", async ({
+      page,
+    }) => {
+      await open(page, `${site}${CARDS}`, scheme);
+      const labels = await labelsByTitle(page);
+      const titles = ['Vocabulary', 'Find your edition', '日本語', '简体中文'];
+      expect(titles.map((title) => labels.get(title))).toEqual(['', 'STEP 1', '', '']);
+      // `:class: path` on a card: kept, on a link that is in no list.
+      const vocabulary = cardTitled(page, 'Vocabulary');
+      expect(await vocabulary.evaluate((el) => [el.tagName, [...el.classList], !!el.closest('ol, li')])).toEqual([
+        'A',
+        ['qm-card', 'path'],
+        false,
+      ]);
+      await expect(vocabulary).toHaveAttribute('href', /^\/vocabulary\/?$/);
+      // It, and each card of the grid inside the step, is drawn as a card:
+      // the card's padding, no label, and its title large.
+      for (const title of ['Vocabulary', '日本語', '简体中文']) {
+        const body = cardTitled(page, title).locator(':scope > .qm-card__body');
+        expect(await body.evaluate((el) => getComputedStyle(el, '::before').content), title).toBe('none');
+        await expect(body, title).toHaveCSS('padding', `${0.9 * 16}px 16px`);
+        await expect(body.locator(':scope > .qm-card__title'), title).toHaveCSS('font-size', px(1.6));
+        await expect(body.locator(':scope > .qm-card__title'), title).toHaveCSS('font-weight', '600');
+      }
+      // The step that holds the grid is drawn as a step.
+      const step = cardTitled(page, 'Find your edition').locator(':scope > .qm-card__body');
+      await expect(step).toHaveCSS('padding', `${0.95 * 16}px 16px 16px`);
+      await expect(step.locator(':scope > .qm-card__title')).toHaveCSS('font-size', '17px');
+      await expect(step.locator(':scope > .myst-grid:not(.path) > .qm-card')).toHaveCount(2);
+    });
+
     test("nothing is wider than the window at 390px, and every card's text fits inside it", async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 900 });
       await open(page, `${site}${CARDS}`, scheme);
