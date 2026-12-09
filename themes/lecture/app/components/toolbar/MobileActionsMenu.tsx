@@ -39,7 +39,7 @@ export function MobileActionsMenu({ sizeClasses, size }: { sizeClasses: string; 
             <li className="qe-launch-slot empty:hidden">
               <LaunchButton size={size} showLabel />
             </li>
-            <li>
+            <li className="qe-print-slot">
               <PrintButton size={size} showLabel />
             </li>
             <li>

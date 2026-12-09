@@ -806,6 +806,7 @@ test.describe("Download PDF", () => {
       await page.getByRole("button", { name: "More actions" }).click();
       await expect(page.getByRole("menu")).toBeVisible();
     } else {
+      await expect(control).toBeVisible();
       await control.hover();
       await expect(page.getByRole("tooltip")).toHaveText("Download PDF");
     }
@@ -815,6 +816,28 @@ test.describe("Download PDF", () => {
       await page.emulateMedia({ media: "print" });
       await expect(page.getByRole("menu")).toBeHidden();
     }
+  });
+
+  // The button prints through `window.print()`, so with no script to run it
+  // the server-rendered button would do nothing: it is not shown.
+  test.describe("without JavaScript", () => {
+    test.use({ javaScriptEnabled: false });
+
+    test("download-pdf-hidden-without-javascript", async ({ page }, testInfo) => {
+      test.skip(
+        testInfo.project.name !== "desktop-chrome",
+        "on the toolbar only from md; the phone's menu needs JavaScript to open"
+      );
+      await page.goto("/features", { waitUntil: "domcontentloaded" });
+      const control = page.getByRole("button", { name: "Download PDF", includeHidden: true });
+      // Rendered, so `toBeHidden` is not passing on a missing button.
+      await expect(control).toHaveCount(1);
+      await expect(control).toBeHidden();
+      // Its slot goes with it, so no empty item takes a gap on the toolbar,
+      // and the rest of the toolbar stays.
+      await expect(page.locator("li.qe-print-slot")).toBeHidden();
+      await expect(page.getByRole("button", { name: "Downloads" })).toBeVisible();
+    });
   });
 
   test.describe("on a tablet", () => {

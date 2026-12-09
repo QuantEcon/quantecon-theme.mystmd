@@ -76,7 +76,8 @@ export function Toolbar() {
         <li className="hidden md:block">
           <DownloadsButton size={iconSize} />
         </li>
-        <li className="hidden md:block">
+        {/* `qe-print-slot`: hidden without JavaScript (styles/app.css). */}
+        <li className="qe-print-slot hidden md:block">
           <PrintButton size={iconSize} />
         </li>
         {/* Portal target for the live-compute toggle (see ComputeToolbarSlot).

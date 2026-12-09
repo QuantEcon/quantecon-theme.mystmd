@@ -29,7 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   dialog saves as a PDF: the Sphinx lecture sites' page PDF, by the same
   mechanism and under the same label. It sits beside Downloads on the toolbar
   and in the "More actions" menu below `md`, on every page, whether or not the
-  project declares downloads. The print styles now leave out the toolbar, the
+  project declares downloads; without JavaScript, which it needs to open the
+  dialog, it is hidden. The print styles now leave out the toolbar, the
   contents drawer, the "On this page" outline, the back-to-top link and any open
   menu or tooltip; the toolbar, being fixed, printed over the top of every page.
   Code and text outputs wrap on paper instead of losing long lines off the edge

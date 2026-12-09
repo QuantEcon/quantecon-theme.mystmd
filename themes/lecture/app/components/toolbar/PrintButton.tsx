@@ -6,7 +6,8 @@ import { Tooltip } from '@quantecon/theme-common/components/Tooltip';
  * saves it as a PDF. The Sphinx lecture sites offer a page PDF the same way,
  * under the same label. It needs nothing from the project, unlike Downloads,
  * so it is on every page. What prints is set by the `@media print` rules in
- * styles/app.css.
+ * styles/app.css. Without JavaScript the button would do nothing, so its slot
+ * (`.qe-print-slot`) is hidden there too.
  */
 export function PrintButton({ size, showLabel }: { size: number; showLabel?: boolean }) {
   return (

@@ -194,6 +194,18 @@
 }
 
 /**
+ * "Download PDF" prints through `window.print()`, so without JavaScript the
+ * button the server renders would do nothing: hidden, as quantecon.css hides
+ * the long-cell bar. The rule is on the list item, so no empty item is left
+ * to take a gap on the toolbar, and `html` lifts it above `md:block`.
+ */
+@media (scripting: none) {
+  html .qe-print-slot {
+    display: none;
+  }
+}
+
+/**
  * Print, which the toolbar's "Download PDF" opens: the page's content and none
  * of the site around it. The toolbar and the "On this page" outline are
  * `position: fixed`, which paper repeats on every page, over the text; the
