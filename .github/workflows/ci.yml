@@ -73,10 +73,9 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Install mystmd CLI
-        # The version .github/mystmd/package.json pins; Dependabot bumps it.
-        run: |
-          npm install -g "mystmd@$(node -p "require('./.github/mystmd/package.json').dependencies.mystmd")"
-          myst --version
+        # The version .github/mystmd/package.json pins, or the step fails;
+        # Dependabot bumps it. See .github/mystmd/install.sh.
+        run: bash .github/mystmd/install.sh
       # Builds the candidate theme from this branch into .deploy/quantecon-theme.
       - name: Build theme template
         run: make build-theme
@@ -145,10 +144,9 @@ jobs:
       - run: npm ci
       # The visual harness serves the fixture through a live `myst start`.
       - name: Install mystmd CLI
-        # The version .github/mystmd/package.json pins; Dependabot bumps it.
-        run: |
-          npm install -g "mystmd@$(node -p "require('./.github/mystmd/package.json').dependencies.mystmd")"
-          myst --version
+        # The version .github/mystmd/package.json pins, or the step fails;
+        # Dependabot bumps it. See .github/mystmd/install.sh.
+        run: bash .github/mystmd/install.sh
       # Builds the candidate theme from this branch into .deploy/quantecon-theme.
       - name: Build theme template
         run: make build-theme
@@ -183,10 +181,9 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Install mystmd CLI
-        # The version .github/mystmd/package.json pins; Dependabot bumps it.
-        run: |
-          npm install -g "mystmd@$(node -p "require('./.github/mystmd/package.json').dependencies.mystmd")"
-          myst --version
+        # The version .github/mystmd/package.json pins, or the step fails;
+        # Dependabot bumps it. See .github/mystmd/install.sh.
+        run: bash .github/mystmd/install.sh
       - name: Build the book theme
         run: make build-book
       - name: Install Playwright Chromium

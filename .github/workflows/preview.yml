@@ -59,10 +59,9 @@ jobs:
         run: npm ci
       - name: Install mystmd CLI
         if: github.event.action != 'closed'
-        # The version .github/mystmd/package.json pins; Dependabot bumps it.
-        run: |
-          npm install -g "mystmd@$(node -p "require('./.github/mystmd/package.json').dependencies.mystmd")"
-          myst --version
+        # The version .github/mystmd/package.json pins, or the step fails;
+        # Dependabot bumps it. See .github/mystmd/install.sh.
+        run: bash .github/mystmd/install.sh
       # Builds the candidate theme from this branch into .deploy/quantecon-theme.
       - name: Build theme template
         if: github.event.action != 'closed'

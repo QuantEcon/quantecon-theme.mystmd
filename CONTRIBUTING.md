@@ -15,7 +15,7 @@ Thank you for your interest in contributing to the QuantEcon theme!
   a template's `build.render` command, which this theme needs for static builds. `npm run test:plugin` *skips* rather than fails without
   it, so a green run there does not mean it executed. CI installs the version pinned in
   `.github/mystmd/package.json` (see "CI: visual tests and PR previews"); to run the
-  same one, `npm install -g "mystmd@$(node -p "require('./.github/mystmd/package.json').dependencies.mystmd")"`.
+  same one, run `bash .github/mystmd/install.sh` from the repository root.
 
 ## Development Setup
 
@@ -354,6 +354,16 @@ baselines change because mystmd renders the fixture differently, check the
 diffs and refresh them with `/update-snapshots`. The book preview's mystmd
 fork is pinned separately, by `MYSTMD_FORK_REF` in `preview.yml`.
 
+Every one of those installs runs `.github/mystmd/install.sh`, which installs
+exactly the pinned version or fails: a missing or unreadable pin, or one that
+is not an exact version, stops the job rather than installing the latest
+mystmd, and the script checks `myst --version` afterwards. `/update-snapshots`
+captures with the pin on the pull request's head branch, which it checks out,
+while the `visual` job compares under the pin of the branch merged with
+`main`. So a branch that is behind a pin bump on `main` should merge `main`
+before `/update-snapshots`; a branch from before the pin has no
+`.github/mystmd/package.json`, and the command fails and says so.
+
 **Timeouts.** Every job in `.github/workflows` sets `timeout-minutes`, a few
 times its usual duration, so a hung job fails in minutes instead of at GitHub's
 six-hour default. Give a new job one too.
@@ -409,7 +419,8 @@ To cut a release:
    release notes. The workflow **fails**, before it publishes anything, if the tagged
    commit is not on `main`, if the tag does not match `themes/lecture/package.json`, or
    if `themes/lecture/CHANGELOG.md` has no `## [X.Y.Z] - YYYY-MM-DD` section: a heading
-   with no date, such as `## [X.Y.Z] - unreleased`, fails it.
+   with no date, such as `## [X.Y.Z] - unreleased`, fails it. The `main` check covers
+   only tags on commits that contain it: see "What the `main` check covers" below.
 
 ### Releasing the book theme
 
@@ -432,6 +443,18 @@ nothing out: it downloads the artifact and creates the release, with its
 actions pinned to a commit SHA that Dependabot updates. Apart from the theme's
 name, paths, tag pattern and whether the release is marked latest, the two
 workflows are the same; keep them so.
+
+**What the `main` check covers.** A tag runs the release workflow as it is at
+the commit the tag names, not as it is on `main`. So the check, and the
+read-only `build` job, apply to tags on commits that contain them
+([#383](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/383)). A tag
+on an older commit, such as one on a branch cut before #383 merged and
+never updated from `main`, runs the old one-job workflow, which has a write
+token throughout and no `main` check; and a tagged commit that edits the
+workflow runs its own edit. The control that does not depend on the tagged
+tree is a tag ruleset on `v*` and `book-v*` that lets only maintainers create,
+update or delete those tags. That is a repository setting for the owner; the
+repository has none at the time of writing.
 
 If a release run fails, the failed run published nothing, so recovery is safe:
 

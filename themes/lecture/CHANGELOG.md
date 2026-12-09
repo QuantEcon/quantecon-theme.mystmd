@@ -77,12 +77,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `softprops/action-gh-release` pinned to a commit SHA. Before anything is
   published, the release now also fails if the tagged commit is not on `main`,
   or if the version's changelog heading has no date
-  (`## [X.Y.Z] - YYYY-MM-DD`). The zip's name and contents are unchanged
+  (`## [X.Y.Z] - YYYY-MM-DD`). A tag runs the workflow of the commit it names,
+  so all of this applies to tags on commits that include this change; a tag on
+  an older commit runs the old workflow (CONTRIBUTING.md, "What the `main`
+  check covers"). The zip's name and contents are unchanged
   ([#369](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/369))
   ([#383](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/383)).
 - CI installs mystmd 1.15.0, the version pinned in
   `.github/mystmd/package.json`, which Dependabot checks weekly, instead of
-  whichever release was latest at each run; and every workflow job has a
+  whichever release was latest at each run, and fails rather than install
+  another version if it cannot read the pin; and every workflow job has a
   `timeout-minutes`, so a hung job no longer runs to GitHub's six-hour limit
   ([#369](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/369))
   ([#383](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/383)).

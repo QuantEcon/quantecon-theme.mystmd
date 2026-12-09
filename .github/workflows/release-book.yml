@@ -37,6 +37,15 @@ name: Release (book theme)
 #   - themes/book/CHANGELOG.md must have a `## [X.Y.Z] - YYYY-MM-DD`
 #     section, which becomes the release notes
 #
+# These guards, like the two-job split, live in this file, and a tag runs
+# this file as it is at the commit the tag names. So they cover tags on
+# commits that contain them (#383): a tag on an older commit runs the old
+# one-job workflow, and a tagged commit that edits this file runs its own
+# edit. A tag ruleset on `v*` and `book-v*`, letting only maintainers
+# create, update or delete them, is the control that does not depend on
+# the tagged tree; it is a repository setting (CONTRIBUTING.md, "What the
+# `main` check covers").
+#
 # The release is not marked "latest": that badge, and /releases/latest,
 # belong to the lecture theme's series.
 #

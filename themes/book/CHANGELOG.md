@@ -17,7 +17,10 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   commit SHA. Before anything is published, the release now also fails if the
   tagged commit is not on `main`, or if the version's changelog heading has no
   date, so the `## [0.1.0] - unreleased` heading below needs its date before
-  `book-v0.1.0` is tagged
+  `book-v0.1.0` is tagged. A tag runs the workflow of the commit it names, so
+  all of this applies to tags on commits that include this change; a tag on an
+  older commit runs the old workflow (CONTRIBUTING.md, "What the `main` check
+  covers")
   ([#369](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/369))
   ([#383](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/383)).
 
