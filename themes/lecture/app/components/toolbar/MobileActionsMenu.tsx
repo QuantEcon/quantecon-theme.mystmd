@@ -6,7 +6,7 @@ import { Tooltip } from '@quantecon/theme-common/components/Tooltip';
 import {
   DownloadItem,
   downloadFile,
-  downloadsPanelClassName,
+  downloadsPanelClassNameWith,
   useDownloads,
 } from './DownloadButton';
 import { useLaunchUrl } from './LaunchButton';
@@ -29,6 +29,14 @@ const rowClassName = classNames(
  * many downloads a page has, and its panel is the toolbar dropdown's. No row
  * when the page has no downloads: an empty sub-menu would be a menu with
  * nothing in it.
+ *
+ * Radix places a sub-menu beside its row, on the other side if that has more
+ * room, but never moves it across the screen. This menu sits at one edge of
+ * the screen (the right, or the left on a right-to-left page), so on a phone a
+ * long title would push the panel past the other, out of reach. So the panel
+ * is no wider than the room Radix measures on its side, which it sets as
+ * `--radix-dropdown-menu-content-available-width`, and a title that does not
+ * fit wraps.
  */
 function DownloadsSubmenu({ size }: { size: number }) {
   const downloads = useDownloads();
@@ -45,14 +53,16 @@ function DownloadsSubmenu({ size }: { size: number }) {
         <DropdownMenu.SubContent
           sideOffset={21}
           alignOffset={-8}
-          className={downloadsPanelClassName}
+          className={downloadsPanelClassNameWith(
+            'w-max max-w-[var(--radix-dropdown-menu-content-available-width)]'
+          )}
         >
           <DropdownMenu.Arrow
             aria-hidden
             className="shadow-md stroke-2 fill-white dark:fill-qepage-dark"
           />
           {downloads.map((d, i) => (
-            <DownloadItem key={`${i}-${d.url}`} onSelect={() => downloadFile(d)}>
+            <DownloadItem key={`${i}-${d.url}`} wrap onSelect={() => downloadFile(d)}>
               {d.title}
             </DownloadItem>
           ))}

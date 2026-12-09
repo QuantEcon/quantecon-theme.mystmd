@@ -358,31 +358,44 @@ test.describe("QuantEcon theme — visual regression", () => {
 // Below `md` the toolbar's Downloads, Launch and GitHub controls live in the
 // "More actions" menu. Radix's menu takes Tab and moves focus only between its
 // own items, so an entry that is not one cannot be reached from the keyboard
-// (#371). This works the menu with the keyboard alone: it opens it, reaches
-// every entry and activates each kind. The page is the main fixture's hidden
-// more-actions.md, which has two downloads; the site gives it Launch, and
-// `project.github` its edit link. On the phone, and on a desktop window 640px
-// wide: a 1280px window at 200% zoom.
+// (#371). These work the menu by keyboard and by touch: open it, reach every
+// entry and activate each kind. The page is the main fixture's hidden
+// more-actions.md, which has three downloads, the last with a long title; the
+// site gives it Launch, and `project.github` its edit link.
 test.describe("More actions menu", () => {
-  test("more-actions-keyboard", async ({ page, context }, testInfo) => {
-    if (testInfo.project.name === "desktop-chrome") {
-      await page.setViewportSize({ width: 640, height: 800 });
-    }
-    // Launch and Edit leave the site. Answer both here, so the test stays
+  const colab =
+    "https://colab.research.google.com/github/QuantEcon/quantecon-theme.notebooks/blob/main/more-actions.ipynb";
+  const editUrl =
+    /^https:\/\/github\.com\/QuantEcon\/quantecon-theme\.mystmd\/edit\/[^/]+\/themes\/lecture\/tests\/visual\/fixture\/more-actions\.md$/;
+
+  /** Opens the page, with Launch's and Edit's destinations answered here. */
+  async function open(page: Page) {
+    // Launch and Edit leave the site. Answer both here, so the tests stay
     // offline and the arrival at each address is what is checked.
-    await context.route("https://colab.research.google.com/**", (route) =>
+    await page.context().route("https://colab.research.google.com/**", (route) =>
       route.fulfill({ contentType: "text/html", body: "<title>Colab</title>" })
     );
-    await context.route("https://github.com/**", (route) =>
+    await page.context().route("https://github.com/**", (route) =>
       route.fulfill({ contentType: "text/html", body: "<title>GitHub</title>" })
     );
     await page.goto("/more-actions", { waitUntil: "domcontentloaded" });
     await settle(page);
     await expect(page.getByRole("heading", { level: 1, name: "More actions" })).toBeVisible();
+    return {
+      trigger: page.getByRole("button", { name: "More actions" }),
+      menu: page.getByRole("menu", { name: "More actions" }),
+      downloads: page.getByRole("menu", { name: "Downloads" }),
+      item: (name: string) => page.getByRole("menuitem", { name, exact: true }),
+    };
+  }
 
-    const trigger = page.getByRole("button", { name: "More actions" });
-    const menu = page.getByRole("menu", { name: "More actions" });
-    const item = (name: string) => page.getByRole("menuitem", { name, exact: true });
+  // On the phone, and on a desktop window 640px wide: a 1280px window at
+  // 200% zoom.
+  test("more-actions-keyboard", async ({ page, context }, testInfo) => {
+    if (testInfo.project.name === "desktop-chrome") {
+      await page.setViewportSize({ width: 640, height: 800 });
+    }
+    const { trigger, menu, downloads, item } = await open(page);
     // Enter on the trigger opens the menu on its first entry.
     const openMenu = async () => {
       await trigger.focus();
@@ -422,15 +435,23 @@ test.describe("More actions menu", () => {
     await page.keyboard.press("ArrowUp");
     await expect(item("Downloads")).toBeFocused();
 
-    // Downloads is a sub-menu: the right arrow (or Enter) opens it on its first
-    // download, the left arrow comes back, and Enter downloads the file.
-    const downloads = page.getByRole("menu", { name: "Downloads" });
+    // Downloads is a sub-menu: the right arrow, Space or Enter opens it on its
+    // first download, the left arrow comes back, Escape closes the whole menu
+    // and hands focus back to the trigger, and Enter downloads the file.
     await page.keyboard.press("ArrowRight");
     await expect(downloads).toBeVisible();
     await expect(item("Page source")).toBeFocused();
     await page.keyboard.press("ArrowLeft");
     await expect(downloads).toBeHidden();
     await expect(item("Downloads")).toBeFocused();
+    await page.keyboard.press("Space");
+    await expect(downloads).toBeVisible();
+    await expect(item("Page source")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(downloads).toBeHidden();
+    await expect(menu).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await openMenu();
     await page.keyboard.press("Enter");
     await expect(item("Page source")).toBeFocused();
     await page.keyboard.press("ArrowDown");
@@ -442,13 +463,12 @@ test.describe("More actions menu", () => {
     await expect(menu).toBeHidden();
     await expect(trigger).toBeFocused();
 
-    // Launch opens the page's notebook in Colab, in a new tab.
+    // Launch opens the page's notebook in Colab, in a new tab; back on this
+    // one, focus is on the trigger again.
     await openMenu();
     await page.keyboard.press("ArrowDown");
     const launch = item("Launch notebook");
     await expect(launch).toBeFocused();
-    const colab =
-      "https://colab.research.google.com/github/QuantEcon/quantecon-theme.notebooks/blob/main/more-actions.ipynb";
     await expect(launch).toHaveAttribute("href", colab);
     await expect(launch).toHaveAttribute("target", "_blank");
     const popup = context.waitForEvent("page");
@@ -457,17 +477,73 @@ test.describe("More actions menu", () => {
     await expect(tab).toHaveURL(colab);
     await tab.close();
     await expect(menu).toBeHidden();
+    await expect(trigger).toBeFocused();
 
     // Edit opens the page's source on GitHub, in this tab.
     await openMenu();
     await page.keyboard.press("End");
     const edit = item("Edit on GitHub");
     await expect(edit).toBeFocused();
-    const editUrl =
-      /^https:\/\/github\.com\/QuantEcon\/quantecon-theme\.mystmd\/edit\/[^/]+\/themes\/lecture\/tests\/visual\/fixture\/more-actions\.md$/;
     await expect(edit).toHaveAttribute("href", editUrl);
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(editUrl);
+  });
+
+  // By touch, as most readers below `md` use it: a tap on Downloads opens the
+  // sub-menu (Radix opens it on the click, as its hover opening is the
+  // mouse's), and a tap on any entry does what Enter does.
+  test("more-actions-touch", async ({ page, context }, testInfo) => {
+    test.skip(testInfo.project.name !== "mobile-chrome", "touch, on the phone");
+    const { trigger, menu, downloads, item } = await open(page);
+
+    await trigger.tap();
+    await expect(menu).toBeVisible();
+    await item("Downloads").tap();
+    await expect(downloads).toBeVisible();
+    const download = page.waitForEvent("download");
+    await item("Notebook").tap();
+    expect((await download).suggestedFilename()).toBe("notebook.ipynb");
+    await expect(menu).toBeHidden();
+
+    await trigger.tap();
+    const popup = context.waitForEvent("page");
+    await item("Launch notebook").tap();
+    const tab = await popup;
+    await expect(tab).toHaveURL(colab);
+    await tab.close();
+    await expect(menu).toBeHidden();
+
+    await trigger.tap();
+    await item("Edit on GitHub").tap();
+    await expect(page).toHaveURL(editUrl);
+  });
+
+  // A sub-menu sits beside its row and Radix cannot move it across the
+  // screen, so at a phone's width the long title would push the panel past
+  // the screen's left edge, out of reach. It stays on screen, the title
+  // wrapped and whole.
+  test("more-actions-downloads-fit", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "mobile-chrome", "a phone's width");
+    for (const width of [320, 360]) {
+      await page.setViewportSize({ width, height: 851 });
+      const { trigger, downloads, item } = await open(page);
+      await trigger.tap();
+      await item("Downloads").tap();
+      await expect(downloads).toBeVisible();
+      // Where the panel ends up, once it has slid in.
+      await downloads.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+      const panel = (await downloads.boundingBox())!;
+      expect(panel.x, `${width}px: the panel's left edge`).toBeGreaterThanOrEqual(0);
+      expect(panel.x + panel.width, `${width}px: its right edge`).toBeLessThanOrEqual(width);
+      const long = item("Lecture notes and exercises (ipynb)");
+      const row = (await long.boundingBox())!;
+      expect(row.x).toBeGreaterThanOrEqual(panel.x);
+      expect(row.x + row.width).toBeLessThanOrEqual(panel.x + panel.width);
+      // Nothing of it cut off or spilling out of its row.
+      expect(
+        await long.evaluate((el) => [el.scrollWidth <= el.clientWidth, el.scrollHeight <= el.clientHeight])
+      ).toEqual([true, true]);
+    }
   });
 });
 

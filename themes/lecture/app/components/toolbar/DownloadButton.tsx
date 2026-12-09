@@ -21,26 +21,35 @@ export async function downloadFile(d: SiteExport | SiteAction) {
 }
 
 /**
- * The panel that lists the downloads: the toolbar's dropdown here, and the
- * sub-menu in MobileActionsMenu.
+ * The panel that lists the downloads, as wide as `width` says: the toolbar's
+ * dropdown here (`downloadsPanelClassName`), and the sub-menu in
+ * MobileActionsMenu.
  */
-export const downloadsPanelClassName = `
-  cursor-pointer min-w-max rounded-md bg-white
+export const downloadsPanelClassNameWith = (width: string) => `
+  cursor-pointer ${width} rounded-md bg-white
   dark:bg-qepage-dark shadow-md dark:shadow-sm dark:shadow-white/20
   p-2 space-y-1 z-10
   text-qetext-light dark:text-qetext-dark
   will-change-[opacity,transform] data-[side=bottom]:animate-slideUpAndFade data-[side=left]:animate-slideRightAndFade data-[side=right]:animate-slideLeftAndFade data-[side=top]:animate-slideDownAndFade
   `;
 
+/** The toolbar's dropdown: as wide as its longest title, on one line. */
+export const downloadsPanelClassName = downloadsPanelClassNameWith('min-w-max');
+
+/**
+ * One download. With `wrap`, a long title runs onto more lines, 17px apart,
+ * and a one-line row is as tall as the others, 25px.
+ */
 export function DownloadItem({
   children,
   onSelect,
-}: React.PropsWithChildren<{ onSelect?: (event: Event) => void }>) {
+  wrap = false,
+}: React.PropsWithChildren<{ onSelect?: (event: Event) => void; wrap?: boolean }>) {
   return (
     <DropdownMenu.Item
       className={`
-        group relative flex h-[25px] select-none items-center justify-start 
-        rounded-[3px] px-[10px] leading-none 
+        group relative flex ${wrap ? 'min-h-[25px] py-[4px]' : 'h-[25px]'} select-none items-center justify-start 
+        rounded-[3px] px-[10px] ${wrap ? 'leading-[17px]' : 'leading-none'} 
         text-sm text-qetext-light dark:text-qetext-dark 
         outline-none data-[disabled]:pointer-events-none data-[highlighted]:bg-qeborder-blue/20 dark:data-[highlighted]:bg-qeborder-blue/80 data-[highlighted]:text-qetext-light data-[disabled]:text-opacity-50 
       `}

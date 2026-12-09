@@ -77,9 +77,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to, so a keyboard user could open it and reach nothing in it. Each entry is
   now a menu item, reached with the arrow keys, Home, End or typeahead and
   chosen with Enter, and Downloads opens its list as a sub-menu (the right
-  arrow, Enter or Space). Downloads and Edit are left out of the menu on a
-  page with no downloads or no edit link, as Launch already was. The menu
-  looks as it did, and the toolbar from `md` up is unchanged
+  arrow, Enter or Space), where a long title wraps so the list stays on a
+  phone's screen. Downloads and Edit are left out of the menu on a page with
+  no downloads or no edit link, as Launch already was. The menu looks as it
+  did, and the toolbar from `md` up is unchanged
   ([#371](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/371))
   ([#385](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/385)).
 - `npm ci` works with npm 10 as well as 11: the root `katex` override is an
