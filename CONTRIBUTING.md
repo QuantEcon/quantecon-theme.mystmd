@@ -490,18 +490,36 @@ tags: its changelog is `themes/manual/CHANGELOG.md`, its version
 repository's latest release stays the lecture theme's. The three tag patterns
 cannot overlap (each matches from the start of the tag name, and `v*.*.*`,
 `book-v*.*.*` and `manual-v*.*.*` start differently);
-`themes/manual/tests/unit/release.test.mjs` checks them. The manual theme's
-README gives its `site.template` URL with the tag series (`manual-vX.Y.Z`)
-rather than a version, so there is no pinned URL to bump. A failed run is
-recovered as above, with the `manual-vX.Y.Z` tag.
+`themes/manual/tests/unit/release.test.mjs` checks them.
+
+The release PR sets the date in the version's changelog heading
+(`## [X.Y.Z] - YYYY-MM-DD`, step 1): the release fails a heading with no date,
+such as `## [0.1.0] - unreleased`. Until the first release, the manual theme's
+README gives its `site.template` URL with the tag series (`manual-vX.Y.Z`). The
+first release's PR drops "No release has been cut yet." from
+`themes/manual/README.md` and "with no release yet" from the root README, and
+names the real version in the README's example URL; later releases bump that
+URL, as step 2 says for the lecture theme's.
+
+The workflow has two jobs. `build`, with a read-only token that its checkout
+does not keep, fails unless the tagged commit is on `main`, runs both guards,
+installs, tests, builds and zips, and uploads the zip and the release notes as
+an artifact. `publish`, the only job that can write, checks nothing out: it
+downloads the artifact and creates the release. A failed run is recovered as
+above, with the `manual-vX.Y.Z` tag; a tag on a commit that is not on `main`
+is moved the same way. If only `publish` failed, "Re-run failed jobs" runs it
+again with the same artifact, which is kept for seven days; after that, re-run
+all jobs.
 
 To test the bundle/artifact locally without cutting a release, use
 `make build-manual` (assembles the bundle into `.deploy/quantecon-theme-manual`)
 or `make build-manual-zip` (also produces the release-equivalent zip).
 `npm run test:release -w themes/manual` runs the release workflow's guard, build
-and zip steps on your checkout without a tag: it checks both guards, compares
-the zip with `make build-manual-zip`'s, and builds the fixture manual from the
-zip served at a release URL. CI's `manual` job runs it on every pull request.
+and zip steps on your checkout without a tag. It fails unless both jobs have
+exactly the steps it expects, in order; it checks each guard, compares the zip
+the publish step would attach with `make build-manual-zip`'s, and builds the
+fixture manual from the zip served at a release URL. CI's `manual-release` job
+runs it on every pull request, on the runner the release's `build` job uses.
 
 ## Notes
 

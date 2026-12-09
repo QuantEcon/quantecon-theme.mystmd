@@ -796,7 +796,8 @@ file a release will attach.
   contents, the outline, the title, the colour-scheme option, callouts,
   blocks, cards, dates, the edit URL, `noindex`, the diagram loader and the
   SVG sanitiser, the font files, contrast, the smoke check's own failure
-  message, the release workflows' tag patterns, and this README.
+  message, the release workflows' tag patterns, the jobs and steps of
+  `release-manual.yml`, and this README.
   `readme.test.mjs` fails unless every option and part in `template.yml` has
   a row under [Site options](#site-options), every token in
   `styles/tokens.css` is in the tables above with its values, no other
@@ -821,12 +822,17 @@ file a release will attach.
 - **The release dry run** (`tests/release-dry-run.sh`, needs `myst` on
   `PATH`) runs the guard, build and zip steps of
   `.github/workflows/release-manual.yml` on the checkout, without a tag. It
-  checks that each guard fails a wrong tag or a missing changelog section,
-  that the zip matches `make build-manual-zip`'s byte for byte, and that the
-  fixture builds with `myst build --html` from the zip at a release URL.
+  fails unless the workflow's two jobs have exactly the steps it expects, in
+  order (`tests/release-workflow.mjs`). It checks that the guards fail a
+  commit that is not on `main`, a wrong tag, and a changelog section that is
+  missing or not dated; that the release notes have one line per entry; that
+  the zip the publish step would attach matches `make build-manual-zip`'s
+  byte for byte; and that the fixture builds with `myst build --html` from the
+  zip at a release URL.
 
-CI runs all four in the `manual` job ("Manual theme"), on the current mystmd
-release. The pull-request preview builds the operations manual
+CI runs the first three in the `manual` job ("Manual theme"), and the dry run
+in the `manual-release` job, on the runner the release builds on; both use the
+current mystmd release. The pull-request preview builds the operations manual
 (QuantEcon/manual), from its default branch, with the pull request's theme,
 at `pr-preview/pr-<n>/manual/`.
 
