@@ -541,6 +541,51 @@ for (const { scheme, site } of SCHEMES) {
       await expect(step.locator(':scope > .myst-grid:not(.path) > .qm-card')).toHaveCount(2);
     });
 
+    test('a card and a path stand apart from the blocks around them in a list, a callout, a tab, a dropdown, a div', async ({
+      page,
+    }) => {
+      await open(page, `${site}${CARDS}`, scheme);
+      // A container's blocks, from its opening paragraph: their tags, and
+      // the space between each block and the one before it.
+      const blocks = (opening: RegExp) =>
+        page.locator('main p', { hasText: opening }).evaluate((p) => {
+          const all = [...p.parentElement!.children];
+          return {
+            tags: all.map((el) => el.tagName),
+            gaps: all.slice(1).map((el, i) => el.getBoundingClientRect().top - all[i].getBoundingClientRect().bottom),
+          };
+        });
+      const expectBlocks = async (opening: RegExp, gaps: number[]) => {
+        const found = await blocks(opening);
+        expect(found.tags, String(opening)).toEqual(['P', 'DIV', 'DIV', 'OL']);
+        expect(found.gaps, String(opening)).toHaveLength(gaps.length);
+        found.gaps.forEach((gap, i) => expect(gap, `${opening} ${i}`).toBeCloseTo(gaps[i], 1));
+      };
+      // A list item and a callout set the space between their blocks:
+      // 0.5rem, and 0.4rem above a list in a list item.
+      await expectBlocks(/A list item.s blocks stand apart/, [8, 8, 6.4]);
+      await expectBlocks(/A callout.s blocks stand apart/, [8, 8, 8]);
+      // A tab, a dropdown and a div do not: a card, as a paragraph and a
+      // list there, stands 1.25em from its neighbours.
+      for (const opening of [/A tab.s blocks/, /A dropdown.s blocks/, /A div.s blocks/]) {
+        await expectBlocks(opening, [21.25, 21.25, 21.25]);
+      }
+      // In the reading column, the column's 1.1rem above a card and none
+      // below it; in a grid, none: the grid's gap.
+      const top = cardTitled(page, 'Review by hand');
+      expect(await top.evaluate((el) => [getComputedStyle(el).marginTop, getComputedStyle(el).marginBottom])).toEqual([
+        px(1.1),
+        '0px',
+      ]);
+      const inGrids = page.locator('main .myst-grid > .qm-card, main .myst-grid > li > .qm-card');
+      await expect(inGrids).toHaveCount(16);
+      for (const margins of await inGrids.evaluateAll((els) =>
+        els.map((el) => [getComputedStyle(el).marginTop, getComputedStyle(el).marginBottom]),
+      )) {
+        expect(margins).toEqual(['0px', '0px']);
+      }
+    });
+
     test("nothing is wider than the window at 390px, and every card's text fits inside it", async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 900 });
       await open(page, `${site}${CARDS}`, scheme);

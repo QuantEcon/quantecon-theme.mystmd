@@ -41,6 +41,19 @@
   text-decoration: none;
   overflow-wrap: break-word;
 }
+/* A card stands apart from the blocks around it by a paragraph's margins
+   (the typography plugin's 1.25em), as a path does by a list's, which
+   are the same. They show where a card's container does not set the
+   space between its blocks: in a tab, a dropdown or a div. Where it does
+   (the reading column, a list item, a callout, a definition, a block
+   quote), its rule wins over this one, which weighs nothing (`:where`).
+   A card in a grid has none: the grid's gap spaces it. */
+:where(.qm-doc .qm-card) {
+  margin-block: 1.25em;
+}
+.qm-doc :is(.myst-grid > .qm-card, .myst-grid.path > li > .qm-card) {
+  margin-block: 0;
+}
 /* Only a card that is a link reacts to the pointer. */
 .qm-doc a.qm-card:hover {
   border-color: var(--qm-accent);
