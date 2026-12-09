@@ -6,12 +6,17 @@ import path from 'node:path';
  * Whether `dir` is `other` or one of its ancestors. Only `..` itself, or `..`
  * followed by a separator, climbs out of `dir`: a child with a name such as
  * `..manual` is still inside it.
+ *
+ * `p` is the path implementation, the platform's own unless given. It is a
+ * parameter, and the function exported, so that the unit tests can run the
+ * Windows rules (`path.win32`, backslash separators, drive letters) on any
+ * platform.
  */
-function containsOrIs(dir: string, other: string): boolean {
-  const rel = path.relative(dir, other);
+export function containsOrIs(dir: string, other: string, p: typeof path = path): boolean {
+  const rel = p.relative(dir, other);
   if (rel === '') return true;
-  const climbs = rel === '..' || rel.startsWith('..' + path.sep);
-  return !climbs && !path.isAbsolute(rel);
+  const climbs = rel === '..' || rel.startsWith('..' + p.sep);
+  return !climbs && !p.isAbsolute(rel);
 }
 
 /**

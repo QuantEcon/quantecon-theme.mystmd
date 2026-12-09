@@ -21,7 +21,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { clearableOutputDirectory } from '../../rendererOutput.ts';
+import { clearableOutputDirectory, containsOrIs } from '../../rendererOutput.ts';
 
 // Lexical cases: none of these paths exist, so symlink resolution leaves them
 // as they are and the checks are about their shape alone.
@@ -160,6 +160,38 @@ for (const [bundle, out] of [
     assert.throws(() => clearableOutputDirectory(path.resolve(out), o), /Refusing/);
   });
 }
+
+// The containment rule with Windows paths, whatever the platform running the
+// tests: path.win32 separates with backslashes, so a check that hard-codes
+// `../` would take every Windows climb for a child.
+const win = path.win32;
+
+test('Windows: a child whose name begins with two dots is inside its parent', () => {
+  assert.equal(containsOrIs('C:\\work\\lectures', 'C:\\work\\lectures\\..manual', win), true);
+  assert.equal(containsOrIs('C:\\work\\lectures', 'C:\\work\\lectures\\..manual\\theme', win), true);
+});
+
+test('Windows: a true parent is outside', () => {
+  // The relative path is exactly `..`.
+  assert.equal(containsOrIs('C:\\work\\lectures\\html', 'C:\\work\\lectures', win), false);
+});
+
+test('Windows: a sibling is outside, whatever its name', () => {
+  // `..\html` and `..\..html`.
+  assert.equal(containsOrIs('C:\\work\\lectures\\theme', 'C:\\work\\lectures\\html', win), false);
+  assert.equal(containsOrIs('C:\\work\\lectures\\theme', 'C:\\work\\lectures\\..html', win), false);
+});
+
+test('Windows: a climb out and back down is outside', () => {
+  // `..\x` and `..\..\elsewhere\x`.
+  assert.equal(containsOrIs('C:\\work\\lectures', 'C:\\work\\x', win), false);
+  assert.equal(containsOrIs('C:\\work\\lectures\\html', 'C:\\work\\elsewhere\\x', win), false);
+});
+
+test('Windows: another drive is outside', () => {
+  // path.win32.relative gives the absolute `D:\work` between drives.
+  assert.equal(containsOrIs('C:\\work', 'D:\\work', win), false);
+});
 
 // Symlink cases, on a real temporary tree.
 function tree() {
