@@ -1060,9 +1060,10 @@ test.describe("Colour scheme", () => {
    * Records, from inside the page, every scheme the root element carries from
    * the moment one is first set: whether that was before the body was parsed
    * (the blocking loader in the head), the scheme at DOMContentLoaded, and the
-   * sequence of distinct schemes after it, so a flash of the other scheme on
-   * the way to hydration shows as a second entry. Read at DOMContentLoaded
-   * for the same reason as the FOUC guard's sampler (fouc.spec.ts).
+   * sequence of distinct schemes after it, so a flash of the other scheme, or
+   * of none, on the way to hydration shows as an entry of its own. Read at
+   * DOMContentLoaded for the same reason as the FOUC guard's sampler
+   * (fouc.spec.ts).
    */
   const recordScheme = (page: Page) =>
     page.addInitScript(() => {
@@ -1076,8 +1077,11 @@ test.describe("Colour scheme", () => {
         const c = document.documentElement?.classList;
         return c?.contains("dark") ? "dark" : c?.contains("light") ? "light" : "";
       };
+      // Before any scheme is set, a root with neither class is the page not
+      // yet styled. After one, it is a frame in the default (light) styles,
+      // a flash, so it is an entry of its own.
       const note = () => {
-        const s = read();
+        const s = read() || (log.seen.length > 0 ? "(none)" : "");
         if (!s) return;
         if (log.beforeBody === null) log.beforeBody = !document.body;
         if (log.seen[log.seen.length - 1] !== s) log.seen.push(s);
