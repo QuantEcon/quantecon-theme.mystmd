@@ -1,7 +1,9 @@
 /**
  * Self-hosted KaTeX, the same way for every theme. A theme imports this module
- * for its side effect, last in its `app/links.ts`, so the stylesheet follows
- * the Tailwind bundle in the cascade:
+ * for its side effect, after the theme's Tailwind stylesheet, last among its
+ * stylesheet imports, so the KaTeX stylesheet follows the Tailwind bundle in
+ * the cascade. The lecture and book themes do it at the end of their
+ * `app/links.ts`, which `app/root.tsx` imports after the Tailwind bundle:
  *
  *     import '@quantecon/theme-common/katex';
  *

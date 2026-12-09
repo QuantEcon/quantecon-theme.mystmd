@@ -129,6 +129,9 @@ THEME_TEMPLATE="$PWD/../../.deploy/quantecon-theme" \
 - `serve-static.sh` / `static-server.mjs` — `myst build --html` of the fixture behind
   a plain file server (fourth port), for the static-build guard
 - `static.spec.ts` — static-build guard, no snapshots (Chromium, `static-chrome`)
+- `katex-delivery.ts` — the check that KaTeX's stylesheet and fonts arrive from
+  the build, used on the maths page by `theme.spec.ts` (`desktop-chrome`) and
+  `static.spec.ts`
 - `theme.spec.ts` — one full-page snapshot per surface, plus a sidebar-open
   viewport snapshot (the sidebar is off-canvas in the full-page shots — #70
   was invisible to them) (Chromium)

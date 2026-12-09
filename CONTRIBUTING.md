@@ -72,7 +72,7 @@ packages/
                      #   PageHeaderHistory, PageProvider, LongCell
     renderers/       #   lists.tsx (fancy ordered lists)
     styles/          #   lists.css, rtl.css
-    katex.ts         #   the self-hosted KaTeX stylesheet, imported by each theme's app/links.ts
+    katex.ts         #   the self-hosted KaTeX stylesheet, imported by each theme (see Maths below)
     i18n.ts seo.ts longCell.ts revalidate.ts colorScheme.tsx
     tests/unit/      #   unit tests for the helpers above
 themes/
@@ -121,8 +121,9 @@ landing-page table of contents, the launch and compute toolbar — stays in
   components are purged from the build.
 
 **Maths.** A theme gets KaTeX by importing the shared module for its side
-effect, as the last import in its `app/links.ts` (which `app/root.tsx` imports
-after the Tailwind bundle):
+effect, after the theme's Tailwind stylesheet, last among its stylesheet
+imports. The lecture and book themes do it at the end of their
+`app/links.ts`, which `app/root.tsx` imports after the Tailwind bundle:
 
 ```ts
 import '@quantecon/theme-common/katex';
