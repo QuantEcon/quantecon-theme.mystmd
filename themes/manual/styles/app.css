@@ -4,6 +4,7 @@
    fonts are imported by app/root.tsx, not @import-ed here: Tailwind does
    not rebase url() in imported files. */
 @import '@myst-theme/styles';
-/* Every colour, face, type step and measure, as `--qm-*` properties. */
+/* Every colour and font stack, the type scale and the main measures, as
+   `--qm-*` properties. */
 @import './tokens.css';
 @import './base.css';
