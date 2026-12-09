@@ -628,12 +628,13 @@ test.describe("Meta/SEO and notebook output", () => {
     expect(Math.abs(stream!)).toBeLessThanOrEqual(1);
   });
 
-  // A table output narrower than its box is centred, as on the lecture sites;
-  // a wider one keeps its start edge and scrolls inside its own box. The
+  // A DataFrame output narrower than its box is centred, as on the lecture
+  // sites; a wider one keeps its start edge and scrolls inside its own box. The
   // no-thebe notebook carries one of each as pandas renders them, a
-  // `text/html` DataFrame drawn in the browser. Gaps are measured against the
-  // scroller's content box: JupyterLab pads it on the right by 20px, so on
-  // desktop the narrow table sits 10px left of the 800px column's centre.
+  // `text/html` DataFrame drawn in the browser, and a plain HTML table that
+  // sets its own `margin-left: 0`, which the theme must leave flush left. Gaps
+  // are measured against the scroller's content box: JupyterLab pads it on the
+  // right by 20px, so the narrow table sits 10px left of the column's centre.
   test("output-table-centred", async ({ page }) => {
     await page.goto(`${noThebeBase}/notebook`, { waitUntil: "domcontentloaded" });
     await settle(page);
@@ -652,6 +653,7 @@ test.describe("Meta/SEO and notebook output", () => {
           right: b.right - parseFloat(s.paddingRight) - r.right,
           scrollWidth: box.scrollWidth,
           clientWidth: box.clientWidth,
+          overflowX: s.overflowX,
         };
       });
     const narrow = table("narrow = pd.DataFrame");
@@ -665,7 +667,11 @@ test.describe("Meta/SEO and notebook output", () => {
 
     const w = await measure(wide);
     expect(Math.abs(w.left), "the wide table starts at its box's edge").toBeLessThanOrEqual(1);
-    expect(w.scrollWidth, "the wide table scrolls inside its box").toBeGreaterThan(w.clientWidth);
+    expect(w.scrollWidth, "the wide table overflows its box").toBeGreaterThan(w.clientWidth);
+    // Overflowing is not scrolling: an `overflow-x: hidden` box would pass the
+    // check above, and would take a scrollLeft from script too, but a reader
+    // could not scroll it.
+    expect(["auto", "scroll"], "the wide table's box scrolls").toContain(w.overflowX);
     const pageWidth = await page.evaluate(() => ({
       scrollWidth: document.documentElement.scrollWidth,
       clientWidth: document.documentElement.clientWidth,
@@ -673,6 +679,12 @@ test.describe("Meta/SEO and notebook output", () => {
     expect(pageWidth.scrollWidth, "no horizontal page overflow").toBeLessThanOrEqual(
       pageWidth.clientWidth + 1
     );
+
+    // An author's own margin is kept: only pandas' tables are re-centred, so a
+    // plain table with `margin-left: 0` stays at its box's start edge.
+    const own = await measure(table("from IPython.display import HTML"));
+    expect(Math.abs(own.left), "a table's own margin-left: 0 is kept").toBeLessThanOrEqual(1);
+    expect(own.right, "the flush-left table is narrower than its box").toBeGreaterThan(1);
 
     // A text output in the same notebook stays flush left.
     const stream = page.locator('[data-name="outputs-container"] pre', {
