@@ -76,6 +76,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   explicit range rather than `$katex`, which npm 10 rejects (the root package
   does not depend on `katex`) and npm 11 silently skipped
   ([#283](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/283)).
+- `hide_toc` and `hide_search` work as documented, site-wide in `site.options`
+  and on a page under `site:` in its frontmatter, a page's value winning. Both
+  were accepted and then ignored, so every page kept its contents drawer and
+  search. `hide_toc: true` now removes the drawer and its toolbar toggle, and
+  `hide_search: true` the search control and its Ctrl+K (⌘K) shortcut
+  ([#370](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/370))
+  ([#384](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/384)).
 
 ### Security
 - Moving off Remix v1 clears every deferred Remix-family advisory

@@ -104,7 +104,7 @@ options:
     description: Hide the contents drawer and its toolbar toggle.
   - id: hide_search
     type: boolean
-    description: Hide the toolbar search control.
+    description: Hide the toolbar search control and its Ctrl+K (Cmd+K) shortcut.
   # --- Notebook launcher (see docs/launch.md) ---
   # Opt-in on both axes: the control renders only with `launch_notebook_repo`
   # set and `launch_colab` true. Names are flat because template options are

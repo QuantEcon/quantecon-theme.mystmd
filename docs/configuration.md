@@ -24,7 +24,7 @@ below.
 | `analytics_google` | string | site | — | Google Analytics measurement ID |
 | `analytics_plausible` | string | site | — | Plausible domain |
 | `hide_toc` | boolean | site or page | `false` | hide the contents drawer and its toggle |
-| `hide_search` | boolean | site or page | `false` | hide the search control |
+| `hide_search` | boolean | site or page | `false` | hide the search control and its Ctrl+K (⌘K) shortcut |
 | `launch_notebook_repo` | string | site | — | notebook repository (full URL or `org/repo`); no Launch control without it |
 | `launch_notebook_branch` | string | site | `main` | notebook repo branch |
 | `launch_notebook_dir` | string | site | — | sub-directory of the notebook repo |

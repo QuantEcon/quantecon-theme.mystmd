@@ -6,7 +6,8 @@ export interface TemplateOptions {
   // read but not declared never arrives. Keep the two in step.
 
   // Layout. Both are per-page: Page.tsx merges a page's `site:` block over
-  // the site-wide options.
+  // the site-wide options, and NavigationAndArticleWrapper drops the contents
+  // drawer and its toggle (`hide_toc`) or the search control (`hide_search`).
   hide_toc?: boolean;
   hide_search?: boolean;
 
