@@ -1484,12 +1484,13 @@ test.describe("Copying maths", () => {
 
   // Code keeps its white space, and its line numbers, which cannot be
   // selected, are left out. The no-thebe notebook ends with a numbered block
-  // after a sentence with maths.
+  // after a sentence with maths; the block is found by its loop, since the
+  // table outputs' code also calls range(3).
   test("code-and-maths", async ({ page }) => {
     await page.goto(`${noThebeBase}/notebook`, { waitUntil: "domcontentloaded" });
     await settle(page);
     const numbers = await page
-      .locator(".article pre", { hasText: "range(3)" })
+      .locator(".article pre", { hasText: "for t in range(3)" })
       .evaluate((pre) =>
         Array.from(pre.querySelectorAll("*"))
           .filter((el) => getComputedStyle(el).userSelect === "none")
@@ -1503,7 +1504,7 @@ test.describe("Copying maths", () => {
         el.textContent!.startsWith("A growth rate")
       )!;
       const pre = Array.from(document.querySelectorAll(".article pre")).find((el) =>
-        el.textContent!.includes("range(3)")
+        el.textContent!.includes("for t in range(3)")
       )!;
       getSelection()!.setBaseAndExtent(p, 0, pre, pre.childNodes.length);
     });
