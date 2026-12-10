@@ -22,7 +22,7 @@ const SCHEMES = [
 const PROJECT_DATE = '2026-10-01';
 
 /** Pages with no `date` of their own. */
-const UNDATED = ['/callouts/', '/steps/', '/reference/', '/diagrams/'];
+const UNDATED = ['/callouts/', '/steps/', '/reference/', '/diagrams/', '/cards/'];
 
 /** The "What's changed" page's sections, newest first, with how many entries each lists. */
 const CHANGES = [

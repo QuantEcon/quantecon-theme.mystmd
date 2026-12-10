@@ -1,0 +1,176 @@
+/* ============================================================
+   Cards and grids: MyST `{card}` and `{grid}` as the manual draws them
+   (the card and grid renderers in app/renderers.tsx). Every card in a
+   manual is drawn as the home page's language cards; a grid with the
+   class `path` is the home page's start-here list, whose cards are
+   numbered steps.
+
+   Ported from the QuantEcon Translation Manual's stylesheet
+   (project-translation, manual/site/assets/manual.css, "Home page only":
+   `.lang-grid`, `.lang-card` and `.path`), onto the tokens in
+   styles/tokens.css. Every text colour here is checked against the card's
+   background in tests/unit/contrast.test.mjs (tests/card-colours.ts).
+
+   A grid keeps the columns its author set (`{grid} 2 2 3 5`): the stock
+   renderer's classes, at Tailwind's 768, 1024 and 1280px widths.
+
+   Last in styles/app.css, unlayered: the rules here must win over the
+   typography plugin's `.prose` rules (a link's colour and underline, a
+   list's padding and markers, a paragraph's margins), the stock grid's
+   gap and margins, and the reading column's lists.
+   ============================================================ */
+
+/* ---------- grids ---------- */
+.qm-doc .myst-grid {
+  gap: 0.75rem;
+}
+
+/* ---------- cards ----------
+   A card is a column: its header, its body and its footer. The body holds
+   the title and the text, with a little space between each line. */
+.qm-doc .qm-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--qm-rule);
+  border-radius: var(--qm-radius);
+  background: var(--qm-bg);
+  color: var(--qm-fg);
+  font-weight: inherit;
+  text-decoration: none;
+  overflow-wrap: break-word;
+}
+/* A card stands apart from the blocks around it by a paragraph's margins
+   (the typography plugin's 1.25em), as a path does by a list's, which
+   are the same. They show where a card's container does not set the
+   space between its blocks: in a tab, a dropdown or a div. Where it does
+   (the reading column, a list item, a callout, a definition, a block
+   quote), its rule wins over this one, which weighs nothing (`:where`).
+   A card in a grid has none: the grid's gap spaces it. */
+:where(.qm-doc .qm-card) {
+  margin-block: 1.25em;
+}
+.qm-doc :is(.myst-grid > .qm-card, .myst-grid.path > li > .qm-card) {
+  margin-block: 0;
+}
+/* Only a card that is a link reacts to the pointer. */
+.qm-doc a.qm-card:hover {
+  border-color: var(--qm-accent);
+  box-shadow: var(--qm-shadow);
+  color: var(--qm-fg);
+}
+/* The body's one column is the card's width, not its longest word's, so a
+   word too long for a narrow card breaks inside it rather than being cut
+   off at its edge. */
+.qm-doc .qm-card__body {
+  flex-grow: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 0.2rem;
+  padding: 0.9rem 1rem;
+}
+.qm-doc .qm-card__body > * {
+  margin: 0;
+}
+/* The card's title, large: a language's own name on the home page. */
+.qm-doc .qm-card__title {
+  font-size: 1.6rem;
+  line-height: 1.25;
+  font-weight: 600;
+}
+/* The arrow after the title of a card that opens in a new tab
+   (app/components/ExternalArrow.tsx), as the contents rail and the edit
+   link draw it after a link out of the site: muted, and 0.8rem whatever
+   the title's size. */
+.qm-doc .qm-card__title > svg {
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  margin-left: 0.35rem;
+  vertical-align: baseline;
+  color: var(--qm-muted);
+}
+/* The card's text: small and muted, as a language's phase. */
+.qm-doc .qm-card__body > p {
+  font-size: var(--qm-step--1);
+  line-height: 1.4;
+  color: var(--qm-muted);
+}
+/* A line of bold text alone (app/cards.ts) is a second name, at the text
+   size in the text colour: a language's English name. */
+.qm-doc .qm-card__body > p.qm-card__name {
+  font-size: var(--qm-step-0);
+  line-height: inherit;
+  color: var(--qm-fg);
+}
+.qm-doc .qm-card__name > strong {
+  font-weight: 720;
+}
+/* `^^^` or `:header:`, and `+++` or `:footer:`: a band across the card on
+   the surface, ruled off from its body. */
+.qm-doc :is(.qm-card__header, .qm-card__footer) {
+  padding: 0.45rem 1rem;
+  background: var(--qm-surface);
+  color: var(--qm-muted);
+  font-size: var(--qm-step--1);
+  line-height: 1.4;
+}
+.qm-doc .qm-card__header {
+  border-bottom: 1px solid var(--qm-rule);
+}
+.qm-doc .qm-card__footer {
+  border-top: 1px solid var(--qm-rule);
+}
+.qm-doc :is(.qm-card__header, .qm-card__footer) > * {
+  margin: 0;
+}
+
+/* ---------- reading paths ----------
+   `:class: path` on a grid: an ordered list of cards (the grid renderer),
+   each labelled "Step 1", "Step 2", … in the accent above its title, from
+   a counter over the list's items, so authors do not number them.
+
+   The step rules below match only the list's own cards, the one card in
+   each of its items: not a card with the class `path` of its own, which
+   is not in a list, nor the cards of a grid inside a step. */
+.qm-doc .myst-grid.path {
+  padding: 0;
+  list-style: none;
+  counter-reset: path;
+}
+.qm-doc .myst-grid.path > li {
+  margin: 0;
+  padding: 0;
+  counter-increment: path;
+}
+.qm-doc .myst-grid.path > li > .qm-card > .qm-card__body {
+  gap: 0.25rem;
+  padding: 0.95rem 1rem 1rem;
+}
+/* The label is for the eye: its empty alternative text (after the `/`)
+   keeps it out of the link's accessible name, where Chromium would put
+   "STEP" without its number. A screen reader has the step's number from
+   the list instead ("1 of 4"). A browser that does not know the
+   alternative-text syntax drops the second declaration and keeps the
+   first. */
+.qm-doc .myst-grid.path > li > .qm-card > .qm-card__body::before {
+  content: 'Step ' counter(path);
+  content: 'Step ' counter(path) / '';
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--qm-accent);
+}
+/* A step's title is bold at the text size, and its description small and
+   muted. */
+.qm-doc .myst-grid.path > li > .qm-card > .qm-card__body > .qm-card__title {
+  font-size: inherit;
+  line-height: 1.3;
+  font-weight: 720;
+}
+.qm-doc .myst-grid.path > li > .qm-card > .qm-card__body > p {
+  line-height: 1.45;
+}

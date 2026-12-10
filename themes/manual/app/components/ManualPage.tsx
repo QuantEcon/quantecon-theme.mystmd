@@ -53,6 +53,8 @@ export function ManualPage() {
   const { page: here, prev, next } = locate(nav, page.slug);
   const { title, subtitle } = page.frontmatter;
   const updated = lastUpdated(page.frontmatter.date, project?.date);
+  // The home page's header is narrower and its title larger (styles/document.css).
+  const home = !!project?.index && page.slug === project.index;
   return (
     <ManualShell slug={page.slug} outline={outline}>
       <ProjectProvider project={project}>
@@ -61,7 +63,7 @@ export function ManualPage() {
           kind={page.kind}
           frontmatter={page.frontmatter}
         >
-          <article className="qm-doc prose">
+          <article className={home ? 'qm-doc qm-doc--home prose' : 'qm-doc prose'}>
             <header className="qm-doc-header">
               {here?.group && <p className="qm-eyebrow">{here.group}</p>}
               <h1>{title}</h1>

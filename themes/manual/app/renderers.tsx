@@ -1,9 +1,17 @@
-import { createElement, useId, type CSSProperties } from 'react';
+import { createElement, useId, type CSSProperties, type ReactNode } from 'react';
 import type { GenericNode } from 'myst-common';
-import { useIsScrollable, useXRefState, type NodeRenderer, type NodeRenderers } from '@myst-theme/providers';
+import {
+  useIsScrollable,
+  useLinkProvider,
+  useXRefState,
+  type NodeRenderer,
+  type NodeRenderers,
+} from '@myst-theme/providers';
 import { CodeBlock, DEFAULT_RENDERERS, Details, MyST } from 'myst-to-react';
 import { listStart, opensWithStrong, tableSections } from './blocks';
 import { calloutOf } from './callouts';
+import { cardParts, gridColumnClasses, isBoldLine, isPathGrid, opensInNewTab } from './cards';
+import { ExternalArrow } from './components/ExternalArrow';
 import { diagramParts, isDiagramFigure } from './diagrams';
 import { prefixSvg } from './svg';
 
@@ -13,6 +21,7 @@ function stock(type: string): NodeRenderer {
 }
 const StockContainer = stock('container');
 const StockImage = stock('image');
+const StockGrid = stock('grid');
 
 /**
  * Headings with the manual's section anchor: a `#` after the text of each
@@ -279,6 +288,138 @@ function InlineDiagram({ parts }: { parts: string[] }) {
   );
 }
 
+/**
+ * A card (`{card}`) as the manual draws it (styles/cards.css), with the
+ * stock card's parts and links but none of its utility classes:
+ *
+ *   <a class="qm-card" href="…">           (a <div> when it has no link)
+ *     <div class="qm-card__header">…</div>
+ *     <div class="qm-card__body">
+ *       <div class="qm-card__title">…the card's title…</div>
+ *       <p class="qm-card__name"><strong>…</strong></p>
+ *       <p>…the rest of its text…</p>
+ *     </div>
+ *     <div class="qm-card__footer">…</div>
+ *   </a>
+ *
+ * The header and footer are <div>s where the stock card has <header> and
+ * <footer>: inside the article, Chromium gives a <header> the role
+ * `sectionheader` and leaves its text out of the name of the link around
+ * it, so a linked card's header would not be read with the card.
+ *
+ * A paragraph that is bold text alone (app/cards.ts) is marked
+ * `qm-card__name`: the card's second name, set at the text size where the
+ * card's other text is small and muted. With `:link:` the whole card is
+ * the link, as in the stock renderer: a page of the site through the
+ * router, and an external address or a file in a new tab. A card that
+ * opens in a new tab says so, as the shell's links out of the site do:
+ * the arrow after its title, and "(opens in a new tab)", hidden on screen,
+ * last in the link's text, so at the end of its accessible name. The card
+ * keeps its `:class:`, which the stock renderer drops.
+ */
+const Card: NodeRenderer = ({ node, className }) => {
+  const { header, body, footer } = cardParts(node);
+  const newTab = opensInNewTab(node);
+  const cls = ['qm-card', node.class, className].filter(Boolean).join(' ');
+  const parts = (
+    <>
+      {header && (
+        <div className="qm-card__header">
+          <MyST ast={header.children as GenericNode[]} />
+        </div>
+      )}
+      <div className="qm-card__body">
+        {body.map((child) =>
+          child.type === 'cardTitle' ? (
+            <div key={child.key as string} className="qm-card__title">
+              <MyST ast={child.children as GenericNode[]} />
+              {newTab && <ExternalArrow />}
+            </div>
+          ) : (
+            <MyST
+              key={child.key as string}
+              ast={child as GenericNode}
+              className={isBoldLine(child) ? 'qm-card__name' : undefined}
+            />
+          ),
+        )}
+      </div>
+      {footer && (
+        <div className="qm-card__footer">
+          <MyST ast={footer.children as GenericNode[]} />
+        </div>
+      )}
+      {newTab && <span className="qm-visually-hidden"> (opens in a new tab)</span>}
+    </>
+  );
+  if (!node.url) return <div className={cls}>{parts}</div>;
+  return (
+    <CardLink url={node.url} newTab={newTab} className={cls}>
+      {parts}
+    </CardLink>
+  );
+};
+
+/** The stock card's link: a page of the site through the router, or in a new tab (app/cards.ts). */
+function CardLink({
+  url,
+  newTab,
+  className,
+  children,
+}: {
+  url: string;
+  newTab: boolean;
+  className: string;
+  children: ReactNode;
+}) {
+  const Link = useLinkProvider();
+  if (newTab) {
+    return (
+      <a href={url} className={className} target="_blank" rel="noopener noreferrer">
+        {children}
+      </a>
+    );
+  }
+  return (
+    <Link to={url} prefetch="intent" className={className}>
+      {children}
+    </Link>
+  );
+}
+
+/**
+ * A grid (`{grid}`), as the stock renderer draws it, with the columns its
+ * author set, unless it has the class `path` (app/cards.ts): a reading
+ * path, whose cards are steps to take in order. A path is an ordered list
+ * of them, with the stock grid's classes and columns:
+ *
+ *   <ol class="myst-grid grid grid-cols-1 md:grid-cols-2 … path" role="list">
+ *     <li>…a card…</li>
+ *   </ol>
+ *
+ * so a screen reader announces a list of so many items and each step's
+ * place in it. The "Step 1" label each card shows is generated by
+ * styles/cards.css from a counter over the list's items, for the eye
+ * only: it is left out of the link's accessible name, as the list's
+ * position says the same. The explicit role keeps the list a list in
+ * Safari, which drops the role of a list drawn without markers.
+ */
+const Grid: NodeRenderer = ({ node, className }) => {
+  if (!isPathGrid(node)) return <StockGrid node={node} className={className} />;
+  const cls = ['myst-grid grid', gridColumnClasses(node.columns), node.class, className]
+    .filter(Boolean)
+    .join(' ');
+  return (
+    <ol className={cls} role="list">
+      {(node.children ?? []).map((child: GenericNode) => (
+        <li key={child.key}>
+          <MyST ast={child} />
+        </li>
+      ))}
+    </ol>
+  );
+};
+
 export const MANUAL_RENDERERS: NodeRenderers = {
   heading: Heading,
   admonition: Callout,
@@ -288,4 +429,6 @@ export const MANUAL_RENDERERS: NodeRenderers = {
   code: Code,
   container: Figure,
   image: Image,
+  card: Card,
+  grid: Grid,
 };

@@ -12,14 +12,25 @@ QuantEcon writes its lecture series in English and publishes them in other langu
 
 If you are new, read these four pages in order.
 
-1. **[How an edition is built](how-it-works.md)**\
-   The two phases of an edition, and why your review matters.
-2. **[Access and set-up](getting-started.md)**\
-   Your GitHub account, the invitation and where to find your work.
-3. **[How a review round works](review-round.md)**\
-   One lecture, from draft to merge to the next draft.
-4. **[Reviewing on GitHub](reviewing-on-github.md)**\
-   How to suggest changes and approve, step by step.
+::::{grid} 1 2 2 2
+:class: path
+:::{card} How an edition is built
+:link: how-it-works.md
+The two phases of an edition, and why your review matters.
+:::
+:::{card} Access and set-up
+:link: getting-started.md
+Your GitHub account, the invitation and where to find your work.
+:::
+:::{card} How a review round works
+:link: review-round.md
+One lecture, from draft to merge to the next draft.
+:::
+:::{card} Reviewing on GitHub
+:link: reviewing-on-github.md
+How to suggest changes and approve, step by step.
+:::
+::::
 
 ## The two phases
 

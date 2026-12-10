@@ -48,6 +48,16 @@
   font-weight: 780;
   letter-spacing: -0.018em;
 }
+/* The home page's header (app/components/ManualPage.tsx): no wider than
+   46rem, which on a wide window is narrower than the column, and its
+   title larger as the window widens: 2.1rem up to 400px, then growing to
+   2.9rem at about 930px. */
+.qm-doc--home .qm-doc-header {
+  max-width: 46rem;
+}
+.qm-doc--home .qm-doc-header h1 {
+  font-size: clamp(2.1rem, 1.5rem + 2.4vw, 2.9rem);
+}
 /* The frontmatter `subtitle`. */
 .qm-lede {
   margin: 0 0 1rem;
