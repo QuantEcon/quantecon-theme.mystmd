@@ -97,6 +97,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `timeout-minutes`, so a hung job no longer runs to GitHub's six-hour limit
   ([#369](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/369))
   ([#383](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/383)).
+- The self-hosted KaTeX stylesheet and its fonts come from the shared package,
+  `packages/common/katex.ts`, which now declares `katex` for every theme, so
+  the lecture and book themes serve one version the same way. Nothing changes
+  for a site: the built `server/` and `renderer/` are byte for byte the same
+  ([#372](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/372))
+  ([#386](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/386)).
 
 ### Fixed
 - `npm ci` works with npm 10 as well as 11: the root `katex` override is an

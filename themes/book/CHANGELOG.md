@@ -35,6 +35,12 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   `baseUrl`, which TypeScript 7 removes; the `~/` imports resolve as before
   ([#280](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/280))
   ([#344](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/344)).
+- The self-hosted KaTeX stylesheet and its fonts come from the shared package,
+  `packages/common/katex.ts`, as they do for the lecture theme, and the theme
+  no longer declares `katex` itself. Nothing changes for a book: the built
+  `server/` and `renderer/` are byte for byte the same
+  ([#372](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/372))
+  ([#386](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/386)).
 
 ## [0.1.0] - unreleased
 

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { expectKatexDelivered } from "./katex-delivery";
 
 /**
  * Static-build guard -- runs in the `static-chrome` project only,
@@ -141,4 +142,12 @@ test.describe("Static build -- in-page anchors", () => {
       await expectIntact(page, title, watched);
     });
   }
+});
+
+// KaTeX's stylesheet and fonts in the static build, which the renderer
+// re-bases from the route manifest; see tests/visual/katex-delivery.ts.
+test.describe("Static build -- maths", () => {
+  test("KaTeX's stylesheet and fonts are delivered", async ({ page }) => {
+    await expectKatexDelivered(page, "/features/");
+  });
 });
