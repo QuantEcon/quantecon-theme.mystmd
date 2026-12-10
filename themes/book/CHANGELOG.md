@@ -59,7 +59,6 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   ([#373](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/373))
   ([#389](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/389)).
 
-
 ### Fixed
 
 - Every page has one icon link, under the book's base URL: the root route no
@@ -80,6 +79,12 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   word, so a typo for light opened dark on a dark system
   ([#373](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/373))
   ([#389](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/389)).
+- `sitemap.xml` and `robots.txt` name the book by its `site_url` and base
+  path, as the canonical link does, and list each page in the trailing-slash
+  form, so every entry is its page's canonical href. They named the host that
+  rendered them, without the base path
+  ([#248](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/248))
+  ([#341](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/341)).
 
 ## [0.1.0] - unreleased
 

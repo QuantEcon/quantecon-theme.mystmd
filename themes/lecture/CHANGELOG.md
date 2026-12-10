@@ -150,6 +150,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   hand was affected
   ([#378](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/378))
   ([#390](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/390)).
+- `sitemap.xml` and `robots.txt` name the site by its `site_url` and base path,
+  as the canonical link does, instead of the host that rendered them (a static
+  build's own, such as `http://localhost:3000`) without the base path. Each
+  sitemap entry takes the trailing-slash form, so it is its page's canonical
+  href rather than a redirect, and the home page is the site root. The
+  sitemap's stylesheet and the `Sitemap:` line in `robots.txt` follow the same
+  root. Without `site_url` both files still name the rendering host
+  ([#248](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/248))
+  ([#341](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/341)).
 
 ### Security
 - Moving off Remix v1 clears every deferred Remix-family advisory

@@ -61,6 +61,32 @@ async function expectIntact(page: Page, title: string, watched: ReturnType<typeo
   expect(watched.pageErrors).toEqual([]);
 }
 
+/**
+ * sitemap.xml and robots.txt name each page as the host serves it: in the
+ * trailing-slash form, under the base URL. The fixture sets no `site_url`, so
+ * their origin is the renderer's own request and names no real host (the
+ * `site_url` case is theme.spec.ts's "sitemap-and-robots-from-site-url"). The
+ * paths are what this checks, each fetched from this server, which answers a
+ * slashless directory URL with a 301 as the hosts sites deploy to do.
+ */
+test.describe("Static build -- sitemap and robots", () => {
+  test("every path they name loads without a redirect", async ({ request }) => {
+    const sitemap = await (await request.get("/sitemap.xml")).text();
+    const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
+    expect(locs).toEqual(["/", "/features/", "/lists/", "/notebook/"]);
+    const style = sitemap.match(/<\?xml-stylesheet [^>]*href="([^"]+)"/)?.[1];
+    expect(style, "the sitemap names its stylesheet").toBeDefined();
+    const robots = await (await request.get("/robots.txt")).text();
+    const listed = robots.match(/^Sitemap: (\S+)$/m)?.[1];
+    expect(listed, "robots.txt names the sitemap").toBeDefined();
+
+    for (const path of [...locs, new URL(style!).pathname, new URL(listed!).pathname]) {
+      const response = await request.get(path, { maxRedirects: 0 });
+      expect(response.status(), `${path} must load without a redirect`).toBe(200);
+    }
+  });
+});
+
 test.describe("Static build -- in-page anchors", () => {
   test("back after an outline entry keeps the page", async ({ page }) => {
     const watched = watch(page);
