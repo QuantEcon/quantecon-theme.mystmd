@@ -16,6 +16,22 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   refreshes them with the lecture theme's; on a branch that predates them it
   refreshes the lecture theme's alone, and says so
   ([#332](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/332)).
+- Admonitions of every kind in the environments' language: an italic label
+  and a hairline rule in the kind's hue, no fill or icon, in five colour
+  families. Collapsible admonitions and `{dropdown}` fold with the
+  environments' ▸ / ▾. A new `--qb-c-danger` token, AA in light and dark,
+  colours danger and error; a generic `{admonition}`, which has no kind,
+  takes the proofs' grey rather than note-blue ([#327](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/327)).
+- Citations in every form set upright in the text colour with a dotted
+  hairline, and the references as author–year entries with a hanging indent
+  ([#327](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/327)).
+- Hover cards for citations, footnotes and cross-references to equations,
+  figures, tables, environments and sections, on the paper with a hairline
+  border ([#327](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/327)).
+- The search dialog in the Manuscript style ([#327](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/327)).
+- Behavioural tests for each of these on the fixture book, which gains a
+  bibliography, admonitions, a labelled equation, figure and table, and an
+  aside ([#327](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/327)).
 
 ### Changed
 
@@ -68,6 +84,16 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   light styles whatever the reader chose and the site default
   ([#373](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/373))
   ([#389](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/389)).
+- Exercises and solutions no longer share their rule with admonitions; they
+  look as before ([#327](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/327)).
+- Footnote marks are small mono numerals without brackets. The footnotes,
+  now headed "Notes", and the references are set smaller in the muted
+  colour, each under a mono kicker in the same colour. A note's ↩ runs on
+  after its text and is always shown, rather than in a column of its own
+  until hover
+  ([#327](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/327)).
+- Margin notes open with a clay ▸ and show their hairline in the gutter;
+  below 1080px they sit in the column as a filled box with a clay rule ([#327](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/327)).
 
 ### Fixed
 
