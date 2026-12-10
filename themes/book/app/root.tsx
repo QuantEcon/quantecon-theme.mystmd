@@ -1,4 +1,4 @@
-import type { LinksFunction, MetaArgs } from 'react-router';
+import type { MetaArgs } from 'react-router';
 // Stylesheets are imported for their side effect, not as URLs for `links()`:
 // Vite then lists them as this route's CSS, which the static renderer re-bases
 // onto the site's BASE_URL. Order is cascade order: the Tailwind bundle, then
@@ -30,7 +30,9 @@ import { normalizeBaseurl } from '@quantecon/theme-common/seo';
 import { BOOK_RENDERERS } from './renderers';
 import { MASTHEAD_HEIGHT } from './components/BookShell';
 import type { BookOptions } from './types';
-export { AppErrorBoundary as ErrorBoundary } from '@myst-theme/site';
+// Upstream's error page, in the shared Document so its head links carry the
+// base URL.
+export { ErrorBoundary } from '@quantecon/theme-common/components/ErrorBoundary';
 export { shouldRevalidate } from '@quantecon/theme-common/revalidate';
 
 const RENDERERS: NodeRenderers = mergeRenderers([
@@ -65,10 +67,9 @@ const CRITICAL_CSS = `
 :where(body){margin:0}
 `;
 
-// The root-absolute icon is the fallback for the root ErrorBoundary; the
-// shared Document adds the base-aware one after it. The stylesheets are this
-// route's CSS (the imports at the top of the file).
-export const links: LinksFunction = () => [{ rel: 'icon', href: '/favicon.ico' }];
+// No `links()`: the stylesheets are this route's CSS (the imports at the top
+// of the file), and the shared Document emits the icon and `/myst-theme.css`
+// under the base URL, on error pages too.
 
 export async function loader(): Promise<SiteLoader> {
   const baseURL = normalizeBaseurl(process.env.BASE_URL);

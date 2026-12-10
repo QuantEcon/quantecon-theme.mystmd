@@ -59,7 +59,7 @@ import { ColorSchemeProvider, DefaultThemeLoader, useColorScheme } from '../colo
  * `window.location` to the bare path, which drops the base on a site served
  * under a sub-path.
  *
- * Two further props are for themes other than the lecture theme, and change
+ * Two further props are optional and change
  * nothing when unset: `bodyClassName` replaces the <body> classes, and
  * `defaultColorScheme` swaps upstream's theme hook and blocking loader for
  * the ones in ../colorScheme.tsx, which fall back to a site default rather
@@ -229,13 +229,16 @@ export function DocumentWithoutProviders({
 
             Both files are served at the site root, so a root-absolute href
             resolves to the domain root and 404s on a site under a sub-path.
+            These are the page's only icon and consumer stylesheet links, on
+            error pages too: the root error boundary renders this Document
+            (./ErrorBoundary.tsx).
 
-            The icon is emitted only when there is a base to add: without one
-            the root route's own `/favicon.ico` is already right, and a second
-            identical link would be noise. With one, this comes after `<Links/>`
-            and a later `rel="icon"` wins. */}
-        {baseurl && <link rel="icon" href={`${baseurl}/favicon.ico`} />}
-        <link rel="stylesheet" href={`${baseurl ?? ''}/myst-theme.css`} />
+            `/myst-theme.css` is built from the site config, so it is left out
+            when there is none: on the missing-site page, where the root
+            loader could not read the config, its request would only fail
+            with a 500. */}
+        <link rel="icon" href={`${baseurl ?? ''}/favicon.ico`} />
+        {config && <link rel="stylesheet" href={`${baseurl ?? ''}/myst-theme.css`} />}
         <Analytics
           analytics_google={config?.options?.analytics_google}
           analytics_plausible={config?.options?.analytics_plausible}
