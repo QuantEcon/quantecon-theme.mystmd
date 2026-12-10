@@ -650,6 +650,9 @@ test.describe("More actions menu", () => {
     await page.keyboard.press("ArrowRight");
     await expect(downloads).toBeVisible();
     await expect(item("Page source")).toBeFocused();
+    // A download shows keyboard focus in the same ring as the menu's rows.
+    await expect(item("Page source")).toHaveCSS("outline-color", "rgb(0, 114, 188)");
+    await expect(item("Page source")).toHaveCSS("outline-style", "solid");
     await page.keyboard.press("ArrowLeft");
     await expect(downloads).toBeHidden();
     await expect(item("Downloads")).toBeFocused();

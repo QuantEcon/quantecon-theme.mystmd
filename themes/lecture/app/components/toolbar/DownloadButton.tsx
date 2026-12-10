@@ -38,7 +38,8 @@ export const downloadsPanelClassName = downloadsPanelClassNameWith('min-w-max');
 
 /**
  * One download. With `wrap`, a long title runs onto more lines, 17px apart,
- * and a one-line row is as tall as the others, 25px.
+ * and a one-line row is as tall as the others, 25px. Keyboard focus shows in
+ * the menu rows' blue ring: the highlight tint alone is under 3:1.
  */
 export function DownloadItem({
   children,
@@ -52,6 +53,7 @@ export function DownloadItem({
         rounded-[3px] px-[10px] ${wrap ? 'leading-[17px]' : 'leading-none'} 
         text-sm text-qetext-light dark:text-qetext-dark 
         outline-none data-[disabled]:pointer-events-none data-[highlighted]:bg-qeborder-blue/20 dark:data-[highlighted]:bg-qeborder-blue/80 data-[highlighted]:text-qetext-light data-[disabled]:text-opacity-50 
+        focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-qeborder-blue
       `}
       onSelect={onSelect}
     >
