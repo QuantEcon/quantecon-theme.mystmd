@@ -41,10 +41,11 @@ variant, and the footer's licence badge. It is a style, not an option.
 
 ## Shared colour-scheme code: the reader's choice, invalid values and Auto
 
-What follows applies to a theme that sets a default colour scheme, through the
+What follows applies wherever a default colour scheme is set, through the
 shared code in `packages/common` (`colorSchemeCore.ts`, `colorScheme.tsx`):
-the book theme today. The lecture theme does not set one yet, so it still runs
-upstream's colour-scheme code, as described above.
+always in the book theme, and in the lecture theme on a site that sets
+`default_color_scheme`. A lecture site that sets none still runs upstream's
+colour-scheme code, as described above.
 
 **How a choice is stored.** A reader's choice with the toggle is stored in the
 browser under `myst:theme`, as `light` or `dark`, the key and values
@@ -59,16 +60,17 @@ tab applies at once to the pages open in the others.
 
 **What the operating system picks.** This code never stores the scheme the
 operating system picks: only a reader's press of the toggle is stored.
-Upstream's code, which the lecture theme runs until it sets a default
-(#363), does: it stores the operating system's light/dark switches under
+Upstream's code, which the lecture theme runs on a site that sets no default,
+does: it stores the operating system's light/dark switches under
 `myst:theme` as though the reader had chosen them. So a lecture reader whose
 operating system switched may carry that scheme to a page with a default,
 where it counts as their choice until they choose with the toggle. That is
 the accepted cost of sharing the key with upstream.
 
 **Invalid values.** `default_color_scheme` takes `light`, `dark` or `system`,
-in any case. Any other value gives the theme's documented default (light, for
-the book theme), and one line on the output of `myst start` or
+in any case. Any other value gives the theme's documented default (light for
+the book theme; for the lecture theme, the operating system's scheme, as when
+the option is unset), and one line on the output of `myst start` or
 `myst build --html` and in the browser's console:
 
 ```text

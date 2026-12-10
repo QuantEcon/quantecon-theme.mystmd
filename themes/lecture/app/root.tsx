@@ -236,11 +236,10 @@ export default function App() {
   // app/i18n.ts). Set on <html> in the server render by the local Document.
   const options: TemplateOptions = (config as any)?.options ?? {};
   // The colour scheme a reader sees before choosing one, when the site sets
-  // `default_color_scheme`. Unset, nothing is passed and the Document runs
-  // upstream's theme hook and loader, which follow the operating system.
-  const defaultColorScheme = options.default_color_scheme
-    ? normaliseColorScheme(options.default_color_scheme)
-    : undefined;
+  // `default_color_scheme`. Unset, or invalid (with a warning), nothing is
+  // passed and the Document runs upstream's theme hook and loader, which
+  // follow the operating system.
+  const defaultColorScheme = normaliseColorScheme(options.default_color_scheme, undefined);
 
   return (
     <SearchFactoryProvider factory={searchFactory}>
