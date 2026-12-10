@@ -12,6 +12,10 @@ export interface TemplateOptions {
   hide_toc?: boolean;
   hide_search?: boolean;
 
+  // Contents drawer, site-wide only: keep it open across pages on wide
+  // viewports (components/persistentDrawer.ts).
+  persistent_sidebar?: boolean;
+
   // Meta / SEO and analytics, passed through to @myst-theme/site.
   twitter?: string; // handle for twitter:site / twitter:creator, `@` optional
   site_url?: string; // public URL, for og:url; site.domains never reaches the manifest
@@ -63,4 +67,10 @@ export interface TemplateOptions {
   translators?: string | unknown[]; // YAML block of `{name, url?}`; '' suppresses on a page
   translators_label?: string; // default "Translated by"; '' hides the label
   language_switcher_label?: string; // default "Switch language"
+
+  // Colour scheme, site-wide: `light`, `dark` or `system`, the scheme a
+  // reader sees until they choose one with the toggle. Unset, the theme
+  // follows the operating system with upstream's own hook (see app/root.tsx).
+  // The book theme reads the same option, under the same name.
+  default_color_scheme?: string;
 }

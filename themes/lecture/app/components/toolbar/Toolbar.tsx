@@ -111,9 +111,9 @@ export function Toolbar({
         <li className="qe-language-slot flex items-center empty:hidden">
           <LanguageSwitcher size={iconSize} />
         </li>
-        <li className="block md:hidden">
-          <MobileActionsMenu sizeClasses="w-5 h-5" size={iconSize} />
-        </li>
+        {/* Its own list item, and none at all on a page with nothing to put
+            in the menu: no downloads, no launch and no edit link. */}
+        <MobileActionsMenu className="block md:hidden" sizeClasses="w-5 h-5" size={iconSize} />
       </ul>
       <LoadingBar />
     </div>

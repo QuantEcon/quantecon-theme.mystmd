@@ -2,11 +2,12 @@ import { getMetaTagsForArticle, responseNoArticle, responseNoSite } from '@myst-
 import { redirect, type LoaderFunctionArgs, type MetaArgs } from 'react-router';
 import { getConfig, getPage } from '@quantecon/theme-common/backend/loaders.server';
 import type { SiteManifest } from 'myst-config';
-import { getProject } from '@myst-theme/common';
+import { getProject, getProjectHeadings } from '@myst-theme/common';
 
 import { Page } from '~/components/Page';
 import { hreflangLinks } from '@quantecon/theme-common/i18n';
-import { canonicalLink, mergeMeta, pageUrl, siteOrigin, socialMetaTags } from '@quantecon/theme-common/seo';
+import { canonicalLink, mergeMeta, pageUrl, prevNextLinks, siteOrigin, socialMetaTags } from '@quantecon/theme-common/seo';
+import { warnSiteOnlyPageOptions } from '~/siteOnlyOptions.server';
 
 // Never re-run the loader on a navigation that changes neither pathname nor
 // search (Back off an in-page anchor on a static build).
@@ -53,6 +54,14 @@ export function meta({ loaderData, matches, location }: MetaArgs<typeof loader>)
     // hreflang alternates for the translated editions.
     ...hreflangLinks(config?.options, location.pathname, baseurl),
     ...canonicalLink(url),
+    // The home page has no prev; its next is the first page of the toc.
+    ...prevNextLinks({
+      footer: loaderData.page.footer,
+      headings: getProjectHeadings(config, loaderData.page.project),
+      baseurl,
+      projectSlug: project?.slug,
+      indexSlug: project?.index,
+    }),
   ];
 }
 
@@ -63,6 +72,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   if (!project) throw responseNoArticle();
   if (project.slug) throw redirect(`/${project.slug}`);
   const page = await getPage(request, { slug: project.index });
+  warnSiteOnlyPageOptions(page);
   return { config, page, project };
 }
 

@@ -11,13 +11,14 @@
   "scripts": {
     "compile": "react-router typegen && tsc --noEmit --skipLibCheck",
     "build:css": "tailwindcss -m -i ./styles/app.css -o app/styles/app.css",
-    "build:pre": "npm run build:css",
+    "build:thebe": "copy-thebe-assets ./public && node scripts/thebe-notices.mjs ./public",
+    "build:pre": "npm run build:thebe && npm run build:css",
     "build:server": "react-router build",
     "build:renderer": "cross-env VITE_BUILD_HTML=1 react-router build",
     "prod:build": "npm run build:pre && npm run build:server && npm run build:renderer",
     "clean": "rm -rf build .react-router app/styles/app.css",
     "dev:css": "tailwindcss -w -i ./styles/app.css -o app/styles/app.css",
-    "dev": "concurrently \"npm run dev:css\" \"cross-env NODE_ENV=development tsx server.ts\"",
+    "dev": "npm run build:thebe && concurrently \"npm run dev:css\" \"cross-env NODE_ENV=development tsx server.ts\"",
     "test:unit": "node --test \"tests/unit/**/*.test.mjs\"",
     "test:e2e": "playwright test"
   },
@@ -48,7 +49,6 @@
     "express": "^5.3.0",
     "get-port": "^7.2.0",
     "isbot": "^5.2.5",
-    "katex": "^0.16.47",
     "lucide-react": "^1.88.0",
     "morgan": "^1.10.0",
     "myst-common": "^1.13.0",
@@ -56,11 +56,11 @@
     "myst-migrate": "^1.15.0",
     "myst-spec-ext": "^1.13.0",
     "myst-to-react": "^2.1.1",
-    "node-fetch": "^2.7.0",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
     "react-router": "^8.5.3",
     "react-syntax-highlighter": "^15.5.0",
+    "thebe-core": "^0.5.0",
     "yaml": "^2.9.1"
   },
   "devDependencies": {
@@ -72,14 +72,13 @@
     "@types/express": "^5.0.6",
     "@types/lodash.throttle": "^4.1.9",
     "@types/morgan": "^1.9.10",
-    "@types/node-fetch": "^2.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.2.0",
     "concurrently": "^10.1.0",
     "cross-env": "^10.1.0",
     "tailwindcss": "^3.4.17",
     "tsx": "^4.23.0",
-    "typescript": "~5.9.0",
+    "typescript": "~7.0.2",
     "vite": "^8.4.1"
   },
   "engines": {

@@ -26,6 +26,6 @@ export interface BookOptions {
   analytics_google?: string;
   analytics_plausible?: string;
   hide_search?: boolean;
-  /** Page-level: `contents` renders the page as the table of contents. */
-  layout?: string;
+  /** Citations as numbers, `[1]`; the references list is numbered to match. */
+  numbered_references?: boolean;
 }
