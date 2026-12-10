@@ -19,8 +19,8 @@ set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
 src="$here/${FIXTURE_DIR:-fixture}"
-# Gitignored working copy: the source fixture is being served by `myst start`
-# at the same time, and two builds must not share one `_build`.
+# Gitignored working copy, as serve.sh makes: nothing is written into the
+# source fixture, and two builds must not share one `_build`.
 work="$here/.static"
 
 : "${THEME_TEMPLATE:?set THEME_TEMPLATE to a local theme build dir or a zip URL}"

@@ -1,4 +1,5 @@
 import { test, expect, Locator, Page } from "@playwright/test";
+import { expectKatexDelivered } from "./katex-delivery";
 
 /**
  * Full-page visual snapshots of the fixture, one per rendering surface.
@@ -1246,5 +1247,14 @@ test.describe("Long cells", () => {
       expect(await height(body(longInput))).toBe(await fullHeight(body(longInput)));
       await expect(longInput.locator(".qe-collapse__bar")).toBeHidden();
     });
+  });
+});
+
+// KaTeX's stylesheet and fonts, served from the theme's own build
+// (packages/common/katex.ts); see tests/visual/katex-delivery.ts.
+test.describe("Maths", () => {
+  test("katex-delivered", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chrome", "not viewport-dependent");
+    await expectKatexDelivered(page, "/features");
   });
 });
