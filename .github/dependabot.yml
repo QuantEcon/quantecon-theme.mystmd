@@ -4,6 +4,11 @@
 # patch updates in one grouped PR, majors in another. A major (Remix, React,
 # Tailwind, TypeScript) is a migration, not a routine bump, so keeping majors
 # out of the minor/patch group keeps that PR mergeable.
+#
+# The release workflows' publish jobs pin their actions to a commit SHA, with
+# the version in a comment (`uses: owner/action@<sha> # vX.Y.Z`); the
+# github-actions updates move both together. The mystmd CLI that CI installs
+# has its own weekly npm entry.
 # https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
 
 version: 2
@@ -27,6 +32,16 @@ updates:
           - "*"
         update-types:
           - major
+  # The mystmd CLI that ci.yml, preview.yml and update-snapshots.yml install,
+  # pinned in .github/mystmd/package.json, so a new mystmd release reaches CI
+  # only through a pull request that tests it. Weekly, as for the actions:
+  # mystmd 1.12.0 to 1.15.0 came out within five weeks.
+  - package-ecosystem: npm
+    directory: /.github/mystmd
+    commit-message:
+      prefix: ⬆️
+    schedule:
+      interval: weekly
   - package-ecosystem: npm
     directory: /
     commit-message:
@@ -49,7 +64,7 @@ updates:
     # .katex-sizing, likewise .base, .strut, .tag, .root, ...). The maths HTML
     # on a lecture page is not rendered by this package: the mystmd CLI renders
     # it at build time with the KaTeX it bundles (0.15.6 as of mystmd 1.13.0),
-    # and the theme only serves katex.min.css (themes/lecture/app/links.ts).
+    # and the theme only serves katex.min.css (packages/common/katex.ts).
     # With 0.18+ CSS that HTML loses its script sizes, equation-tag placement
     # and root indices, and the visual regression suite fails on every page
     # with maths.
@@ -61,17 +76,8 @@ updates:
           - ">=0.17.0"
       # Majors that are migrations rather than bumps, so Dependabot cannot
       # land them. Tailwind 4 moves its CLI to @tailwindcss/cli and its config
-      # into CSS (#281), and TypeScript 7 removes the `baseUrl` setting
-      # themes/lecture/tsconfig.json uses (#280), so each needs its own
-      # change. Minor and patch updates still arrive in the npm-dependencies
-      # group. Drop an entry once its migration lands.
+      # into CSS (#281), so it needs its own change. Minor and patch updates
+      # still arrive in the npm-dependencies group. Drop an entry once its
+      # migration lands.
       - dependency-name: tailwindcss
-        update-types: ["version-update:semver-major"]
-      - dependency-name: typescript
-        update-types: ["version-update:semver-major"]
-      # node-fetch 3 is ESM-only and types Response.json() as unknown, which
-      # fails the typecheck in themes/lecture/app/backend/loaders.server.ts;
-      # the theme stays on 2.x, as the React Router 8 work does (#28). Lift
-      # this when the loaders move to node-fetch 3 or to Node's own fetch.
-      - dependency-name: node-fetch
         update-types: ["version-update:semver-major"]

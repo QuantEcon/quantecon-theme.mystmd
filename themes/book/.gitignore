@@ -10,3 +10,5 @@
 /playwright-report
 /test-results
 /tests/.fixture-build
+# tests/harness/serve.mjs builds the colour-scheme harness here
+/tests/harness/.build
