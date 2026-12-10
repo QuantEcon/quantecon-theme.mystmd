@@ -6,7 +6,7 @@ import { SidebarToggle } from './SidebarToggle';
 import { QuantEconButton } from './QuantEconButton';
 import { ThemeButton } from './ThemeButton';
 import { DownloadsButton } from './DownloadButton';
-import { PrintButton } from './PrintButton';
+import { PrintButton, usePrintInLight } from './PrintButton';
 import { GitHubButton } from './GitHubButton';
 import { LaunchButton } from './LaunchButton';
 import { FullScreenButton } from './FullscreenButton';
@@ -29,6 +29,7 @@ export function Toolbar({
   hideSearch?: boolean;
 }) {
   const Link = useLinkProvider();
+  usePrintInLight();
   const iconSize = 20;
   return (
     <div

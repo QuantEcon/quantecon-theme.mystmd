@@ -2101,6 +2101,23 @@ test.describe("Download PDF", () => {
     });
   });
 
+  // Paper is white: a reader in the dark scheme prints in the light one, from
+  // the button or from the browser, and is back in the dark after.
+  test("print-in-light", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chrome", "one viewport is enough");
+    await page.addInitScript(() => localStorage.setItem("myst:theme", "dark"));
+    await page.goto("/features", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    const html = page.locator("html");
+    await expect(html).toHaveClass(/\bdark\b/);
+    await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
+    await expect(html).toHaveClass(/\blight\b/);
+    await expect(html).not.toHaveClass(/\bdark\b/);
+    await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+    await expect(html).toHaveClass(/\bdark\b/);
+    await expect(html).not.toHaveClass(/\blight\b/);
+  });
+
   test("print-is-the-content", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop-chrome", "print media; one viewport is enough");
     await page.goto("/features", { waitUntil: "domcontentloaded" });
