@@ -5,8 +5,10 @@ export interface TemplateOptions {
   // `site.options` key the template does not declare, so an option that is
   // read but not declared never arrives. Keep the two in step.
 
-  // Layout. Both are per-page: Page.tsx merges a page's `site:` block over
-  // the site-wide options.
+  // Layout. Both are site-wide and per page: app/layoutOptions.ts merges a
+  // page's `site:` block over the site-wide options (the not-found page gets
+  // the site-wide ones), and NavigationAndArticleWrapper drops the contents
+  // drawer and its toggle (`hide_toc`) or the search control (`hide_search`).
   hide_toc?: boolean;
   hide_search?: boolean;
 

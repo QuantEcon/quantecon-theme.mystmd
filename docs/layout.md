@@ -11,7 +11,8 @@ dark-mode toggle, downloads, and — each only when the site configures it — t
 live-compute control, the launch button and the language switcher, with a
 GitHub link beside them. The toolbar carries no site title. Below `md` the
 full-screen toggle and the font-size control are hidden, and downloads, launch
-and GitHub move into an overflow menu.
+and GitHub move into an overflow menu. `hide_search: true` (site-wide or on a
+page) removes the search trigger and its Ctrl+K (⌘K on a Mac) shortcut.
 
 Below the toolbar, the page header carries the title, the author line, the
 translator credit and the "Last changed" control, above a QuantEcon blue rule.

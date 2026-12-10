@@ -30,6 +30,14 @@ project:
       children:
         - file: notebook.ipynb
     - file: outline.md
+    # One page for each layout option a page can set under `site:` in its
+    # frontmatter, for the hide-toc and hide-search tests in theme.spec.ts.
+    # Hidden entries are built and served but listed in neither the contents
+    # drawer nor the landing-page TOC, so the front-toc tests are unchanged.
+    - file: hide-toc.md
+      hidden: true
+    - file: hide-search.md
+      hidden: true
     # Hidden, so in no contents and no test's count of pages: the toolbar's
     # "More actions" menu with nothing to hold, and with Downloads alone, for
     # more-actions-hidden-when-empty in theme.spec.ts. (Every page here has

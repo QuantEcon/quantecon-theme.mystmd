@@ -1812,6 +1812,109 @@ test.describe("Persistent contents drawer", () => {
 });
 
 /**
+ * `hide_toc` and `hide_search`, each set under `site:` in the frontmatter of a
+ * page of the no-thebe fixture (hide-toc.md, hide-search.md). Both pages are
+ * hidden toc entries, so no other test sees them. Each test then follows the
+ * toolbar's Home link, a client-side navigation to a page without the option,
+ * where the control is back, and returns with Back: the value is read per
+ * page, not once per load.
+ */
+test.describe("Layout options", () => {
+  const noThebeBase = `http://localhost:${process.env.NO_THEBE_PORT || "3112"}`;
+  const tocToggle = (page: Page) => page.getByRole("button", { name: "Table of contents" });
+  const searchButton = (page: Page) => page.getByRole("button", { name: "Search" });
+  const home = (page: Page) => page.getByRole("link", { name: "Home", exact: true });
+
+  test("hide-toc", async ({ page }) => {
+    const url = `${noThebeBase}/hide-toc`;
+    const title = page.getByRole("heading", { level: 1, name: "Contents drawer hidden" });
+    await page.goto(url, { waitUntil: "domcontentloaded" });
+    await settle(page);
+    // The right page: a 404 has no drawer either.
+    await expect(title).toBeVisible();
+    await expect(tocToggle(page)).toHaveCount(0);
+    await expect(page.locator("#qe-toc")).toHaveCount(0);
+    // The toggle's list item goes too, so no gap is left before Home.
+    expect(
+      await home(page)
+        .locator("xpath=ancestor::li[1]")
+        .evaluate((li) => li.previousElementSibling === null)
+    ).toBe(true);
+    // Only the drawer: the search control stays.
+    await expect(searchButton(page)).toBeVisible();
+    // Left out of the server render, not removed after hydration.
+    const html = await (await page.request.get(url)).text();
+    expect(html).not.toContain('popovertarget="qe-toc"');
+    expect(html).not.toContain('id="qe-toc"');
+
+    await home(page).click();
+    await expect(page).toHaveURL(`${noThebeBase}/`);
+    await expect(tocToggle(page)).toBeVisible();
+    await expect(page.locator("#qe-toc")).toHaveCount(1);
+
+    await page.goBack();
+    await expect(title).toBeVisible();
+    await expect(tocToggle(page)).toHaveCount(0);
+    await expect(page.locator("#qe-toc")).toHaveCount(0);
+  });
+
+  test("hide-search", async ({ page }) => {
+    const url = `${noThebeBase}/hide-search`;
+    const title = page.getByRole("heading", { level: 1, name: "Search hidden" });
+    await page.goto(url, { waitUntil: "domcontentloaded" });
+    await settle(page);
+    await expect(title).toBeVisible();
+    await expect(searchButton(page)).toHaveCount(0);
+    // Only search: the contents drawer stays.
+    await expect(tocToggle(page)).toBeVisible();
+    const html = await (await page.request.get(url)).text();
+    expect(html).not.toContain("myst-search-bar");
+
+    // On a page without the option the control and its shortcut work, which
+    // also shows the app has hydrated before the shortcut is tried below.
+    // (Upstream binds Ctrl+K, Cmd+K only on a Mac user agent.)
+    await home(page).click();
+    await expect(page).toHaveURL(`${noThebeBase}/`);
+    await expect(searchButton(page)).toBeVisible();
+    await page.keyboard.press("Control+k");
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    // Back on the page with the option, the shortcut opens nothing: the
+    // listener belongs to the control and goes with it. Both modifiers, so
+    // the result does not hang on the platform the user agent reports.
+    await page.goBack();
+    await expect(title).toBeVisible();
+    await expect(searchButton(page)).toHaveCount(0);
+    await page.keyboard.press("Control+k");
+    await page.keyboard.press("Meta+k");
+    // An absence: give a dialog the time it takes to mount on the page above.
+    await page.waitForTimeout(500);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
+
+  // Both pages are `hidden: true` toc entries. myst lists them under the site
+  // manifest's `hiddenPages` rather than `pages`, which the drawer and the
+  // landing-page contents (ProjectTOC.tsx) are built from, so neither shows
+  // them.
+  test("hidden-pages-unlisted", async ({ page }) => {
+    await page.goto(`${noThebeBase}/`, { waitUntil: "domcontentloaded" });
+    await settle(page);
+    const drawer = page.locator("#qe-toc");
+    const contents = page.getByRole("navigation", { name: "Table of contents" });
+    // Both list the fixture's other pages, so an empty list cannot pass.
+    await expect(drawer).toContainText("Outline page");
+    await expect(contents).toContainText("Outline page");
+    for (const title of ["Contents drawer hidden", "Search hidden"]) {
+      await expect(drawer).not.toContainText(title);
+      await expect(contents).not.toContainText(title);
+    }
+    await expect(page.locator('a[href*="hide-toc"], a[href*="hide-search"]')).toHaveCount(0);
+  });
+});
+
+/**
  * The site footer. The lecture builds print the licence notice and the theme
  * credit on every page with no condition around them, so the theme renders
  * them as a default; `site.parts.footer` replaces that default outright, which

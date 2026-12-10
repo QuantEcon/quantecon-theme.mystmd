@@ -4,6 +4,7 @@ import { NavigationAndArticleWrapper } from '~/components/NavigationAndArticleWr
 
 export function ErrorPage() {
   const error = useRouteError();
+  // No page, so the wrapper applies the site-wide hide_toc and hide_search.
   return (
     <NavigationAndArticleWrapper>
       <main className="article">

@@ -115,7 +115,7 @@ options:
     description: Hide the contents drawer and its toolbar toggle.
   - id: hide_search
     type: boolean
-    description: Hide the toolbar search control.
+    description: Hide the toolbar search control and its Ctrl+K (Cmd+K) shortcut.
   # --- Contents drawer (site-wide; see docs/layout.md) ---
   - id: persistent_sidebar
     type: boolean
