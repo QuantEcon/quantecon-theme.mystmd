@@ -1,0 +1,28 @@
+# The manual theme's test fixture: pages of the QuantEcon Translation Manual
+# (https://quantecon.github.io/project-translation/) in stock MyST, grouped as
+# that manual's contents are. A link to one of its pages that is not here
+# points at the published copy. `__THEME__` is replaced by the theme under
+# test (tests/serve.sh).
+version: 1
+project:
+  title: QuantEcon Translation Manual
+  description: The process and procedures for the translators and editors who review the translated editions of QuantEcon's lectures.
+  # mystmd needs a file first, so the index page stands before the groups.
+  toc:
+    - file: index.md
+    - title: Start here
+      children:
+        - file: how-it-works.md
+    - title: Getting started
+      children:
+        - file: getting-started.md
+    - title: Reviewing a lecture
+      children:
+        - file: review-round.md
+        - file: reviewing-on-github.md
+    - title: Reference
+      children:
+        - file: vocabulary.md
+        - file: changes.md
+site:
+  template: __THEME__

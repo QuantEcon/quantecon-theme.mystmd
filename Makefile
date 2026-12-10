@@ -1,4 +1,4 @@
-.PHONY: check build-theme build-zip build-book build-book-zip
+.PHONY: check build-theme build-zip build-book build-book-zip build-manual build-manual-zip
 
 # Releases ship via the tag-triggered GitHub Release workflow
 # (.github/workflows/release.yml) — see CONTRIBUTING.md "Releases".
@@ -16,6 +16,11 @@ VERSION = $(shell jq -r '.version' $(LECTURE)/package.json)
 BOOK_THEME = quantecon-theme-book
 BOOK = themes/book
 BOOK_VERSION = $(shell jq -r '.version' $(BOOK)/package.json)
+
+# The manual theme (themes/manual), bundled separately as $(MANUAL_THEME).
+MANUAL_THEME = quantecon-theme-manual
+MANUAL = themes/manual
+MANUAL_VERSION = $(shell jq -r '.version' $(MANUAL)/package.json)
 
 check:
 	@which jq > /dev/null || (echo "Error: the jq command is not available. Please install it first (brew install jq | apt-get install jq)." && exit 1)
@@ -61,3 +66,22 @@ build-book: check
 build-book-zip: build-book
 	cd .deploy && rm -f $(BOOK_THEME).zip && zip -rq $(BOOK_THEME).zip $(BOOK_THEME) -x "$(BOOK_THEME)/node_modules/*" "$(BOOK_THEME)/package-lock.json"
 	@echo "Wrote .deploy/$(BOOK_THEME).zip"
+
+# The manual theme's bundle, assembled into .deploy/$(MANUAL_THEME) the same
+# way: server/ and renderer/, both self-contained
+# (point a manual's `site.template` at that folder to try it).
+build-manual: check
+	rm -rf .deploy/$(MANUAL_THEME)
+	mkdir -p .deploy/$(MANUAL_THEME)
+	find $(MANUAL)/template -type f -exec cp {} .deploy/$(MANUAL_THEME) \;
+	npm run prod:build -w $(MANUAL)
+	cp -r $(MANUAL)/build/server .deploy/$(MANUAL_THEME)/server
+	cp -r $(MANUAL)/build/renderer .deploy/$(MANUAL_THEME)/renderer
+	cp $(MANUAL)/.env.prod .deploy/$(MANUAL_THEME)/.env.prod
+	cp $(MANUAL)/CHANGELOG.md .deploy/$(MANUAL_THEME)/CHANGELOG.md
+	sed -i.bak "s/VERSION/$(MANUAL_VERSION)/g" .deploy/$(MANUAL_THEME)/package.json && rm .deploy/$(MANUAL_THEME)/package.json.bak
+	sed -E "s/^version: .*/version: $(MANUAL_VERSION)/" $(MANUAL)/template.yml > .deploy/$(MANUAL_THEME)/template.yml
+
+build-manual-zip: build-manual
+	cd .deploy && rm -f $(MANUAL_THEME).zip && zip -rq $(MANUAL_THEME).zip $(MANUAL_THEME) -x "$(MANUAL_THEME)/node_modules/*" "$(MANUAL_THEME)/package-lock.json"
+	@echo "Wrote .deploy/$(MANUAL_THEME).zip"

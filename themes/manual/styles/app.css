@@ -1,0 +1,3 @@
+/* The manual theme's stylesheet: the stock MyST styles, which the stock
+   renderers and the shared components (packages/common) are written for. */
+@import '@myst-theme/styles';

@@ -210,3 +210,30 @@ jobs:
           name: book-playwright-report
           path: themes/book/playwright-report/
           retention-days: 7
+
+  # The manual theme (themes/manual): builds its bundle, then serves the
+  # fixture manual with `myst start` from that bundle and checks the index
+  # page (tests/smoke.sh). On ubuntu-24.04, the book job's image, so the two
+  # theme jobs build and serve their fixtures on the same system.
+  manual:
+    name: Manual theme
+    runs-on: ubuntu-24.04
+    # Usually under a minute.
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Install mystmd CLI
+        # The version .github/mystmd/package.json pins, or the step fails;
+        # Dependabot bumps it. See .github/mystmd/install.sh.
+        run: bash .github/mystmd/install.sh
+      - name: Build the manual theme
+        run: make build-manual
+      - name: Serve the fixture's index page with myst start
+        run: npm run test:smoke -w themes/manual
+        env:
+          THEME_TEMPLATE: ${{ github.workspace }}/.deploy/quantecon-theme-manual
