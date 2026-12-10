@@ -85,6 +85,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   cannot match a phrase that runs across an expression
   ([#247](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/247),
   [#364](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/364)).
+- **Each "On this page" entry has a "Copy link to section" button**, the
+  clipboard icon the Sphinx lecture sites show in that panel. It copies the
+  page's address with the entry's `#anchor`, at every level from h2 to h4,
+  without the page's query string, as the Sphinx icon does.
+  Unlike the Sphinx icon it is a real button: it appears when its entry is
+  hovered and when it has keyboard focus, it shows a tick after a copy and a
+  cross when the browser refuses one, and a polite live region announces
+  both. Copying does not scroll the page, change the address or move the
+  marked entry, and the button takes no room in the outline: no entry moves
+  or rewraps. Like the outline, it appears only from 1280px, and it needs a
+  pointer that can hover or the keyboard: how it should show on a touch-only
+  screen that wide is an open question
+  ([#215](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/215),
+  [#365](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/365)).
 
 ### Changed
 - **The code palette moves to `packages/common/styles/code-palette.css`**, out

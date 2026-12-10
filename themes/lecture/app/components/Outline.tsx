@@ -1,7 +1,8 @@
 import { useBaseurl, useLinkProvider, withBaseurl } from '@myst-theme/providers';
 import { useHeaders } from '@myst-theme/site';
 import classNames from 'classnames';
-import { useEffect, useState } from 'react';
+import { Clipboard, ClipboardCheck, ClipboardX } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import useScroll from '~/hooks/useScroll';
 
 export function BackToTop() {
@@ -62,6 +63,10 @@ export function BackToTop() {
  *  - Enumerators come from the heading itself (`span.select-none`, "3.1"),
  *    plus the period the h1 uses -- never a number computed from the list
  *    index, which miscounts as soon as h3s are listed.
+ *  - Each entry has a "Copy link to section" button beside its link, as the
+ *    Sphinx panel has, but reachable from the keyboard and reporting both
+ *    outcomes; see `Entry`. One polite live region, in the panel from the
+ *    server render on, announces them.
  *  - The logo sits below the list and above "Powered by".
  */
 export function Outline({
@@ -82,6 +87,21 @@ export function Outline({
   // The current entry's own sub-list and those of all its ancestors are open;
   // nothing else is.
   const open = openBranches(tree, currentId);
+  // Each announcement is a new node in the live region, so copying the same
+  // link twice is announced twice. The text is cleared once it has long been
+  // spoken, so a reader who later moves through the panel does not meet a
+  // stale "Copied link to …"; clearing it is not announced.
+  const [status, setStatus] = useState({ text: '', count: 0 });
+  const statusTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(statusTimer.current), []);
+  const announce = useCallback((text: string) => {
+    setStatus(({ count }) => ({ text, count: count + 1 }));
+    window.clearTimeout(statusTimer.current);
+    statusTimer.current = window.setTimeout(
+      () => setStatus(({ count }) => ({ text: '', count })),
+      STATUS_CLEAR_MS
+    );
+  }, []);
   return (
     <div className={classNames('relative self-start', containerClassName)}>
       <nav
@@ -91,7 +111,14 @@ export function Outline({
         {headings.length > 0 && (
           <>
             <p className="qe-outline__title">On this page</p>
-            <Branches nodes={tree} depth={0} currentId={currentId} open={open} Link={Link} />
+            <Branches
+              nodes={tree}
+              depth={0}
+              currentId={currentId}
+              open={open}
+              Link={Link}
+              announce={announce}
+            />
           </>
         )}
         <div className="qe-outline__logo">
@@ -110,6 +137,9 @@ export function Outline({
         </div>
         <p className="qe-outline__powered">
           Powered by <a href="https://mystmd.org">MyST Markdown</a>
+        </p>
+        <p className="sr-only" role="status">
+          {status.text && <span key={status.count}>{status.text}</span>}
         </p>
       </nav>
     </div>
@@ -166,12 +196,14 @@ function Branches({
   currentId,
   open,
   Link,
+  announce,
 }: {
   nodes: Branch[];
   depth: number;
   currentId?: string;
   open: Set<string>;
   Link: ReturnType<typeof useLinkProvider>;
+  announce: (text: string) => void;
 }) {
   return (
     <ul className={depth === 0 ? 'qe-outline__list' : undefined}>
@@ -183,7 +215,7 @@ function Branches({
             'qe-outline__expanded': node.children.length > 0 && open.has(node.id),
           })}
         >
-          <Entry heading={node} currentId={currentId} Link={Link} />
+          <Entry heading={node} currentId={currentId} Link={Link} announce={announce} />
           {node.children.length > 0 && (
             <Branches
               nodes={node.children}
@@ -191,6 +223,7 @@ function Branches({
               currentId={currentId}
               open={open}
               Link={Link}
+              announce={announce}
             />
           )}
         </li>
@@ -199,22 +232,87 @@ function Branches({
   );
 }
 
+/** How long a copy's outcome shows on the button before it reverts. */
+const COPY_FEEDBACK_MS = 1500;
+
+/**
+ * How long a copy's announcement stays in the live region: several times
+ * what a screen reader takes to speak it, even queued behind the button's
+ * own name.
+ */
+const STATUS_CLEAR_MS = 10_000;
+
+/**
+ * One entry: the link to the heading, then a button that copies the
+ * section's URL. The button is a sibling of the link, never inside it, so it
+ * is a real control in the tab order. styles/quantecon.css shows it only
+ * while the entry is hovered, while it has keyboard focus, and while it
+ * reports a copy. Copying leaves the page where it is: the URL comes from
+ * `location` with only the fragment replaced, so it carries any base path and
+ * the trailing slash a static host adds, and nothing navigates or scrolls.
+ */
 function Entry({
   heading,
   currentId,
   Link,
+  announce,
 }: {
   heading: OutlineHeading;
   currentId?: string;
   Link: ReturnType<typeof useLinkProvider>;
+  announce: (text: string) => void;
 }) {
   // The heading's own enumerator ("3.1"), plus the period the h1 uses; the
   // bare title when the project sets no numbering.
   const enumerator = heading.element.querySelector('span.select-none')?.textContent?.trim();
+  const label = enumerator ? `${enumerator}. ${heading.title}` : heading.title;
+  const [copied, setCopied] = useState<'copied' | 'failed' | undefined>(undefined);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const copy = async () => {
+    const url = new URL(window.location.href);
+    // The page's address without its query string, as the Sphinx icon copies
+    // it: a query (a tracking parameter, say) is not the section's address.
+    url.search = '';
+    url.hash = heading.id;
+    let outcome: 'copied' | 'failed';
+    try {
+      // Throws as well where there is no Clipboard API (an insecure origin).
+      await navigator.clipboard.writeText(url.href);
+      outcome = 'copied';
+    } catch {
+      outcome = 'failed';
+    }
+    setCopied(outcome);
+    announce(
+      outcome === 'copied' ? `Copied link to ${label}` : `Could not copy the link to ${label}`
+    );
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setCopied(undefined), COPY_FEEDBACK_MS);
+  };
+  const Icon = copied === 'copied' ? ClipboardCheck : copied === 'failed' ? ClipboardX : Clipboard;
   return (
-    <Link to={`#${heading.id}`} aria-current={heading.id === currentId ? 'location' : undefined}>
-      {enumerator ? `${enumerator}. ${heading.title}` : heading.title}
-    </Link>
+    <>
+      <Link to={`#${heading.id}`} aria-current={heading.id === currentId ? 'location' : undefined}>
+        {label}
+      </Link>
+      <button
+        type="button"
+        className="qe-outline__copy"
+        aria-label="Copy link to section"
+        title={
+          copied === 'copied'
+            ? 'Link copied'
+            : copied === 'failed'
+              ? 'Could not copy the link'
+              : 'Copy link to section'
+        }
+        data-state={copied}
+        onClick={copy}
+      >
+        <Icon aria-hidden="true" width={14} height={14} />
+      </button>
+    </>
   );
 }
 
