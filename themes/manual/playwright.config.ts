@@ -1,5 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import {
+  BASE_NOINDEX,
   BASE_PATH,
   BASE_PORT,
   BASE_SITE,
@@ -8,9 +9,15 @@ import {
   MISSPELT_PORT,
   MISSPELT_SCHEME,
   MISSPELT_SITE,
+  NOINDEX,
+  NOINDEX_PORT,
+  NOINDEX_SITE,
+  NOINDEX_STATIC_PORT,
+  NOINDEX_STATIC_SITE,
   NO_LEDE,
   PORT,
   SITE,
+  SYSTEM_NOINDEX,
   SYSTEM_PORT,
   SYSTEM_SITE,
 } from './tests/e2e/sites';
@@ -20,12 +27,16 @@ import {
  * served through tests/serve.sh, with the theme under test chosen by
  * THEME_TEMPLATE. Assertions only, no pixel snapshots.
  *
- * Five servers (tests/e2e/sites.ts): the fixture under `myst start`;
+ * Seven servers (tests/e2e/sites.ts): the fixture under `myst start`;
  * three static builds of it whose site default is dark, `system` and a
  * misspelt value, for the colour-scheme tests, the dark one also for the
- * request checks on what a static host serves, the misspelt one also with
- * no project date and a dated page with no lede, for the page-date tests;
- * and a static build for a base URL, served under it, for the link checks.
+ * request checks on what a static host serves, the `system` one also with
+ * every page under `noindex`, for the "In development" chip, the misspelt
+ * one also with no project date and a dated page with no lede, for the
+ * page-date tests; a static build for a base URL, served under it, for the
+ * link checks, and with a `noindex` prefix that starts with the base URL;
+ * and the fixture with folder URLs and `noindex` prefixes, under `myst
+ * start` and as a static build, for the noindex tests.
  */
 const timeout = 300 * 1000;
 
@@ -50,7 +61,7 @@ export default defineConfig({
     ...(
       [
         [DARK_PORT, 'dark', DARK_SITE, ''],
-        [SYSTEM_PORT, 'system', SYSTEM_SITE, ''],
+        [SYSTEM_PORT, 'system', SYSTEM_SITE, `NOINDEX='${SYSTEM_NOINDEX}' `],
         [MISSPELT_PORT, MISSPELT_SCHEME, MISSPELT_SITE, `NO_PROJECT_DATE=1 NO_LEDE=${NO_LEDE.file} `],
       ] as const
     ).map(([port, scheme, site, env]) => ({
@@ -60,8 +71,20 @@ export default defineConfig({
       timeout,
     })),
     {
-      command: `PORT=${BASE_PORT} BASE_URL=${BASE_PATH} STATIC=1 bash tests/serve.sh`,
+      command: `PORT=${BASE_PORT} BASE_URL=${BASE_PATH} NOINDEX='${BASE_NOINDEX.option}' STATIC=1 bash tests/serve.sh`,
       url: `${BASE_SITE}${BASE_PATH}/`,
+      reuseExistingServer: !process.env.CI,
+      timeout,
+    },
+    {
+      command: `PORT=${NOINDEX_PORT} FOLDERS=1 NOINDEX='${NOINDEX}' bash tests/serve.sh`,
+      url: `${NOINDEX_SITE}/`,
+      reuseExistingServer: !process.env.CI,
+      timeout,
+    },
+    {
+      command: `PORT=${NOINDEX_STATIC_PORT} FOLDERS=1 NOINDEX='${NOINDEX}' STATIC=1 bash tests/serve.sh`,
+      url: `${NOINDEX_STATIC_SITE}/`,
       reuseExistingServer: !process.env.CI,
       timeout,
     },

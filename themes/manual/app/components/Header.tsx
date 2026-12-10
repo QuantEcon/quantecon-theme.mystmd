@@ -3,6 +3,7 @@ import { getProject } from '@myst-theme/common';
 import { useLinkProvider, useSiteManifest } from '@myst-theme/providers';
 import { Search } from '@quantecon/theme-common/components/Search';
 import { brandOf } from '~/title';
+import { StatusChip } from './StatusChip';
 import { ThemeToggle } from './ThemeToggle';
 
 /**
@@ -28,7 +29,9 @@ function Mark() {
 
 /**
  * The header: the menu button (shown when the contents rail is a drawer),
- * the brand linking to the index, then search and the colour toggle.
+ * the brand linking to the index, the "In development" chip when the
+ * site's `noindex` option covers every page, then search and the colour
+ * toggle.
  */
 export function Header({
   menuOpen,
@@ -72,6 +75,7 @@ export function Header({
             <span className="qm-brand__name">{name}</span>
           </span>
         </Link>
+        <StatusChip place="header" />
         <span className="qm-header__spacer" />
         <div className="qm-search">
           <Search />

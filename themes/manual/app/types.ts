@@ -11,6 +11,11 @@ export interface ManualOptions {
   favicon?: string;
   analytics_google?: string;
   analytics_plausible?: string;
+  /**
+   * Site paths kept out of search engines (app/noindex.ts). The CLI gives a
+   * list, also for a single path.
+   */
+  noindex?: string[] | string;
 }
 
 /**

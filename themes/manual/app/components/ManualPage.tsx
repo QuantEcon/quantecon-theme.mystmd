@@ -1,15 +1,17 @@
 import { useMemo } from 'react';
-import { useLoaderData } from 'react-router';
+import { useLoaderData, type MetaArgs } from 'react-router';
 import type { PageLoader } from '@myst-theme/common';
 import type { SiteManifest } from 'myst-config';
 import { ArticleProvider, ProjectProvider } from '@myst-theme/providers';
 import { Bibliography, Footnotes, getMetaTagsForArticle } from '@myst-theme/site';
 import { MyST } from 'myst-to-react';
-import { copyNode, type GenericParent } from 'myst-common';
+import { copyNode, slugToUrl, type GenericParent } from 'myst-common';
 import { lastUpdated } from '~/date';
 import { locate } from '~/nav';
+import { NOINDEX_META, noindexMatcher } from '~/noindex';
 import { outlineOf } from '~/outline';
 import { documentTitle } from '~/title';
+import type { ManualOptions, ManualSiteLoader } from '~/types';
 import { EditLink } from './EditLink';
 import { Pager } from './Pager';
 import { ManualShell } from './Shell';
@@ -20,12 +22,33 @@ type ManifestProject = Required<SiteManifest>['projects'][0];
 /** What the page routes (`_index`, `$`) load. */
 export type PageData = { config: SiteManifest; project?: ManifestProject; page: PageLoader };
 
-/** The page routes' `meta`: the document title and the article's tags. */
-export function pageMeta(data: PageData | undefined, pathname: string) {
+/**
+ * A page's path below the base URL, as sitemap.xml lists it (`getSiteSlugs`
+ * in @myst-theme/site): its project's slug, if any, then the page's slug as
+ * a URL path, or nothing after the project for its index. Under `myst
+ * start` a page is also served at other paths, such as `/elements.callouts`
+ * for `/elements/callouts`; this is the same for all of them.
+ */
+function sitePath(page: PageLoader, project?: ManifestProject): string {
+  const under = project?.slug ? `/${project.slug}` : '';
+  if (!page.slug || page.slug === project?.index) return under || '/';
+  return `${under}/${slugToUrl(page.slug)}`;
+}
+
+/**
+ * The page routes' `meta`: the document title and the article's tags, and a
+ * `noindex` robots tag on a page under one of the site's `noindex` prefixes.
+ * The tag goes by the page's own path, as sitemap.xml does, not by the
+ * request's. The base URL, which a prefix may start with, comes from the
+ * root route's loader data in `matches`.
+ */
+export function pageMeta(data: PageData | undefined, pathname: string, matches: MetaArgs['matches']) {
   if (!data) return [];
   const { config, project } = data;
+  const root = matches.find((match) => match?.id === 'root')?.loaderData as ManualSiteLoader | undefined;
   const page = data.page.frontmatter;
-  return getMetaTagsForArticle({
+  const options: ManualOptions = (config as any)?.options ?? {};
+  const tags = getMetaTagsForArticle({
     origin: '',
     url: pathname,
     title: documentTitle(page, config?.title ?? project?.title),
@@ -36,6 +59,8 @@ export function pageMeta(data: PageData | undefined, pathname: string) {
       undefined,
     keywords: page?.keywords ?? project?.keywords ?? config?.keywords ?? [],
   });
+  const listed = noindexMatcher(options.noindex, root?.BASE_URL);
+  return listed(sitePath(data.page, project)) ? [...tags, NOINDEX_META] : tags;
 }
 
 /**

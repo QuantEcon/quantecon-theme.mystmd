@@ -9,8 +9,8 @@ import { ManualPage, pageMeta } from '~/components/ManualPage';
 // search (Back off an in-page anchor on a static build).
 export { shouldRevalidate } from '@quantecon/theme-common/revalidate';
 
-export function meta({ loaderData, location }: MetaArgs<typeof loader>) {
-  return pageMeta(loaderData, location.pathname);
+export function meta({ loaderData, location, matches }: MetaArgs<typeof loader>) {
+  return pageMeta(loaderData, location.pathname, matches);
 }
 
 export async function loader({ request }: LoaderFunctionArgs) {

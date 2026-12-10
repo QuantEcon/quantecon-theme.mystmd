@@ -9,6 +9,11 @@
 #   PORT                  port to serve on (default 3131)
 #   DEFAULT_COLOR_SCHEME  if set, written into the fixture's site options as
 #                         `default_color_scheme`
+#   FOLDERS               if 1, the site option `folders: true`: a page's URL
+#                         follows its folder (elements/callouts.md is served
+#                         at /elements/callouts/ rather than /callouts/)
+#   NOINDEX               if set, written into the fixture's site options as
+#                         `noindex`, as YAML (`[elements/, /vocabulary]`)
 #   STATIC                if 1, build the site with `myst build --html` (the
 #                         theme's renderer) and serve the output as a static
 #                         host does; otherwise serve it with `myst start`
@@ -33,8 +38,13 @@ cp -R "$here/fixture/." "$work/"
 esc=$(printf '%s' "$THEME_TEMPLATE" | sed 's/[\\&|]/\\&/g')
 sed "s|__THEME__|${esc}|" "$work/myst.yml.in" > "$work/myst.yml"
 # `site` is the last block of myst.yml.in, so its options can be appended.
-if [ -n "${DEFAULT_COLOR_SCHEME:-}" ]; then
-  printf '  options:\n    default_color_scheme: %s\n' "$DEFAULT_COLOR_SCHEME" >> "$work/myst.yml"
+options=()
+[ -n "${DEFAULT_COLOR_SCHEME:-}" ] && options+=("default_color_scheme: $DEFAULT_COLOR_SCHEME")
+[ "${FOLDERS:-}" = 1 ] && options+=("folders: true")
+[ -n "${NOINDEX:-}" ] && options+=("noindex: $NOINDEX")
+if [ "${#options[@]}" -gt 0 ]; then
+  printf '  options:\n' >> "$work/myst.yml"
+  printf '    %s\n' "${options[@]}" >> "$work/myst.yml"
 fi
 # Runs a sed script that deletes lines over a file and writes the file back,
 # without `sed -i`, whose flags differ between GNU and BSD sed.

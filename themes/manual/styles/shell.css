@@ -10,7 +10,8 @@
      1200px and up  rail | reading column | outline
      below 1200px   no outline, and a narrower rail
      below 900px    one column; the rail is a drawer under the header,
-                    opened by the menu button
+                    opened by the menu button; the "In development" chip
+                    moves from the header to the top of the main column
      below 600px    the previous and next links stack
      below 480px    the brand hides "QuantEcon", and the menu button and
                     the toggle their words, on screen only, which leaves
@@ -97,6 +98,27 @@
   text-overflow: ellipsis;
   font-weight: 750;
   letter-spacing: -0.01em;
+}
+
+/* The "In development" chip of a site whose `noindex` option covers every
+   page (app/components/StatusChip.tsx): a pill in the caution colours,
+   after the brand. It is drawn in the header and at the top of the main
+   column, and one of the two is shown: the header's from 900px wide, the
+   main column's below that, where the header has no room for it. */
+.qm-status-chip {
+  flex: none;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--qm-caution);
+  background: var(--qm-caution-soft);
+  border: 1px solid var(--qm-caution-rule);
+  border-radius: 999px;
+  padding: 0.05rem 0.6rem;
+  white-space: nowrap;
+}
+.qm-status-chip--main {
+  display: none;
 }
 
 /* The menu button and the colour toggle (app/components/Header.tsx,
@@ -279,6 +301,13 @@
   }
   .qm-menu-button {
     display: inline-flex;
+  }
+  .qm-status-chip--header {
+    display: none;
+  }
+  .qm-status-chip--main {
+    display: inline-block;
+    margin-bottom: 1rem;
   }
   /* The drawer: fixed under the header, off-canvas and out of the tab
      order until the menu button opens it. */

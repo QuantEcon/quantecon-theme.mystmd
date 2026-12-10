@@ -1,29 +1,52 @@
 /**
  * The fixture sites playwright.config.ts starts (tests/serve.sh):
  *
- *   SITE           the fixture as it is, served by `myst start`
- *   DARK_SITE      the fixture with `default_color_scheme: dark`, built by
- *                  `myst build --html` (the theme's static renderer) and
- *                  served as a static host serves it
- *   SYSTEM_SITE    the same, with `default_color_scheme: system`
- *   MISSPELT_SITE  the same, with a misspelt `default_color_scheme`, and
- *                  with no project `date` and NO_LEDE's page without its
- *                  `subtitle`
- *   BASE_SITE      the fixture built by `myst build --html` for the base URL
- *                  BASE_PATH, as the preview is, and served under it
+ *   SITE                 the fixture as it is, served by `myst start`
+ *   DARK_SITE            the fixture with `default_color_scheme: dark`, built
+ *                        by `myst build --html` (the theme's static renderer)
+ *                        and served as a static host serves it
+ *   SYSTEM_SITE          the same, with `default_color_scheme: system`, and
+ *                        with `noindex: [/]` (SYSTEM_NOINDEX), which keeps
+ *                        every page out of search engines and shows the
+ *                        "In development" chip
+ *   MISSPELT_SITE        the same, with a misspelt `default_color_scheme`,
+ *                        and with no project `date` and NO_LEDE's page
+ *                        without its `subtitle`
+ *   BASE_SITE            the fixture built by `myst build --html` for the
+ *                        base URL BASE_PATH, as the preview is, and served
+ *                        under it, with one `noindex` prefix written with the
+ *                        base URL in front (BASE_NOINDEX)
+ *   NOINDEX_SITE         the fixture with `folders: true` and the `noindex`
+ *                        prefixes NOINDEX, served by `myst start`
+ *   NOINDEX_STATIC_SITE  the same, built by `myst build --html` and served as
+ *                        a static host serves it
+ *
+ * SITE, DARK_SITE and MISSPELT_SITE set no `noindex`.
  */
 export const PORT = process.env.PORT || '3131';
 export const DARK_PORT = process.env.DARK_PORT || '3132';
 export const SYSTEM_PORT = process.env.SYSTEM_PORT || '3133';
 export const MISSPELT_PORT = process.env.MISSPELT_PORT || '3134';
 export const BASE_PORT = process.env.BASE_PORT || '3135';
+export const NOINDEX_PORT = process.env.NOINDEX_PORT || '3136';
+export const NOINDEX_STATIC_PORT = process.env.NOINDEX_STATIC_PORT || '3137';
 export const SITE = `http://localhost:${PORT}`;
 export const DARK_SITE = `http://localhost:${DARK_PORT}`;
 export const SYSTEM_SITE = `http://localhost:${SYSTEM_PORT}`;
 export const MISSPELT_SITE = `http://localhost:${MISSPELT_PORT}`;
 export const BASE_SITE = `http://localhost:${BASE_PORT}`;
+export const NOINDEX_SITE = `http://localhost:${NOINDEX_PORT}`;
+export const NOINDEX_STATIC_SITE = `http://localhost:${NOINDEX_STATIC_PORT}`;
 /** The base URL BASE_SITE is built for: every page is under it. */
 export const BASE_PATH = '/some/base';
+/** SYSTEM_SITE's `noindex` option, as YAML: `/` covers every page. */
+export const SYSTEM_NOINDEX = '[/]';
+/**
+ * BASE_SITE's `noindex` option, as YAML: one page, named as the address bar
+ * shows it, with the base URL in front; and that page's path below the base
+ * URL, as the router and sitemap.xml give it.
+ */
+export const BASE_NOINDEX = { option: `[${BASE_PATH}/vocabulary/]`, path: '/vocabulary/' };
 /** The misspelt value MISSPELT_SITE is built with. */
 export const MISSPELT_SCHEME = 'ligth';
 /**
@@ -31,6 +54,34 @@ export const MISSPELT_SCHEME = 'ligth';
  * `date` of its own whose header has no lede.
  */
 export const NO_LEDE = { file: 'vocabulary.md', path: '/vocabulary/' };
+
+/**
+ * The noindex sites' `noindex` option, as YAML. With `folders: true` the
+ * element pages are served under /elements/, so `elements/` is a folder of
+ * five pages; `/vocabulary` is one page; `/review` starts the string
+ * `/review-round/` but is not one of its path segments, so it lists nothing.
+ */
+export const NOINDEX = '[elements/, /vocabulary, /review]';
+
+/** The noindex sites' pages under a `noindex` prefix. */
+export const NOINDEX_LISTED = [
+  '/elements/callouts/',
+  '/elements/steps/',
+  '/elements/reference/',
+  '/elements/diagrams/',
+  '/elements/cards/',
+  '/vocabulary/',
+];
+
+/** The noindex sites' other pages. */
+export const NOINDEX_UNLISTED = [
+  '/',
+  '/how-it-works/',
+  '/getting-started/',
+  '/review-round/',
+  '/reviewing-on-github/',
+  '/changes/',
+];
 
 /** The repository the fixture names as the project's `github` (tests/fixture/myst.yml.in). */
 export const GITHUB = 'https://github.com/QuantEcon/quantecon-theme.mystmd';
