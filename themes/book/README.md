@@ -84,10 +84,11 @@ The unit tests cover the book structure (`app/bookNav.ts`, in both the
 QuantEcon fork's and upstream mystmd's manifest shapes) and the citation meta
 (`app/citation.ts`).
 
-The behavioural suite builds the fixture book in `tests/fixture` with the
+The browser suite builds the fixture book in `tests/fixture` with the
 `myst` on `PATH` and checks each page type, the breadcrumb, the drawer, the
 environments, the code cards, the colour-scheme default and a clean
-hydration (no pixel snapshots):
+hydration. It also takes full-page pixel snapshots of the four page types,
+light and dark (`tests/e2e/snapshots.spec.ts`):
 
 ```sh
 make build-book
@@ -95,4 +96,18 @@ cd themes/book
 THEME_TEMPLATE="$PWD/../../.deploy/quantecon-theme-book" npm run test:e2e
 ```
 
-CI runs it as the `book` job.
+CI runs it as the `book` job, against the `chromium-linux` baselines in
+`tests/e2e/__snapshots__`, which CI's ubuntu-24.04 image rendered.
+
+- **On CI** a page may differ from its baseline by at most 100 pixels, so a
+  change to a colour token fails the job, as well as a change to the layout
+  or a surface.
+- **A local run** allows 1% of the page, as the lecture theme does, because
+  another Chromium build draws the same page some thousands of pixels apart.
+  At that budget it catches layout and surface changes, not most colour
+  tokens.
+
+On a pull request, a maintainer's `/update-snapshots` comment refreshes the
+baselines along with the lecture theme's (`/update-new-snapshots` writes only
+missing ones). The first run on another platform fails while it writes its
+own `chromium-<platform>` set, which `.gitignore` keeps out of commits.

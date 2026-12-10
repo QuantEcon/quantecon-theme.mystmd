@@ -54,10 +54,11 @@ jobs:
   # baselines by commenting /update-snapshots on the PR (update-snapshots.yml).
   visual:
     name: Visual regression (Chromium)
-    # Pinned: Playwright 1.60 cannot install browsers on ubuntu-latest, which is
-    # now Ubuntu 26.04. The -linux baselines were made on 24.04. Keep this job,
-    # the other Playwright job and update-snapshots.yml on the same image; move
-    # all three together when Playwright is bumped.
+    # Pinned to ubuntu-24.04, where the -linux baselines (the lecture's and
+    # the book's) were rendered. When the pin was set, at Playwright 1.60, it
+    # could not install its browsers on ubuntu-latest (Ubuntu 26.04). Keep the
+    # Playwright jobs here (`visual`, `fouc-guard`, `book`) and
+    # update-snapshots.yml on the same image, and move them together.
     runs-on: ubuntu-24.04
     # Usually four or five minutes. `playwright install --with-deps` waits on
     # the apt mirrors, which have held a Playwright job for over twenty.
@@ -128,10 +129,11 @@ jobs:
 
   fouc-guard:
     name: FOUC guard (WebKit)
-    # Pinned: Playwright 1.60 cannot install browsers on ubuntu-latest, which is
-    # now Ubuntu 26.04. The -linux baselines were made on 24.04. Keep this job,
-    # the other Playwright job and update-snapshots.yml on the same image; move
-    # all three together when Playwright is bumped.
+    # Pinned to ubuntu-24.04, where the -linux baselines (the lecture's and
+    # the book's) were rendered. When the pin was set, at Playwright 1.60, it
+    # could not install its browsers on ubuntu-latest (Ubuntu 26.04). Keep the
+    # Playwright jobs here (`visual`, `fouc-guard`, `book`) and
+    # update-snapshots.yml on the same image, and move them together.
     runs-on: ubuntu-24.04
     # Usually two minutes; the WebKit install's apt step has taken twenty.
     timeout-minutes: 30
@@ -164,10 +166,10 @@ jobs:
           path: themes/lecture/playwright-report/
           retention-days: 7
 
-  # The book theme (themes/book): behavioural Playwright tests on a static
-  # build of its fixture book, with the released mystmd. No pixel snapshots.
-  # Pinned to ubuntu-24.04: Playwright 1.60 cannot install its browsers on
-  # Ubuntu 26.04, which `ubuntu-latest` now is.
+  # The book theme (themes/book): behavioural Playwright tests and full-page
+  # pixel snapshots (`chromium-linux` baselines) on a static build of its
+  # fixture book, with the released mystmd. Pinned to ubuntu-24.04 with the
+  # other Playwright jobs (see `visual`).
   book:
     name: Book theme (Chromium)
     runs-on: ubuntu-24.04
@@ -192,6 +194,16 @@ jobs:
         run: npm run test:e2e -w themes/book
         env:
           THEME_TEMPLATE: ${{ github.workspace }}/.deploy/quantecon-theme-book
+      # The pixel snapshots' actual, expected and diff images, by test. A
+      # missing `chromium-linux` baseline fails the run; its `-actual.png`
+      # here is the image to commit, rendered on this job's image.
+      - name: Upload the book's snapshot images
+        uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: book-test-results
+          path: themes/book/test-results/
+          retention-days: 7
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
