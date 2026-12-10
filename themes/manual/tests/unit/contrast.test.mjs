@@ -7,6 +7,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { BLOCK_COLOURS } from '../block-colours.ts';
 import { CALLOUT_COLOURS } from '../callout-colours.ts';
 
 const css = readFileSync(new URL('../../styles/tokens.css', import.meta.url), 'utf8').replace(
@@ -35,6 +36,16 @@ function rgb(hex) {
 function luminance(hex) {
   const [r, g, b] = rgb(hex).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** `a` seen through `b` laid over it at `opacity`, as a browser composites it. */
+function mix(a, b, opacity) {
+  const [x, y] = [rgb(a), rgb(b)];
+  const channel = (i) =>
+    Math.round((x[i] * (1 - opacity) + y[i] * opacity) * 255)
+      .toString(16)
+      .padStart(2, '0');
+  return `#${channel(0)}${channel(1)}${channel(2)}`;
 }
 
 function contrast(a, b) {
@@ -92,6 +103,20 @@ const CALLOUT_TEXT = (() => {
   }
   return [...pairs.values()].map(([fg, bg, where]) => [fg, bg, `callouts: ${where.join(', ')}`]);
 })();
+// The procedure and reference blocks' text on what it sits on: the tokens
+// tests/e2e/blocks.spec.ts finds on the rendered blocks
+// (tests/block-colours.ts). Under a block's tint, both are mixed with it. A
+// block quote can also stand inside a callout, on each family's background.
+const BLOCK_TEXT = [
+  ...Object.entries(BLOCK_COLOURS)
+    .filter(([, c]) => c.text)
+    .map(([block, c]) => [c.text, c.background, `blocks: ${block}`, c.tint]),
+  ...['accent-soft', 'surface', 'caution-soft'].map((bg) => [
+    BLOCK_COLOURS.quote.text,
+    bg,
+    'blocks: a block quote inside a callout',
+  ]),
+];
 const NON_TEXT = [
   ['accent', 'bg', 'the focus ring and diagram flow lines on the page'],
   ['accent', 'surface', 'the focus ring and diagram flow lines on a surface'],
@@ -102,13 +127,20 @@ for (const [mode, t] of Object.entries(MODES)) {
   for (const [list, floor] of [
     [TEXT, 4.5],
     [CALLOUT_TEXT, 4.5],
+    [BLOCK_TEXT, 4.5],
     [NON_TEXT, 3],
   ]) {
-    for (const [fg, bg, where] of list) {
-      const a = t[`--qm-${fg}`];
-      const b = t[`--qm-${bg}`];
+    for (const [fg, bg, where, tint] of list) {
+      let a = t[`--qm-${fg}`];
+      let b = t[`--qm-${bg}`];
+      let pair = `--qm-${fg} ${a} on --qm-${bg} ${b}`;
+      if (tint) {
+        const over = t[`--qm-${tint.colour}`];
+        [a, b] = [mix(a, over, tint.opacity), mix(b, over, tint.opacity)];
+        pair += `, under --qm-${tint.colour} ${over} at ${tint.opacity * 100}% (${a} on ${b})`;
+      }
       const ratio = contrast(a, b);
-      test(`${mode}: ${where}: --qm-${fg} ${a} on --qm-${bg} ${b} is ${ratio.toFixed(2)}:1, at least ${floor}:1`, () => {
+      test(`${mode}: ${where}: ${pair} is ${ratio.toFixed(2)}:1, at least ${floor}:1`, () => {
         assert.ok(ratio >= floor, `${ratio.toFixed(3)}:1 is under ${floor}:1`);
       });
     }

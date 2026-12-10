@@ -115,14 +115,17 @@
 .qm-doc-body li + li {
   margin-top: 0.4rem;
 }
-.qm-doc-body li > :where(ul, ol) {
-  margin-block: 0.4rem 0;
+/* An item's own blocks (paragraphs, code, tables, callouts) stand 0.5rem
+   apart, and a list inside it 0.4rem below what it follows: the three
+   rules have the same specificity, so the last wins on order. */
+.qm-doc-body li > * {
+  margin-block: 0;
 }
-.qm-doc-body li > p {
-  margin: 0;
-}
-.qm-doc-body li > p + p {
+.qm-doc-body li > * + * {
   margin-top: 0.5rem;
+}
+.qm-doc-body li > :where(ul, ol) {
+  margin-top: 0.4rem;
 }
 
 /* Inline code breaks where it must: a long path or URL in code would
