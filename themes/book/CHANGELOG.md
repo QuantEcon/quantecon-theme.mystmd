@@ -23,6 +23,14 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   covers")
   ([#369](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/369))
   ([#383](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/383)).
+- The server loaders use Node's built-in `fetch`, and `node-fetch` 2 is no
+  longer a dependency, so builds and `myst start` no longer print Node's
+  DEP0169 `url.parse()` warning. Node's `fetch` refuses some URLs node-fetch
+  requested (one carrying credentials, a blocked port such as 6000), so a
+  failed fetch of the site configuration, the favicon or the stylesheet is
+  now logged with its reason, credentials removed
+  ([#290](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/290))
+  ([#342](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/342)).
 
 ## [0.1.0] - unreleased
 
