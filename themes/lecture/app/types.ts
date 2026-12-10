@@ -65,4 +65,10 @@ export interface TemplateOptions {
   translators?: string | unknown[]; // YAML block of `{name, url?}`; '' suppresses on a page
   translators_label?: string; // default "Translated by"; '' hides the label
   language_switcher_label?: string; // default "Switch language"
+
+  // Colour scheme, site-wide: `light`, `dark` or `system`, the scheme a
+  // reader sees until they choose one with the toggle. Unset, the theme
+  // follows the operating system with upstream's own hook (see app/root.tsx).
+  // The book theme reads the same option, under the same name.
+  default_color_scheme?: string;
 }

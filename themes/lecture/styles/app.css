@@ -8,6 +8,9 @@
 /* QuantEcon content styles. Last, so it has the final say among the
    imports -- see the file's header for the specificity rules. */
 @import './quantecon.css';
+/* QuantEcon's code palette, shared with any QuantEcon theme. After
+   quantecon.css, none of whose rules set a code token's colour or weight. */
+@import '../../../packages/common/styles/code-palette.css';
 /* Right-to-left editions: mirrors the physical utilities upstream markup
    uses and keeps code and maths LTR. After quantecon.css, and unlayered. */
 @import '../../../packages/common/styles/rtl.css';
@@ -125,6 +128,21 @@
   .dark .qe-toc {
     background-color: theme(colors.qetoolbar-dark);
     color: theme(colors.qetext-dark);
+  }
+
+  /* The entry for the page being read, styled from the `aria-current` on its
+     link so the visual and the accessible mark cannot drift apart: full
+     opacity and one weight step above its siblings. A page entry is
+     `font-light opacity-80` on its <li>, hence the `:has()`; a top-level
+     entry is already opaque and `font-semibold`. */
+  .qe-toc li:has(> a[aria-current='page']) {
+    opacity: 1;
+  }
+  .qe-toc li > a[aria-current='page'] {
+    font-weight: 400;
+  }
+  .qe-toc p > a[aria-current='page'] {
+    font-weight: 700;
   }
 
   .qe-toc:popover-open {

@@ -16,13 +16,14 @@ below.
 
 | Option | Type | Scope | Default | Purpose |
 | --- | --- | --- | --- | --- |
-| `site_url` | string | site | — | the site's public URL, for the canonical link and `og:url` |
+| `site_url` | string | site | — | the site's public URL, for the canonical link, `og:url`, `sitemap.xml` and `robots.txt` |
 | `twitter` | string | site | — | handle for `twitter:site` / `twitter:creator`; `@` optional |
 | `og_logo_url` | string | site | — | `og:image` when a page has no thumbnail |
 | `twitter_logo_url` | string | site | — | `twitter:image`; falls back to `og_logo_url` |
 | `favicon` | file | site | the QuantEcon lectures favicon | served at `/favicon.ico` |
 | `analytics_google` | string | site | — | Google Analytics measurement ID |
 | `analytics_plausible` | string | site | — | Plausible domain |
+| `default_color_scheme` | string | site | the operating system's | `light`, `dark` or `system`: the scheme a page opens in until the reader chooses ([dark mode](dark-mode.md)) |
 | `hide_toc` | boolean | site or page | `false` | hide the contents drawer and its toggle |
 | `persistent_sidebar` | boolean | site | `false` | keep the contents drawer open across pages on wide viewports ([layout](layout.md#contents-drawer)); a page that sets it is warned about and ignored |
 | `hide_search` | boolean | site or page | `false` | hide the search control |

@@ -21,7 +21,11 @@ translator credit and the "Last changed" control, above a QuantEcon blue rule.
 The site table of contents is an off-canvas drawer, toggled from the header. It
 is built on the native Popover API, so it opens without JavaScript and closes
 when the search dialog opens. `hide_toc: true` (site-wide or on a page) removes
-it and its toggle.
+it and its toggle. When the page being read is listed in the drawer, its entry
+is marked `aria-current="page"` and shown at full opacity, one weight step
+heavier than the entries beside it, and opening the drawer scrolls it into
+view. The home page, which the drawer leaves out, and pages below the drawer's
+two levels get no mark, and no other entry is marked in their place.
 
 `persistent_sidebar: true` (site-wide) makes the drawer remember, in the
 browser's `localStorage` under `quantecon:sidebar`, whether the reader left it
@@ -62,6 +66,23 @@ not marked — exactly one entry is marked at a time.
 On a landing page that carries a `{tableofcontents}` directive, the TOC's
 section titles are headings too, so they are listed here and can be linked to
 by fragment.
+
+Each entry, at every level, has a "Copy link to section" button at the end of
+its row, like the clipboard icon in the Sphinx panel. It appears while the
+entry is hovered and while it has keyboard focus; unlike the Sphinx icon, it is
+reached with Tab from the entry's link. It copies the address the reader is on
+with that entry's `#anchor` in place of any fragment, so a base path and the
+trailing slash a static host adds are kept; a query string is dropped, as the
+Sphinx icon drops it. For 1.5 seconds afterwards the icon
+shows a tick, or a cross if the browser refused the copy, and screen readers
+announce either outcome. Copying does not scroll the page, change the address
+or change the marked entry. The button sits over the end of the entry's last
+line and takes no room, so no entry moves; where that line runs to the edge of
+the panel, its last few characters are hidden while the button shows. Like the
+outline itself, the button is shown only from 1280px, and only to a pointer
+that can hover or to the keyboard. A touch-only screen that wide, such as a
+tablet in landscape, has no hover to show it; how it should show there is an
+open question.
 
 ## Landing-page table of contents
 

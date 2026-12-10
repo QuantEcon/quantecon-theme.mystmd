@@ -57,25 +57,8 @@ import '@fontsource/pt-serif/700.css';
 import '@fontsource/pt-serif/700-italic.css';
 
 /**
- * Self-hosted KaTeX stylesheet, in place of the `KatexCSS` link from
- * `@myst-theme/site`, which points at `cdn.jsdelivr.net`:
- *
- *   1. Accessibility. jsdelivr is intermittently unreachable from mainland
- *      China. When it is blocked the maths markup still renders but is
- *      completely unstyled — fractions, radicals and matrices collapse into
- *      run-together text — so the lectures become unreadable exactly where
- *      they matter most.
- *   2. The critical path. Upstream's is a render-blocking stylesheet on a
- *      third origin, so first paint waits on a DNS lookup and TLS handshake.
- *
- * Its 60 font files land in `_assets/` beside it. The browser only downloads
- * the handful of font faces a page's glyphs actually need, not all twenty.
- *
- * The upstream link also pins KaTeX 0.15.2 while this repo resolves 0.16.x;
- * importing from the package keeps the CSS aligned with the installed version.
- * `katex` is declared directly in package.json rather than relied on as a
- * hoisted transitive dependency of `myst-transforms` / `mermaid`.
- *
+ * Self-hosted KaTeX stylesheet and fonts, from the shared package:
+ * packages/common/katex.ts gives the reasons and is the same for every theme.
  * Last of the imports, so it follows the Tailwind bundle in the cascade.
  */
-import 'katex/dist/katex.min.css';
+import '@quantecon/theme-common/katex';
