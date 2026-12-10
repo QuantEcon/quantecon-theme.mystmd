@@ -6,15 +6,31 @@
 #   THEME_TEMPLATE   a local theme build directory (`make build-book` then
 #                    $PWD/.deploy/quantecon-theme-book) or a release zip URL
 #   PORT             port to serve on (default 3121)
+#   BASE_URL         if set, the path the site is built for and served under
+#                    (`/some/base`), as a site deployed below a host's root
+#                    is, like the previews
+#
+# The fixture is copied into tests/.fixture-build first, or
+# tests/.fixture-build-base for a base URL, so the build output stays out of
+# the fixture itself and both servers can run at once.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 : "${THEME_TEMPLATE:?set THEME_TEMPLATE to a local book theme build dir or a zip URL}"
-work="$here/.fixture-build"
+work="$here/.fixture-build${BASE_URL:+-base}"
 rm -rf "$work" && mkdir -p "$work"
 cp -R "$here/fixture/." "$work/"
 esc=$(printf '%s' "$THEME_TEMPLATE" | sed 's/[\\&|]/\\&/g')
 sed "s|__THEME__|${esc}|" "$work/myst.yml.in" > "$work/myst.yml"
 cd "$work"
+# mystmd reads BASE_URL from the environment.
 myst build --html
+root="$work/_build/html"
+if [ -n "${BASE_URL:-}" ]; then
+  # Serve the build at its base URL: a root with the build at that path.
+  base="${BASE_URL%/}"
+  root="$work/_serve"
+  mkdir -p "$root$(dirname "$base")"
+  ln -s "$work/_build/html" "$root$base"
+fi
 # The lecture theme's file server: no dependencies, serves a static build.
-exec node "$here/../../lecture/tests/visual/static-server.mjs" "$work/_build/html" "${PORT:-3121}"
+exec node "$here/../../lecture/tests/visual/static-server.mjs" "$root" "${PORT:-3121}"
