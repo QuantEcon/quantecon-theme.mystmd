@@ -167,6 +167,13 @@ THEME_TEMPLATE="$PWD/../../.deploy/quantecon-theme" \
 - `serve-static.sh` / `static-server.mjs` — `myst build --html` of the fixture behind
   a plain file server (fourth port), for the static-build guard
 - `static.spec.ts` — static-build guard, no snapshots (Chromium, `static-chrome`)
+- `base-url.spec.ts` — the icon and `/myst-theme.css` links, at the root and
+  under a sub-path: `serve-static.sh` with `BASE_URL=/qe-site` builds the
+  no-thebe fixture for it and serves it there (fifth port), no snapshots
+  (Chromium, `static-chrome`). Its root error page tests start the theme's
+  own server from `THEME_TEMPLATE` (a local build; skipped for a zip URL) on
+  ports from the operating system, against an unreachable content server and
+  a stand-in one with no projects
 - `katex-delivery.ts` — the check that KaTeX's stylesheet and fonts arrive from
   the build, used on the maths page by `theme.spec.ts` (`desktop-chrome`) and
   `static.spec.ts`

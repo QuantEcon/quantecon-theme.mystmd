@@ -34,6 +34,27 @@ test.describe('cover', () => {
   });
 });
 
+test.describe('head links', () => {
+  // The shared Document emits the icon and the consumer's stylesheet under the
+  // base URL. A route's `links()` cannot see the base, so an icon declared
+  // there sat beside the Document's on every page and 404ed on a book served
+  // under a sub-path (#235).
+  test('one icon and one consumer stylesheet, and both load', async ({ page }) => {
+    for (const path of ['/', '/contents/', '/ch-one/']) {
+      await page.goto(path);
+      const icon = page.locator('head link[rel~="icon"]');
+      await expect(icon, `${path}: exactly one icon link`).toHaveCount(1);
+      await expect(icon).toHaveAttribute('href', '/favicon.ico');
+      const css = page.locator('head link[rel="stylesheet"][href$="/myst-theme.css"]');
+      await expect(css, `${path}: exactly one consumer stylesheet`).toHaveCount(1);
+      for (const link of [icon, css]) {
+        const url = await link.evaluate((el: HTMLLinkElement) => el.href);
+        expect((await page.request.get(url)).status(), url).toBe(200);
+      }
+    }
+  });
+});
+
 test.describe('contents', () => {
   test('front matter in roman numerals, parts, glosses, and not itself', async ({ page }) => {
     const errors = watchErrors(page);

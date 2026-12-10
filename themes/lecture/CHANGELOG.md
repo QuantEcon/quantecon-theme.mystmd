@@ -116,6 +116,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   release was affected
   ([#369](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/369))
   ([#383](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/383)).
+- Every page has one icon link, under the site's base URL. The root route no
+  longer declares a root-absolute `/favicon.ico`, which on a site served under
+  a sub-path sat beside the base-aware link and 404ed. Root error pages render
+  in the theme's own document rather than upstream's. When the site's
+  configuration has loaded and an error still reaches the root (the home page
+  failing to load, say), their icon and `/myst-theme.css` links carry the base
+  URL too, and an edition's `lang` and `dir` apply to them, with upstream's
+  English error text marked as English. When the content server cannot be
+  reached there is no configuration: the icon link stays root-absolute, and
+  `/myst-theme.css`, which is built from the configuration, is left out
+  ([#235](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/235),
+  [#367](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/367)).
 
 ### Security
 - Moving off Remix v1 clears every deferred Remix-family advisory
