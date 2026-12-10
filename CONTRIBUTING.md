@@ -13,7 +13,9 @@ Thank you for your interest in contributing to the QuantEcon theme!
 - **mystmd** ≥ 1.11.0 on `PATH` for the visual and FOUC suites (`npm install -g mystmd`),
   which build and serve the fixture. 1.11.0 is where `myst build --html` learned to run
   a template's `build.render` command, which this theme needs for static builds. `npm run test:plugin` *skips* rather than fails without
-  it, so a green run there does not mean it executed.
+  it, so a green run there does not mean it executed. CI installs the version pinned in
+  `.github/mystmd/package.json` (see "CI: visual tests and PR previews"); to run the
+  same one, run `bash .github/mystmd/install.sh` from the repository root.
 
 ## Development Setup
 
@@ -42,7 +44,7 @@ directory the same script names run that theme's own version.
 | ------------------- | ------------------------------------------------ |
 | `npm run dev`       | Start dev server with CSS watch + hot reload     |
 | `npm run prod:build`| Production build: CSS + Thebe assets, then the two Vite builds (`build/server`, `build/renderer`) |
-| `npm run compile`   | TypeScript type-check of every workspace (`tsc --noEmit --skipLibCheck`) |
+| `npm run compile`   | TypeScript 7 type-check of every workspace (`tsc --noEmit --skipLibCheck`; see [TypeScript versions](#typescript-versions)) |
 | `npm run test:unit` | Pure-function unit tests of every workspace (`node --test`, Node ≥ 23.6) |
 | `npm run test:plugin` | End-to-end test of `plugins/git-metadata.mjs` (needs `myst`) |
 | `npm run test:visual` | Playwright pixel-diff suite against the fixture |
@@ -51,6 +53,23 @@ directory the same script names run that theme's own version.
 | `npm run build:css -w themes/lecture` | Tailwind build only (`styles/app.css` → `app/styles/app.css`) |
 | `npm run format -w themes/lecture` | Format code with Prettier |
 | `npm run clean -w themes/lecture` | Remove build artifacts |
+
+### TypeScript versions
+
+The workspaces are type-checked with TypeScript 7, but the root `node_modules`
+holds TypeScript 5.9.3: `ts-jest`, which `thebe-core` pulls in, accepts only
+TypeScript below 6. Which `tsc` runs depends on where it is resolved from:
+
+- Every workspace with a `compile` script declares `typescript` `~7` in its
+  own `devDependencies`. One that does not gets the root's 5.9.3 without any
+  warning, so a new workspace must add it.
+- Run the check through `npm run compile` (from the root, or inside a
+  workspace) or `npx tsc` from inside a workspace: each finds that
+  workspace's TypeScript 7. `npx tsc` from the repository root is 5.9.3.
+- The `typescript` 7 package ships no `tsserver`, so editors cannot use it:
+  VS Code's "workspace version" is the root's 5.9.3, otherwise the editor
+  uses its bundled copy. Editor diagnostics can therefore differ from
+  `npm run compile` and CI's; the compile is the one that counts.
 
 ## Project Structure
 
@@ -69,10 +88,11 @@ packages/
   common/            # @quantecon/theme-common — shared by every theme
     backend/         #   loaders.server.ts (content-server loaders)
     components/      #   Document, Search, LanguageSwitcher, Tooltip, ProjectFrontmatter,
-                     #   PageHeaderHistory, PageProvider, LongCell
+                     #   PageHeaderHistory, PageProvider, LongCell, ColorSchemeToggle
     renderers/       #   lists.tsx (fancy ordered lists)
-    styles/          #   lists.css, rtl.css, code-palette.css
-    i18n.ts seo.ts longCell.ts revalidate.ts colorScheme.tsx
+    styles/          #   lists.css, rtl.css, code-palette.css, color-scheme.css
+    katex.ts         #   the self-hosted KaTeX stylesheet, imported by each theme (see Maths below)
+    i18n.ts seo.ts longCell.ts revalidate.ts colorScheme.tsx colorSchemeCore.ts
     tests/unit/      #   unit tests for the helpers above
 themes/
   book/              # @quantecon/book-theme — ships as quantecon-theme-book.zip (book-v* tags)
@@ -108,10 +128,31 @@ landing-page table of contents, the launch and compute toolbar — stays in
 - **The package is source, not a build.** It has no `dist/`: each theme's
   Vite build compiles it (production builds bundle every dependency,
   `ssr.noExternal`), and its third-party imports are `peerDependencies` that
-  the theme supplies.
+  the theme supplies. The exception is `katex`, a `dependency` of the package,
+  so that every theme serves one version of its stylesheet (see Maths below).
+- **Side-effect imports need a `sideEffects` entry.** The package's
+  `package.json` marks it free of side effects except the files it lists under
+  `sideEffects`. A module that a theme imports only for its side effect, such
+  as `katex.ts`, must be listed there, or the production build drops the
+  import.
 - **Tailwind must see it.** A theme's `tailwind.config.js` lists
   `../../packages/common/**` in `content`, or classes used only in common
   components are purged from the build.
+
+**Maths.** A theme gets KaTeX by importing the shared module for its side
+effect, after the theme's Tailwind stylesheet, last among its stylesheet
+imports. The lecture and book themes do it at the end of their
+`app/links.ts`, which `app/root.tsx` imports after the Tailwind bundle:
+
+```ts
+import '@quantecon/theme-common/katex';
+```
+
+That serves the KaTeX stylesheet and its fonts from the theme's own
+`_assets/`, under the site's base URL, instead of from a CDN;
+`packages/common/katex.ts` explains why it is an import and not a `links()`
+helper. A theme does not declare `katex` itself. Theme-specific maths styling,
+such as the book's display-maths spacing, stays in the theme's own CSS.
 
 ## Architecture: what the theme can and cannot compute
 
@@ -342,6 +383,30 @@ the book's public site (networks.quantecon.org) as the project thumbnail,
 which the cover draws on its book. A shared change that breaks either theme's
 static build fails the preview.
 
+**The mystmd version.** `ci.yml`, `preview.yml` and `update-snapshots.yml`
+install the mystmd CLI at the version in `.github/mystmd/package.json`, so a
+new mystmd release changes what CI runs only through a pull request. Dependabot
+checks for one weekly and opens that pull request (`.github/dependabot.yml`).
+To bump it by hand, set the new version in that file; nothing else names it.
+The pull request's visual job and preview then run on the new mystmd: if the
+baselines change because mystmd renders the fixture differently, check the
+diffs and refresh them with `/update-snapshots`. The book preview's mystmd
+fork is pinned separately, by `MYSTMD_FORK_REF` in `preview.yml`.
+
+Every one of those installs runs `.github/mystmd/install.sh`, which installs
+exactly the pinned version or fails: a missing or unreadable pin, or one that
+is not an exact version, stops the job rather than installing the latest
+mystmd, and the script checks `myst --version` afterwards. `/update-snapshots`
+captures with the pin on the pull request's head branch, which it checks out,
+while the `visual` job compares under the pin of the branch merged with
+`main`. So a branch that is behind a pin bump on `main` should merge `main`
+before `/update-snapshots`; a branch from before the pin has no
+`.github/mystmd/package.json`, and the command fails and says so.
+
+**Timeouts.** Every job in `.github/workflows` sets `timeout-minutes`, a few
+times its usual duration, so a hung job fails in minutes instead of at GitHub's
+six-hour default. Give a new job one too.
+
 ## Commit Convention
 
 We use conventional commits:
@@ -390,8 +455,11 @@ To cut a release:
 5. The tag triggers [`release.yml`](./.github/workflows/release.yml), which builds the
    theme, zips the bundle, and publishes a **GitHub Release** for the tag with
    `quantecon-theme.zip` attached, using the version's `CHANGELOG.md` section as the
-   release notes. The workflow **fails** if the tag does not match
-   `themes/lecture/package.json` or if `themes/lecture/CHANGELOG.md` has no `## [X.Y.Z]` section.
+   release notes. The workflow **fails**, before it publishes anything, if the tagged
+   commit is not on `main`, if the tag does not match `themes/lecture/package.json`, or
+   if `themes/lecture/CHANGELOG.md` has no `## [X.Y.Z] - YYYY-MM-DD` section: a heading
+   with no date, such as `## [X.Y.Z] - unreleased`, fails it. The `main` check covers
+   only tags on commits that contain it: see "What the `main` check covers" below.
 
 ### Releasing the book theme
 
@@ -401,15 +469,41 @@ tags: its changelog is `themes/book/CHANGELOG.md`, its version
 [`release-book.yml`](./.github/workflows/release-book.yml), which attaches
 `quantecon-theme-book.zip` to a release that is **not** marked latest, so the
 repository's latest release stays the lecture theme's. The two tag patterns
-cannot overlap (`v*.*.*` matches from the start of the tag name).
+cannot overlap (`v*.*.*` matches from the start of the tag name). The book's
+changelog already has its first version's heading, `## [0.1.0] - unreleased`;
+the release PR sets its date (step 1), since the release fails a heading with
+no date.
+
+Both release workflows have the same two jobs. `build`, with a read-only token
+that its checkout does not keep, fails unless the tagged commit is on `main`,
+runs the guards, installs, tests, builds and zips, and uploads the zip and the
+release notes as an artifact. `publish`, the only job that can write, checks
+nothing out: it downloads the artifact and creates the release, with its
+actions pinned to a commit SHA that Dependabot updates. Apart from the theme's
+name, paths, tag pattern and whether the release is marked latest, the two
+workflows are the same; keep them so.
+
+**What the `main` check covers.** A tag runs the release workflow as it is at
+the commit the tag names, not as it is on `main`. So the check, and the
+read-only `build` job, apply to tags on commits that contain them
+([#383](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/383)). A tag
+on an older commit, such as one on a branch cut before #383 merged and
+never updated from `main`, runs the old one-job workflow, which has a write
+token throughout and no `main` check; and a tagged commit that edits the
+workflow runs its own edit. The control that does not depend on the tagged
+tree is a tag ruleset on `v*` and `book-v*` that lets only maintainers create,
+update or delete those tags. That is a repository setting for the owner; the
+repository has none at the time of writing.
 
 If a release run fails, the failed run published nothing, so recovery is safe:
 
 - **Transient build failure** (e.g. a hung build hitting the step's timeout): no
-  changes needed — re-run the failed workflow from the Actions UI.
-- **Guard failure** (version mismatch / missing changelog section): land the fix on
-  `main` via a PR, then **move the tag** to the new commit — a pushed tag cannot simply
-  be re-pushed:
+  changes needed — re-run the failed workflow from the Actions UI. If only `publish`
+  failed, "Re-run failed jobs" runs it again with the same artifact, which is kept for
+  seven days; after that, re-run all jobs.
+- **Guard failure** (tagged commit not on `main` / version mismatch / missing or
+  undated changelog section): land the fix on `main` via a PR, then **move the tag**
+  to the new commit on `main` — a pushed tag cannot simply be re-pushed:
   ```bash
   git tag -f vX.Y.Z <new-commit-sha>
   git push --force origin vX.Y.Z
@@ -424,4 +518,6 @@ release-equivalent zip).
 
 - The theme is built on [React Router 8](https://reactrouter.com/) with [Vite](https://vite.dev/), and [@myst-theme](https://github.com/jupyter-book/myst-theme) 2.x.
 - Tailwind CSS is used for styling — see `themes/lecture/tailwind.config.js` for the theme configuration.
-- TypeScript strict mode is enabled — all code must pass `tsc --noEmit`.
+- TypeScript strict mode is enabled — all code must pass `tsc --noEmit` with
+  TypeScript 7, run through `npm run compile` (see
+  [TypeScript versions](#typescript-versions): `npx tsc` from the root is 5.9.3).

@@ -26,21 +26,48 @@ use, and runs on any mystmd that runs the lecture theme.
 | Page | What it shows | Comes from |
 | ---- | ------------- | ---------- |
 | **Cover** | title and subtitle (split at the title's colon), authors with affiliations, *Read online* (to the contents page, or the first page without one) / *Download PDF* / *Source*, a drawn book (with the project's `thumbnail` as its cover art, when it has one), a strip of facts, the index page's text, and a card per chapter | the project's index page and `myst.yml` (`authors`, `downloads`, `github`, `doi`, `venue`, `thumbnail`) |
-| **Contents** | front matter in roman numerals, the parts and chapters with their one-line glosses, the appendices | a page with the slug `contents`, listed in the toc. (`layout: contents` under `site:` gives another page the same layout, but the navigation finds the contents page by its slug, so name it `contents`.) Glosses are each page's `description`. Print page numbers are not shown |
+| **Contents** | front matter in roman numerals, the parts and chapters with their one-line glosses, the appendices | the page with the slug `contents`, listed in the toc. mystmd takes a page's slug from its file name, so the file is `contents.md` (or `contents.ipynb`). Glosses are each page's `description`. Print page numbers are not shown |
 | **Chapter** | eyebrow (the part), chapter numeral, title, lede (`subtitle` or `description`), the text, previous / next | every other page |
 | **Chapter with code** | the same, with code cards: language, file name, copy button, highlighting in the theme's palette | `code` blocks, any language; Python, Julia, R, shell, JavaScript, JSON, YAML and LaTeX are highlighted |
 
 Around every page: a masthead with a burger for the contents drawer, the
 breadcrumb Part ▾ › Chapter ▾ › Section ▾ (each a menu of its siblings, the
 section crumb following the reading position), search, the light/dark toggle
-and a link to the contents. On wide screens the text column has a 16rem right
-gutter, where MyST `margin`/`aside` content sits.
+and a link to the contents. Search is a field, as the design draws it, with
+the shortcut that opens it: ⌘K on a Mac, Ctrl K elsewhere. The design's `/`
+key is not bound, because a single-key shortcut would need a reader setting to
+turn it off (WCAG 2.1.4). Below 980px search is an icon. On wide screens the
+text column has a 16rem right gutter, where MyST `margin`/`aside` content
+sits.
 
 The parts come from the `myst.yml` toc groups: a group whose title or
 `section:` says front or back matter is numbered in roman numerals, an
 appendix group in letters (unless the pages carry enumerators, as in book
 mode), anything else is a part. "Part I", "Part II" labels appear only when a
 book has more than one titled part.
+
+## Reading furniture
+
+Inside a chapter, the elements a reader meets are set in the same language
+as the theorem environments: understated, with italic labels and hairline
+rules in an element's hue, and no heavy fills.
+
+| Element | How it looks | MyST |
+| ------- | ------------ | ---- |
+| **Admonitions** | an italic label and a 1.5px rule in the kind's hue, no fill or icon. Five families: blue (note, seealso), green (tip, hint), clay (important), amber (attention, caution, warning) and red (danger, error). A generic `{admonition}`, which has no kind, takes the proof's grey | every `{note}`-style kind and `{admonition}` |
+| **Collapsible admonitions and dropdowns** | the same label, followed by ▸ / ▾ as on a folded environment; a dropdown takes the proof's grey | `:class: dropdown`, `{dropdown}` |
+| **Exercises and solutions** | a hairline rule and a mono clay label (unchanged) | `{exercise}`, `{solution}` |
+| **Citations** | upright, in the text colour, with a dotted hairline in the link hue; a hover card with the reference | `{cite}`, `{cite:p}`, `{cite:t}`, `{cite:author}`, `{cite:year}` |
+| **References** | author–year entries with a hanging indent, numbered instead when `numbered_references` is on, set smaller in the muted colour under a mono kicker in the same colour and one hairline | the page's bibliography |
+| **Cross-references** | links with a dotted hairline, and a hover card previewing the target as it is set in the text | `{eq}`, `{numref}`, `{ref}`, `{prf:ref}`, to equations, figures, tables, environments and sections |
+| **Footnotes** | a small mono numeral in the house blue, without brackets, with a hover card; the notes, with their numbers, set smaller in the muted colour under a mono "Notes" kicker in the same colour and one hairline | `[^label]` |
+| **Margin notes** | small and muted in the 16rem gutter, opened by a clay ▸ and set off by a hairline; below 1080px, a filled box in the column with a clay rule | `{margin}`, `{aside}` |
+| **Search** | the shared search dialog on the paper, with the body face and ruled results | the masthead's search button, or Ctrl/⌘ K |
+
+Hover cards are a sheet of the paper with a hairline border, the theme's
+shadow and a blue rule down the left edge. All of this is CSS in
+[`styles/book.css`](./styles/book.css), scoped to the book; the shared
+components in `packages/common` are not changed.
 
 ## House style
 
@@ -90,7 +117,7 @@ Declared in [`template.yml`](./template.yml) (the CLI drops anything else):
 `default_color_scheme`, `masthead_title`, `series`, `license_label`, `style`
 (a stylesheet of the book's own), `numbered_references`, the meta options
 `twitter`, `site_url`, `og_logo_url`, `twitter_logo_url`, `favicon`, the
-analytics keys, `hide_search`, and the per-page `layout`.
+analytics keys and `hide_search`.
 
 ## Design tokens
 
@@ -112,10 +139,16 @@ The unit tests cover the book structure (`app/bookNav.ts`, in both the
 QuantEcon fork's and upstream mystmd's manifest shapes) and the citation meta
 (`app/citation.ts`).
 
-The behavioural suite builds the fixture book in `tests/fixture` with the
+The browser suite builds the fixture book in `tests/fixture` with the
 `myst` on `PATH` and checks each page type, the breadcrumb, the drawer, the
-environments, the code cards, the colour-scheme default and a clean
-hydration (no pixel snapshots):
+environments, the code cards, the colour-scheme default, a clean hydration,
+and each element of the reading furniture: present, styled by the book's
+rules, its hover card opening, and no page errors. It also takes full-page
+pixel snapshots of the four page types, light and dark
+(`tests/e2e/snapshots.spec.ts`). And it builds the fixture for a base URL
+(`/some/base`), as the previews are, serves it under that path, and checks
+that every link to a page carries the base once, and that the icon under
+the base is served:
 
 ```sh
 make build-book
@@ -123,4 +156,18 @@ cd themes/book
 THEME_TEMPLATE="$PWD/../../.deploy/quantecon-theme-book" npm run test:e2e
 ```
 
-CI runs it as the `book` job.
+CI runs it as the `book` job, against the `chromium-linux` baselines in
+`tests/e2e/__snapshots__`, which CI's ubuntu-24.04 image rendered.
+
+- **On CI** a page may differ from its baseline by at most 100 pixels, so a
+  change to a colour token fails the job, as well as a change to the layout
+  or a surface.
+- **A local run** allows 1% of the page, as the lecture theme does, because
+  another Chromium build draws the same page some thousands of pixels apart.
+  At that budget it catches layout and surface changes, not most colour
+  tokens.
+
+On a pull request, a maintainer's `/update-snapshots` comment refreshes the
+baselines along with the lecture theme's (`/update-new-snapshots` writes only
+missing ones). The first run on another platform fails while it writes its
+own `chromium-<platform>` set, which `.gitignore` keeps out of commits.
