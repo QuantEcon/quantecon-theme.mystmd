@@ -1,14 +1,7 @@
 import { slugToUrl } from 'myst-common';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router';
-import {
-  useBaseurl,
-  useLinkProvider,
-  useProjectManifest,
-  useSiteManifest,
-  useThemeSwitcher,
-  withBaseurl,
-} from '@myst-theme/providers';
+import { useLinkProvider, useProjectManifest, useSiteManifest, useThemeSwitcher } from '@myst-theme/providers';
 import { MyST } from 'myst-to-react';
 import { Search } from '@quantecon/theme-common/components/Search';
 import { buildBook, hasContentsPage, CONTENTS_SLUG, type Book } from '~/bookNav';
@@ -58,7 +51,6 @@ function ThemeToggle() {
 /** The contents drawer: the whole book, opened from the masthead's burger. */
 function Drawer({ book, slug, open, onClose }: { book: Book; slug?: string; open: boolean; onClose: () => void }) {
   const Link = useLinkProvider();
-  const baseurl = useBaseurl();
   return (
     <>
       <nav
@@ -78,7 +70,7 @@ function Drawer({ book, slug, open, onClose }: { book: Book; slug?: string; open
               {group.chapters.map((c) => (
                 <li key={c.slug}>
                   <Link
-                    to={withBaseurl(`/${slugToUrl(c.slug)}`, baseurl)}
+                    to={`/${slugToUrl(c.slug)}`}
                     className="qb-drawer__link"
                     {...({ 'aria-current': c.slug === slug ? 'page' : undefined } as any)}
                     onClick={onClose}
@@ -90,7 +82,7 @@ function Drawer({ book, slug, open, onClose }: { book: Book; slug?: string; open
                     <ul className="qb-drawer__sub">
                       {c.children.map((s) => (
                         <li key={s.slug}>
-                          <Link to={withBaseurl(`/${slugToUrl(s.slug)}`, baseurl)} className="qb-drawer__link" onClick={onClose}>
+                          <Link to={`/${slugToUrl(s.slug)}`} className="qb-drawer__link" onClick={onClose}>
                             <span className="qb-num">{s.num}</span>
                             <span>{s.title}</span>
                           </Link>
@@ -130,7 +122,6 @@ export function BookShell({
   const options: BookOptions = ((config as any)?.options ?? {}) as BookOptions;
   const book = useBook();
   const Link = useLinkProvider();
-  const baseurl = useBaseurl();
   const contentsHref = useContentsHref();
   const location = useLocation();
   const [open, setOpen] = useState(false);
@@ -160,7 +151,7 @@ export function BookShell({
             {open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
           </svg>
         </button>
-        <Link to={withBaseurl('/', baseurl)} className="qb-masthead__title">
+        <Link to="/" className="qb-masthead__title">
           {options.logo && (
             <>
               <img className="qb-logo qb-logo--light" src={options.logo} alt={options.logo_alt ?? ''} />
@@ -183,11 +174,11 @@ export function BookShell({
         <div className="qb-masthead__spacer" />
         {!options.hide_search && (
           <div className="qb-masthead__search">
-            <Search />
+            <Search trigger="field" />
           </div>
         )}
         <ThemeToggle />
-        <Link to={withBaseurl(contentsHref, baseurl)} className="qb-icon" title="Contents">
+        <Link to={contentsHref} className="qb-icon" title="Contents">
           <span className="sr-only">Contents</span>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
             <path d="M4 6h16M4 12h16M4 18h10" />
