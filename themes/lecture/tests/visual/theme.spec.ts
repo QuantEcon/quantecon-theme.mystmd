@@ -579,6 +579,41 @@ test.describe("Meta/SEO and notebook output", () => {
     await expect(meta(page, 'property="og:url"')).toHaveCount(0);
   });
 
+  // `<link rel="prev">` / `<link rel="next">` through both page routes, on the
+  // fixture whose toc numbers its titles: the home page (routes/_index.tsx)
+  // and a lecture page (routes/$.tsx) each name a numbered neighbour, and the
+  // number comes only from the project headings the route passes (the footer
+  // links drop it). The titles are the contents sidebar's labels; outline.md
+  // stays top-level and unnumbered. The notebook's prev is the home page,
+  // titled with the project's title rather than intro.md's own heading. Hrefs
+  // stay root-relative although this fixture sets `site_url`. The main
+  // fixture's links, and that each href loads without a redirect, are checked
+  // on the static build (static.spec.ts).
+  test("prev-next-numbered", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chrome", "not viewport-dependent");
+    const NOTEBOOK = { href: "/notebook/", title: "1. Notebook outputs" };
+    const HOME = { href: "/", title: "QuantEcon Theme — No-Thebe Fixture" };
+    const OUTLINE = { href: "/outline/", title: "Outline page" };
+    const cases = [
+      { path: "/", prev: undefined, next: NOTEBOOK },
+      { path: "/notebook", prev: HOME, next: OUTLINE },
+      { path: "/outline", prev: NOTEBOOK, next: undefined },
+    ];
+    for (const { path, prev, next } of cases) {
+      await page.goto(`${noThebeBase}${path}`, { waitUntil: "domcontentloaded" });
+      for (const [rel, expected] of Object.entries({ prev, next })) {
+        const link = page.locator(`head link[rel="${rel}"]`);
+        if (!expected) {
+          await expect(link, `no ${rel} on ${path}`).toHaveCount(0);
+          continue;
+        }
+        await expect(link, `one ${rel} on ${path}`).toHaveCount(1);
+        await expect(link, `${rel} href on ${path}`).toHaveAttribute("href", expected.href);
+        await expect(link, `${rel} title on ${path}`).toHaveAttribute("title", expected.title);
+      }
+    }
+  });
+
   // A cell's stderr stream is folded behind a "Code warnings" disclosure,
   // closed by default; stdout in the same cell stays visible. A native
   // <details>, so it holds in the server-rendered HTML too.

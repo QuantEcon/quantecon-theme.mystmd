@@ -20,6 +20,9 @@
  *                  Built by `pageUrl`, the same function as the canonical
  *                  link, so the two cannot disagree
  *   canonical      a `<link>`, not a meta tag, but built from the same URL
+ *   prev / next    `<link>`s to the page's neighbours in the project's order,
+ *                  which upstream computes for its footer and never puts in
+ *                  the head
  *   og:image       `og_logo_url` when the page has no thumbnail, made absolute
  *                  against the site origin: a social scraper cannot resolve a
  *                  root-relative path
@@ -34,6 +37,7 @@
  * Pure TypeScript with no React; tests/unit/seo.test.mjs runs it under
  * `node --test` with type stripping like the other helpers.
  */
+import type { FooterLinks, Heading } from '@myst-theme/common';
 import type { MetaDescriptor } from 'react-router';
 
 export interface SeoSiteOptions {
@@ -88,10 +92,15 @@ export function normalizeBaseurl(value?: string): string | undefined {
 type SitePathOptions = Pick<PageUrlInput, 'baseurl' | 'projectSlug' | 'indexSlug'>;
 
 /**
- * A page's site-relative path -- `/`, `/<slug>` or `/<project>/<slug>`, with no
- * base URL -- as the site serves it, under the base URL. The canonical link,
- * og:url and sitemap.xml's entries all name pages through this, so the two
- * rules below apply to all of them.
+ * Takes a page's site-relative path, with no base URL: `/`, `/<slug>` or
+ * `/<project>/<slug>`, as the manifest and the footer links name it. A path
+ * that already carries the base would get it twice, so `pageUrl` strips it
+ * from the router's path first.
+ *
+ * Returns the path the site serves the page at, with the base URL and a
+ * trailing slash. The canonical link, og:url, sitemap.xml's entries and the
+ * prev / next links all name pages through this, so the two rules below apply
+ * to all of them.
  *
  * The home page resolves to the project's root, also when it is named by the
  * index slug's own path (as older mystmd static exports rendered it): that URL
@@ -156,6 +165,63 @@ export interface CanonicalLink {
  */
 export function canonicalLink(url?: string): CanonicalLink[] {
   return url ? [{ tagName: 'link', rel: 'canonical', href: url }] : [];
+}
+
+export interface PrevNextLink {
+  tagName: 'link';
+  rel: 'prev' | 'next';
+  href: string;
+  title: string;
+  // An open record, as `CanonicalLink`, so it spreads into a route's `meta`.
+  [key: string]: unknown;
+}
+
+export interface PrevNextInput extends SitePathOptions {
+  /** The page loader's `footer`: the page's neighbours, from `getFooterLinks`. */
+  footer?: FooterLinks;
+  /**
+   * The project's headings, from `getProjectHeadings` called with the project
+   * the loader passed to `getFooterLinks`, so that a heading's `path` is
+   * exactly a footer link's `url`. `getFooterLinks` drops each neighbour's
+   * enumerator; this is where it comes back from.
+   */
+  headings?: Pick<Heading, 'path' | 'enumerator'>[];
+}
+
+/**
+ * `<link rel="prev">` and `<link rel="next">` for the page's neighbours in the
+ * project's order, as the Sphinx lecture builds write them in the head: each
+ * titled with the neighbour's title, numbered when the toc numbers it ("3.
+ * Cross-References and Citations", the label the contents sidebar shows), and
+ * left out on the first and last page.
+ *
+ * The home page is titled with the project's title, not the index page's own:
+ * upstream's `getProjectHeadings`, which `getFooterLinks` reads, builds the
+ * index entry from `project.title`. So the first lecture's `prev` reads
+ * "QuantEcon Theme — Visual Fixture" in the fixture, where intro.md's heading
+ * is "Introduction"; the Sphinx builds use the page's own title there.
+ *
+ * The href is root-relative: under the base URL and in the trailing-slash form
+ * the static build serves, so it loads without a redirect. It stays
+ * root-relative when `site_url` is set. The links name pages on the site the
+ * reader is on, so a PR preview or a mirror keeps pointing at its own pages,
+ * where an absolute href would send it to the `site_url` host; the Sphinx
+ * builds write relative hrefs too.
+ */
+export function prevNextLinks({ footer, headings, ...site }: PrevNextInput): PrevNextLink[] {
+  const links: PrevNextLink[] = [];
+  for (const rel of ['prev', 'next'] as const) {
+    const link = footer?.navigation?.[rel];
+    if (!link?.url) continue;
+    const enumerator = headings?.find((h) => h.path === link.url)?.enumerator;
+    links.push({
+      tagName: 'link',
+      rel,
+      href: servedPath(link.url, site),
+      title: enumerator ? `${enumerator}. ${link.title}` : link.title,
+    });
+  }
+  return links;
 }
 
 /**
