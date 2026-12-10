@@ -222,8 +222,8 @@ jobs:
   manual:
     name: Manual theme
     runs-on: ubuntu-24.04
-    # Usually under a minute.
-    timeout-minutes: 15
+    # Usually three minutes; the browser install waits on apt, as in `visual`.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
