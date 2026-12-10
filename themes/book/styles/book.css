@@ -970,38 +970,115 @@ details.qb-env[open] > summary::after {
   display: block;
   background: color-mix(in oklab, var(--qb-blue) 10%, transparent);
 }
+/* Upstream also tints an emphasised line, with an overlay placed against a
+   line that carries `data-line-number`. The book's lines do not, so the
+   overlay would land across the top of the page. */
+.qb-codecard [data-highlight]::after {
+  content: none;
+}
+/* Line numbers, quiet as comments. Upstream's are gray, and #5ca5ee on an
+   emphasised line: both are under WCAG AA on these grounds. */
+.qb-codecard pre > code > span > .linenumber,
+.qb-codecard pre > code > [data-highlight] > .linenumber {
+  color: var(--qb-code-muted);
+}
+/* Upstream's dark palette paints the `pre.hljs` ground #1e1e1e with
+   `!important` at (0,2,0), which beats the transparent ground above; the
+   card's own --qb-code-bg shows through instead. */
+.qb-codecard .hljs {
+  background: transparent !important;
+  color: var(--qb-ink-soft);
+}
+/* Tokens: the design's highlight.js palette, extended to every kind the
+   book's nine grammars emit (highlight.js 10), so no token falls through to
+   upstream's XCode and VS 2015 colours. Registering another grammar means
+   adding its kinds here and a block to the fixture's second chapter, which
+   the "code tokens" tests read. Strings, names, comments, marks, directives
+   and literals take the code-only --qb-code-* colours (manuscript.css).
+   Order matters. react-syntax-highlighter flattens the highlighted tree, and
+   each span carries the classes of the kinds around it before its own, each
+   class once (`hljs-function hljs-title`, `hljs-string hljs-subst
+   hljs-literal`). At equal specificity the later rule wins, so the kinds
+   that enclose others come first and a token takes its own kind's colour. */
+/* Kinds that enclose others: the base colour, as the design sets
+   `.hljs-params`. */
+.qb-codecard .hljs-function,
+.qb-codecard .hljs-class,
+.qb-codecard .hljs-params {
+  color: var(--qb-ink-soft);
+}
+/* Decorators, prompts, shebangs and directives: quiet, as the proof hue is. */
+.qb-codecard .hljs-meta {
+  color: var(--qb-code-meta);
+}
+.qb-codecard .hljs-comment {
+  color: var(--qb-code-muted);
+  font-style: italic;
+}
+/* A tag in a comment, as `TODO` or `@param`. A type or a name inside a doc
+   tag takes its own kind's colour, as it would in code. */
+.qb-codecard .hljs-doctag {
+  color: var(--qb-code-muted);
+  font-weight: 400;
+}
+.qb-codecard .hljs-string,
+.qb-codecard .hljs-meta .hljs-string {
+  color: var(--qb-code-string);
+}
+/* An interpolation inside a string, as an f-string's `{x}`, reads as code.
+   A string inside one, as the `'k'` in `f"{d['k']}"`, does too: with each
+   class listed once, its span's classes are the interpolation's. */
+.qb-codecard .hljs-subst {
+  color: var(--qb-ink-soft);
+}
+/* The tokens inside them. */
 .qb-codecard .hljs-keyword,
+.qb-codecard .hljs-meta .hljs-keyword,
 .qb-codecard .hljs-built_in {
   color: var(--qb-c-theorem);
   font-weight: 600;
 }
-.qb-codecard .hljs-string,
-.qb-codecard .hljs-meta .hljs-string {
-  color: var(--qb-c-example);
-}
 .qb-codecard .hljs-number,
 .qb-codecard .hljs-literal {
-  color: var(--qb-clay);
-}
-.qb-codecard .hljs-comment {
-  color: var(--qb-faint);
-  font-style: italic;
+  color: var(--qb-code-clay);
 }
 .qb-codecard .hljs-title,
 .qb-codecard .hljs-title.function_,
 .qb-codecard .hljs-function .hljs-title {
-  color: var(--qb-c-remark);
+  color: var(--qb-code-name);
 }
 .qb-codecard .hljs-attr,
 .qb-codecard .hljs-attribute {
-  color: var(--qb-c-definition);
+  color: var(--qb-code-clay);
 }
 .qb-codecard .hljs-type {
   color: var(--qb-c-theorem);
 }
 .qb-codecard .hljs-operator,
 .qb-codecard .hljs-punctuation {
-  color: var(--qb-muted);
+  color: var(--qb-code-muted);
+}
+/* Names a program defines, like attributes. */
+.qb-codecard .hljs-variable,
+.qb-codecard .hljs-template-variable {
+  color: var(--qb-code-clay);
+}
+/* A literal, like a number. */
+.qb-codecard .hljs-regexp {
+  color: var(--qb-code-clay);
+}
+/* A command in an R documentation comment, as `\code{}`. */
+.qb-codecard .hljs-meta-keyword {
+  color: var(--qb-code-meta);
+}
+/* A YAML list's bullet. */
+.qb-codecard .hljs-bullet {
+  color: var(--qb-code-muted);
+  font-weight: 400;
+}
+.qb-codecard .hljs-link {
+  color: var(--qb-link);
+  text-decoration: none;
 }
 
 /* ---------- Figures ---------- */
