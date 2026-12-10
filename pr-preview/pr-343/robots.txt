@@ -2,4 +2,4 @@
 
 User-agent: *
 Allow: /
-Sitemap: http://pre.render/sitemap.xml
+Sitemap: http://pre.render/quantecon-theme.mystmd/pr-preview/pr-343/sitemap.xml
