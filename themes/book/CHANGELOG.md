@@ -7,8 +7,78 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 
 ## [Unreleased]
 
+### Changed
+
+- The release workflow (`release-book.yml`) runs in two jobs, as the lecture
+  theme's does. `build`, with a read-only token, installs, tests, builds and
+  zips the theme, and uploads the zip and the release notes; `publish`, the
+  only job that can write, downloads them and creates the release, with
+  `actions/download-artifact` and `softprops/action-gh-release` pinned to a
+  commit SHA. Before anything is published, the release now also fails if the
+  tagged commit is not on `main`, or if the version's changelog heading has no
+  date, so the `## [0.1.0] - unreleased` heading below needs its date before
+  `book-v0.1.0` is tagged. A tag runs the workflow of the commit it names, so
+  all of this applies to tags on commits that include this change; a tag on an
+  older commit runs the old workflow (CONTRIBUTING.md, "What the `main` check
+  covers")
+  ([#369](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/369))
+  ([#383](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/383)).
+- The server loaders use Node's built-in `fetch`, and `node-fetch` 2 is no
+  longer a dependency, so builds and `myst start` no longer print Node's
+  DEP0169 `url.parse()` warning. Node's `fetch` refuses some URLs node-fetch
+  requested (one carrying credentials, a blocked port such as 6000), so a
+  failed fetch of the site configuration, the favicon or the stylesheet is
+  now logged with its reason, credentials removed
+  ([#290](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/290))
+  ([#342](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/342)).
+- Type-checked with TypeScript 7 instead of 5.9. `tsconfig.json` no longer sets
+  `baseUrl`, which TypeScript 7 removes; the `~/` imports resolve as before
+  ([#280](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/280))
+  ([#344](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/344)).
+- The self-hosted KaTeX stylesheet and its fonts come from the shared package,
+  `packages/common/katex.ts`, as they do for the lecture theme, and the theme
+  no longer declares `katex` itself. Nothing changes for a book: the built
+  `server/` and `renderer/` are byte for byte the same
+  ([#372](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/372))
+  ([#386](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/386)).
+- The reader's colour-scheme choice stays under `myst:theme`, as `light` or
+  `dark`, the key upstream's toggle reads and writes, so a choice made on a
+  lecture site on the same origin is the reader's choice in the book too, and
+  wins over its default. The book stores only what the reader picks with the
+  toggle, never a scheme the operating system picks. Upstream's code, which
+  the lecture theme runs while it sets no default, does store the operating
+  system's switches there, so a reader may arrive with one of those: the
+  accepted cost of sharing the key. See `docs/dark-mode.md`
+  ([#373](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/373))
+  ([#389](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/389)).
+- A colour-scheme choice made in another tab, with the book's toggle or
+  upstream's, applies at once to the pages open in the others. A page whose
+  inline colour-scheme script did not run, blocked by a content security
+  policy, say, takes its scheme when it hydrates, rather than staying in the
+  light styles whatever the reader chose and the site default
+  ([#373](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/373))
+  ([#389](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/389)).
+
 ### Fixed
 
+- Every page has one icon link, under the book's base URL: the root route no
+  longer declares a root-absolute `/favicon.ico`, which on a book served under
+  a sub-path sat beside the base-aware link and 404ed. Root error pages render
+  in the shared document rather than upstream's. When the book's
+  configuration has loaded and an error still reaches the root (the cover
+  failing to load, say), their icon and `/myst-theme.css` links carry the base
+  URL too, and an edition's `lang` and `dir` apply to them, with upstream's
+  English error text marked as English. When the content server cannot be
+  reached there is no configuration: the icon link stays root-absolute, and
+  `/myst-theme.css`, which is built from the configuration, is left out
+  ([#235](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/235),
+  [#367](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/367)).
+- An invalid `default_color_scheme`, such as `ligth`, gives the documented
+  default, light, and a warning on the `myst start` or `myst build --html`
+  output and in the browser's console. It used to become `system` without a
+  word, so a typo for light opened dark on a dark system
+  ([#373](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/373))
+  ([#389](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/389)).
 - `sitemap.xml` and `robots.txt` name the book by its `site_url` and base
   path, as the canonical link does, and list each page in the trailing-slash
   form, so every entry is its page's canonical href. They named the host that

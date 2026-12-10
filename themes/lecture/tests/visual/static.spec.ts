@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { expectKatexDelivered } from "./katex-delivery";
 
 /**
  * Static-build guard -- runs in the `static-chrome` project only,
@@ -114,17 +115,65 @@ test.describe("Static build -- in-page anchors", () => {
       // through a 301 on every lecture page.
       const top = page.locator(".qe-back-to-top a");
       await expect(top).toHaveAttribute("href", "#top");
+      // The fade is on the paragraph around the link, and opacity does not
+      // inherit: the link itself reads 1 even while "Top" is hidden.
+      const shown = page.locator(".qe-back-to-top");
 
-      await page.evaluate(() => window.scrollTo(0, 600));
-      await expect(top).toHaveCSS("opacity", "1");
+      // "Top" shows once `useScroll(80)` (app/hooks/useScroll.tsx) sees the
+      // page past 80px, and it only looks on a scroll event, from a listener
+      // attached after hydration -- which app/entry.client.tsx defers to an
+      // idle callback, so `load` does not mean it is there yet, and a scroll
+      // that lands first is never seen. So scroll until "Top" shows: back to
+      // 0, let a frame dispatch that scroll's event, then down again, so each
+      // try fires a fresh one. "Top" showing also proves the page has
+      // hydrated before the Back below exercises the router.
+      // The theme sets `html { scroll-behavior: smooth }`; an explicit
+      // `behavior` overrides it, so each scroll lands at once. A short page
+      // clamps below 600, and "Top" needs more than 80px. `toPass` has no
+      // timeout of its own, so it gets the default expect timeout.
+      await expect(async () => {
+        const from = await page.evaluate(async () => {
+          window.scrollTo({ top: 0, behavior: "instant" });
+          await new Promise(requestAnimationFrame);
+          window.scrollTo({ top: 600, behavior: "instant" });
+          return window.scrollY;
+        });
+        expect(from, '"Top" shows only past 80px of scroll').toBeGreaterThan(80);
+        await expect(shown).toHaveCSS("opacity", "1", { timeout: 1_000 });
+      }).toPass({ timeout: 5_000 });
       await top.click();
       await expect(page).toHaveURL(/#top$/);
       expect(await markerSurvives(page), '"Top" must not reload the document').toBe(true);
-      expect(await page.evaluate(() => window.scrollY)).toBeLessThan(600);
+      // "Top" is a fragment link to `#top`, the empty marker at the head of
+      // the page (app/components/PageContent.tsx), so it does not scroll to
+      // 0: the browser brings `#top` to the root's scroll padding (the shared
+      // Document's `top`, inline on <html>), which on the fixture's pages
+      // leaves the page at a scrollY of 72. The scroll is smooth, so poll for
+      // that end state rather than for the first frame that moves.
+      await expect
+        .poll(
+          () =>
+            page.evaluate(() => {
+              const root = getComputedStyle(document.documentElement);
+              const padding = parseFloat(root.scrollPaddingTop) || 0;
+              const marker = document.getElementById("top")!;
+              return Math.abs(marker.getBoundingClientRect().top - padding);
+            }),
+          { message: '"Top" must bring #top to the top of the page' }
+        )
+        .toBeLessThanOrEqual(1);
 
       await page.goBack();
       await expect(page).not.toHaveURL(/#/);
       await expectIntact(page, title, watched);
     });
   }
+});
+
+// KaTeX's stylesheet and fonts in the static build, which the renderer
+// re-bases from the route manifest; see tests/visual/katex-delivery.ts.
+test.describe("Static build -- maths", () => {
+  test("KaTeX's stylesheet and fonts are delivered", async ({ page }) => {
+    await expectKatexDelivered(page, "/features/");
+  });
 });

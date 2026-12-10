@@ -38,6 +38,9 @@ jobs:
     # and both Playwright jobs in ci.yml on the same image, and move all three
     # together when Playwright is bumped.
     runs-on: ubuntu-24.04
+    # Usually two to four minutes; the browser install waits on apt, which
+    # has held a Playwright job in ci.yml for over twenty.
+    timeout-minutes: 30
     permissions:
       contents: write
       pull-requests: write
@@ -71,7 +74,16 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Install mystmd CLI
-        run: npm install -g mystmd
+        # The version .github/mystmd/package.json pins, or the step fails;
+        # Dependabot bumps it. See .github/mystmd/install.sh. This checkout is
+        # the PR's head branch, not main, so the pin is the branch's own, and a
+        # branch from before the pin has none: it must take main in first.
+        run: |
+          if [ ! -f .github/mystmd/package.json ]; then
+            echo "::error::This branch has no .github/mystmd/package.json, the mystmd version CI pins, so snapshots captured here could differ from the version the visual job compares them under. Merge main into the branch, push, and comment /update-snapshots again."
+            exit 1
+          fi
+          bash .github/mystmd/install.sh
       - name: Build theme template
         run: make build-theme
       - name: Install Playwright Chromium
