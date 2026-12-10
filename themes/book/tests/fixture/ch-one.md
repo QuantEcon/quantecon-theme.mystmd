@@ -1,4 +1,10 @@
 ---
+# The old `site: { layout: contents }`. The template no longer declares the
+# option, so mystmd drops the key with a warning and the theme never sees it:
+# only the page with the slug `contents` is the contents page (tests/e2e:
+# "contents").
+site:
+  layout: contents
 title: Operators
 description: Metric spaces and contractions.
 ---

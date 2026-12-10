@@ -100,6 +100,12 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   single-key shortcut would need a way to turn it off (WCAG 2.1.4). Below
   980px the field falls back to the masthead icon, and a long breadcrumb now
   ends in an ellipsis instead of running over the field ([#328](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/328)).
+- The contents page is the page with the slug `contents`, and nothing else
+  makes one: a page's `site: { layout: contents }` no longer has any effect,
+  and `layout` is gone from the template's options. The navigation finds the
+  contents page by its slug, so the page and the navigation now always agree
+  (QuantEcon/workspace-themes#48;
+  [#337](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/337)).
 
 ### Fixed
 

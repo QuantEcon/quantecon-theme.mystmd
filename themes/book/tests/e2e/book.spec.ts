@@ -78,6 +78,26 @@ test.describe('contents', () => {
     await expect(page.locator('.qb-toc')).not.toContainText('Contents');
     expect(errors).toEqual([]);
   });
+
+  test('only the page with the slug `contents` is the contents page', async ({ page }) => {
+    // The slug is the one way to name the contents page.
+    const errors = watchErrors(page);
+    await page.goto('/contents/');
+    await hydrated(page);
+    await expect(page.locator('.qb-toc-head')).toHaveCount(1);
+    await expect(page.locator('.qb-chapter-head')).toHaveCount(0);
+    // The first chapter still sets the old `site: { layout: contents }`. The
+    // template no longer declares `layout`, so mystmd drops the key before
+    // the theme sees it (the fixture build warns "'site' extra key ignored:
+    // layout"). This checks what an author who still sets it gets: a
+    // chapter. `BookPage` reads only the slug.
+    await page.goto('/ch-one/');
+    await hydrated(page);
+    await expect(page.locator('.qb-chapter-head h1')).toContainText('Operators');
+    await expect(page.locator('.qb-toc-head')).toHaveCount(0);
+    await expect(page.locator('.qb-toc')).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
 });
 
 test.describe('chapter', () => {
