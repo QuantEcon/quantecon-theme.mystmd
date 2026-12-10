@@ -623,6 +623,7 @@ test.describe("More actions menu", () => {
         - /children: equal
         - menuitem "Downloads"
         - menuitem "Launch notebook"
+        - menuitem "Download PDF"
         - menuitem "Edit on GitHub"
         - menuitem "Increase font size"
         - menuitem "Reduce font size"
@@ -637,6 +638,8 @@ test.describe("More actions menu", () => {
     await expect(item("Downloads")).toBeFocused();
     await page.keyboard.press("ArrowDown");
     await expect(item("Launch notebook")).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(item("Download PDF")).toBeFocused();
     await page.keyboard.press("ArrowDown");
     await expect(item("Edit on GitHub")).toBeFocused();
     await page.keyboard.press("Home");
@@ -700,6 +703,8 @@ test.describe("More actions menu", () => {
     await openMenu();
     await page.keyboard.press("ArrowDown");
     await expect(item("Launch notebook")).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(item("Download PDF")).toBeFocused();
     await page.keyboard.press("ArrowDown");
     const edit = item("Edit on GitHub");
     await expect(edit).toBeFocused();
@@ -784,27 +789,21 @@ test.describe("More actions menu", () => {
 
     expect(await visit(`${noThebe}/more-actions-none`, "Nothing for More actions")).toBe(true);
     await trigger.tap();
-    await expect(menu).toMatchAriaSnapshot(`
-      - menu "More actions":
-        - /children: equal
-        - menuitem "Increase font size"
-        - menuitem "Reduce font size"
-    `);
+    // Rows in menu order; Download PDF and the font-size steps are on every
+    // page.
+    const rows = (...items: string[]) =>
+      ["- menu \"More actions\":", "  - /children: equal", ...items.map((i) => `  - menuitem "${i}"`)].join("\n");
+    const always = ["Increase font size", "Reduce font size"];
+    await expect(menu).toMatchAriaSnapshot(rows("Download PDF", ...always));
 
-    for (const [url, title, entry] of [
-      [`${noThebe}/more-actions-downloads`, "Downloads only", "Downloads"],
-      ["/more-actions-launch", "Launch only", "Launch notebook"],
-      [`${noThebe}/outline`, "Outline page", "Edit on GitHub"],
-    ]) {
+    for (const [url, title, entries] of [
+      [`${noThebe}/more-actions-downloads`, "Downloads only", ["Downloads", "Download PDF"]],
+      ["/more-actions-launch", "Launch only", ["Launch notebook", "Download PDF"]],
+      [`${noThebe}/outline`, "Outline page", ["Download PDF", "Edit on GitHub"]],
+    ] as const) {
       expect(await visit(url, title), url).toBe(true);
       await trigger.tap();
-      await expect(menu).toMatchAriaSnapshot(`
-        - menu "More actions":
-          - /children: equal
-          - menuitem "${entry}"
-          - menuitem "Increase font size"
-          - menuitem "Reduce font size"
-      `);
+      await expect(menu).toMatchAriaSnapshot(rows(...entries, ...always));
     }
   });
 });
@@ -2048,11 +2047,13 @@ test.describe("Download PDF", () => {
   test("download-pdf", async ({ page }, testInfo) => {
     await page.goto("/features", { waitUntil: "domcontentloaded" });
     await settle(page);
-    const control = page.getByRole("button", { name: "Download PDF" });
+    let control = page.getByRole("button", { name: "Download PDF" });
     if (testInfo.project.name === "mobile-chrome") {
       await expect(control).toHaveCount(0);
       await page.getByRole("button", { name: "More actions" }).click();
       await expect(page.getByRole("menu")).toBeVisible();
+      // In the menu it is a menu item, as the menu's other entries are.
+      control = page.getByRole("menuitem", { name: "Download PDF" });
     } else {
       await expect(control).toBeVisible();
       await control.hover();
