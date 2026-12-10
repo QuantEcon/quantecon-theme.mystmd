@@ -7,23 +7,28 @@ date: 2026-10-23
 
 Each page also shows, under its title, the date it was last updated.
 
+(changes-2026-10-23)=
 ## 2026-10-23
 
 - **Reviewing as a translator.** A new page for reviewers who do not settle terms or house style: why we want your own judgement without AI tools, what to correct, what to raise as a question, how to say why, and what to do when a subject is new to you. See [Reviewing as a translator](https://quantecon.github.io/project-translation/reviewing-as-a-translator.html).
 - **Simplified Chinese.** A language page for the three Chinese editions: who reviews, the term policy, the house style, the open questions and a log of rulings. See [Simplified Chinese](https://quantecon.github.io/project-translation/languages/zh-cn.html).
 
+(changes-2026-10-21)=
 ## 2026-10-21
 
 - **Malayalam: the round 5 questions are answered.** The editor has settled both questions on ml#57. A bullet list of short labels, such as “reading in data”, stays in English, and two items that each have a case ending and -ഉം always take a comma. See [Malayalam](https://quantecon.github.io/project-translation/languages/ml.html#lines-kept-in-english).
 
+(changes-2026-10-19)=
 ## 2026-10-19
 
 - **Malayalam: rounds 5 and 6.** The `pandas` review is merged, and its rulings are on the Malayalam page: five more everyday words stay in English, three sentence-opening phrases stay in English like *For example*, and a comma that joins two clauses becomes a full stop. Two new open questions are on ml#57. Round 6, `intro`, is open as ml#58. See [Malayalam](https://quantecon.github.io/project-translation/languages/ml.html#rulings-log).
 
+(changes-2026-10-14)=
 ## 2026-10-14
 
 - **Malayalam: the ഇത് lead-in.** The editor has settled this open question. A ഇത് at the end of the lead-in to a bullet list is now left out by default, with exceptions allowed. See [Malayalam](https://quantecon.github.io/project-translation/languages/ml.html#register-and-style).
 
+(changes-2026-10-06)=
 ## 2026-10-06
 
 - **Review issues for every edition.** Each lecture is a review issue assigned to its reviewer. \@mmcky keeps them in order on a project tracker. See [Find your work](getting-started.md#find-your-work).
@@ -32,6 +37,7 @@ Each page also shows, under its title, the date it was last updated.
 - **Japanese edition.** Its `REVIEWING.md` and review issues now follow this manual. See [Japanese](https://quantecon.github.io/project-translation/languages/ja.html).
 - **Review by hand, restated.** Read and verify every edit yourself. Tools that help you check, such as dictionaries and spelling and grammar checkers, are welcome when you verify each change. AI and machine translation must not write your edits. See [Review by hand](https://quantecon.github.io/project-translation/review-by-hand.html).
 
+(changes-2026-10-05)=
 ## 2026-10-05
 
 First draft of the manual.

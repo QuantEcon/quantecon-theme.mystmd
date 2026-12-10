@@ -1,10 +1,11 @@
 /* ============================================================
    The reading column (app/components/ManualPage.tsx): its measure, the
-   page header (eyebrow, title, lede), the body's vertical rhythm, the h2
-   and h3 type with their section anchors (app/renderers.tsx), lists, and
-   the page's edit link, on the tokens in styles/tokens.css. All but the
-   edit link are ported from the QuantEcon Translation Manual's stylesheet
-   (project-translation, manual/site/assets/manual.css, "Document").
+   page header (eyebrow, title, lede, date), the body's vertical rhythm,
+   the h2 and h3 type with their section anchors (app/renderers.tsx),
+   lists, and the page's edit link, on the tokens in styles/tokens.css.
+   All but the edit link are ported from the QuantEcon Translation
+   Manual's stylesheet (project-translation, manual/site/assets/manual.css,
+   "Document").
 
    After styles/base.css, unlayered: the rules here must win over the
    typography plugin's `.prose` rules, which set their own margins and
@@ -53,6 +54,13 @@
   font-size: var(--qm-step-1);
   line-height: 1.5;
   color: var(--qm-muted);
+}
+/* "Last updated" and the frontmatter `date`, as written (app/date.ts). */
+.qm-page-meta {
+  margin: 0;
+  font-size: var(--qm-step--1);
+  color: var(--qm-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---------- body ---------- */
