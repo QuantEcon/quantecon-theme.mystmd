@@ -218,6 +218,8 @@ jobs:
   manual:
     name: Manual theme
     runs-on: ubuntu-24.04
+    # Usually under a minute.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -226,7 +228,9 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Install mystmd CLI
-        run: npm install -g mystmd
+        # The version .github/mystmd/package.json pins, or the step fails;
+        # Dependabot bumps it. See .github/mystmd/install.sh.
+        run: bash .github/mystmd/install.sh
       - name: Build the manual theme
         run: make build-manual
       - name: Serve the fixture's index page with myst start
