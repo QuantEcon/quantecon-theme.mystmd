@@ -69,8 +69,36 @@ shadow and a blue rule down the left edge. All of this is CSS in
 [`styles/book.css`](./styles/book.css), scoped to the book; the shared
 components in `packages/common` are not changed.
 
+## House style
+
+Two defaults for QuantEcon's books, settled by the first read-through of a
+book against its PDF:
+
+- **Captions** of figures and tables are centred. A code block's caption
+  keeps its start alignment.
+- **Epigraphs.** The `epigraph` directive sets the quotation as a narrow
+  italic block flush right, with its attribution (a last paragraph that
+  opens with `--` or an em dash) set right beneath it, below a hairline, as
+  LaTeX's epigraph package draws them:
+
+  ```markdown
+  :::{epigraph}
+  The purpose of computing is insight, not numbers.
+
+  -- Richard Hamming
+  :::
+  ```
+
+  `:class: no-rule` leaves the hairline out. In a right-to-left book the
+  block and its attribution mirror to the left. On a phone the block takes
+  the column's full width.
+
+A quotation that is not an epigraph keeps the plain style, with a rule down
+its left.
+
 ## What a book no longer needs
 
+- **A `book.css` rule centring captions.** The theme centres them.
 - **`fancy-lists.mjs` and `fancy-lists.css`.** `(i)`, `(a)` and `iv.` lists
   render with their markers natively (the lecture theme's list renderer, now
   shared).

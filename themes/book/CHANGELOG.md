@@ -32,6 +32,12 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 - Behavioural tests for each of these on the fixture book, which gains a
   bibliography, admonitions, a labelled equation, figure and table, and an
   aside ([#327](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/327)).
+- Two house defaults for QuantEcon's books, from the first read-through of
+  a book against its PDF: figure and table captions are centred, and the
+  `epigraph` directive is set as a narrow italic block flush right with its
+  attribution beneath and a hairline between the two, as in LaTeX's
+  epigraph package; `:class: no-rule` leaves the hairline out
+  ([#330](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/330)).
 
 ### Changed
 
