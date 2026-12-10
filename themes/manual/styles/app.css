@@ -1,10 +1,13 @@
 /* The manual theme's stylesheet: the stock MyST styles, which the stock
    renderers and the shared components (packages/common) are written for,
-   then the theme's tokens and the page base written against them. The
-   fonts are imported by app/root.tsx, not @import-ed here: Tailwind does
-   not rebase url() in imported files. */
+   then the theme's tokens, and the page base, the page shell and the
+   reading column written against them. The fonts are imported by
+   app/root.tsx, not @import-ed here: Tailwind does not rebase url() in
+   imported files. */
 @import '@myst-theme/styles';
 /* Every colour and font stack, the type scale and the main measures, as
    `--qm-*` properties. */
 @import './tokens.css';
 @import './base.css';
+@import './shell.css';
+@import './document.css';

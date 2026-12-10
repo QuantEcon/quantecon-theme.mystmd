@@ -10,6 +10,12 @@ authors:
     website: https://quantecon.org
 tags:
   - manual
+# Written by the manual in MyST, under `site.parts` in its myst.yml.
+parts:
+  - id: footer
+    description: >
+      The footer at the foot of every page. Without one, the footer shows the
+      manual's name.
 # Site options (`site.options` in myst.yml). The CLI validates against this
 # list and drops any key not declared here, so every option the theme reads
 # is declared below. No `default:` on any option: a declared default is

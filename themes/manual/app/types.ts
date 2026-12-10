@@ -1,3 +1,5 @@
+import type { SiteLoader } from '@myst-theme/common';
+
 /**
  * The site options the manual theme reads. Every key is declared in
  * template.yml: the MyST CLI drops any `site.options` key the template does
@@ -10,3 +12,10 @@ export interface ManualOptions {
   analytics_google?: string;
   analytics_plausible?: string;
 }
+
+/**
+ * The root route's loader data: the site manifest and serving details, and
+ * the index page's name in the contents. The manifest names every page but
+ * the index, so the root loader reads it from the index page.
+ */
+export type ManualSiteLoader = SiteLoader & { INDEX_TITLE?: string };

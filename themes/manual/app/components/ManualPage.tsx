@@ -6,7 +6,13 @@ import { ArticleProvider, ProjectProvider } from '@myst-theme/providers';
 import { Bibliography, Footnotes, getMetaTagsForArticle } from '@myst-theme/site';
 import { MyST } from 'myst-to-react';
 import { copyNode, type GenericParent } from 'myst-common';
+import { locate } from '~/nav';
+import { outlineOf } from '~/outline';
 import { documentTitle } from '~/title';
+import { EditLink } from './EditLink';
+import { Pager } from './Pager';
+import { ManualShell } from './Shell';
+import { useManualNav } from './useManualNav';
 
 type ManifestProject = Required<SiteManifest>['projects'][0];
 
@@ -32,28 +38,42 @@ export function pageMeta(data: PageData | undefined, pathname: string) {
 }
 
 /**
- * A page of the manual: its title over its body, with the stock renderers
- * laying out the body on the stock article grid.
+ * A page of the manual in the page shell: the page header (the toc group's
+ * title as an eyebrow, the title, and the frontmatter `subtitle` as the
+ * lede), the body in the reading column, the page's edit link when it has
+ * an edit URL, then the previous and next links.
  */
 export function ManualPage() {
   const { page, project } = useLoaderData() as PageData;
+  const nav = useManualNav();
   const tree = useMemo(() => copyNode(page.mdast) as GenericParent, [page]);
+  const outline = useMemo(() => outlineOf(page.mdast), [page]);
+  const { page: here, prev, next } = locate(nav, page.slug);
+  const { title, subtitle } = page.frontmatter;
   return (
-    <ProjectProvider project={project}>
-      <ArticleProvider
-        references={{ ...page.references, article: page.mdast }}
-        kind={page.kind}
-        frontmatter={page.frontmatter}
-      >
-        <main id="skip-to-article" className="px-4">
-          <article className="article-grid subgrid-gap prose max-w-none">
-            <h1>{page.frontmatter.title}</h1>
-            <MyST ast={tree} />
+    <ManualShell slug={page.slug} outline={outline}>
+      <ProjectProvider project={project}>
+        <ArticleProvider
+          references={{ ...page.references, article: page.mdast }}
+          kind={page.kind}
+          frontmatter={page.frontmatter}
+        >
+          <article className="qm-doc prose">
+            <header className="qm-doc-header">
+              {here?.group && <p className="qm-eyebrow">{here.group}</p>}
+              <h1>{title}</h1>
+              {subtitle && <p className="qm-lede">{subtitle}</p>}
+            </header>
+            <div className="qm-doc-body">
+              <MyST ast={tree} />
+            </div>
             <Footnotes />
             <Bibliography />
+            <EditLink frontmatter={page.frontmatter} />
           </article>
-        </main>
-      </ArticleProvider>
-    </ProjectProvider>
+        </ArticleProvider>
+      </ProjectProvider>
+      <Pager prev={prev} next={next} />
+    </ManualShell>
   );
 }
