@@ -1,85 +1,85 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<?xml-stylesheet type="text/xsl" href="http://pre.render/sitemap_style.xsl" ?>
+<?xml-stylesheet type="text/xsl" href="http://pre.render/quantecon-theme.mystmd/pr-preview/pr-353/sitemap_style.xsl" ?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>http://pre.render</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-353/</loc>
   </url>
   <url>
-    <loc>http://pre.render/about-py</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-353/about-py/</loc>
   </url>
   <url>
-    <loc>http://pre.render/getting-started</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-353/getting-started/</loc>
   </url>
   <url>
-    <loc>http://pre.render/python-by-example</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-353/python-by-example/</loc>
   </url>
   <url>
-    <loc>http://pre.render/functions</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-353/functions/</loc>
   </url>
   <url>
-    <loc>http://pre.render/python-essentials</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-353/python-essentials/</loc>
   </url>
   <url>
-    <loc>http://pre.render/oop-intro</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-353/oop-intro/</loc>
   </url>
   <url>
-    <loc>http://pre.render/names</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-353/names/</loc>
   </url>
   <url>
-    <loc>http://pre.render/python-oop</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-353/python-oop/</loc>
   </url>
   <url>
-    <loc>http://pre.render/need-for-speed</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-353/need-for-speed/</loc>
   </url>
   <url>
-    <loc>http://pre.render/numpy</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-353/numpy/</loc>
   </url>
   <url>
-    <loc>http://pre.render/matplotlib</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-353/matplotlib/</loc>
   </url>
   <url>
-    <loc>http://pre.render/scipy</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-353/scipy/</loc>
   </url>
   <url>
-    <loc>http://pre.render/numba</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-353/numba/</loc>
   </url>
   <url>
-    <loc>http://pre.render/jax-intro</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-353/jax-intro/</loc>
   </url>
   <url>
-    <loc>http://pre.render/numpy-vs-numba-vs-jax</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-353/numpy-vs-numba-vs-jax/</loc>
   </url>
   <url>
-    <loc>http://pre.render/autodiff</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-353/autodiff/</loc>
   </url>
   <url>
-    <loc>http://pre.render/pandas</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-353/pandas/</loc>
   </url>
   <url>
-    <loc>http://pre.render/pandas-panel</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-353/pandas-panel/</loc>
   </url>
   <url>
-    <loc>http://pre.render/polars</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-353/polars/</loc>
   </url>
   <url>
-    <loc>http://pre.render/writing-good-code</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-353/writing-good-code/</loc>
   </url>
   <url>
-    <loc>http://pre.render/workspace</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-353/workspace/</loc>
   </url>
   <url>
-    <loc>http://pre.render/python-advanced-features</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-353/python-advanced-features/</loc>
   </url>
   <url>
-    <loc>http://pre.render/debugging</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-353/debugging/</loc>
   </url>
   <url>
-    <loc>http://pre.render/sympy</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-353/sympy/</loc>
   </url>
   <url>
-    <loc>http://pre.render/troubleshooting</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-353/troubleshooting/</loc>
   </url>
   <url>
-    <loc>http://pre.render/status</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-353/status/</loc>
   </url>
 </urlset>
