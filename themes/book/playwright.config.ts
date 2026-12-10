@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { BASE_PATH, BASE_PORT, BASE_SITE, PORT, SITE } from './tests/e2e/sites';
 
 /**
  * Tests for the book theme: a static build of the fixture book
@@ -8,11 +9,15 @@ import { defineConfig, devices } from '@playwright/test';
  * hydration) and full-page pixel snapshots of each page type
  * (tests/e2e/snapshots.spec.ts).
  *
+ * Two fixture servers (tests/e2e/sites.ts): the fixture built for the host's
+ * root, and the fixture built for a base URL and served under it, for the
+ * link checks.
+ *
  * The `harness` project tests the shared colour-scheme toggle with Auto on,
  * which no theme turns on yet, on a page of its own (tests/harness), served
  * on the next port.
  */
-const PORT = process.env.PORT || '3121';
+const timeout = 300 * 1000;
 const HARNESS_PORT = process.env.HARNESS_PORT || String(Number(PORT) + 1);
 
 export default defineConfig({
@@ -29,7 +34,7 @@ export default defineConfig({
   // job fails); `--update-snapshots` (and /update-snapshots on a PR) writes
   // baselines.
   snapshotPathTemplate: '{testDir}/__snapshots__/{projectName}-{platform}/{arg}{ext}',
-  use: { baseURL: `http://localhost:${PORT}`, trace: 'on-first-retry' },
+  use: { baseURL: SITE, trace: 'on-first-retry' },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1360, height: 900 } } },
     {
@@ -42,9 +47,15 @@ export default defineConfig({
     {
       command: `PORT=${PORT} bash tests/serve.sh`,
       // A built page, not the bare port: the server is up only once the build is done.
-      url: `http://localhost:${PORT}/contents/`,
+      url: `${SITE}/contents/`,
       reuseExistingServer: !process.env.CI,
-      timeout: 300 * 1000,
+      timeout,
+    },
+    {
+      command: `PORT=${BASE_PORT} BASE_URL=${BASE_PATH} bash tests/serve.sh`,
+      url: `${BASE_SITE}${BASE_PATH}/contents/`,
+      reuseExistingServer: !process.env.CI,
+      timeout,
     },
     {
       command: `PORT=${HARNESS_PORT} node tests/harness/serve.mjs`,

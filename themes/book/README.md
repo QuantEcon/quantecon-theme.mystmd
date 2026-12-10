@@ -117,7 +117,10 @@ environments, the code cards, the colour-scheme default, a clean hydration,
 and each element of the reading furniture: present, styled by the book's
 rules, its hover card opening, and no page errors. It also takes full-page
 pixel snapshots of the four page types, light and dark
-(`tests/e2e/snapshots.spec.ts`):
+(`tests/e2e/snapshots.spec.ts`). And it builds the fixture for a base URL
+(`/some/base`), as the previews are, serves it under that path, and checks
+that every link to a page carries the base once, and that the icon under
+the base is served:
 
 ```sh
 make build-book

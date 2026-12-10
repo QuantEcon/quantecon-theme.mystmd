@@ -127,6 +127,12 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   rendered them, without the base path
   ([#248](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/248))
   ([#341](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/341)).
+- Under a base URL, as on the previews, the theme's links to the book's
+  pages carry the base once. They carried it twice
+  (`/base/base/ch-one`), so the links in the masthead, the breadcrumb's
+  menus, the drawer, the contents, the cover and previous / next led to
+  missing pages
+  ([#375](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/375)).
 
 ## [0.1.0] - unreleased
 
