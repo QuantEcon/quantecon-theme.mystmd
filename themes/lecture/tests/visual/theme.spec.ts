@@ -624,6 +624,8 @@ test.describe("More actions menu", () => {
         - menuitem "Downloads"
         - menuitem "Launch notebook"
         - menuitem "Edit on GitHub"
+        - menuitem "Increase font size"
+        - menuitem "Reduce font size"
     `);
     await expect(menu.locator("ul, ol, li")).toHaveCount(0);
     // Keyboard focus shows, in the toolbar toggle's ring.
@@ -640,7 +642,7 @@ test.describe("More actions menu", () => {
     await page.keyboard.press("Home");
     await expect(item("Downloads")).toBeFocused();
     await page.keyboard.press("End");
-    await expect(item("Edit on GitHub")).toBeFocused();
+    await expect(item("Reduce font size")).toBeFocused();
     await page.keyboard.press("l");
     await expect(item("Launch notebook")).toBeFocused();
     await page.keyboard.press("ArrowUp");
@@ -693,9 +695,12 @@ test.describe("More actions menu", () => {
     await expect(menu).toBeHidden();
     await expect(trigger).toBeFocused();
 
-    // Edit opens the page's source on GitHub, in this tab.
+    // Edit opens the page's source on GitHub, in this tab. Radix moves focus
+    // a task after the key, so each press waits for the last to land.
     await openMenu();
-    await page.keyboard.press("End");
+    await page.keyboard.press("ArrowDown");
+    await expect(item("Launch notebook")).toBeFocused();
+    await page.keyboard.press("ArrowDown");
     const edit = item("Edit on GitHub");
     await expect(edit).toBeFocused();
     await expect(edit).toHaveAttribute("href", editUrl);
@@ -760,12 +765,11 @@ test.describe("More actions menu", () => {
     }
   });
 
-  // The button shows only when the menu has something in it. A page with no
+  // The menu holds a row only for what the page has: a page with no
   // downloads, no launch and no edit link (the no-thebe fixture's hidden
-  // more-actions-none.md) gets no ⋮, in the server's HTML as on screen, and
-  // no empty list item taking a gap at the toolbar's end. A page with any one
-  // of the three gets ⋮, holding just that entry.
-  test("more-actions-hidden-when-empty", async ({ page }, testInfo) => {
+  // more-actions-none.md) gets ⋮ with the font-size steps alone, which every
+  // page has, and a page with any one of the three gets that row above them.
+  test("more-actions-rows-for-what-the-page-has", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "mobile-chrome", "the menu is below `md`");
     const noThebe = `http://localhost:${process.env.NO_THEBE_PORT || "3112"}`;
     const trigger = page.getByRole("button", { name: "More actions" });
@@ -778,15 +782,14 @@ test.describe("More actions menu", () => {
       return html.includes('aria-label="More actions"');
     };
 
-    expect(await visit(`${noThebe}/more-actions-none`, "Nothing for More actions")).toBe(false);
-    await expect(trigger).toHaveCount(0);
-    // The toolbar's row ends at its last control, with no gap after it.
-    const row = page.locator("ul", { has: page.getByRole("link", { name: "Home" }) });
-    const gap = await row.evaluate((ul) => {
-      const shown = [...ul.children].filter((li) => li.getBoundingClientRect().width > 0);
-      return ul.getBoundingClientRect().right - shown[shown.length - 1].getBoundingClientRect().right;
-    });
-    expect(gap).toBeLessThan(1);
+    expect(await visit(`${noThebe}/more-actions-none`, "Nothing for More actions")).toBe(true);
+    await trigger.tap();
+    await expect(menu).toMatchAriaSnapshot(`
+      - menu "More actions":
+        - /children: equal
+        - menuitem "Increase font size"
+        - menuitem "Reduce font size"
+    `);
 
     for (const [url, title, entry] of [
       [`${noThebe}/more-actions-downloads`, "Downloads only", "Downloads"],
@@ -799,6 +802,8 @@ test.describe("More actions menu", () => {
         - menu "More actions":
           - /children: equal
           - menuitem "${entry}"
+          - menuitem "Increase font size"
+          - menuitem "Reduce font size"
       `);
     }
   });
@@ -3380,5 +3385,196 @@ test.describe("Maths", () => {
   test("katex-delivered", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop-chrome", "not viewport-dependent");
     await expectKatexDelivered(page, "/features");
+  });
+});
+
+// The font-size control: three steps, the middle one the browser's own size,
+// kept in localStorage and applied by an inline script in <head> before first
+// paint (app/components/toolbar/fontScale.ts). At `md` and up it is two toolbar
+// buttons; below, two items in "More actions".
+test.describe("Font size", () => {
+  const STORAGE_KEY = "quantecon:font-size";
+  // Chromium's default is 16px, so the steps are 14.4px, 16px and 17.6px.
+  const rootSize = (page: Page) =>
+    page.evaluate(() => getComputedStyle(document.documentElement).fontSize);
+
+  test("font-size-persists", async ({ page }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== "desktop-chrome",
+      "the toolbar buttons are hidden below md; font-size-mobile covers the menu"
+    );
+    await page.goto("/notebook", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    expect(await rootSize(page)).toBe("16px");
+    const increase = page.getByRole("button", { name: "Increase font size" });
+    const reduce = page.getByRole("button", { name: "Reduce font size" });
+    await increase.click();
+    await expect.poll(() => rootSize(page)).toBe("17.6px");
+
+    // The control shows the top step (disabled, its icon enlarged) after a
+    // reload, a client-side navigation and a fresh load of another page.
+    const atTop = async () => {
+      expect(await rootSize(page)).toBe("17.6px");
+      await expect(increase).toBeDisabled();
+      const icon = increase.locator("svg");
+      await expect(icon).toHaveAttribute("width", "20");
+      await expect(icon).toHaveCSS("transform", "matrix(1.2, 0, 0, 1.2, 0, 0)");
+      await expect(reduce).toBeEnabled();
+    };
+    // Reloaded with the app's scripts held back, the page has the stored size
+    // (the head script's) but the control still shows the server's default
+    // step, as before hydration. Hydration then puts it at the top step,
+    // scaling its icon by a transform, which leaves the buttons' layout boxes
+    // alone. Compared: their sizes and the gap between them, not where they
+    // sit, since other items join the toolbar at hydration too (the
+    // live-compute toggle on this notebook page) and move the pair as a whole.
+    const boxes = async () => {
+      const [up, down] = await Promise.all([increase.boundingBox(), reduce.boundingBox()]);
+      return {
+        increase: [up!.width, up!.height],
+        reduce: [down!.width, down!.height],
+        apart: down!.x - up!.x,
+      };
+    };
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(/\.m?js(\?|$)/, async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.reload({ waitUntil: "commit" });
+    await page.waitForFunction(() => document.readyState === "interactive");
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    expect(await rootSize(page)).toBe("17.6px");
+    await expect(increase).toBeEnabled();
+    const beforeHydration = await boxes();
+    release();
+    await expect(increase).toBeDisabled();
+    expect(await boxes(), "the buttons' boxes once hydration scales the icon").toEqual(
+      beforeHydration
+    );
+    await settle(page);
+    await atTop();
+    await page.getByRole("link", { name: "Home" }).click();
+    await page.waitForURL((url) => url.pathname === "/");
+    await atTop();
+    await page.goto("/features", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    await atTop();
+
+    // Back at the middle step nothing is stored, so the browser's own size
+    // (and a reader's text-size setting there) applies again.
+    await reduce.click();
+    await expect.poll(() => rootSize(page)).toBe("16px");
+    expect(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).toBeNull();
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await settle(page);
+    expect(await rootSize(page)).toBe("16px");
+  });
+
+  // With the app's JavaScript aborted, only the inline <head> script can apply
+  // the stored size: no component runs, so the control keeps the default
+  // step the server rendered.
+  test("font-size-applied-before-hydration", async ({ page }) => {
+    await page.goto("/notebook", { waitUntil: "domcontentloaded" });
+    await page.evaluate((key) => localStorage.setItem(key, "small"), STORAGE_KEY);
+    let aborted = 0;
+    await page.route(/\.m?js(\?|$)/, (route) => {
+      aborted++;
+      return route.abort();
+    });
+    await page.reload({ waitUntil: "load" });
+    expect(aborted, "the app's bundles were requested and aborted").toBeGreaterThan(0);
+    expect(await rootSize(page)).toBe("14.4px");
+    await expect(
+      page.getByRole("button", { name: "Reduce font size", includeHidden: true })
+    ).toBeEnabled();
+  });
+
+  // Every read and write of the key throws, as storage does when the browser
+  // blocks it, with a value stored beforehand: the page loads at the default
+  // size, and the control still works on the page. Only this key throws: the
+  // colour theme (upstream's) reads localStorage unguarded, so with all of it
+  // blocked the page fails before this control is reached.
+  test("font-size-storage-throws", async ({ page }, testInfo) => {
+    await page.addInitScript((key) => {
+      localStorage.setItem(key, "large");
+      for (const name of ["getItem", "setItem", "removeItem"] as const) {
+        const original = Storage.prototype[name] as (...args: unknown[]) => unknown;
+        Storage.prototype[name] = function (this: Storage, ...args: unknown[]) {
+          if (args[0] === key) throw new DOMException("Blocked", "SecurityError");
+          return original.apply(this, args);
+        } as never;
+      }
+    }, STORAGE_KEY);
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.goto("/notebook", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    expect(await rootSize(page)).toBe("16px");
+
+    if (testInfo.project.name === "mobile-chrome") {
+      await page.getByRole("button", { name: "More actions" }).click();
+      await page.getByRole("menuitem", { name: "Increase font size" }).click();
+    } else {
+      await page.getByRole("button", { name: "Increase font size" }).click();
+    }
+    await expect.poll(() => rootSize(page)).toBe("17.6px");
+    expect(errors).toEqual([]);
+  });
+
+  test("font-size-mobile", async ({ page }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== "mobile-chrome",
+      "the menu is the control below md; font-size-persists covers the toolbar"
+    );
+    await page.goto("/notebook", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    await page.getByRole("button", { name: "More actions" }).click();
+    const menu = page.getByRole("menu");
+    const increase = menu.getByRole("menuitem", { name: "Increase font size" });
+    const reduce = menu.getByRole("menuitem", { name: "Reduce font size" });
+    // A menuitem's required context: nothing with a role of its own between it
+    // and its menu (an <li> or <ul> keeps its list roles unless `role="none"`);
+    // generic <div>s and <span>s may sit between.
+    await expect(increase).toBeVisible();
+    const between = await menu.evaluate((m) =>
+      Array.from(m.querySelectorAll('[role="menuitem"]')).flatMap((item) => {
+        const roles: string[] = [];
+        for (let el = item.parentElement; el && el !== m; el = el.parentElement) {
+          const role = el.getAttribute("role");
+          if (role === "none" || role === "presentation") continue;
+          if (!role && (el.tagName === "DIV" || el.tagName === "SPAN")) continue;
+          roles.push(`${el.tagName.toLowerCase()}${role ? `[role=${role}]` : ""}`);
+        }
+        return roles;
+      })
+    );
+    expect(between, "elements between a menuitem and its menu").toEqual([]);
+    await increase.click();
+    await expect.poll(() => rootSize(page)).toBe("17.6px");
+    // The menu stays open at the new step, and the toolbar's own (hidden)
+    // buttons follow it.
+    await expect(increase).toHaveAttribute("aria-disabled", "true");
+    await expect(
+      page.getByRole("button", { name: "Increase font size", includeHidden: true })
+    ).toBeDisabled();
+
+    // The keys reach the items; Enter takes a step. End, not ArrowDown: Radix
+    // leaves the dimmed Increase out of the arrows' order, so ArrowDown from
+    // it goes to the menu's first entry, not to Reduce.
+    await page.keyboard.press("End");
+    await expect(reduce).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect.poll(() => rootSize(page)).toBe("16px");
+    await page.keyboard.press("Enter");
+    await expect.poll(() => rootSize(page)).toBe("14.4px");
+
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await settle(page);
+    expect(await rootSize(page)).toBe("14.4px");
+    await page.getByRole("button", { name: "More actions" }).click();
+    await expect(reduce).toHaveAttribute("aria-disabled", "true");
+    await expect(increase).not.toHaveAttribute("aria-disabled", "true");
   });
 });

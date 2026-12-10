@@ -39,9 +39,10 @@ project:
     - file: hide-search.md
       hidden: true
     # Hidden, so in no contents and no test's count of pages: the toolbar's
-    # "More actions" menu with nothing to hold, and with Downloads alone, for
-    # more-actions-hidden-when-empty in theme.spec.ts. (Every page here has
-    # no launch, and the others an edit link.)
+    # "More actions" menu with no download, launch or edit link, and with
+    # Downloads alone, for more-actions-rows-for-what-the-page-has in
+    # theme.spec.ts. (Every page here has no launch, and the others an edit
+    # link.)
     - file: more-actions-none.md
       hidden: true
     - file: more-actions-downloads.md

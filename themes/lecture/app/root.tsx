@@ -36,6 +36,7 @@ import { normaliseColorScheme } from '@quantecon/theme-common/colorScheme';
 import { htmlDir, htmlLang } from '@quantecon/theme-common/i18n';
 import { normalizeBaseurl } from '@quantecon/theme-common/seo';
 import type { TemplateOptions } from './types';
+import { FONT_SCALE_SCRIPT } from './components/toolbar/fontScale';
 // Upstream's error page, in the shared Document so its head links carry the
 // base URL.
 export { ErrorBoundary } from '@quantecon/theme-common/components/ErrorBoundary';
@@ -258,7 +259,17 @@ export default function App() {
         // `&gt;` in <style> text children during SSR. Browsers don't decode entities
         // inside <style>, so `<style>{CRITICAL_CSS}</style>` would emit an invalid
         // selector and silently drop the body-column rule. Keep this as-is.
-        head={<style dangerouslySetInnerHTML={{ __html: CRITICAL_CSS }} />}
+        //
+        // The script applies the reader's stored font size before the body is
+        // parsed, so the first paint is already at that size (see
+        // components/toolbar/fontScale.ts). Inline and blocking, like the colour
+        // theme's loader that the Document adds after it.
+        head={
+          <>
+            <style dangerouslySetInnerHTML={{ __html: CRITICAL_CSS }} />
+            <script dangerouslySetInnerHTML={{ __html: FONT_SCALE_SCRIPT }} />
+          </>
+        }
         lang={htmlLang(options)}
         dir={htmlDir(options)}
         defaultColorScheme={defaultColorScheme}

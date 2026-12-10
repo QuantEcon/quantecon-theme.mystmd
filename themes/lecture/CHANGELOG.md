@@ -232,6 +232,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   same apart from the hashed name of the root script. See `docs/dark-mode.md`
   ([#373](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/373))
   ([#389](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/389)).
+- **The font-size choice is kept.** The toolbar's font-size control stores the
+  reader's step in `localStorage` (`quantecon:font-size`), so it applies on
+  every page of the site and on later visits, from the first paint, where it
+  used to reset on every load. Below `md`, where the toolbar's buttons are
+  hidden, the control is now in the "More actions" menu. The steps are
+  unchanged: `0.9rem`, the browser's own size and `1.1rem`. The key holds a
+  step name (`small` or `large`) and is per origin, so sites served from one
+  origin under different paths share one choice; renaming it later would reset
+  readers' choices unless the head script also read the old key
+  ([#220](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/220))
+  ([#355](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/355)).
 
 ### Fixed
 - The site footer component applies the `className` it is passed, which it
@@ -258,10 +269,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   chosen with Enter, and Downloads opens its list as a sub-menu (the right
   arrow, Enter or Space), where a long title wraps so the list stays on a
   phone's screen. Downloads and Edit are left out of the menu on a page with
-  no downloads or no edit link, as Launch already was, and on a page with
-  none of the three the "More actions" button itself is hidden, so it never
-  opens an empty menu. The menu looks as it did, and the toolbar from `md` up
-  is unchanged
+  no downloads or no edit link, as Launch already was; the font-size steps
+  are always there. The menu looks as it did, and the toolbar from `md` up is
+  unchanged
   ([#371](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/371))
   ([#385](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/385)).
 - `npm ci` works with npm 10 as well as 11: the root `katex` override is an
