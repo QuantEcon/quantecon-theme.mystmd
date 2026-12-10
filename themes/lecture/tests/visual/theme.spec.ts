@@ -1579,6 +1579,13 @@ test.describe("Algorithm line numbering", () => {
     );
   });
 
+  test("algorithm-continuous-inside-a-proof", async ({ page }) => {
+    // An algorithm in another directive's body (a {prf:proof}) numbers its
+    // own lines as one on its own does.
+    const lines = await items(page, "#algo-in-proof");
+    expect(lines.map((l) => l.marker)).toEqual(["1. ", "2. ", "3. ", "4. "]);
+  });
+
   test("algorithm-continuous-in-any-case", async ({ page }) => {
     // `:class: Algorithm-Continuous`, matched as upstream matches `dropdown`.
     await expect(page.locator("#algo-capitals")).toHaveClass(/(^|\s)algorithm-continuous(\s|$)/);

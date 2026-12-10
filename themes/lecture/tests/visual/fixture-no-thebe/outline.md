@@ -209,6 +209,22 @@ it numbers from 1, and the algorithm's count runs on past it.
 3. **return** $x$
 ````
 
+An algorithm inside a proof numbers its own lines, as one on its own does.
+
+````{prf:proof}
+The loop runs until $k$ reaches $n$:
+
+```{prf:algorithm} Inside a proof
+:label: algo-in-proof
+:class: algorithm-continuous
+
+1. set $k \leftarrow 0$
+2. **repeat**
+   1. $k \leftarrow k + 1$
+3. **return** $k$
+```
+````
+
 ## Last section
 
 Deliberately short, so it can never reach the activation window on its own and

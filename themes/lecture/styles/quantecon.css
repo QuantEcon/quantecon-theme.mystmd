@@ -1080,22 +1080,24 @@
    An ordered list inside a directive nested in a step (a `{note}`, an
    `{admonition}`, a `{dropdown}`, each an `<aside>` or a `<details>` within
    the body) is that directive's own list, not lines of the algorithm: it
-   keeps its own numbering and the count runs on past it. The algorithm's own
-   `<aside>` or `<details>` holds the body, so it is not matched. */
+   keeps its own numbering and the count runs on past it. The exclusion looks
+   only inside an `algorithm-continuous` body: the algorithm's own `<aside>`
+   or `<details>` holds that body, and an algorithm placed in another
+   directive's body (a `{prf:proof}`, say) still numbers its own lines. */
 .myst-proof.algorithm-continuous .myst-proof-body {
   counter-reset: algorithm-line;
 }
 
-.myst-proof.algorithm-continuous .myst-proof-body ol:not(.myst-proof-body :is(aside, details) ol) {
+.myst-proof.algorithm-continuous .myst-proof-body ol:not(.myst-proof.algorithm-continuous .myst-proof-body :is(aside, details) ol) {
   list-style: none;
 }
 
-.myst-proof.algorithm-continuous .myst-proof-body ol:not(.myst-proof-body :is(aside, details) ol) > li {
+.myst-proof.algorithm-continuous .myst-proof-body ol:not(.myst-proof.algorithm-continuous .myst-proof-body :is(aside, details) ol) > li {
   position: relative;
   counter-increment: algorithm-line;
 }
 
-.myst-proof.algorithm-continuous .myst-proof-body ol:not(.myst-proof-body :is(aside, details) ol) > li::before {
+.myst-proof.algorithm-continuous .myst-proof-body ol:not(.myst-proof.algorithm-continuous .myst-proof-body :is(aside, details) ol) > li::before {
   content: counter(algorithm-line) '. ';
   position: absolute;
   inset-inline-start: auto;
