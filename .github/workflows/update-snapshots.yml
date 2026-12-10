@@ -1,7 +1,7 @@
 name: Update Visual Snapshots
 
-# Refreshes the CI (-linux) visual baselines from a PR comment, mirroring
-# quantecon-book-theme's workflow:
+# Refreshes the CI (-linux) visual baselines of both themes from a PR
+# comment, mirroring quantecon-book-theme's workflow:
 #
 #   /update-snapshots      — re-captures ALL Chromium baselines for this runner
 #                            (use when a visual change is intentional)
@@ -9,7 +9,7 @@ name: Update Visual Snapshots
 #                            (safe when adding new tests)
 #
 # The refreshed baselines are committed and pushed to the PR branch, so the
-# `visual` CI job re-runs against them. Notes:
+# `visual` and `book` CI jobs re-run against them. Notes:
 #   - Maintainers only: this job checks out and executes PR-branch code with a
 #     `contents: write` token, so the trigger requires the commenter to be an
 #     OWNER/MEMBER/COLLABORATOR and the command to start the comment.
@@ -19,9 +19,11 @@ name: Update Visual Snapshots
 #     same-repo branches, not forks.
 #   - Local macOS baselines (…-darwin) are unaffected — refresh those locally
 #     with `npm run test:visual:update` (see themes/lecture/tests/visual/README.md).
-#   - The baselines live in the lecture theme's workspace
+#   - The lecture theme's baselines live in its workspace
 #     (themes/lecture/tests/visual/__snapshots__), so Playwright runs from
-#     themes/lecture.
+#     themes/lecture; the book theme's live in
+#     themes/book/tests/e2e/__snapshots__ (its snapshots.spec.ts only), so
+#     Playwright runs from themes/book.
 on:
   issue_comment:
     types: [created]
@@ -33,11 +35,15 @@ jobs:
       contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association) &&
       (startsWith(github.event.comment.body, '/update-snapshots') ||
        startsWith(github.event.comment.body, '/update-new-snapshots'))
-    # Pinned: Playwright 1.60 cannot install browsers on ubuntu-latest, which is
-    # now Ubuntu 26.04. The -linux baselines were made on 24.04. Keep this job
-    # and both Playwright jobs in ci.yml on the same image, and move all three
-    # together when Playwright is bumped.
+    # Pinned to ubuntu-24.04, where the -linux baselines were rendered. When
+    # the pin was set, at Playwright 1.60, it could not install its browsers on
+    # ubuntu-latest (Ubuntu 26.04). Keep this job and the Playwright jobs in
+    # ci.yml (`visual`, `fouc-guard`, `book`) on the same image, and move them
+    # together.
     runs-on: ubuntu-24.04
+    # Usually two to four minutes; the browser install waits on apt, which
+    # has held a Playwright job in ci.yml for over twenty.
+    timeout-minutes: 30
     permissions:
       contents: write
       pull-requests: write
@@ -71,13 +77,28 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Install mystmd CLI
-        run: npm install -g mystmd
+        # The version .github/mystmd/package.json pins, or the step fails;
+        # Dependabot bumps it. See .github/mystmd/install.sh. This checkout is
+        # the PR's head branch, not main, so the pin is the branch's own, and a
+        # branch from before the pin has none: it must take main in first.
+        run: |
+          if [ ! -f .github/mystmd/package.json ]; then
+            echo "::error::This branch has no .github/mystmd/package.json, the mystmd version CI pins, so snapshots captured here could differ from the version the visual job compares them under. Merge main into the branch, push, and comment /update-snapshots again."
+            exit 1
+          fi
+          bash .github/mystmd/install.sh
       - name: Build theme template
         run: make build-theme
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 
+      # Each theme's refresh runs whatever the other's outcome, and only the
+      # baselines of a theme whose refresh succeeded are committed, so one
+      # theme's failure does not discard the other's new baselines. A last
+      # step then fails the job for any theme that failed.
       - name: Update snapshots
+        id: lecture
+        continue-on-error: true
         working-directory: themes/lecture
         run: |
           MODE=all
@@ -105,11 +126,50 @@ jobs:
           THEME_TEMPLATE: ${{ github.workspace }}/.deploy/quantecon-theme
           PORT: "3111"
 
+      # A branch that predates the book's snapshots has no spec to refresh:
+      # skip the book there rather than fail, and say so.
+      - name: Note a branch without the book's snapshots
+        if: hashFiles('themes/book/tests/e2e/snapshots.spec.ts') == ''
+        run: echo "::notice::This branch has no themes/book/tests/e2e/snapshots.spec.ts, so only the lecture theme's snapshots are refreshed. Merge main into the branch to refresh the book's too."
+
+      - name: Build the book theme
+        id: book-build
+        if: hashFiles('themes/book/tests/e2e/snapshots.spec.ts') != ''
+        continue-on-error: true
+        run: make build-book
+
+      - name: Update the book theme's snapshots
+        id: book
+        if: steps.book-build.outcome == 'success'
+        continue-on-error: true
+        working-directory: themes/book
+        run: |
+          MODE=all
+          case "$COMMENT_BODY" in
+            '/update-new-snapshots'*) MODE=missing ;;
+          esac
+          echo "Updating the book's snapshots with --update-snapshots=$MODE"
+          EXIT=0
+          npx playwright test tests/e2e/snapshots.spec.ts --update-snapshots="$MODE" || EXIT=$?
+          if [ "$EXIT" -ne 0 ]; then
+            # As for the lecture theme above.
+            if [ "$MODE" = "missing" ] && [ -n "$(git status --porcelain tests/e2e/__snapshots__)" ]; then
+              echo "Non-zero exit tolerated: new baselines were written."
+            else
+              echo "::error::Playwright failed without updating the book's snapshots (exit $EXIT) — see the log above."
+              exit "$EXIT"
+            fi
+          fi
+        env:
+          COMMENT_BODY: ${{ github.event.comment.body }}
+          THEME_TEMPLATE: ${{ github.workspace }}/.deploy/quantecon-theme-book
+
       - name: Commit and push refreshed baselines
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add themes/lecture/tests/visual/__snapshots__
+          if [ "$LECTURE" = success ]; then git add themes/lecture/tests/visual/__snapshots__; fi
+          if [ "$BOOK" = success ]; then git add themes/book/tests/e2e/__snapshots__; fi
           if git diff --cached --quiet; then
             gh pr comment "${{ github.event.issue.number }}" \
               --body "🎭 The snapshot update produced no baseline changes."
@@ -122,11 +182,27 @@ jobs:
           fi
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LECTURE: ${{ steps.lecture.outcome }}
+          BOOK: ${{ steps.book.outcome }}
+
+      - name: Fail if a theme's refresh failed
+        if: >-
+          steps.lecture.outcome != 'success' ||
+          (steps.book.outcome != 'success' && hashFiles('themes/book/tests/e2e/snapshots.spec.ts') != '')
+        run: |
+          echo "::error::Snapshot refresh: lecture ${LECTURE:-not run}, book build ${BOOK_BUILD:-not run}, book ${BOOK:-not run}."
+          exit 1
+        env:
+          LECTURE: ${{ steps.lecture.outcome }}
+          BOOK_BUILD: ${{ steps.book-build.outcome }}
+          BOOK: ${{ steps.book.outcome }}
 
       - name: Report failure on the PR
         if: failure()
         run: |
           gh pr comment "${{ github.event.issue.number }}" \
-            --body "🎭 Snapshot update **failed** — see the [workflow run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})."
+            --body "🎭 Snapshot update **failed** (lecture: ${LECTURE:-not run}; book: ${BOOK:-not run}) — see the [workflow run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})."
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LECTURE: ${{ steps.lecture.outcome }}
+          BOOK: ${{ steps.book.outcome }}

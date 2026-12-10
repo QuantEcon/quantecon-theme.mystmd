@@ -7,7 +7,10 @@ const content = [
   ...mystTheme.content.map((glob) =>
     glob.startsWith('node_modules/') ? `../../${glob}` : glob,
   ),
-  '../../packages/common/**/*.{ts,tsx}',
+  // The shared package's own sources only: a glob over all of it would also
+  // scan packages/common/node_modules, where npm may nest type packages.
+  '../../packages/common/*.{ts,tsx}',
+  '../../packages/common/!(node_modules)/**/*.{ts,tsx}',
 ];
 
 module.exports = {
