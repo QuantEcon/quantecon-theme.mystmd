@@ -26,5 +26,8 @@ import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/400-italic.css';
 import '@fontsource/ibm-plex-mono/500.css';
 
-/** KaTeX's stylesheet, from the installed package. Last, so it follows the Tailwind bundle. */
-import 'katex/dist/katex.min.css';
+/**
+ * KaTeX's stylesheet and fonts, from packages/common/katex.ts. Last, so it
+ * follows the Tailwind bundle.
+ */
+import '@quantecon/theme-common/katex';

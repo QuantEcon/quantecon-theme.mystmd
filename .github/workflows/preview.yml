@@ -45,6 +45,8 @@ jobs:
     # GITHUB_TOKEN and could not deploy anyway).
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    # Usually four to five minutes; the longest runs take under eight.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -57,7 +59,9 @@ jobs:
         run: npm ci
       - name: Install mystmd CLI
         if: github.event.action != 'closed'
-        run: npm install -g mystmd
+        # The version .github/mystmd/package.json pins, or the step fails;
+        # Dependabot bumps it. See .github/mystmd/install.sh.
+        run: bash .github/mystmd/install.sh
       # Builds the candidate theme from this branch into .deploy/quantecon-theme.
       - name: Build theme template
         if: github.event.action != 'closed'

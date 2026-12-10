@@ -25,8 +25,8 @@ import {
 } from '@myst-theme/site';
 import { useScrollToCellFragment } from 'myst-to-react';
 import classNames from 'classnames';
-import type { DefaultColorScheme } from '../colorScheme';
-import { DefaultThemeLoader, useDefaultTheme } from '../colorScheme';
+import type { ColorSchemeChoice, DefaultColorScheme } from '../colorScheme';
+import { ColorSchemeProvider, DefaultThemeLoader, useColorScheme } from '../colorScheme';
 
 /**
  * The document shell: `<html>`, `<head>` and `<body>`.
@@ -59,11 +59,14 @@ import { DefaultThemeLoader, useDefaultTheme } from '../colorScheme';
  * `window.location` to the bare path, which drops the base on a site served
  * under a sub-path.
  *
- * Two further props are for themes other than the lecture theme, and change
+ * Two further props are optional and change
  * nothing when unset: `bodyClassName` replaces the <body> classes, and
  * `defaultColorScheme` swaps upstream's theme hook and blocking loader for
  * the ones in ../colorScheme.tsx, which fall back to a site default rather
- * than the OS preference.
+ * than the OS preference, store only the reader's own choice (under
+ * upstream's key), and know a third state, Auto. With it set, <html> also
+ * carries `data-color-scheme` (the state a toggle shows), and
+ * ColorSchemeToggle can read and change the choice.
  *
  * Everything else is upstream's, unchanged, so a future upstream `lang` /
  * `dir` prop (see UPSTREAM-CANDIDATES.yml) lets this file be deleted.
@@ -120,11 +123,14 @@ export function Document({
 
   // (Local) theme state, persisted in localStorage on every kind of site.
   // `defaultColorScheme` is fixed for the life of the app (a theme passes a
-  // site option or nothing), so the same hook runs on every render; a theme
+  // site option or nothing), so the same hooks run on every render; a theme
   // that leaves it unset runs upstream's hook exactly as before.
-  const [theme, setTheme] = defaultColorScheme
+  const colorScheme = defaultColorScheme
     ? // eslint-disable-next-line react-hooks/rules-of-hooks
-      useDefaultTheme({ defaultScheme: defaultColorScheme })
+      useColorScheme({ defaultScheme: defaultColorScheme })
+    : null;
+  const [theme, setTheme] = colorScheme
+    ? [colorScheme.scheme as Theme | null, colorScheme.setTheme]
     : // eslint-disable-next-line react-hooks/rules-of-hooks
       useTheme({
         overrideMediaTheme: overrideMediaTheme ?? undefined,
@@ -144,27 +150,30 @@ export function Document({
   );
 
   return (
-    <ThemeProvider
-      theme={theme}
-      setTheme={setTheme}
-      renderers={renderers}
-      {...links}
-      top={top}
-      staticBuild={staticBuild}
-    >
-      <DocumentWithoutProviders
-        children={children}
-        scripts={scripts}
-        head={headAndLoader}
-        config={config}
-        title={title}
-        baseurl={baseurl}
+    <ColorSchemeProvider value={colorScheme}>
+      <ThemeProvider
+        theme={theme}
+        setTheme={setTheme}
+        renderers={renderers}
+        {...links}
         top={top}
-        lang={lang}
-        dir={dir}
-        bodyClassName={bodyClassName}
-      />
-    </ThemeProvider>
+        staticBuild={staticBuild}
+      >
+        <DocumentWithoutProviders
+          children={children}
+          scripts={scripts}
+          head={headAndLoader}
+          config={config}
+          title={title}
+          baseurl={baseurl}
+          top={top}
+          lang={lang}
+          dir={dir}
+          bodyClassName={bodyClassName}
+          colorScheme={colorScheme?.shown}
+        />
+      </ThemeProvider>
+    </ColorSchemeProvider>
   );
 }
 
@@ -179,6 +188,7 @@ export function DocumentWithoutProviders({
   lang = 'en',
   dir,
   bodyClassName = 'm-0 transition-colors duration-500 bg-white dark:bg-stone-900',
+  colorScheme,
 }: {
   children: React.ReactNode;
   scripts?: React.ReactNode;
@@ -190,6 +200,8 @@ export function DocumentWithoutProviders({
   lang?: string;
   dir?: 'ltr' | 'rtl';
   bodyClassName?: string;
+  /** The state a colour-scheme toggle shows; set only with a site default. */
+  colorScheme?: ColorSchemeChoice | null;
 }) {
   // Theme value from theme context; the server renders none, and the
   // BlockingThemeLoader sets the stored or preferred one before hydration.
@@ -197,7 +209,13 @@ export function DocumentWithoutProviders({
   // Honor incoming `#cell-id=<id>` notebook-cell deep-links (load + hashchange)
   useScrollToCellFragment();
   return (
-    <html lang={lang} dir={dir} className={classNames(theme)} style={{ scrollPadding: top }}>
+    <html
+      lang={lang}
+      dir={dir}
+      className={classNames(theme)}
+      data-color-scheme={colorScheme ?? undefined}
+      style={{ scrollPadding: top }}
+    >
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -211,13 +229,16 @@ export function DocumentWithoutProviders({
 
             Both files are served at the site root, so a root-absolute href
             resolves to the domain root and 404s on a site under a sub-path.
+            These are the page's only icon and consumer stylesheet links, on
+            error pages too: the root error boundary renders this Document
+            (./ErrorBoundary.tsx).
 
-            The icon is emitted only when there is a base to add: without one
-            the root route's own `/favicon.ico` is already right, and a second
-            identical link would be noise. With one, this comes after `<Links/>`
-            and a later `rel="icon"` wins. */}
-        {baseurl && <link rel="icon" href={`${baseurl}/favicon.ico`} />}
-        <link rel="stylesheet" href={`${baseurl ?? ''}/myst-theme.css`} />
+            `/myst-theme.css` is built from the site config, so it is left out
+            when there is none: on the missing-site page, where the root
+            loader could not read the config, its request would only fail
+            with a 500. */}
+        <link rel="icon" href={`${baseurl ?? ''}/favicon.ico`} />
+        {config && <link rel="stylesheet" href={`${baseurl ?? ''}/myst-theme.css`} />}
         <Analytics
           analytics_google={config?.options?.analytics_google}
           analytics_plausible={config?.options?.analytics_plausible}
