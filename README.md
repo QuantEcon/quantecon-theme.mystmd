@@ -301,6 +301,7 @@ block inside a string (`key: |`), which the theme parses.
 | `og_logo_url`, `twitter_logo_url` | site | Site-level images for `og:image` / `twitter:image` when a page has no thumbnail ([Meta tags](#meta-tags)) |
 | `favicon` | site | Favicon file, relative to `myst.yml`; served at `/favicon.ico` (the QuantEcon lectures favicon when unset) |
 | `analytics_google`, `analytics_plausible` | site | Analytics IDs, rendered by `@myst-theme/site` |
+| `default_color_scheme` | site | `light`, `dark` or `system`: the colour scheme a page opens in until the reader chooses one; unset, it follows the operating system ([dark mode](docs/dark-mode.md)) |
 | `hide_toc`, `hide_search` | site or page | Hide the contents drawer / the search control |
 | `launch_notebook_repo`, `launch_notebook_branch`, `launch_notebook_dir`, `launch_notebook_source_dir`, `launch_colab` | site | Notebook launcher ([Launch buttons](#launch-buttons)) |
 | `current_language`, `enable_rtl`, `languages`, `language_switcher_label` | site | Multilingual editions ([below](#multilingual-editions)) |

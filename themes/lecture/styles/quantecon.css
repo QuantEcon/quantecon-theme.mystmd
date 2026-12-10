@@ -298,6 +298,23 @@
     padding: 0.5em; /* 9px; box-sizing is border-box, so width is unchanged */
   }
 
+  /* Dark mode puts the content's images on white. Figures are drawn for a
+     white page, and one with a transparent background -- a TikZ drawing, a
+     commutative diagram, a plot saved with `transparent=True` -- loses its
+     black lines and labels on the dark panel. Every image in `.article`:
+     a figure's (`figure > img`), the bare `<img>` an `{image}` directive or
+     a markdown image renders, and a plot output in either outputs container
+     (see below). Not the theme's own two inside `.article`: the "On this page"
+     logos, which have a dark-mode variant of their own, and the licence badge
+     in the site footer. The toolbar's images are outside `.article`.
+
+     In the base layer, which is never purged. At (0,3,2), with the `:not()`,
+     it outranks the only other image background in the bundle, JupyterLab's
+     `.jp-needs-light-background` at (0,3,1). */
+  .dark .article img:not(.qe-outline img, .qe-site-footer img) {
+    background-color: #fff;
+  }
+
   /* Lists sit flush -- the surrounding paragraphs' 1em margins define the
      space before and after. This clears three plugin rules at once:
      `:where(ul)`, `:where(ol)` and `:where(ul ul, ul ol, ol ul, ol ol)`. All

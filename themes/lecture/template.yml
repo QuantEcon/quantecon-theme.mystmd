@@ -101,6 +101,14 @@ options:
   - id: analytics_plausible
     type: string
     description: Plausible analytics domain (e.g. `python.quantecon.org`).
+  # --- Colour scheme (site-wide) ---
+  - id: default_color_scheme
+    type: string
+    description: >
+      The colour scheme a reader sees until they choose one with the toggle:
+      `light`, `dark`, or `system` to follow the reader's operating system.
+      Unset, the site follows the operating system, as it always has. A
+      reader's own choice is kept and wins over this.
   # --- Layout (per-page: a page may set either under `site:`) ---
   - id: hide_toc
     type: boolean
