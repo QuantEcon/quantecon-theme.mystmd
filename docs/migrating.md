@@ -179,8 +179,10 @@ site:
     site_url: https://python-programming.quantecon.org/
 ```
 
-Without it the theme emits **neither** the canonical link nor `og:url`, and
-`og:image` stays root-relative. See [configuration](configuration.md).
+Without it the theme emits **neither** the canonical link nor `og:url`,
+`og:image` stays root-relative, and `sitemap.xml` and `robots.txt` name the
+renderer's placeholder host instead of the site. See
+[configuration](configuration.md).
 
 ## Old URLs
 

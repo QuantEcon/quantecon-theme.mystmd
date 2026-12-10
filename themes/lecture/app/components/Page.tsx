@@ -1,7 +1,7 @@
 import type { PageLoader } from '@myst-theme/common';
 import { useLoaderData } from 'react-router';
 import type { SiteManifest } from 'myst-config';
-import { useBaseurl, useSiteManifest, ProjectProvider } from '@myst-theme/providers';
+import { useBaseurl, ProjectProvider } from '@myst-theme/providers';
 import { ComputeOptionsProvider, ThebeLoaderAndServer } from '@myst-theme/jupyter';
 import { PageContent } from '~/components/PageContent';
 import type { TemplateOptions } from '~/types';
@@ -16,18 +16,13 @@ export function Page() {
     project: ManifestProject;
   };
   const baseurl = useBaseurl();
+  // The page's own layout options; the wrapper merges them over the site's.
   const pageDesign: TemplateOptions = (data.page.frontmatter as any)?.site ?? {};
-  const siteDesign: TemplateOptions =
-    (useSiteManifest() as SiteManifest & TemplateOptions)?.options ?? {};
-  const { hide_toc, hide_search } = {
-    ...siteDesign,
-    ...pageDesign,
-  };
   return (
     <div className="relative bg-white dark:bg-qepage-dark">
       <ProjectProvider project={data.project}>
         <PageProvider page={data.page}>
-          <NavigationAndArticleWrapper hide_toc={hide_toc} hideSearch={hide_search}>
+          <NavigationAndArticleWrapper page={pageDesign}>
             <ComputeOptionsProvider
               features={{
                 notebookCompute: true,
