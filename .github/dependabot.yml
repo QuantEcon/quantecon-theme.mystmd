@@ -4,6 +4,11 @@
 # patch updates in one grouped PR, majors in another. A major (Remix, React,
 # Tailwind, TypeScript) is a migration, not a routine bump, so keeping majors
 # out of the minor/patch group keeps that PR mergeable.
+#
+# The release workflows' publish jobs pin their actions to a commit SHA, with
+# the version in a comment (`uses: owner/action@<sha> # vX.Y.Z`); the
+# github-actions updates move both together. The mystmd CLI that CI installs
+# has its own weekly npm entry.
 # https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
 
 version: 2
@@ -27,6 +32,16 @@ updates:
           - "*"
         update-types:
           - major
+  # The mystmd CLI that ci.yml, preview.yml and update-snapshots.yml install,
+  # pinned in .github/mystmd/package.json, so a new mystmd release reaches CI
+  # only through a pull request that tests it. Weekly, as for the actions:
+  # mystmd 1.12.0 to 1.15.0 came out within five weeks.
+  - package-ecosystem: npm
+    directory: /.github/mystmd
+    commit-message:
+      prefix: ⬆️
+    schedule:
+      interval: weekly
   - package-ecosystem: npm
     directory: /
     commit-message:

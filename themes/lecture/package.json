@@ -15,7 +15,7 @@
     "build:server": "react-router build",
     "build:renderer": "cross-env VITE_BUILD_HTML=1 react-router build",
     "prod:build": "npm run build:pre && npm run build:server && npm run build:renderer",
-    "clean": "rm -rf build .react-router app/styles/app.css",
+    "clean": "rm -rf build .react-router app/styles/app.css tests/visual/.serve-*",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "dev:css": "tailwindcss -w -i ./styles/app.css -o app/styles/app.css",
     "dev": "npm run build:thebe && concurrently \"npm run dev:css\" \"cross-env NODE_ENV=development tsx server.ts\"",
