@@ -34,7 +34,7 @@ Every theme option lives under `site.options` and is listed in
 | [typography](typography.md) | content size, code blocks, callouts, links and copying maths |
 | [code-highlighting](code-highlighting.md) | the code token palette |
 | [text-color-schemes](text-color-schemes.md) | emphasis, strong and definition colours |
-| [dark-mode](dark-mode.md) | the dark theme and its tokens |
+| [dark-mode](dark-mode.md) | the dark theme and its tokens, the scheme a page opens in, images on white |
 | [rtl-support](rtl-support.md) | translated editions, the language switcher, right-to-left layout |
 | [announcements](announcements.md) | site-wide banner (not offered; see the page) |
 | [features/stderr-warnings](features/stderr-warnings.md) | the stderr fold in detail |

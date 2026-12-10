@@ -1,4 +1,5 @@
 import { test, expect, Locator, Page } from "@playwright/test";
+import { expectKatexDelivered } from "./katex-delivery";
 
 /**
  * Full-page visual snapshots of the fixture, one per rendering surface.
@@ -547,6 +548,28 @@ test.describe("Meta/SEO and notebook output", () => {
     );
   });
 
+  // sitemap.xml and robots.txt take the same `site_url` as the canonical link,
+  // not the request's own origin (on a static build, the renderer's), and list
+  // pages in the trailing-slash form: every entry is its page's canonical href.
+  test("sitemap-and-robots-from-site-url", async ({ page, request }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chrome", "not viewport-dependent");
+    const sitemap = await (await request.get(`${noThebeBase}/sitemap.xml`)).text();
+    const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+    expect(locs).toEqual([
+      "https://example.org/",
+      "https://example.org/notebook/",
+      "https://example.org/outline/",
+    ]);
+    expect(sitemap).toContain('href="https://example.org/sitemap_style.xsl"');
+    for (const path of ["/", "/notebook"]) {
+      await page.goto(`${noThebeBase}${path}`, { waitUntil: "domcontentloaded" });
+      const canonical = await page.locator('head link[rel="canonical"]').getAttribute("href");
+      expect(locs, `the sitemap lists ${path} by its canonical href`).toContain(canonical);
+    }
+    const robots = await (await request.get(`${noThebeBase}/robots.txt`)).text();
+    expect(robots).toMatch(/^Sitemap: https:\/\/example\.org\/sitemap\.xml$/m);
+  });
+
   // A site that sets no `site_url` emits neither, as Sphinx emits nothing
   // without `html_baseurl`. The main fixture sets none.
   test("no-canonical-without-site-url", async ({ page }, testInfo) => {
@@ -554,6 +577,41 @@ test.describe("Meta/SEO and notebook output", () => {
     await page.goto("/features", { waitUntil: "domcontentloaded" });
     await expect(page.locator('head link[rel="canonical"]')).toHaveCount(0);
     await expect(meta(page, 'property="og:url"')).toHaveCount(0);
+  });
+
+  // `<link rel="prev">` / `<link rel="next">` through both page routes, on the
+  // fixture whose toc numbers its titles: the home page (routes/_index.tsx)
+  // and a lecture page (routes/$.tsx) each name a numbered neighbour, and the
+  // number comes only from the project headings the route passes (the footer
+  // links drop it). The titles are the contents sidebar's labels; outline.md
+  // stays top-level and unnumbered. The notebook's prev is the home page,
+  // titled with the project's title rather than intro.md's own heading. Hrefs
+  // stay root-relative although this fixture sets `site_url`. The main
+  // fixture's links, and that each href loads without a redirect, are checked
+  // on the static build (static.spec.ts).
+  test("prev-next-numbered", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chrome", "not viewport-dependent");
+    const NOTEBOOK = { href: "/notebook/", title: "1. Notebook outputs" };
+    const HOME = { href: "/", title: "QuantEcon Theme — No-Thebe Fixture" };
+    const OUTLINE = { href: "/outline/", title: "Outline page" };
+    const cases = [
+      { path: "/", prev: undefined, next: NOTEBOOK },
+      { path: "/notebook", prev: HOME, next: OUTLINE },
+      { path: "/outline", prev: NOTEBOOK, next: undefined },
+    ];
+    for (const { path, prev, next } of cases) {
+      await page.goto(`${noThebeBase}${path}`, { waitUntil: "domcontentloaded" });
+      for (const [rel, expected] of Object.entries({ prev, next })) {
+        const link = page.locator(`head link[rel="${rel}"]`);
+        if (!expected) {
+          await expect(link, `no ${rel} on ${path}`).toHaveCount(0);
+          continue;
+        }
+        await expect(link, `one ${rel} on ${path}`).toHaveCount(1);
+        await expect(link, `${rel} href on ${path}`).toHaveAttribute("href", expected.href);
+        await expect(link, `${rel} title on ${path}`).toHaveAttribute("title", expected.title);
+      }
+    }
   });
 
   // A cell's stderr stream is folded behind a "Code warnings" disclosure,
@@ -616,8 +674,8 @@ test.describe("Meta/SEO and notebook output", () => {
       expect(box!.left).toBeGreaterThan(1);
       expect(Math.abs(box!.left - box!.right)).toBeLessThanOrEqual(1);
     }
-    // Text outputs are untouched: only images are centred, as on the lecture
-    // sites, where a DataFrame table stays left-aligned.
+    // Text outputs are untouched: images are centred, as are narrow tables
+    // (output-table-centred), but a stream stays flush left.
     const stream = await page.evaluate(() => {
       const pre = document.querySelector('[data-name="outputs-container"] pre');
       if (!pre) return null;
@@ -626,6 +684,76 @@ test.describe("Meta/SEO and notebook output", () => {
     });
     expect(stream, "the fixture notebook should render a text output").not.toBeNull();
     expect(Math.abs(stream!)).toBeLessThanOrEqual(1);
+  });
+
+  // A DataFrame output narrower than its box is centred, as on the lecture
+  // sites; a wider one keeps its start edge and scrolls inside its own box. The
+  // no-thebe notebook carries one of each as pandas renders them, a
+  // `text/html` DataFrame drawn in the browser, and a plain HTML table that
+  // sets its own `margin-left: 0`, which the theme must leave flush left. Gaps
+  // are measured against the scroller's content box: JupyterLab pads it on the
+  // right by 20px, so the narrow table sits 10px left of the column's centre.
+  test("output-table-centred", async ({ page }) => {
+    await page.goto(`${noThebeBase}/notebook`, { waitUntil: "domcontentloaded" });
+    await settle(page);
+    const table = (code: string) =>
+      page
+        .locator(".myst-jp-nb-block", { has: page.locator("pre", { hasText: code }) })
+        .locator("table");
+    const measure = (t: Locator) =>
+      t.evaluate((el) => {
+        const box = el.closest(".jp-OutputArea-output")!;
+        const b = box.getBoundingClientRect();
+        const s = getComputedStyle(box);
+        const r = el.getBoundingClientRect();
+        return {
+          left: r.left - (b.left + parseFloat(s.paddingLeft)),
+          right: b.right - parseFloat(s.paddingRight) - r.right,
+          scrollWidth: box.scrollWidth,
+          clientWidth: box.clientWidth,
+          overflowX: s.overflowX,
+        };
+      });
+    const narrow = table("narrow = pd.DataFrame");
+    const wide = table("wide = pd.DataFrame");
+    await expect(narrow).toBeVisible();
+    await expect(wide).toBeVisible();
+
+    const n = await measure(narrow);
+    expect(n.left, "the narrow table has room on both sides").toBeGreaterThan(1);
+    expect(Math.abs(n.left - n.right)).toBeLessThanOrEqual(1);
+
+    const w = await measure(wide);
+    expect(Math.abs(w.left), "the wide table starts at its box's edge").toBeLessThanOrEqual(1);
+    expect(w.scrollWidth, "the wide table overflows its box").toBeGreaterThan(w.clientWidth);
+    // Overflowing is not scrolling: an `overflow-x: hidden` box would pass the
+    // check above, and would take a scrollLeft from script too, but a reader
+    // could not scroll it.
+    expect(["auto", "scroll"], "the wide table's box scrolls").toContain(w.overflowX);
+    const pageWidth = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    }));
+    expect(pageWidth.scrollWidth, "no horizontal page overflow").toBeLessThanOrEqual(
+      pageWidth.clientWidth + 1
+    );
+
+    // An author's own margin is kept: only pandas' tables are re-centred, so a
+    // plain table with `margin-left: 0` stays at its box's start edge.
+    const own = await measure(table("from IPython.display import HTML"));
+    expect(Math.abs(own.left), "a table's own margin-left: 0 is kept").toBeLessThanOrEqual(1);
+    expect(own.right, "the flush-left table is narrower than its box").toBeGreaterThan(1);
+
+    // A text output in the same notebook stays flush left.
+    const stream = page.locator('[data-name="outputs-container"] pre', {
+      hasText: "hello from a stream output",
+    });
+    const offset = await stream.evaluate(
+      (pre) =>
+        pre.getBoundingClientRect().left -
+        pre.closest('[data-name="outputs-container"]')!.getBoundingClientRect().left
+    );
+    expect(Math.abs(offset)).toBeLessThanOrEqual(1);
   });
 });
 
@@ -1534,6 +1662,193 @@ test.describe("Multilingual editions", () => {
   });
 });
 
+/**
+ * The colour scheme a page opens in. The main fixture leaves
+ * `default_color_scheme` unset, so it follows the operating system through
+ * upstream's own loader; the no-thebe fixture sets `light`, so it opens light
+ * whatever the operating system prefers, while the toggle and a stored choice
+ * still win. Each test starts with empty storage, in a fresh context.
+ */
+test.describe("Colour scheme", () => {
+  const noThebeBase = `http://localhost:${process.env.NO_THEBE_PORT || "3112"}`;
+  const scheme = (page: Page) =>
+    page.evaluate(() => {
+      const c = document.documentElement.classList;
+      return c.contains("dark") ? "dark" : c.contains("light") ? "light" : "(none)";
+    });
+  const stored = (page: Page) => page.evaluate(() => localStorage.getItem("myst:theme"));
+  const toggle = (page: Page) => page.getByRole("button", { name: "Change contrast" });
+
+  /**
+   * Records, from inside the page, every scheme the root element carries from
+   * the moment one is first set: whether that was before the body was parsed
+   * (the blocking loader in the head), the scheme at DOMContentLoaded, and the
+   * sequence of distinct schemes after it, so a flash of the other scheme, or
+   * of none, on the way to hydration shows as an entry of its own. Read at
+   * DOMContentLoaded for the same reason as the FOUC guard's sampler
+   * (fouc.spec.ts).
+   */
+  const recordScheme = (page: Page) =>
+    page.addInitScript(() => {
+      const log = {
+        beforeBody: null as boolean | null,
+        atLoaded: null as string | null,
+        seen: [] as string[],
+      };
+      (window as any).__qeScheme = log;
+      const read = () => {
+        const c = document.documentElement?.classList;
+        return c?.contains("dark") ? "dark" : c?.contains("light") ? "light" : "";
+      };
+      // Before any scheme is set, a root with neither class is the page not
+      // yet styled. After one, it is a frame in the default (light) styles,
+      // a flash, so it is an entry of its own.
+      const note = () => {
+        const s = read() || (log.seen.length > 0 ? "(none)" : "");
+        if (!s) return;
+        if (log.beforeBody === null) log.beforeBody = !document.body;
+        if (log.seen[log.seen.length - 1] !== s) log.seen.push(s);
+      };
+      new MutationObserver(note).observe(document, {
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["class"],
+      });
+      document.addEventListener(
+        "DOMContentLoaded",
+        () => {
+          note();
+          log.atLoaded = read();
+        },
+        { once: true }
+      );
+    });
+  const record = async (page: Page) => {
+    await page.waitForFunction(() => (window as any).__qeScheme?.atLoaded !== null);
+    return page.evaluate(
+      () => (window as any).__qeScheme as { beforeBody: boolean; atLoaded: string; seen: string[] }
+    );
+  };
+
+  test.describe("unset, under a dark operating system", () => {
+    test.use({ colorScheme: "dark" });
+    test("color-scheme-unset-dark", async ({ page }) => {
+      await page.goto("/features", { waitUntil: "domcontentloaded" });
+      expect(await scheme(page)).toBe("dark");
+      await settle(page);
+      expect(await scheme(page)).toBe("dark");
+    });
+  });
+
+  test.describe("unset, under a light operating system", () => {
+    test.use({ colorScheme: "light" });
+    test("color-scheme-unset-light", async ({ page }) => {
+      await page.goto("/features", { waitUntil: "domcontentloaded" });
+      expect(await scheme(page)).toBe("light");
+      await settle(page);
+      expect(await scheme(page)).toBe("light");
+    });
+  });
+
+  test.describe("set to light, under a dark operating system", () => {
+    test.use({ colorScheme: "dark" });
+
+    test("color-scheme-default-light", async ({ page }) => {
+      await recordScheme(page);
+      await page.goto(`${noThebeBase}/outline`, { waitUntil: "domcontentloaded" });
+      const first = await record(page);
+      expect(first.atLoaded, "at DOMContentLoaded").toBe("light");
+      expect(first.beforeBody, "set by the loader in the head").toBe(true);
+      await settle(page);
+      expect(await scheme(page)).toBe("light");
+      // Light throughout, with no dark frame before or after hydration.
+      expect((await record(page)).seen).toEqual(["light"]);
+      // The site default is not stored as though the reader had chosen it.
+      expect(await stored(page)).toBeNull();
+
+      // The toggle still switches, and the reader's choice is kept.
+      await toggle(page).click();
+      await expect.poll(() => scheme(page)).toBe("dark");
+      await expect.poll(() => stored(page)).toBe("dark");
+      await page.reload({ waitUntil: "domcontentloaded" });
+      const again = await record(page);
+      expect(again.atLoaded, "after a reload").toBe("dark");
+      await settle(page);
+      expect(await scheme(page)).toBe("dark");
+      expect((await record(page)).seen).toEqual(["dark"]);
+    });
+  });
+
+  test.describe("set to light, with a stored choice", () => {
+    test.use({ colorScheme: "light" });
+
+    test("color-scheme-stored-wins", async ({ page }) => {
+      // Stored before the first load, as a choice from an earlier visit would be.
+      await page.addInitScript(() => {
+        try {
+          localStorage.setItem("myst:theme", "dark");
+        } catch {
+          // about:blank has no storage
+        }
+      });
+      await recordScheme(page);
+      await page.goto(`${noThebeBase}/outline`, { waitUntil: "domcontentloaded" });
+      expect((await record(page)).atLoaded).toBe("dark");
+      await settle(page);
+      expect(await scheme(page)).toBe("dark");
+      expect((await record(page)).seen).toEqual(["dark"]);
+    });
+  });
+
+  /**
+   * In dark mode the content's images sit on white: figures, plots and
+   * diagrams are drawn for a white page, and the fixture's drawing is black
+   * on a transparent background. The theme's own images keep theirs.
+   */
+  test("figures-on-white-in-dark", async ({ page }) => {
+    const background = (locator: Locator) =>
+      locator.evaluate((el) => getComputedStyle(el).backgroundColor);
+    const white = "rgb(255, 255, 255)";
+    const none = "rgba(0, 0, 0, 0)";
+    const figure = page.locator(".article figure img");
+    const directive = page.getByAltText("An image drawn for a white page", { exact: true });
+    const markdown = page.getByAltText("A markdown image drawn for a white page", { exact: true });
+    const logo = page.getByAltText("QuantEcon Logo (dark-mode)", { exact: true });
+    const toolbarLogo = page.locator('a[href="https://quantecon.org/"] img');
+
+    await page.goto(`${noThebeBase}/outline`, { waitUntil: "domcontentloaded" });
+    await settle(page);
+    // Light: no ground is added.
+    expect(await background(figure)).toBe(none);
+
+    await toggle(page).click();
+    await expect.poll(() => scheme(page)).toBe("dark");
+    expect(await background(figure), "a figure").toBe(white);
+    expect(await background(directive), "an image directive").toBe(white);
+    expect(await background(markdown), "a markdown image").toBe(white);
+    expect(await background(logo), "the outline's dark-mode logo").toBe(none);
+    expect(await background(toolbarLogo), "the toolbar logo").toBe(none);
+
+    // A plot output; the choice made above carries to the next page.
+    await page.goto(`${noThebeBase}/notebook`, { waitUntil: "domcontentloaded" });
+    await settle(page);
+    expect(await scheme(page)).toBe("dark");
+    const plot = page.locator("[data-name='outputs-container'] img").first();
+    await expect(plot).toHaveCount(1);
+    expect(await background(plot), "a plot output").toBe(white);
+
+    // The licence badge in the site footer, on the main fixture, which has one.
+    await page.goto("/features", { waitUntil: "domcontentloaded" });
+    await page.evaluate(() => {
+      document.documentElement.classList.remove("light");
+      document.documentElement.classList.add("dark");
+    });
+    const badge = page.locator(".qe-site-footer img");
+    await expect(badge).toHaveCount(1);
+    expect(await background(badge), "the footer's licence badge").toBe(none);
+  });
+});
+
 test.describe("Landing-page table of contents", () => {
   // The `{tableofcontents}` on the no-thebe fixture's home page, rebuilt from
   // the site manifest by ProjectTOCBlock (app/components/ProjectTOC.tsx) to
@@ -1602,6 +1917,205 @@ test.describe("Landing-page table of contents", () => {
       animations: "disabled",
     });
   });
+});
+
+// `:class: algorithm-continuous` numbers an algorithm's lines 1…N across its
+// nested lists (styles/quantecon.css, PROOF_RENDERERS in app/renderers.tsx).
+// The cases are the algorithms at the foot of the no-thebe fixture's
+// outline.md. Numbers are read as the accessibility tree reads them, from the
+// rendered page, not from the stylesheet; positions come from the browser's
+// own boxes for each item and its marker. The markers do not depend on the
+// viewport, so desktop only.
+test.describe("Algorithm line numbering", () => {
+  const noThebeBase = `http://localhost:${process.env.NO_THEBE_PORT || "3112"}`;
+
+  test.beforeEach(async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chrome", "markers do not depend on the viewport");
+    await page.goto(`${noThebeBase}/outline`, { waitUntil: "domcontentloaded" });
+    await settle(page);
+  });
+
+  type Item = { depth: number; marker: string; inset: number; gap: number; top: number };
+
+  /**
+   * Each list item under `selector`, in document order: the text the
+   * accessibility tree gives its `::marker` and `::before` (whichever it
+   * has), its nesting depth, and three distances in the inline direction of
+   * the page: `inset`, from the algorithm body's start edge to the item's;
+   * `gap`, from the marker's end edge to the item's start edge; and `top`,
+   * from the item's top to the marker's.
+   */
+  async function items(page: Page, selector: string): Promise<Item[]> {
+    const cdp = await page.context().newCDPSession(page);
+    const { root } = await cdp.send("DOM.getDocument");
+    const { nodes } = await cdp.send("Accessibility.getFullAXTree");
+    const ax = new Map(nodes.map((n) => [n.nodeId, n]));
+    const axByBackend = new Map(nodes.map((n) => [n.backendDOMNodeId, n]));
+    const text = (n: (typeof nodes)[number]): string =>
+      n.name?.value ||
+      (n.childIds ?? [])
+        .map((id) => ax.get(id)!)
+        .filter((c) => c.role?.value === "StaticText")
+        .map((c) => c.name?.value ?? "")
+        .join("");
+    const rtl = await page.evaluate(() => getComputedStyle(document.body).direction === "rtl");
+    const box = async (where: { nodeId?: number; backendNodeId?: number }) => {
+      const [x0, y0, x1] = (await cdp.send("DOM.getBoxModel", where)).model.border;
+      return { start: rtl ? -x1 : x0, end: rtl ? -x0 : x1, top: y0 };
+    };
+    const body = await cdp.send("DOM.querySelector", {
+      nodeId: root.nodeId,
+      selector: `${selector} .myst-proof-body`,
+    });
+    const bodyStart = (await box(body)).start;
+    const { nodeIds } = await cdp.send("DOM.querySelectorAll", {
+      nodeId: root.nodeId,
+      selector: `${selector} li`,
+    });
+    const depths = await page.evaluate(
+      (sel) =>
+        Array.from(document.querySelectorAll(`${sel} li`), (el) => {
+          let d = 0;
+          for (let p = el.parentElement; p && !p.matches(".myst-proof-body"); p = p.parentElement) {
+            if (p.matches("ol, ul")) d++;
+          }
+          return d;
+        }),
+      selector
+    );
+    const out: Item[] = [];
+    for (const [i, nodeId] of nodeIds.entries()) {
+      const { node } = await cdp.send("DOM.describeNode", { nodeId });
+      const pseudos = (node.pseudoElements ?? []).filter((p) =>
+        ["marker", "before"].includes(p.pseudoType ?? "")
+      );
+      const shown = pseudos.filter((p) => !axByBackend.get(p.backendNodeId)?.ignored);
+      if (!shown.length) throw new Error(`${selector}: item ${i + 1} shows no marker`);
+      const marker = shown.map((p) => text(axByBackend.get(p.backendNodeId)!)).join("");
+      const li = await box({ nodeId });
+      const mark = await box({ backendNodeId: shown[0].backendNodeId });
+      out.push({
+        depth: depths[i],
+        marker,
+        inset: Math.round(li.start - bodyStart),
+        gap: Math.round(li.start - mark.end),
+        top: Math.round(mark.top - li.top),
+      });
+    }
+    await cdp.detach();
+    return out;
+  }
+
+  test("algorithm-continuous-numbers-every-line", async ({ page }) => {
+    const lines = await items(page, "#algo-jump-chain");
+    // The loop body is lines 3-7 and the closing **end** is line 8, as the
+    // algorithm2e original reads.
+    expect(lines.map((l) => l.marker)).toEqual(
+      ["1", "2", "3", "4", "5", "6", "7", "8"].map((n) => `${n}. `)
+    );
+    expect(lines.map((l) => l.depth)).toEqual([1, 1, 2, 2, 2, 2, 2, 1]);
+    // The class lands on the algorithm's <aside>, where the rule looks for it.
+    await expect(page.locator("#algo-jump-chain")).toHaveClass(/(^|\s)algorithm-continuous(\s|$)/);
+  });
+
+  test("algorithm-without-class-restarts", async ({ page }) => {
+    await expect(page.locator("#algo-restart")).not.toHaveClass(/algorithm-continuous/);
+    const lines = await items(page, "#algo-restart");
+    expect(lines.map((l) => l.marker)).toEqual(["1. ", "2. ", "1. ", "2. ", "3. "]);
+  });
+
+  test("algorithm-continuous-over-stamped-lists", async ({ page }) => {
+    // Lists stamped lower-roman and lower-alpha in parentheses: decimal with
+    // the class, the stamped markers without it.
+    const continuous = await items(page, "#algo-stamped-continuous");
+    expect(continuous.map((l) => l.marker)).toEqual(["1. ", "2. ", "3. "]);
+    const stamped = await items(page, "#algo-stamped");
+    expect(stamped.map((l) => l.marker)).toEqual(["(i)", "(a)", "(ii)"]);
+  });
+
+  test("algorithm-continuous-counts-ordered-items-only", async ({ page }) => {
+    // Bulleted remarks under a step keep their bullets and take no number;
+    // the count runs on past them.
+    const lines = await items(page, "#algo-remarks");
+    const numbered = lines.filter((l) => /\d/.test(l.marker));
+    expect(numbered.map((l) => l.marker)).toEqual(["1. ", "2. ", "3. ", "4. ", "5. "]);
+    const remarks = lines.filter((l) => !/\d/.test(l.marker));
+    expect(remarks.map((l) => l.marker.trim())).toEqual(["•", "•", "•"]);
+    expect(lines.map((l) => l.depth)).toEqual([1, 2, 1, 2, 3, 3, 2, 1]);
+  });
+
+  test("algorithm-continuous-ignores-start", async ({ page }) => {
+    // The list is written from 5, and carries it; the lines still read 1-3.
+    await expect(page.locator("#algo-start ol").first()).toHaveAttribute("start", "5");
+    const lines = await items(page, "#algo-start");
+    expect(lines.map((l) => l.marker)).toEqual(["1. ", "2. ", "3. "]);
+  });
+
+  test("algorithm-continuous-in-a-dropdown", async ({ page }) => {
+    // `:class: dropdown algorithm-continuous`: upstream folds the algorithm
+    // into a <details>, which takes the class.
+    const folded = page.locator("#algo-dropdown");
+    await expect(folded).toHaveJSProperty("tagName", "DETAILS");
+    await expect(folded).toHaveClass(/(^|\s)algorithm-continuous(\s|$)/);
+    await folded.evaluate((el) => ((el as HTMLDetailsElement).open = true));
+    const lines = await items(page, "#algo-dropdown");
+    expect(lines.map((l) => l.marker)).toEqual(["1. ", "2. ", "3. "]);
+  });
+
+  test("algorithm-continuous-skips-nested-directives", async ({ page }) => {
+    // A list in a {note} or a {dropdown} inside a step is that directive's
+    // own: it numbers from 1, and the algorithm's count runs on past it.
+    await page.locator("#algo-nested details").evaluateAll((els) =>
+      els.forEach((el) => ((el as HTMLDetailsElement).open = true))
+    );
+    const lines = await items(page, "#algo-nested");
+    expect(lines.map((l) => l.marker)).toEqual(
+      ["1", "2", "3", "1", "2", "4", "1", "2", "5"].map((n) => `${n}. `)
+    );
+  });
+
+  test("algorithm-continuous-inside-a-proof", async ({ page }) => {
+    // An algorithm in another directive's body (a {prf:proof}) numbers its
+    // own lines as one on its own does.
+    const lines = await items(page, "#algo-in-proof");
+    expect(lines.map((l) => l.marker)).toEqual(["1. ", "2. ", "3. ", "4. "]);
+  });
+
+  test("algorithm-continuous-in-any-case", async ({ page }) => {
+    // `:class: Algorithm-Continuous`, matched as upstream matches `dropdown`.
+    await expect(page.locator("#algo-capitals")).toHaveClass(/(^|\s)algorithm-continuous(\s|$)/);
+    const lines = await items(page, "#algo-capitals");
+    expect(lines.map((l) => l.marker)).toEqual(["1. ", "2. ", "3. "]);
+  });
+
+  for (const dir of ["ltr", "rtl"] as const) {
+    test(`algorithm-continuous-layout-${dir}`, async ({ page }) => {
+      // The Persian fixture is snapshotted whole, so it cannot carry an
+      // algorithm; RTL is the same page with the document's direction
+      // flipped, which is what `enable_rtl` sets.
+      if (dir === "rtl") {
+        await page.evaluate(() => document.documentElement.setAttribute("dir", "rtl"));
+      }
+      // The restarting algorithm shows the browser's own markers: each
+      // continuous item must sit exactly as the item at its depth there.
+      const native = await items(page, "#algo-restart");
+      const at = (depth: number) => {
+        const item = native.find((l) => l.depth === depth);
+        expect(item, `a numbered line at depth ${depth}, as the native lists have`).toBeDefined();
+        const { inset, gap, top } = item!;
+        return { inset, gap, top };
+      };
+      // Nesting keeps its indentation.
+      expect(at(2).inset).toBeGreaterThan(at(1).inset);
+      for (const selector of ["#algo-jump-chain", "#algo-stamped-continuous", "#algo-remarks"]) {
+        // The numbered lines; a remark keeps its own bullet, where it sits.
+        for (const l of (await items(page, selector)).filter((l) => /\d/.test(l.marker))) {
+          const where = `${selector} ${l.marker}`;
+          expect({ inset: l.inset, gap: l.gap, top: l.top }, where).toEqual(at(l.depth));
+        }
+      }
+    });
+  }
 });
 
 // Long code inputs and long outputs collapse behind an Expand / Collapse bar
@@ -1741,5 +2255,14 @@ test.describe("Long cells", () => {
       expect(await height(body(longInput))).toBe(await fullHeight(body(longInput)));
       await expect(longInput.locator(".qe-collapse__bar")).toBeHidden();
     });
+  });
+});
+
+// KaTeX's stylesheet and fonts, served from the theme's own build
+// (packages/common/katex.ts); see tests/visual/katex-delivery.ts.
+test.describe("Maths", () => {
+  test("katex-delivered", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chrome", "not viewport-dependent");
+    await expectKatexDelivered(page, "/features");
   });
 });
