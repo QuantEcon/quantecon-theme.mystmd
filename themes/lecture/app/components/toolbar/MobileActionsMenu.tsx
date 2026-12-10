@@ -12,6 +12,7 @@ import {
 } from './DownloadButton';
 import { useLaunchUrl } from './LaunchButton';
 import { GitHubLogo } from './GitHubButton';
+import { FontScaleMenuItems } from './FontScaleListItems';
 
 /**
  * One row of the menu. The focus ring is the toolbar toggle's (styles/app.css):
@@ -24,9 +25,8 @@ const rowClassName = classNames(
 );
 
 /**
- * What the menu holds: the page's downloads, its launch URL and its edit URL.
- * Each row is left out without its own, and the whole button without any of
- * them, from these same values, so the button never opens an empty menu.
+ * What the menu holds besides the font-size steps: the page's downloads, its
+ * launch URL and its edit URL. Each row is left out without its own.
  */
 function useMoreActions() {
   return {
@@ -125,12 +125,11 @@ function EditMenuItem({ sizeClasses, editUrl }: { sizeClasses: string; editUrl: 
  * items is a list or a list item, so the menu owns them in the accessibility
  * tree; the wrappers that remain for layout carry `role="none"`, and the
  * decorative arrows `aria-hidden`. An entry that has nothing to do is left
- * out, as Launch always was.
+ * out, as Launch always was. The font-size steps, the toolbar's buttons at
+ * `md` and up, are always here, so every page has the button.
  *
  * It is the toolbar's list item as well as the menu (`className` is the
- * item's), so that a page with nothing to offer, no downloads, no launch and
- * no edit link, gets neither a button that opens an empty menu nor an empty
- * item that would still take a gap in the toolbar's row.
+ * item's).
  */
 export function MobileActionsMenu({
   className,
@@ -142,7 +141,6 @@ export function MobileActionsMenu({
   size: number;
 }) {
   const { downloads, launchUrl, editUrl } = useMoreActions();
-  if (downloads.length === 0 && !launchUrl && !editUrl) return null;
   return (
     <li className={className}>
       <DropdownMenu.Root>
@@ -180,6 +178,7 @@ export function MobileActionsMenu({
                 <LaunchMenuItem size={size} href={launchUrl} />
               </div>
               <EditMenuItem sizeClasses={sizeClasses} editUrl={editUrl} />
+              <FontScaleMenuItems size={size} className={rowClassName} />
             </div>
           </DropdownMenu.Content>
         </DropdownMenu.Portal>

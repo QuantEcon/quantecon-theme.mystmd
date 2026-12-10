@@ -78,19 +78,19 @@ export function FontScaleListItems({ className, size }: { className: string; siz
  * item at the end of the range is dimmed instead.
  *
  * A menuitem must sit in its menu with nothing but presentational elements
- * between, so these <li>s, and the <ul> MobileActionsMenu puts them in, are
- * `role="none"`.
+ * between, so each sits in a `role="none"` wrapper, as the menu's other rows
+ * do. `className` is the menu's row style, its keyboard focus ring included.
  */
-export function FontScaleMenuItems({ size }: { size: number }) {
+export function FontScaleMenuItems({ size, className }: { size: number; className: string }) {
   const step = useFontScaleStep();
   const largest = step === LARGEST_FONT_SCALE_STEP;
   const smallest = step === 0;
 
   return (
     <>
-      <li role="none">
+      <div role="none">
         <DropdownMenu.Item
-          className="flex items-center cursor-pointer data-[disabled]:cursor-default data-[disabled]:opacity-50"
+          className={`${className} data-[disabled]:cursor-default data-[disabled]:opacity-50`}
           disabled={largest}
           onSelect={(event) => {
             event.preventDefault();
@@ -100,10 +100,10 @@ export function FontScaleMenuItems({ size }: { size: number }) {
           <CirclePlus className="opacity-90" width={size} height={size} />
           <span className="ms-2">Increase font size</span>
         </DropdownMenu.Item>
-      </li>
-      <li role="none">
+      </div>
+      <div role="none">
         <DropdownMenu.Item
-          className="flex items-center cursor-pointer data-[disabled]:cursor-default data-[disabled]:opacity-50"
+          className={`${className} data-[disabled]:cursor-default data-[disabled]:opacity-50`}
           disabled={smallest}
           onSelect={(event) => {
             event.preventDefault();
@@ -113,7 +113,7 @@ export function FontScaleMenuItems({ size }: { size: number }) {
           <CircleMinus className="opacity-90" width={size} height={size} />
           <span className="ms-2">Reduce font size</span>
         </DropdownMenu.Item>
-      </li>
+      </div>
     </>
   );
 }

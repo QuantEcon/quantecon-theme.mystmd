@@ -624,6 +624,8 @@ test.describe("More actions menu", () => {
         - menuitem "Downloads"
         - menuitem "Launch notebook"
         - menuitem "Edit on GitHub"
+        - menuitem "Increase font size"
+        - menuitem "Reduce font size"
     `);
     await expect(menu.locator("ul, ol, li")).toHaveCount(0);
     // Keyboard focus shows, in the toolbar toggle's ring.
@@ -640,7 +642,7 @@ test.describe("More actions menu", () => {
     await page.keyboard.press("Home");
     await expect(item("Downloads")).toBeFocused();
     await page.keyboard.press("End");
-    await expect(item("Edit on GitHub")).toBeFocused();
+    await expect(item("Reduce font size")).toBeFocused();
     await page.keyboard.press("l");
     await expect(item("Launch notebook")).toBeFocused();
     await page.keyboard.press("ArrowUp");
@@ -695,7 +697,8 @@ test.describe("More actions menu", () => {
 
     // Edit opens the page's source on GitHub, in this tab.
     await openMenu();
-    await page.keyboard.press("End");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
     const edit = item("Edit on GitHub");
     await expect(edit).toBeFocused();
     await expect(edit).toHaveAttribute("href", editUrl);
@@ -760,12 +763,11 @@ test.describe("More actions menu", () => {
     }
   });
 
-  // The button shows only when the menu has something in it. A page with no
+  // The menu holds a row only for what the page has: a page with no
   // downloads, no launch and no edit link (the no-thebe fixture's hidden
-  // more-actions-none.md) gets no ⋮, in the server's HTML as on screen, and
-  // no empty list item taking a gap at the toolbar's end. A page with any one
-  // of the three gets ⋮, holding just that entry.
-  test("more-actions-hidden-when-empty", async ({ page }, testInfo) => {
+  // more-actions-none.md) gets ⋮ with the font-size steps alone, which every
+  // page has, and a page with any one of the three gets that row above them.
+  test("more-actions-rows-for-what-the-page-has", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "mobile-chrome", "the menu is below `md`");
     const noThebe = `http://localhost:${process.env.NO_THEBE_PORT || "3112"}`;
     const trigger = page.getByRole("button", { name: "More actions" });
@@ -778,15 +780,14 @@ test.describe("More actions menu", () => {
       return html.includes('aria-label="More actions"');
     };
 
-    expect(await visit(`${noThebe}/more-actions-none`, "Nothing for More actions")).toBe(false);
-    await expect(trigger).toHaveCount(0);
-    // The toolbar's row ends at its last control, with no gap after it.
-    const row = page.locator("ul", { has: page.getByRole("link", { name: "Home" }) });
-    const gap = await row.evaluate((ul) => {
-      const shown = [...ul.children].filter((li) => li.getBoundingClientRect().width > 0);
-      return ul.getBoundingClientRect().right - shown[shown.length - 1].getBoundingClientRect().right;
-    });
-    expect(gap).toBeLessThan(1);
+    expect(await visit(`${noThebe}/more-actions-none`, "Nothing for More actions")).toBe(true);
+    await trigger.tap();
+    await expect(menu).toMatchAriaSnapshot(`
+      - menu "More actions":
+        - /children: equal
+        - menuitem "Increase font size"
+        - menuitem "Reduce font size"
+    `);
 
     for (const [url, title, entry] of [
       [`${noThebe}/more-actions-downloads`, "Downloads only", "Downloads"],
@@ -799,6 +800,8 @@ test.describe("More actions menu", () => {
         - menu "More actions":
           - /children: equal
           - menuitem "${entry}"
+          - menuitem "Increase font size"
+          - menuitem "Reduce font size"
       `);
     }
   });
