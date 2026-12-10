@@ -103,6 +103,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   for a site: the built `server/` and `renderer/` are byte for byte the same
   ([#372](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/372))
   ([#386](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/386)).
+- The shared colour-scheme code in `packages/common`, which a theme with a
+  default colour scheme runs, keeps the reader's choice under `myst:theme`,
+  the key upstream's code uses, so a choice made on a lecture page holds on
+  a book page on the same site, and stores only what the reader picks, never
+  a scheme the operating system picks; it warns about an invalid
+  `default_color_scheme` and falls back to the theme's default; and it has a
+  third, Auto, state for a shared toggle that a theme can turn on where the
+  default is `system`, stored as no value. Nothing changes for a lecture site
+  yet: the theme sets no default, so it runs upstream's colour-scheme code and
+  its own button as before, and its CSS and server-rendered markup are the
+  same apart from the hashed name of the root script. See `docs/dark-mode.md`
+  ([#373](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/373))
+  ([#389](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/389)).
 
 ### Fixed
 - `npm ci` works with npm 10 as well as 11: the root `katex` override is an

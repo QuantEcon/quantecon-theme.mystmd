@@ -88,11 +88,11 @@ packages/
   common/            # @quantecon/theme-common — shared by every theme
     backend/         #   loaders.server.ts (content-server loaders)
     components/      #   Document, Search, LanguageSwitcher, Tooltip, ProjectFrontmatter,
-                     #   PageHeaderHistory, PageProvider, LongCell
+                     #   PageHeaderHistory, PageProvider, LongCell, ColorSchemeToggle
     renderers/       #   lists.tsx (fancy ordered lists)
-    styles/          #   lists.css, rtl.css
+    styles/          #   lists.css, rtl.css, color-scheme.css
     katex.ts         #   the self-hosted KaTeX stylesheet, imported by each theme (see Maths below)
-    i18n.ts seo.ts longCell.ts revalidate.ts colorScheme.tsx
+    i18n.ts seo.ts longCell.ts revalidate.ts colorScheme.tsx colorSchemeCore.ts
     tests/unit/      #   unit tests for the helpers above
 themes/
   book/              # @quantecon/book-theme — ships as quantecon-theme-book.zip (book-v* tags)

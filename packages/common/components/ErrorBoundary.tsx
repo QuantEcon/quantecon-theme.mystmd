@@ -1,6 +1,8 @@
 import type { SiteLoader } from '@myst-theme/common';
 import { Error404, ErrorUnhandled } from '@myst-theme/site';
 import { isRouteErrorResponse, useRouteError, useRouteLoaderData } from 'react-router';
+import type { DefaultColorScheme } from '../colorScheme';
+import { normaliseColorScheme } from '../colorScheme';
 import type { I18nOptions } from '../i18n';
 import { htmlDir, htmlLang } from '../i18n';
 import { Document } from './Document';
@@ -32,11 +34,23 @@ import { Document } from './Document';
  * and upstream's gave light to a reader with nothing stored, whatever the
  * system preference. This passes nothing, so in both cases the hook starts
  * from the stored choice or else the system preference, as the loader does.
+ *
+ * A theme whose pages open in a default of their own (the book: light)
+ * passes that default as `fallbackColorScheme`, and the boundary resolves the
+ * site's `default_color_scheme` against it as the theme's App does, so a root
+ * error page opens in the same scheme as every other page of the site.
  */
-export function ErrorBoundary() {
+export function ErrorBoundary({
+  fallbackColorScheme,
+}: { fallbackColorScheme?: DefaultColorScheme } = {}) {
   const error = useRouteError();
   const data = useRouteLoaderData('root') as SiteLoader | undefined;
-  const options = (data?.config?.options ?? {}) as I18nOptions;
+  const options = (data?.config?.options ?? {}) as I18nOptions & {
+    default_color_scheme?: unknown;
+  };
+  const defaultColorScheme = fallbackColorScheme
+    ? normaliseColorScheme(options.default_color_scheme, fallbackColorScheme)
+    : undefined;
   return (
     <Document
       config={data?.config}
@@ -44,6 +58,7 @@ export function ErrorBoundary() {
       baseurl={data?.BASE_URL}
       lang={htmlLang(options)}
       dir={htmlDir(options)}
+      defaultColorScheme={defaultColorScheme}
     >
       <main className="article-grid subgrid-gap col-screen">
         <article className="article" lang="en">

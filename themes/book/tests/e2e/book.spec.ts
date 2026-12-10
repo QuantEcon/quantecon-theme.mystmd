@@ -163,8 +163,132 @@ test.describe('colour scheme', () => {
     await expect(page.locator('html')).toHaveClass(/\bdark\b/);
     await page.getByRole('button', { name: 'Toggle dark mode' }).click();
     await expect(page.locator('html')).toHaveClass(/\blight\b/);
-    expect(await page.evaluate(() => localStorage.getItem('myst:theme'))).toBe('light');
+    await expect(page.locator('html')).toHaveAttribute('data-color-scheme', 'light');
+    // The choice under upstream's key, and nothing else.
+    expect(await storage(page)).toEqual({ 'myst:theme': 'light' });
     expect(errors).toEqual([]);
     await ctx.close();
   });
+
+  test("a myst:theme stored by upstream's toggle is the reader's choice, and wins over the default", async ({
+    browser,
+  }) => {
+    // As a reader of a lecture site on the same origin, whose theme runs
+    // upstream's code, left it (#373). The OS agrees with the book's default,
+    // so only the stored choice can make the page dark.
+    const ctx = await browser.newContext({ colorScheme: 'light' });
+    await ctx.addInitScript(() => {
+      if (!sessionStorage.getItem('seeded')) {
+        sessionStorage.setItem('seeded', '1');
+        localStorage.setItem('myst:theme', 'dark');
+      }
+    });
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    await page.goto('/ch-one/');
+    await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+    await expect(page.locator('html')).toHaveAttribute('data-color-scheme', 'dark');
+    // A new choice with the toggle replaces it, and the next page keeps it.
+    await page.getByRole('button', { name: 'Toggle dark mode' }).click();
+    await expect(page.locator('html')).toHaveClass(/\blight\b/);
+    expect(await storage(page)).toEqual({ 'myst:theme': 'light' });
+    await page.goto('/ch-two/');
+    await expect(page.locator('html')).toHaveClass(/\blight\b/);
+    expect(errors).toEqual([]);
+    await ctx.close();
+  });
+
+  test('with the inline loader not run, the page takes its scheme when it hydrates', async ({ browser }) => {
+    // As where a content security policy refuses inline scripts: the loader's
+    // element is there, but it does nothing, so the page arrives with no
+    // scheme on <html>, and Document puts it there.
+    const ctx = await browser.newContext({ colorScheme: 'light' });
+    await ctx.addInitScript(() => localStorage.setItem('myst:theme', 'dark'));
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    let disabled = 0;
+    await page.route('**/ch-one/', async (route) => {
+      const response = await route.fetch();
+      const body = (await response.text()).replace(
+        '<script>(function(){var d=document.documentElement',
+        () => {
+          disabled++;
+          return '<script>if(0)(function(){var d=document.documentElement';
+        },
+      );
+      await route.fulfill({ response, body });
+    });
+    await page.goto('/ch-one/');
+    expect(disabled).toBe(1);
+    await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+    await expect(page.locator('html')).toHaveAttribute('data-color-scheme', 'dark');
+    await page.getByRole('button', { name: 'Toggle dark mode' }).click();
+    await expect(page.locator('html')).toHaveClass(/\blight\b/);
+    expect(errors).toEqual([]);
+    await ctx.close();
+  });
+
+  test('a myst:theme that is not light or dark is no choice: the default applies', async ({ browser }) => {
+    // Auto is stored as no value, so not even `auto` counts.
+    const ctx = await browser.newContext({ colorScheme: 'dark' });
+    await ctx.addInitScript(() => localStorage.setItem('myst:theme', 'auto'));
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    await page.goto('/ch-one/');
+    await expect(page.locator('html')).toHaveClass(/\blight\b/);
+    await expect(page.locator('html')).toHaveAttribute('data-color-scheme', 'light');
+    expect(errors).toEqual([]);
+    await ctx.close();
+  });
+
+  for (const [name, setup, scheme] of [
+    ['no choice', () => {}, 'light'],
+    ['a choice of dark', () => localStorage.setItem('myst:theme', 'dark'), 'dark'],
+    [
+      'storage blocked',
+      () =>
+        Object.defineProperty(window, 'localStorage', {
+          get() {
+            throw new DOMException('storage is blocked', 'SecurityError');
+          },
+        }),
+      'light',
+    ],
+  ] as const) {
+    test(`no flash: the scheme is on <html> before first paint, and stays (${name})`, async ({ browser }) => {
+      const ctx = await browser.newContext({ colorScheme: 'dark' });
+      await ctx.addInitScript(setup);
+      // Every change to <html>'s class, with when it happened.
+      await ctx.addInitScript(() => {
+        const log: { t: number; cls: string }[] = [];
+        (window as any).__schemeLog = log;
+        new MutationObserver((records) => {
+          for (const r of records) {
+            if (r.target === document.documentElement) {
+              log.push({ t: performance.now(), cls: document.documentElement.className });
+            }
+          }
+        }).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'] });
+      });
+      const page = await ctx.newPage();
+      const errors = watchErrors(page);
+      await page.goto('/ch-one/', { waitUntil: 'networkidle' });
+      const { log, paint } = await page.evaluate(() => ({
+        log: (window as any).__schemeLog as { t: number; cls: string }[],
+        paint: performance.getEntriesByType('paint').find((e) => e.name === 'first-paint')?.startTime,
+      }));
+      // Set by the loader before the first paint, and never changed after:
+      // hydration agrees with it.
+      expect(log.map((e) => e.cls)).toEqual([scheme]);
+      expect(paint).toBeDefined();
+      expect(log[0].t).toBeLessThan(paint!);
+      expect(errors).toEqual([]);
+      await ctx.close();
+    });
+  }
 });
+
+/** Everything in storage: the reader's choice under `myst:theme`, and nothing else. */
+function storage(page: Page) {
+  return page.evaluate(() => Object.fromEntries(Object.keys(localStorage).map((k) => [k, localStorage.getItem(k)])));
+}

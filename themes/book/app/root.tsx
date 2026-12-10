@@ -30,9 +30,7 @@ import { normalizeBaseurl } from '@quantecon/theme-common/seo';
 import { BOOK_RENDERERS } from './renderers';
 import { MASTHEAD_HEIGHT } from './components/BookShell';
 import type { BookOptions } from './types';
-// Upstream's error page, in the shared Document so its head links carry the
-// base URL.
-export { ErrorBoundary } from '@quantecon/theme-common/components/ErrorBoundary';
+import { ErrorBoundary as SharedErrorBoundary } from '@quantecon/theme-common/components/ErrorBoundary';
 export { shouldRevalidate } from '@quantecon/theme-common/revalidate';
 
 const RENDERERS: NodeRenderers = mergeRenderers([
@@ -94,14 +92,20 @@ function createSearch(index: MystSearchIndex): ISearch {
   });
 }
 
+// Upstream's error page, in the shared Document so its head links carry the
+// base URL, and in the book's default colour scheme, light unless the book
+// says otherwise, as App below.
+export function ErrorBoundary() {
+  return <SharedErrorBoundary fallbackColorScheme="light" />;
+}
+
 export default function App() {
   const { config, CONTENT_CDN_PORT, STATIC_BUILD, BASE_URL } = useLoaderData<SiteLoader>();
   const searchFactory = useCallback((index: MystSearchIndex) => createSearch(index), []);
   const options: BookOptions = (config as any)?.options ?? {};
   // Light unless the book says otherwise: figures are drawn for white paper.
-  const scheme = options.default_color_scheme
-    ? normaliseColorScheme(options.default_color_scheme)
-    : 'light';
+  // A value that is not light, dark or system also gives light, with a warning.
+  const scheme = normaliseColorScheme(options.default_color_scheme, 'light');
 
   return (
     <SearchFactoryProvider factory={searchFactory}>

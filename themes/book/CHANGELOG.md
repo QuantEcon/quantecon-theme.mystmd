@@ -41,6 +41,24 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   `server/` and `renderer/` are byte for byte the same
   ([#372](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/372))
   ([#386](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/386)).
+- The reader's colour-scheme choice stays under `myst:theme`, as `light` or
+  `dark`, the key upstream's toggle reads and writes, so a choice made on a
+  lecture site on the same origin is the reader's choice in the book too, and
+  wins over its default. The book stores only what the reader picks with the
+  toggle, never a scheme the operating system picks. Upstream's code, which
+  the lecture theme runs while it sets no default, does store the operating
+  system's switches there, so a reader may arrive with one of those: the
+  accepted cost of sharing the key. See `docs/dark-mode.md`
+  ([#373](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/373))
+  ([#389](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/389)).
+- A colour-scheme choice made in another tab, with the book's toggle or
+  upstream's, applies at once to the pages open in the others. A page whose
+  inline colour-scheme script did not run, blocked by a content security
+  policy, say, takes its scheme when it hydrates, rather than staying in the
+  light styles whatever the reader chose and the site default
+  ([#373](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/373))
+  ([#389](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/389)).
+
 
 ### Fixed
 
@@ -56,6 +74,12 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   `/myst-theme.css`, which is built from the configuration, is left out
   ([#235](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/235),
   [#367](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/367)).
+- An invalid `default_color_scheme`, such as `ligth`, gives the documented
+  default, light, and a warning on the `myst start` or `myst build --html`
+  output and in the browser's console. It used to become `system` without a
+  word, so a typo for light opened dark on a dark system
+  ([#373](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/373))
+  ([#389](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/389)).
 
 ## [0.1.0] - unreleased
 
