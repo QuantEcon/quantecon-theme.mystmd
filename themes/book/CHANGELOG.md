@@ -94,6 +94,12 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   ([#327](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/327)).
 - Margin notes open with a clay ▸ and show their hairline in the gutter;
   below 1080px they sit in the column as a filled box with a clay rule ([#327](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/327)).
+- The masthead's search is the field the Manuscript design draws: a
+  magnifier, the word "Search" and the shortcut that opens the dialog, ⌘K on
+  a Mac and Ctrl K elsewhere. The design's `/` key is not bound: a
+  single-key shortcut would need a way to turn it off (WCAG 2.1.4). Below
+  980px the field falls back to the masthead icon, and a long breadcrumb now
+  ends in an ellipsis instead of running over the field ([#328](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/328)).
 
 ### Fixed
 

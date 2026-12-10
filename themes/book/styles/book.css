@@ -143,24 +143,49 @@ body.qb-body {
 .qb-masthead__spacer {
   flex: 1;
 }
-/* The shared Search trigger, restyled as a masthead icon. */
+/* The shared Search trigger as the design's chapter.html draws it
+   (`.masthead__search`): a field with a magnifier and the word "Search". Its
+   key hint is the shortcut that opens the dialog, ⌘K on a Mac and Ctrl K
+   elsewhere, not the design's `/`: a single-key shortcut must be one a reader
+   can turn off or remap (WCAG 2.1.4). Below 980px, where the design drops the
+   field, it falls back to a masthead icon (Responsive). */
 .qb-masthead__search .myst-search-bar {
-  display: grid;
-  place-items: center;
-  width: 34px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   height: 34px;
+  min-width: 180px;
+  padding: 0 12px;
   border-radius: 8px;
   border: 1px solid var(--qb-rule);
   background: var(--qb-paper-2);
-  color: var(--qb-ink-soft);
+  /* `muted`, not the design's `faint`: the label is read, and `faint` is
+     2.99:1 on this ground in light, under WCAG AA (4.5:1) for 13px text;
+     `muted` is 4.69:1 (5.58:1 in dark). */
+  color: var(--qb-muted);
+  font-family: var(--qb-font-body);
+  font-size: 13px;
+  line-height: 1;
 }
 .qb-masthead__search .myst-search-bar:hover {
   background: var(--qb-paper-3);
+  /* `muted` is 4.36:1 on the hovered ground in light, under AA; `ink-soft`
+     is 9.74:1 (9.14:1 in dark). The key keeps its own paper ground. */
+  color: var(--qb-ink-soft);
 }
-.qb-masthead__search .myst-search-bar svg {
-  width: 16px;
-  height: 16px;
-  opacity: 1;
+.qb-masthead__search .myst-search-bar__icon {
+  flex-shrink: 0;
+}
+.qb-masthead__search .myst-search-bar__key {
+  margin-left: auto;
+  padding: 1px 5px;
+  border: 1px solid var(--qb-rule);
+  border-radius: 4px;
+  background: var(--qb-paper);
+  color: var(--qb-muted);
+  font-family: var(--qb-font-mono);
+  font-size: 11px;
+  line-height: 1.4;
 }
 .qb-ico-sun,
 .dark .qb-ico-moon {
@@ -189,6 +214,12 @@ body.qb-body {
   align-items: center;
   min-width: 0;
 }
+/* Short of room, the chapter and section crumbs give way and the part crumb
+   keeps its label: that is a word or two ("Part II", "Chapters"), which cut
+   short reads as nothing. Its button's 24vw cap still bounds a long one. */
+.qb-crumb--part {
+  flex-shrink: 0;
+}
 .qb-crumb__sep {
   color: var(--qb-faint);
   font-size: 15px;
@@ -210,6 +241,10 @@ body.qb-body {
   cursor: pointer;
   white-space: nowrap;
   max-width: 24vw;
+  /* Lets the crumb narrow below its label's width, which then ends in an
+     ellipsis, so a long title gives way to the search field rather than
+     running over the next crumb and the field. */
+  min-width: 0;
 }
 .qb-crumb__btn .qb-num {
   min-width: 0;
@@ -1720,8 +1755,25 @@ details.qb-env[open] > summary::after {
 }
 
 /* ---------- Responsive ---------- */
-/* Search stays at every width: the design hides its wide search box below
-   980px, but here it is an icon, so phones and tablets keep it. */
+/* Search stays at every width: below 980px, where the design hides its
+   field, the trigger becomes a masthead icon, so phones and tablets keep it. */
+@media (max-width: 979px) {
+  .qb-masthead__search .myst-search-bar {
+    justify-content: center;
+    width: 34px;
+    min-width: 0;
+    padding: 0;
+    color: var(--qb-ink-soft);
+  }
+  .qb-masthead__search .myst-search-bar__icon {
+    width: 16px;
+    height: 16px;
+  }
+  .qb-masthead__search .myst-search-bar__label,
+  .qb-masthead__search .myst-search-bar__key {
+    display: none;
+  }
+}
 @media (max-width: 900px) {
   .qb-crumb__btn {
     max-width: 42vw;

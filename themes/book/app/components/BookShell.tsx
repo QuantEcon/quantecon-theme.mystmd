@@ -183,7 +183,7 @@ export function BookShell({
         <div className="qb-masthead__spacer" />
         {!options.hide_search && (
           <div className="qb-masthead__search">
-            <Search />
+            <Search trigger="field" />
           </div>
         )}
         <ThemeToggle />
