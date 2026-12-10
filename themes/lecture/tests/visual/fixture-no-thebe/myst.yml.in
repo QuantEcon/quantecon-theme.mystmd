@@ -30,6 +30,9 @@ site:
   title: QE Theme No-Thebe Fixture
   template: __THEME__
   options:
+    # Opens light whatever the reader's operating system prefers, asserted
+    # in theme.spec.ts ("Colour scheme"). The main fixture leaves it unset.
+    default_color_scheme: light
     # Social meta, asserted in theme.spec.ts ("social-meta"). `site_url`
     # feeds og:url; myst's own `site.domains` never reaches the theme's manifest.
     site_url: https://example.org

@@ -1,4 +1,5 @@
 import { test, expect, Locator, Page } from "@playwright/test";
+import { expectKatexDelivered } from "./katex-delivery";
 
 /**
  * Full-page visual snapshots of the fixture, one per rendering surface.
@@ -547,6 +548,28 @@ test.describe("Meta/SEO and notebook output", () => {
     );
   });
 
+  // sitemap.xml and robots.txt take the same `site_url` as the canonical link,
+  // not the request's own origin (on a static build, the renderer's), and list
+  // pages in the trailing-slash form: every entry is its page's canonical href.
+  test("sitemap-and-robots-from-site-url", async ({ page, request }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chrome", "not viewport-dependent");
+    const sitemap = await (await request.get(`${noThebeBase}/sitemap.xml`)).text();
+    const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+    expect(locs).toEqual([
+      "https://example.org/",
+      "https://example.org/notebook/",
+      "https://example.org/outline/",
+    ]);
+    expect(sitemap).toContain('href="https://example.org/sitemap_style.xsl"');
+    for (const path of ["/", "/notebook"]) {
+      await page.goto(`${noThebeBase}${path}`, { waitUntil: "domcontentloaded" });
+      const canonical = await page.locator('head link[rel="canonical"]').getAttribute("href");
+      expect(locs, `the sitemap lists ${path} by its canonical href`).toContain(canonical);
+    }
+    const robots = await (await request.get(`${noThebeBase}/robots.txt`)).text();
+    expect(robots).toMatch(/^Sitemap: https:\/\/example\.org\/sitemap\.xml$/m);
+  });
+
   // A site that sets no `site_url` emits neither, as Sphinx emits nothing
   // without `html_baseurl`. The main fixture sets none.
   test("no-canonical-without-site-url", async ({ page }, testInfo) => {
@@ -554,6 +577,41 @@ test.describe("Meta/SEO and notebook output", () => {
     await page.goto("/features", { waitUntil: "domcontentloaded" });
     await expect(page.locator('head link[rel="canonical"]')).toHaveCount(0);
     await expect(meta(page, 'property="og:url"')).toHaveCount(0);
+  });
+
+  // `<link rel="prev">` / `<link rel="next">` through both page routes, on the
+  // fixture whose toc numbers its titles: the home page (routes/_index.tsx)
+  // and a lecture page (routes/$.tsx) each name a numbered neighbour, and the
+  // number comes only from the project headings the route passes (the footer
+  // links drop it). The titles are the contents sidebar's labels; outline.md
+  // stays top-level and unnumbered. The notebook's prev is the home page,
+  // titled with the project's title rather than intro.md's own heading. Hrefs
+  // stay root-relative although this fixture sets `site_url`. The main
+  // fixture's links, and that each href loads without a redirect, are checked
+  // on the static build (static.spec.ts).
+  test("prev-next-numbered", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chrome", "not viewport-dependent");
+    const NOTEBOOK = { href: "/notebook/", title: "1. Notebook outputs" };
+    const HOME = { href: "/", title: "QuantEcon Theme — No-Thebe Fixture" };
+    const OUTLINE = { href: "/outline/", title: "Outline page" };
+    const cases = [
+      { path: "/", prev: undefined, next: NOTEBOOK },
+      { path: "/notebook", prev: HOME, next: OUTLINE },
+      { path: "/outline", prev: NOTEBOOK, next: undefined },
+    ];
+    for (const { path, prev, next } of cases) {
+      await page.goto(`${noThebeBase}${path}`, { waitUntil: "domcontentloaded" });
+      for (const [rel, expected] of Object.entries({ prev, next })) {
+        const link = page.locator(`head link[rel="${rel}"]`);
+        if (!expected) {
+          await expect(link, `no ${rel} on ${path}`).toHaveCount(0);
+          continue;
+        }
+        await expect(link, `one ${rel} on ${path}`).toHaveCount(1);
+        await expect(link, `${rel} href on ${path}`).toHaveAttribute("href", expected.href);
+        await expect(link, `${rel} title on ${path}`).toHaveAttribute("title", expected.title);
+      }
+    }
   });
 
   // A cell's stderr stream is folded behind a "Code warnings" disclosure,
@@ -1109,6 +1167,193 @@ test.describe("Multilingual editions", () => {
   });
 });
 
+/**
+ * The colour scheme a page opens in. The main fixture leaves
+ * `default_color_scheme` unset, so it follows the operating system through
+ * upstream's own loader; the no-thebe fixture sets `light`, so it opens light
+ * whatever the operating system prefers, while the toggle and a stored choice
+ * still win. Each test starts with empty storage, in a fresh context.
+ */
+test.describe("Colour scheme", () => {
+  const noThebeBase = `http://localhost:${process.env.NO_THEBE_PORT || "3112"}`;
+  const scheme = (page: Page) =>
+    page.evaluate(() => {
+      const c = document.documentElement.classList;
+      return c.contains("dark") ? "dark" : c.contains("light") ? "light" : "(none)";
+    });
+  const stored = (page: Page) => page.evaluate(() => localStorage.getItem("myst:theme"));
+  const toggle = (page: Page) => page.getByRole("button", { name: "Change contrast" });
+
+  /**
+   * Records, from inside the page, every scheme the root element carries from
+   * the moment one is first set: whether that was before the body was parsed
+   * (the blocking loader in the head), the scheme at DOMContentLoaded, and the
+   * sequence of distinct schemes after it, so a flash of the other scheme, or
+   * of none, on the way to hydration shows as an entry of its own. Read at
+   * DOMContentLoaded for the same reason as the FOUC guard's sampler
+   * (fouc.spec.ts).
+   */
+  const recordScheme = (page: Page) =>
+    page.addInitScript(() => {
+      const log = {
+        beforeBody: null as boolean | null,
+        atLoaded: null as string | null,
+        seen: [] as string[],
+      };
+      (window as any).__qeScheme = log;
+      const read = () => {
+        const c = document.documentElement?.classList;
+        return c?.contains("dark") ? "dark" : c?.contains("light") ? "light" : "";
+      };
+      // Before any scheme is set, a root with neither class is the page not
+      // yet styled. After one, it is a frame in the default (light) styles,
+      // a flash, so it is an entry of its own.
+      const note = () => {
+        const s = read() || (log.seen.length > 0 ? "(none)" : "");
+        if (!s) return;
+        if (log.beforeBody === null) log.beforeBody = !document.body;
+        if (log.seen[log.seen.length - 1] !== s) log.seen.push(s);
+      };
+      new MutationObserver(note).observe(document, {
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["class"],
+      });
+      document.addEventListener(
+        "DOMContentLoaded",
+        () => {
+          note();
+          log.atLoaded = read();
+        },
+        { once: true }
+      );
+    });
+  const record = async (page: Page) => {
+    await page.waitForFunction(() => (window as any).__qeScheme?.atLoaded !== null);
+    return page.evaluate(
+      () => (window as any).__qeScheme as { beforeBody: boolean; atLoaded: string; seen: string[] }
+    );
+  };
+
+  test.describe("unset, under a dark operating system", () => {
+    test.use({ colorScheme: "dark" });
+    test("color-scheme-unset-dark", async ({ page }) => {
+      await page.goto("/features", { waitUntil: "domcontentloaded" });
+      expect(await scheme(page)).toBe("dark");
+      await settle(page);
+      expect(await scheme(page)).toBe("dark");
+    });
+  });
+
+  test.describe("unset, under a light operating system", () => {
+    test.use({ colorScheme: "light" });
+    test("color-scheme-unset-light", async ({ page }) => {
+      await page.goto("/features", { waitUntil: "domcontentloaded" });
+      expect(await scheme(page)).toBe("light");
+      await settle(page);
+      expect(await scheme(page)).toBe("light");
+    });
+  });
+
+  test.describe("set to light, under a dark operating system", () => {
+    test.use({ colorScheme: "dark" });
+
+    test("color-scheme-default-light", async ({ page }) => {
+      await recordScheme(page);
+      await page.goto(`${noThebeBase}/outline`, { waitUntil: "domcontentloaded" });
+      const first = await record(page);
+      expect(first.atLoaded, "at DOMContentLoaded").toBe("light");
+      expect(first.beforeBody, "set by the loader in the head").toBe(true);
+      await settle(page);
+      expect(await scheme(page)).toBe("light");
+      // Light throughout, with no dark frame before or after hydration.
+      expect((await record(page)).seen).toEqual(["light"]);
+      // The site default is not stored as though the reader had chosen it.
+      expect(await stored(page)).toBeNull();
+
+      // The toggle still switches, and the reader's choice is kept.
+      await toggle(page).click();
+      await expect.poll(() => scheme(page)).toBe("dark");
+      await expect.poll(() => stored(page)).toBe("dark");
+      await page.reload({ waitUntil: "domcontentloaded" });
+      const again = await record(page);
+      expect(again.atLoaded, "after a reload").toBe("dark");
+      await settle(page);
+      expect(await scheme(page)).toBe("dark");
+      expect((await record(page)).seen).toEqual(["dark"]);
+    });
+  });
+
+  test.describe("set to light, with a stored choice", () => {
+    test.use({ colorScheme: "light" });
+
+    test("color-scheme-stored-wins", async ({ page }) => {
+      // Stored before the first load, as a choice from an earlier visit would be.
+      await page.addInitScript(() => {
+        try {
+          localStorage.setItem("myst:theme", "dark");
+        } catch {
+          // about:blank has no storage
+        }
+      });
+      await recordScheme(page);
+      await page.goto(`${noThebeBase}/outline`, { waitUntil: "domcontentloaded" });
+      expect((await record(page)).atLoaded).toBe("dark");
+      await settle(page);
+      expect(await scheme(page)).toBe("dark");
+      expect((await record(page)).seen).toEqual(["dark"]);
+    });
+  });
+
+  /**
+   * In dark mode the content's images sit on white: figures, plots and
+   * diagrams are drawn for a white page, and the fixture's drawing is black
+   * on a transparent background. The theme's own images keep theirs.
+   */
+  test("figures-on-white-in-dark", async ({ page }) => {
+    const background = (locator: Locator) =>
+      locator.evaluate((el) => getComputedStyle(el).backgroundColor);
+    const white = "rgb(255, 255, 255)";
+    const none = "rgba(0, 0, 0, 0)";
+    const figure = page.locator(".article figure img");
+    const directive = page.getByAltText("An image drawn for a white page", { exact: true });
+    const markdown = page.getByAltText("A markdown image drawn for a white page", { exact: true });
+    const logo = page.getByAltText("QuantEcon Logo (dark-mode)", { exact: true });
+    const toolbarLogo = page.locator('a[href="https://quantecon.org/"] img');
+
+    await page.goto(`${noThebeBase}/outline`, { waitUntil: "domcontentloaded" });
+    await settle(page);
+    // Light: no ground is added.
+    expect(await background(figure)).toBe(none);
+
+    await toggle(page).click();
+    await expect.poll(() => scheme(page)).toBe("dark");
+    expect(await background(figure), "a figure").toBe(white);
+    expect(await background(directive), "an image directive").toBe(white);
+    expect(await background(markdown), "a markdown image").toBe(white);
+    expect(await background(logo), "the outline's dark-mode logo").toBe(none);
+    expect(await background(toolbarLogo), "the toolbar logo").toBe(none);
+
+    // A plot output; the choice made above carries to the next page.
+    await page.goto(`${noThebeBase}/notebook`, { waitUntil: "domcontentloaded" });
+    await settle(page);
+    expect(await scheme(page)).toBe("dark");
+    const plot = page.locator("[data-name='outputs-container'] img").first();
+    await expect(plot).toHaveCount(1);
+    expect(await background(plot), "a plot output").toBe(white);
+
+    // The licence badge in the site footer, on the main fixture, which has one.
+    await page.goto("/features", { waitUntil: "domcontentloaded" });
+    await page.evaluate(() => {
+      document.documentElement.classList.remove("light");
+      document.documentElement.classList.add("dark");
+    });
+    const badge = page.locator(".qe-site-footer img");
+    await expect(badge).toHaveCount(1);
+    expect(await background(badge), "the footer's licence badge").toBe(none);
+  });
+});
+
 test.describe("Landing-page table of contents", () => {
   // The `{tableofcontents}` on the no-thebe fixture's home page, rebuilt from
   // the site manifest by ProjectTOCBlock (app/components/ProjectTOC.tsx) to
@@ -1316,5 +1561,14 @@ test.describe("Long cells", () => {
       expect(await height(body(longInput))).toBe(await fullHeight(body(longInput)));
       await expect(longInput.locator(".qe-collapse__bar")).toBeHidden();
     });
+  });
+});
+
+// KaTeX's stylesheet and fonts, served from the theme's own build
+// (packages/common/katex.ts); see tests/visual/katex-delivery.ts.
+test.describe("Maths", () => {
+  test("katex-delivered", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chrome", "not viewport-dependent");
+    await expectKatexDelivered(page, "/features");
   });
 });
