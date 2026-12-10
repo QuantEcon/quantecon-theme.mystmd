@@ -7,11 +7,36 @@ The page chrome, matched to the deployed Sphinx lecture sites.
 A fixed 50px toolbar. On the left: the contents-drawer toggle, a Home link to
 the site root, and the QuantEcon logo, which links to quantecon.org. On the
 right: the search trigger, the full-screen toggle, the font-size control, the
-dark-mode toggle, downloads, and — each only when the site configures it — the
-live-compute control, the launch button and the language switcher, with a
-GitHub link beside them. The toolbar carries no site title. Below `md` the
-full-screen toggle and the font-size control are hidden, and downloads, launch
-and GitHub move into an overflow menu.
+dark-mode toggle, and — each only when it is configured — downloads (when the
+project or the page declares any), the live-compute control, the launch button
+and the language switcher, with a GitHub link beside them. The toolbar carries
+no site title. Below `md` the full-screen toggle is hidden, and downloads,
+launch, GitHub and the font-size control move into an overflow menu.
+`hide_search: true` (site-wide or on a page) removes the search trigger and its
+Ctrl+K (⌘K on a Mac) shortcut.
+
+The font-size control has three steps for the root size: `0.9rem`, the
+browser's own size and `1.1rem`, so a reader's browser text-size setting still
+applies. The choice is kept in the browser's `localStorage`
+(`quantecon:font-size`) and applies on every page of the site and on later
+visits, from the first paint; choosing the middle step again clears it. The
+key is per origin, not per site: lecture sites served from one origin under
+different paths (project sites on one GitHub Pages host, say) share one choice,
+while sites on different subdomains do not. It holds a step name, `small` or
+`large`, not a size. Renaming the key would reset every reader's choice unless
+the head script also read the old one. In the overflow menu its two steps are
+menu items, which the arrow keys reach.
+
+"Download PDF", beside downloads on the toolbar and in the overflow menu below
+`md`, prints the page; the browser's print dialog saves it as a PDF, which is
+how the Sphinx lecture sites offer a PDF of the page. Unlike downloads it needs
+no configuration and is on every page, though not without JavaScript, which it
+needs to open the dialog. On paper the page is its content: the toolbar, the
+contents drawer, the "On this page" outline, the back-to-top link and any open
+menu or tooltip are left out, code and text outputs wrap rather than scroll,
+and the site footer, with its licence notice, closes the page. It prints in
+the light scheme whatever the reader's, from the button or the browser's own
+print, as paper is white.
 
 Below the toolbar, the page header carries the title, the author line, the
 translator credit and the "Last changed" control, above a QuantEcon blue rule.
@@ -21,7 +46,30 @@ translator credit and the "Last changed" control, above a QuantEcon blue rule.
 The site table of contents is an off-canvas drawer, toggled from the header. It
 is built on the native Popover API, so it opens without JavaScript and closes
 when the search dialog opens. `hide_toc: true` (site-wide or on a page) removes
-it and its toggle.
+it and its toggle. When the page being read is listed in the drawer, its entry
+is marked `aria-current="page"` and shown at full opacity, one weight step
+heavier than the entries beside it, and opening the drawer scrolls it into
+view. The home page, which the drawer leaves out, and pages below the drawer's
+two levels get no mark, and no other entry is marked in their place.
+
+`persistent_sidebar: true` (site-wide) makes the drawer remember, in the
+browser's `localStorage` under `quantecon:sidebar`, whether the reader left it
+open. On viewports at least 1314px wide, the width from which the open drawer
+covers none of the reading column, it then opens already in place on the next
+page, and a click or text selection in the article no longer closes it: the
+toggle and Escape do. Opening search still closes it, without being remembered,
+so a lecture reached through search opens with the drawer in place. Below
+1314px the drawer behaves as without the option: it loads closed and closes at
+a click outside it. Without the option nothing is stored.
+
+The stored value is `"open"` or `"closed"`. `localStorage` belongs to the
+origin, not to the site, so every site on one origin that sets the option
+shares one remembered state: project sites under one GitHub Pages host
+(`<owner>.github.io/<repo>/`) open and close the drawer together. Renaming the
+key in a later release would lose every reader's saved choice. The option is
+read from `site.options` in `myst.yml` only; a page's front matter cannot set
+it, and `myst start` and `myst build --html` print a warning naming any page
+that tries.
 
 ## "On this page"
 
@@ -43,6 +91,23 @@ not marked — exactly one entry is marked at a time.
 On a landing page that carries a `{tableofcontents}` directive, the TOC's
 section titles are headings too, so they are listed here and can be linked to
 by fragment.
+
+Each entry, at every level, has a "Copy link to section" button at the end of
+its row, like the clipboard icon in the Sphinx panel. It appears while the
+entry is hovered and while it has keyboard focus; unlike the Sphinx icon, it is
+reached with Tab from the entry's link. It copies the address the reader is on
+with that entry's `#anchor` in place of any fragment, so a base path and the
+trailing slash a static host adds are kept; a query string is dropped, as the
+Sphinx icon drops it. For 1.5 seconds afterwards the icon
+shows a tick, or a cross if the browser refused the copy, and screen readers
+announce either outcome. Copying does not scroll the page, change the address
+or change the marked entry. The button sits over the end of the entry's last
+line and takes no room, so no entry moves; where that line runs to the edge of
+the panel, its last few characters are hidden while the button shows. Like the
+outline itself, the button is shown only from 1280px, and only to a pointer
+that can hover or to the keyboard. A touch-only screen that wide, such as a
+tablet in landscape, has no hover to show it; how it should show there is an
+open question.
 
 ## Landing-page table of contents
 

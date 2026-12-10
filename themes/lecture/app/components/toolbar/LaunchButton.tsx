@@ -6,7 +6,11 @@ import type { TemplateOptions } from '~/types';
 import { buildColabUrl, type LaunchConfig } from './launchUrls';
 import { Tooltip } from '@quantecon/theme-common/components/Tooltip';
 
-export function LaunchButton({ size, showLabel }: { size: number; showLabel?: boolean }) {
+/**
+ * The Colab URL for the current page, or null when the site configures no
+ * launch. Used by the toolbar control below and by MobileActionsMenu.
+ */
+export function useLaunchUrl(): string | null {
   const page = usePage();
   const launchOptions: TemplateOptions =
     (useSiteManifest() as SiteManifest & TemplateOptions)?.options ?? {};
@@ -38,6 +42,13 @@ export function LaunchButton({ size, showLabel }: { size: number; showLabel?: bo
     dir: launch_notebook_dir,
     sourceDir: launch_notebook_source_dir,
   };
+  return buildColabUrl(location, config);
+}
+
+/** The toolbar's Launch control, from `md` up; below it, MobileActionsMenu. */
+export function LaunchButton({ size }: { size: number }) {
+  const href = useLaunchUrl();
+  if (!href) return null;
 
   // The tooltip merges onto the anchor (`asChild`) rather than rendering its
   // own trigger inside it -- see Tooltip.tsx and the GitHubButton for the
@@ -45,14 +56,13 @@ export function LaunchButton({ size, showLabel }: { size: number; showLabel?: bo
   return (
     <Tooltip label="Launch notebook in Google Colab" asChild>
       <a
-        href={buildColabUrl(location, config)}
+        href={href}
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Launch notebook"
         className="flex items-center cursor-pointer"
       >
         <CirclePlay className="opacity-90 hover:scale-110" width={size} height={size} />
-        {showLabel && <span className="ms-2">Launch</span>}
       </a>
     </Tooltip>
   );

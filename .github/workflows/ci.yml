@@ -10,6 +10,8 @@ jobs:
   build:
     name: Build & Typecheck
     runs-on: ubuntu-latest
+    # Usually under two and a half minutes.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -52,11 +54,15 @@ jobs:
   # baselines by commenting /update-snapshots on the PR (update-snapshots.yml).
   visual:
     name: Visual regression (Chromium)
-    # Pinned: Playwright 1.60 cannot install browsers on ubuntu-latest, which is
-    # now Ubuntu 26.04. The -linux baselines were made on 24.04. Keep this job,
-    # the other Playwright job and update-snapshots.yml on the same image; move
-    # all three together when Playwright is bumped.
+    # Pinned to ubuntu-24.04, where the -linux baselines (the lecture's and
+    # the book's) were rendered. When the pin was set, at Playwright 1.60, it
+    # could not install its browsers on ubuntu-latest (Ubuntu 26.04). Keep the
+    # Playwright jobs here (`visual`, `fouc-guard`, `book`) and
+    # update-snapshots.yml on the same image, and move them together.
     runs-on: ubuntu-24.04
+    # Usually four or five minutes. `playwright install --with-deps` waits on
+    # the apt mirrors, which have held a Playwright job for over twenty.
+    timeout-minutes: 30
     permissions:
       contents: read
       pull-requests: write # daun/playwright-report-summary PR comment
@@ -68,7 +74,9 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Install mystmd CLI
-        run: npm install -g mystmd
+        # The version .github/mystmd/package.json pins, or the step fails;
+        # Dependabot bumps it. See .github/mystmd/install.sh.
+        run: bash .github/mystmd/install.sh
       # Builds the candidate theme from this branch into .deploy/quantecon-theme.
       - name: Build theme template
         run: make build-theme
@@ -121,11 +129,14 @@ jobs:
 
   fouc-guard:
     name: FOUC guard (WebKit)
-    # Pinned: Playwright 1.60 cannot install browsers on ubuntu-latest, which is
-    # now Ubuntu 26.04. The -linux baselines were made on 24.04. Keep this job,
-    # the other Playwright job and update-snapshots.yml on the same image; move
-    # all three together when Playwright is bumped.
+    # Pinned to ubuntu-24.04, where the -linux baselines (the lecture's and
+    # the book's) were rendered. When the pin was set, at Playwright 1.60, it
+    # could not install its browsers on ubuntu-latest (Ubuntu 26.04). Keep the
+    # Playwright jobs here (`visual`, `fouc-guard`, `book`) and
+    # update-snapshots.yml on the same image, and move them together.
     runs-on: ubuntu-24.04
+    # Usually two minutes; the WebKit install's apt step has taken twenty.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -135,7 +146,9 @@ jobs:
       - run: npm ci
       # The visual harness serves the fixture through a live `myst start`.
       - name: Install mystmd CLI
-        run: npm install -g mystmd
+        # The version .github/mystmd/package.json pins, or the step fails;
+        # Dependabot bumps it. See .github/mystmd/install.sh.
+        run: bash .github/mystmd/install.sh
       # Builds the candidate theme from this branch into .deploy/quantecon-theme.
       - name: Build theme template
         run: make build-theme
@@ -153,13 +166,15 @@ jobs:
           path: themes/lecture/playwright-report/
           retention-days: 7
 
-  # The book theme (themes/book): behavioural Playwright tests on a static
-  # build of its fixture book, with the released mystmd. No pixel snapshots.
-  # Pinned to ubuntu-24.04: Playwright 1.60 cannot install its browsers on
-  # Ubuntu 26.04, which `ubuntu-latest` now is.
+  # The book theme (themes/book): behavioural Playwright tests and full-page
+  # pixel snapshots (`chromium-linux` baselines) on a static build of its
+  # fixture book, with the released mystmd. Pinned to ubuntu-24.04 with the
+  # other Playwright jobs (see `visual`).
   book:
     name: Book theme (Chromium)
     runs-on: ubuntu-24.04
+    # Usually two minutes; the browser install waits on apt, as in `visual`.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -168,7 +183,9 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Install mystmd CLI
-        run: npm install -g mystmd
+        # The version .github/mystmd/package.json pins, or the step fails;
+        # Dependabot bumps it. See .github/mystmd/install.sh.
+        run: bash .github/mystmd/install.sh
       - name: Build the book theme
         run: make build-book
       - name: Install Playwright Chromium
@@ -177,6 +194,16 @@ jobs:
         run: npm run test:e2e -w themes/book
         env:
           THEME_TEMPLATE: ${{ github.workspace }}/.deploy/quantecon-theme-book
+      # The pixel snapshots' actual, expected and diff images, by test. A
+      # missing `chromium-linux` baseline fails the run; its `-actual.png`
+      # here is the image to commit, rendered on this job's image.
+      - name: Upload the book's snapshot images
+        uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: book-test-results
+          path: themes/book/test-results/
+          retention-days: 7
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
@@ -195,6 +222,8 @@ jobs:
   manual:
     name: Manual theme
     runs-on: ubuntu-24.04
+    # Usually three minutes; the browser install waits on apt, as in `visual`.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -207,7 +236,9 @@ jobs:
       - name: Run the manual theme's unit tests
         run: npm run test:unit -w themes/manual
       - name: Install mystmd CLI
-        run: npm install -g mystmd
+        # The version .github/mystmd/package.json pins, or the step fails;
+        # Dependabot bumps it. See .github/mystmd/install.sh.
+        run: bash .github/mystmd/install.sh
       - name: Build the manual theme
         run: make build-manual
       - name: Serve the fixture's index page with myst start
