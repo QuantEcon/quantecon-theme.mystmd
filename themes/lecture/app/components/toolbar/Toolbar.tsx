@@ -6,6 +6,7 @@ import { SidebarToggle } from './SidebarToggle';
 import { QuantEconButton } from './QuantEconButton';
 import { ThemeButton } from './ThemeButton';
 import { DownloadsButton } from './DownloadButton';
+import { PrintButton, usePrintInLight } from './PrintButton';
 import { GitHubButton } from './GitHubButton';
 import { LaunchButton } from './LaunchButton';
 import { FullScreenButton } from './FullscreenButton';
@@ -28,10 +29,12 @@ export function Toolbar({
   hideSearch?: boolean;
 }) {
   const Link = useLinkProvider();
+  usePrintInLight();
   const iconSize = 20;
   return (
     <div
       className={classNames(
+        'qe-toolbar',
         'fixed top-0 left-0 right-0 z-[2] flex items-center justify-between h-[50px] px-3 lg:px-6',
         'bg-qetoolbar-light dark:bg-qetoolbar-dark',
         'border-b-[1px] border-qetoolbar-border'
@@ -88,6 +91,10 @@ export function Toolbar({
         </li>
         <li className="hidden md:block">
           <DownloadsButton size={iconSize} />
+        </li>
+        {/* `qe-print-slot`: hidden without JavaScript (styles/app.css). */}
+        <li className="qe-print-slot hidden md:block">
+          <PrintButton size={iconSize} />
         </li>
         {/* Portal target for the live-compute toggle (see ComputeToolbarSlot).
             `empty:hidden` keeps it from adding a gap on non-notebook pages. */}

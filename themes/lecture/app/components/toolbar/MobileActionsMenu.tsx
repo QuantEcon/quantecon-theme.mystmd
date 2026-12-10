@@ -1,5 +1,5 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
-import { CirclePlay, CloudDownload, EllipsisVertical } from 'lucide-react';
+import { CirclePlay, CloudDownload, EllipsisVertical, FileDown } from 'lucide-react';
 import classNames from 'classnames';
 import type { SiteAction } from 'myst-config';
 import { usePage } from '@quantecon/theme-common/components/PageProvider';
@@ -97,6 +97,20 @@ function LaunchMenuItem({ size, href }: { size: number; href: string | null }) {
   );
 }
 
+/**
+ * "Download PDF", the toolbar's button from `md` up (PrintButton.tsx): it
+ * prints the page, and the browser's print dialog saves it as a PDF. On every
+ * page, since it needs nothing from the project.
+ */
+function PrintMenuItem({ size }: { size: number }) {
+  return (
+    <DropdownMenu.Item className={rowClassName} onSelect={() => window.print()}>
+      <FileDown className="opacity-90 hover:scale-110" width={size} height={size} />
+      <span className="ms-2">Download PDF</span>
+    </DropdownMenu.Item>
+  );
+}
+
 /** No row without an edit URL: there would be nothing to open. */
 function EditMenuItem({ sizeClasses, editUrl }: { sizeClasses: string; editUrl: string | null }) {
   if (!editUrl) return null;
@@ -115,8 +129,8 @@ function EditMenuItem({ sizeClasses, editUrl }: { sizeClasses: string; editUrl: 
 }
 
 /**
- * Below `md`, the toolbar's Downloads, Launch and GitHub controls move into
- * this menu.
+ * Below `md`, the toolbar's Downloads, Launch, Download PDF and GitHub
+ * controls move into this menu.
  *
  * Every entry is a Radix menu item: Radix takes Tab inside the menu and moves
  * focus only between its own items (arrow keys, Home and End, typeahead), so
@@ -177,6 +191,7 @@ export function MobileActionsMenu({
               <div role="none" className="qe-launch-slot empty:hidden">
                 <LaunchMenuItem size={size} href={launchUrl} />
               </div>
+              <PrintMenuItem size={size} />
               <EditMenuItem sizeClasses={sizeClasses} editUrl={editUrl} />
               <FontScaleMenuItems size={size} className={rowClassName} />
             </div>
