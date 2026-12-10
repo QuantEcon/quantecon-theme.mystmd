@@ -574,8 +574,10 @@ test.describe("QuantEcon theme — visual regression", () => {
 test.describe("More actions menu", () => {
   const colab =
     "https://colab.research.google.com/github/QuantEcon/quantecon-theme.notebooks/blob/main/more-actions.ipynb";
+  // mystmd takes the edit path from the file it builds, and serve.sh builds
+  // each fixture from a working copy of its own, `.serve-<fixture>-<port>`.
   const editUrl =
-    /^https:\/\/github\.com\/QuantEcon\/quantecon-theme\.mystmd\/edit\/[^/]+\/themes\/lecture\/tests\/visual\/fixture\/more-actions\.md$/;
+    /^https:\/\/github\.com\/QuantEcon\/quantecon-theme\.mystmd\/edit\/[^/]+\/themes\/lecture\/tests\/visual\/(?:fixture|\.serve-fixture-\d+)\/more-actions\.md$/;
 
   /** Opens the page, with Launch's and Edit's destinations answered here. */
   async function open(page: Page) {
