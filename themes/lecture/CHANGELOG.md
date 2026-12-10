@@ -87,7 +87,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   [#364](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/364)).
 - **Each "On this page" entry has a "Copy link to section" button**, the
   clipboard icon the Sphinx lecture sites show in that panel. It copies the
-  page's address with the entry's `#anchor`, at every level from h2 to h4.
+  page's address with the entry's `#anchor`, at every level from h2 to h4,
+  without the page's query string, as the Sphinx icon does.
   Unlike the Sphinx icon it is a real button: it appears when its entry is
   hovered and when it has keyboard focus, it shows a tick after a copy and a
   cross when the browser refuses one, and a polite live region announces

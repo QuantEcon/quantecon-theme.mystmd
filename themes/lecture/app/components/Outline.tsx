@@ -271,6 +271,9 @@ function Entry({
   useEffect(() => () => window.clearTimeout(timer.current), []);
   const copy = async () => {
     const url = new URL(window.location.href);
+    // The page's address without its query string, as the Sphinx icon copies
+    // it: a query (a tracking parameter, say) is not the section's address.
+    url.search = '';
     url.hash = heading.id;
     let outcome: 'copied' | 'failed';
     try {

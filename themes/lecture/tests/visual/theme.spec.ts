@@ -532,6 +532,18 @@ test.describe("On this page outline", () => {
       await settle(page);
     });
 
+    test("outline-copy-link-drops-the-query", async ({ page }) => {
+      // The page's address without its query string, as the Sphinx icon
+      // copies it: a tracking parameter is not the section's address.
+      await page.goto(`${noThebeBase}/outline?utm_source=test`, { waitUntil: "domcontentloaded" });
+      await settle(page);
+      await link(page, "second-section").hover();
+      await button(page, "second-section").click();
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+        `${noThebeBase}/outline#second-section`
+      );
+    });
+
     test("outline-copy-link", async ({ page, context }) => {
       // Every entry, h4s included, has the control straight after its link.
       await expect(nav(page).locator("ul a")).toHaveCount(7);

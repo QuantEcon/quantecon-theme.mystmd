@@ -49,7 +49,8 @@ its row, like the clipboard icon in the Sphinx panel. It appears while the
 entry is hovered and while it has keyboard focus; unlike the Sphinx icon, it is
 reached with Tab from the entry's link. It copies the address the reader is on
 with that entry's `#anchor` in place of any fragment, so a base path and the
-trailing slash a static host adds are kept. For 1.5 seconds afterwards the icon
+trailing slash a static host adds are kept; a query string is dropped, as the
+Sphinx icon drops it. For 1.5 seconds afterwards the icon
 shows a tick, or a cross if the browser refused the copy, and screen readers
 announce either outcome. Copying does not scroll the page, change the address
 or change the marked entry. The button sits over the end of the entry's last
