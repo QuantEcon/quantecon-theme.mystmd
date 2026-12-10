@@ -98,8 +98,9 @@ type SitePathOptions = Pick<PageUrlInput, 'baseurl' | 'projectSlug' | 'indexSlug
  * from the router's path first.
  *
  * Returns the path the site serves the page at, with the base URL and a
- * trailing slash. The canonical link, og:url and the prev / next links all
- * name pages through this, so the two rules below apply to all of them.
+ * trailing slash. The canonical link, og:url, sitemap.xml's entries and the
+ * prev / next links all name pages through this, so the two rules below apply
+ * to all of them.
  *
  * The home page resolves to the project's root, also when it is named by the
  * index slug's own path (as older mystmd static exports rendered it): that URL
@@ -252,6 +253,46 @@ export function siteOrigin(siteUrl?: string, domains?: string[]): string | undef
   if (!host) return undefined;
   const h = host.trim().replace(/\/+$/, '');
   return /^https?:\/\//i.test(h) ? h : `https://${h}`;
+}
+
+export interface SiteRootInput {
+  /** The request's own origin (`getDomainFromRequest`), for a site that names none. */
+  requestOrigin: string;
+  /** The `site_url` option. */
+  siteUrl?: string;
+  /** `site.domains`, as `siteOrigin` takes it. */
+  domains?: string[];
+  /** The site's base URL (`BASE_URL`), with or without a trailing slash. */
+  baseurl?: string;
+}
+
+/**
+ * The site's root URL as the prefix sitemap.xml and robots.txt put before every
+ * path they name (each page, the sitemap's stylesheet, the `Sitemap:` line):
+ * the origin the canonical link takes, then the base URL, with no trailing
+ * slash.
+ *
+ * The origin is `siteOrigin`'s, else the request's own, which is all a site
+ * without `site_url` has. On a static build that request comes from the
+ * renderer, not a reader, so without `site_url` the two files name no real
+ * host. The base comes from the base URL, not from `site_url`, whose path
+ * `siteOrigin` drops: the same two sources as the canonical link, so every
+ * sitemap entry is its page's canonical href.
+ */
+export function siteRootUrl({ requestOrigin, siteUrl, domains, baseurl }: SiteRootInput): string {
+  return `${siteOrigin(siteUrl, domains) ?? requestOrigin}${normalizeBaseurl(baseurl) ?? ''}`;
+}
+
+/**
+ * sitemap.xml's entries: the paths `getSiteSlugs` lists, in the trailing-slash
+ * form the canonical link names each page by, since a host redirects the
+ * slashless form. `getSiteSlugs` names a project's home by its root (`''`, or
+ * `/<project>`), so the site root becomes `/`. No base URL here: `siteRootUrl`
+ * carries it, because `createSitemap` puts that one prefix before the
+ * stylesheet's href as well as each entry.
+ */
+export function sitemapPaths(paths: string[]): string[] {
+  return paths.map((path) => servedPath(path, {}));
 }
 
 const trim = (value: string): string => value.replace(/^\/+|\/+$/g, '');

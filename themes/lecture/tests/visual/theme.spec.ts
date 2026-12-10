@@ -1,4 +1,5 @@
 import { test, expect, Locator, Page } from "@playwright/test";
+import { expectKatexDelivered } from "./katex-delivery";
 
 /**
  * Full-page visual snapshots of the fixture, one per rendering surface.
@@ -545,6 +546,28 @@ test.describe("Meta/SEO and notebook output", () => {
       "href",
       "https://example.org/"
     );
+  });
+
+  // sitemap.xml and robots.txt take the same `site_url` as the canonical link,
+  // not the request's own origin (on a static build, the renderer's), and list
+  // pages in the trailing-slash form: every entry is its page's canonical href.
+  test("sitemap-and-robots-from-site-url", async ({ page, request }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chrome", "not viewport-dependent");
+    const sitemap = await (await request.get(`${noThebeBase}/sitemap.xml`)).text();
+    const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+    expect(locs).toEqual([
+      "https://example.org/",
+      "https://example.org/notebook/",
+      "https://example.org/outline/",
+    ]);
+    expect(sitemap).toContain('href="https://example.org/sitemap_style.xsl"');
+    for (const path of ["/", "/notebook"]) {
+      await page.goto(`${noThebeBase}${path}`, { waitUntil: "domcontentloaded" });
+      const canonical = await page.locator('head link[rel="canonical"]').getAttribute("href");
+      expect(locs, `the sitemap lists ${path} by its canonical href`).toContain(canonical);
+    }
+    const robots = await (await request.get(`${noThebeBase}/robots.txt`)).text();
+    expect(robots).toMatch(/^Sitemap: https:\/\/example\.org\/sitemap\.xml$/m);
   });
 
   // A site that sets no `site_url` emits neither, as Sphinx emits nothing
@@ -1281,5 +1304,14 @@ test.describe("Long cells", () => {
       expect(await height(body(longInput))).toBe(await fullHeight(body(longInput)));
       await expect(longInput.locator(".qe-collapse__bar")).toBeHidden();
     });
+  });
+});
+
+// KaTeX's stylesheet and fonts, served from the theme's own build
+// (packages/common/katex.ts); see tests/visual/katex-delivery.ts.
+test.describe("Maths", () => {
+  test("katex-delivered", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chrome", "not viewport-dependent");
+    await expectKatexDelivered(page, "/features");
   });
 });

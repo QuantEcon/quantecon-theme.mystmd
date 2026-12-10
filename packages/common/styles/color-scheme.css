@@ -1,0 +1,48 @@
+/*
+ * The shared colour-scheme toggle (components/ColorSchemeToggle.tsx). A theme
+ * that uses the toggle imports this file; the lecture and book themes, which
+ * keep their own buttons, do not.
+ *
+ * Every state's icon and label is in the server markup, and these rules show
+ * the one that matches <html>: its `light` / `dark` class for the two-way
+ * toggle, its `data-color-scheme` (light, dark or auto) with Auto. The
+ * blocking loader sets both before first paint, so the right state is on
+ * show from the start and hydration changes nothing.
+ */
+.quantecon-color-scheme__state {
+  display: none;
+}
+
+html.light .quantecon-color-scheme--two-way .quantecon-color-scheme__state[data-scheme='light'],
+html.dark .quantecon-color-scheme--two-way .quantecon-color-scheme__state[data-scheme='dark'],
+html[data-color-scheme='light'] .quantecon-color-scheme--auto .quantecon-color-scheme__state[data-scheme='light'],
+html[data-color-scheme='dark'] .quantecon-color-scheme--auto .quantecon-color-scheme__state[data-scheme='dark'],
+html[data-color-scheme='auto'] .quantecon-color-scheme--auto .quantecon-color-scheme__state[data-scheme='auto'],
+/* <html> as the loader did not leave it, until the page hydrates and the hook
+   completes the state; with JavaScript off, for good. With neither scheme
+   class (JavaScript off, or the loader blocked by a content security policy)
+   the page is drawn in its light styles, so the light state is the true one.
+   With a class the loader found already there, and left alone, Auto's
+   toggle shows the class's state. Either way one state shows, and the button
+   keeps a name. */
+html:not(.light):not(.dark):not([data-color-scheme]) .quantecon-color-scheme__state[data-scheme='light'],
+html.light:not([data-color-scheme]) .quantecon-color-scheme--auto .quantecon-color-scheme__state[data-scheme='light'],
+html.dark:not([data-color-scheme]) .quantecon-color-scheme--auto .quantecon-color-scheme__state[data-scheme='dark'] {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* The label names the button for assistive technology; the status region
+   announces a change. Neither is drawn. */
+.quantecon-color-scheme__label,
+.quantecon-color-scheme__status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

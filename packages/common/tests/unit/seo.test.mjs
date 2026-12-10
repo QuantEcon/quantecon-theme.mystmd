@@ -16,6 +16,8 @@ import {
   pageUrl,
   prevNextLinks,
   siteOrigin,
+  siteRootUrl,
+  sitemapPaths,
   socialMetaTags,
 } from '../../seo.ts';
 
@@ -30,6 +32,70 @@ test('siteOrigin: site_url wins and is reduced to an origin; domains are the fal
   assert.equal(siteOrigin(undefined, ['http://localhost:3000']), 'http://localhost:3000');
   assert.equal(siteOrigin(undefined, undefined), undefined);
   assert.equal(siteOrigin('   ', []), undefined);
+});
+
+test('siteRootUrl: the site_url origin and the base, once, with no trailing slash', () => {
+  const requestOrigin = 'http://pre.render';
+  // lecture-wasm: `site_url` names the base path too, and BASE_URL supplies it.
+  for (const baseurl of ['/lecture-wasm', '/lecture-wasm/']) {
+    assert.equal(
+      siteRootUrl({ requestOrigin, siteUrl: 'https://quantecon.github.io/lecture-wasm/', baseurl }),
+      'https://quantecon.github.io/lecture-wasm',
+    );
+  }
+  // A site at the root of its own domain.
+  assert.equal(
+    siteRootUrl({ requestOrigin, siteUrl: 'https://python-programming.quantecon.org/' }),
+    'https://python-programming.quantecon.org',
+  );
+  // The path in `site_url` is not the base: `siteOrigin` drops it, as it does
+  // for the canonical link, so the two keep agreeing when BASE_URL is unset.
+  assert.equal(
+    siteRootUrl({ requestOrigin, siteUrl: 'https://quantecon.github.io/lecture-wasm/' }),
+    'https://quantecon.github.io',
+  );
+});
+
+test('siteRootUrl: without site_url the request origin is kept, under the base', () => {
+  const requestOrigin = 'http://localhost:3000';
+  assert.equal(siteRootUrl({ requestOrigin }), 'http://localhost:3000');
+  assert.equal(siteRootUrl({ requestOrigin, siteUrl: '' }), 'http://localhost:3000');
+  assert.equal(siteRootUrl({ requestOrigin, baseurl: '/lecture-wasm/' }), 'http://localhost:3000/lecture-wasm');
+  // The `domains` fallback is `siteOrigin`'s, unchanged.
+  assert.equal(siteRootUrl({ requestOrigin, domains: ['example.org'] }), 'https://example.org');
+});
+
+test('sitemapPaths: the trailing-slash form, with the project root at /', () => {
+  // `getSiteSlugs` without a base: the root project's home is '', a project
+  // with its own slug has `/<slug>`, and a nested page slug is already a path.
+  assert.deepEqual(sitemapPaths(['', '/features', '/tools/status', '/alpha', '/alpha/page1']), [
+    '/',
+    '/features/',
+    '/tools/status/',
+    '/alpha/',
+    '/alpha/page1/',
+  ]);
+});
+
+test('siteRootUrl and sitemapPaths: each sitemap entry is the canonical href of the page it names', () => {
+  // `createSitemap` writes `<loc>${site}${path}</loc>`; `pageUrl` builds the
+  // canonical link from the page's own path, the same origin and the same base.
+  const siteUrl = 'https://quantecon.github.io/lecture-wasm/';
+  const pages = [
+    { slug: '', pathname: '/', projectSlug: undefined },
+    { slug: '/features', pathname: '/features', projectSlug: undefined },
+    { slug: '/tools/status', pathname: '/tools/status', projectSlug: undefined },
+    { slug: '/alpha', pathname: '/alpha', projectSlug: 'alpha' },
+    { slug: '/alpha/page1', pathname: '/alpha/page1', projectSlug: 'alpha' },
+  ];
+  for (const baseurl of [undefined, '/lecture-wasm', '/lecture-wasm/']) {
+    const site = siteRootUrl({ requestOrigin: 'http://pre.render', siteUrl, baseurl });
+    const locs = sitemapPaths(pages.map((p) => p.slug)).map((path) => `${site}${path}`);
+    const canonicals = pages.map(({ pathname, projectSlug }) =>
+      pageUrl({ origin: siteOrigin(siteUrl), pathname, baseurl, projectSlug, indexSlug: 'index' }),
+    );
+    assert.deepEqual(locs, canonicals);
+  }
 });
 
 test('normalizeBaseurl: no trailing slash survives, and empty means absent', () => {
