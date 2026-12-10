@@ -27,7 +27,7 @@ import { HEADER_HEIGHT } from './components/Header';
 import { MANUAL_RENDERERS } from './renderers';
 import { pageName } from './title';
 import type { ManualOptions, ManualSiteLoader } from './types';
-export { AppErrorBoundary as ErrorBoundary } from '@myst-theme/site';
+import { ErrorBoundary as SharedErrorBoundary } from '@quantecon/theme-common/components/ErrorBoundary';
 export { shouldRevalidate } from '@quantecon/theme-common/revalidate';
 
 export function meta({ loaderData }: MetaArgs<typeof loader>) {
@@ -90,13 +90,16 @@ export default function App() {
         top={HEADER_HEIGHT}
         bodyClassName="qm-body"
         defaultColorScheme={scheme}
-        // The icon is served at the site's root. Under a base URL the shared
-        // Document links it with the base, and a root-absolute link would
-        // 404, so this links it only without one: one icon link either way.
-        head={BASE_URL ? undefined : <link rel="icon" href="/favicon.ico" />}
       >
         <Outlet />
       </Document>
     </SearchFactoryProvider>
   );
+}
+
+// Upstream's error page, in the shared Document so its head links carry the
+// base URL, and in the manual's default colour scheme, light unless the site
+// says otherwise, as App above.
+export function ErrorBoundary() {
+  return <SharedErrorBoundary fallbackColorScheme="light" />;
 }
