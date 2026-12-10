@@ -212,6 +212,121 @@ test.describe("QuantEcon theme — visual regression", () => {
     });
   });
 
+  // The drawer's entries, text, link and level in order, against each fixture's
+  // toc, as "lists-markers" pins list markers: a page added to the main
+  // fixture's toc is one more row in "sidebar-open", far too few pixels for its
+  // 1% diff budget, which is how that baseline once went stale unnoticed
+  // (#113). The main fixture's toc is flat; the no-thebe one has what every
+  // lecture repo's drawer has, a group title over a second level, and numbers
+  // its page titles.
+  //
+  // Each fixture's guard fails when its toc gains or loses a page, and adding
+  // the page's title here clears it. That does not make anyone refresh the
+  // baselines showing the toc, so one can still go stale until #113's tighter
+  // budget or a refresh bot that reports the diff lands.
+  const drawerFixtures: {
+    name: string;
+    dir: string;
+    base: string;
+    baselines: string;
+    titles: Record<string, string>;
+    enumerators: Record<string, string>;
+  }[] = [
+    {
+      name: "sidebar-toc-entries",
+      dir: "fixture",
+      base: "", // the project's own baseURL
+      baselines: "sidebar-open",
+      // The title each toc file's page shows in the drawer (the root page's
+      // only feeds the guard: the drawer leaves the root out).
+      titles: {
+        "intro.md": "Introduction",
+        "features.md": "Features",
+        "lists.md": "Fancy ordered lists",
+        "notebook.ipynb": "Notebook outputs",
+      },
+      enumerators: {},
+    },
+    {
+      name: "sidebar-toc-entries-numbered",
+      dir: "fixture-no-thebe",
+      base: `http://localhost:${process.env.NO_THEBE_PORT || "3112"}`,
+      baselines: "front-toc",
+      titles: {
+        "intro.md": "No-Thebe fixture",
+        "notebook.ipynb": "Notebook outputs",
+        "outline.md": "Outline page",
+      },
+      // The enumerator myst gives each page title under this fixture's
+      // `numbering` (titles on, heading_1 off, so top-level pages get none).
+      // Written out rather than derived from the toc: myst carries its heading
+      // counts from page to page, each page's own headings included, and
+      // offsets them by toc depth, so deriving them would mean reimplementing
+      // its numbering. "front-toc-structure" pins the same "1." on the landing
+      // page's toc.
+      enumerators: { "notebook.ipynb": "1" },
+    },
+  ];
+
+  for (const f of drawerFixtures) {
+    test(f.name, async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== "desktop-chrome", "not viewport-dependent");
+      // Hidden pages (`hidden: true`) are not in the drawer: the guard and the rows skip them.
+      type TocEntry = { file?: string; title?: string; hidden?: boolean; children?: TocEntry[] };
+      const fs = await import("node:fs");
+      const { parse } = await import("yaml");
+      const toc: TocEntry[] = parse(
+        fs.readFileSync(`tests/visual/${f.dir}/myst.yml.in`, "utf8")
+      ).project.toc;
+      const tocFiles = (entries: TocEntry[]): string[] =>
+        entries
+          .filter((e) => !e.hidden)
+          .flatMap((e) => [...(e.file ? [e.file] : []), ...tocFiles(e.children ?? [])]);
+      expect(
+        tocFiles(toc).sort(),
+        `the ${f.dir} toc's files differ from this test's titles: update the titles ` +
+          `(and enumerators) here, and refresh the ${f.baselines} baselines with ` +
+          "/update-snapshots, which this test cannot check"
+      ).toEqual(Object.keys(f.titles).sort());
+
+      // The drawer's own label rule (ContentsSidebar.tsx): a top-level entry
+      // shows its title, a second-level one its enumerator first ("1. Title").
+      const label = (file: string, level: number) =>
+        level === 2 && f.enumerators[file]
+          ? `${f.enumerators[file]}. ${f.titles[file]}`
+          : f.titles[file];
+      type Entry = { level: number; text: string; href: string | null };
+      const expected: Entry[] = [];
+      const add = (entries: TocEntry[], level: number) => {
+        for (const e of entries) {
+          if (level > 2 || e.hidden) continue;
+          const href = e.file ? `/${e.file.replace(/\.(md|ipynb)$/, "")}` : null;
+          expected.push({ level, text: e.file ? label(e.file, level) : e.title!, href });
+          add(e.children ?? [], level + 1);
+        }
+      };
+      // The first entry is the root page (level 'index'), which the drawer
+      // leaves out; below it the drawer shows two levels, dropping any deeper.
+      // A group title has no page, so no link. Hrefs are root-relative: myst
+      // slugs these file names to their stems.
+      add(toc.slice(1), 1);
+
+      await page.goto(`${f.base}/`, { waitUntil: "domcontentloaded" });
+      await page.getByRole("button", { name: "Table of contents" }).click();
+      await expect(page.getByText("Contents", { exact: true })).toBeInViewport({ ratio: 1 });
+      // Top-level entries are the nav's <p>s, second-level ones its list items;
+      // an entry without a page is plain text, with no link.
+      const entries = await page.locator(".qe-toc nav").evaluate((nav) =>
+        Array.from(nav.querySelectorAll(":scope > p, :scope > ul > li")).map((el) => ({
+          level: el.tagName === "P" ? 1 : 2,
+          text: (el as HTMLElement).innerText.trim(),
+          href: el.querySelector("a")?.getAttribute("href") ?? null,
+        }))
+      );
+      expect(entries).toEqual(expected);
+    });
+  }
+
   // Guards the reason the drawer is a popover: the browser owns the toggle, so
   // it works on the server-rendered HTML without hydration. Every other test
   // runs with JS on and would pass without that property, so this is the only

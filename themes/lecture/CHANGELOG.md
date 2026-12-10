@@ -114,6 +114,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   warning from `myst start` and `myst build --html`
   ([#214](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/214))
   ([#358](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/358)).
+- The visual tests check the contents drawer's entries, their text, links and
+  levels in order, against the toc of the flat main fixture
+  (`sidebar-toc-entries`) and of the no-thebe fixture, whose group title,
+  second level and numbered titles are the shape of a lecture repo's drawer
+  (`sidebar-toc-entries-numbered`). A page added to the main toc is one more
+  row in the `sidebar-open` snapshot, well inside its 1% diff budget, which is
+  how those baselines once went stale without failing. The test fails when a
+  fixture's toc gains or loses a page, but adding the page's title to the test
+  clears it whether or not the `sidebar-open` baselines are refreshed with
+  `/update-snapshots`, so they can still go stale until a tighter budget or a
+  refresh bot that reports the diff lands
+  ([#113](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/113))
+  ([#348](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/348)).
 
 ### Changed
 - **The code palette moves to `packages/common/styles/code-palette.css`**, out
