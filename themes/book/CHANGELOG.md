@@ -7,6 +7,23 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 
 ## [Unreleased]
 
+### Changed
+
+- The release workflow (`release-book.yml`) runs in two jobs, as the lecture
+  theme's does. `build`, with a read-only token, installs, tests, builds and
+  zips the theme, and uploads the zip and the release notes; `publish`, the
+  only job that can write, downloads them and creates the release, with
+  `actions/download-artifact` and `softprops/action-gh-release` pinned to a
+  commit SHA. Before anything is published, the release now also fails if the
+  tagged commit is not on `main`, or if the version's changelog heading has no
+  date, so the `## [0.1.0] - unreleased` heading below needs its date before
+  `book-v0.1.0` is tagged. A tag runs the workflow of the commit it names, so
+  all of this applies to tags on commits that include this change; a tag on an
+  older commit runs the old workflow (CONTRIBUTING.md, "What the `main` check
+  covers")
+  ([#369](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/369))
+  ([#383](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/383)).
+
 ## [0.1.0] - unreleased
 
 > The theme runs on React Router 8 and Vite with `@myst-theme/*` 2.1.1, as the
