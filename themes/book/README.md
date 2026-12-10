@@ -46,6 +46,29 @@ appendix group in letters (unless the pages carry enumerators, as in book
 mode), anything else is a part. "Part I", "Part II" labels appear only when a
 book has more than one titled part.
 
+## Reading furniture
+
+Inside a chapter, the elements a reader meets are set in the same language
+as the theorem environments: understated, with italic labels and hairline
+rules in an element's hue, and no heavy fills.
+
+| Element | How it looks | MyST |
+| ------- | ------------ | ---- |
+| **Admonitions** | an italic label and a 1.5px rule in the kind's hue, no fill or icon. Five families: blue (note, seealso), green (tip, hint), clay (important), amber (attention, caution, warning) and red (danger, error). A generic `{admonition}`, which has no kind, takes the proof's grey | every `{note}`-style kind and `{admonition}` |
+| **Collapsible admonitions and dropdowns** | the same label, followed by ▸ / ▾ as on a folded environment; a dropdown takes the proof's grey | `:class: dropdown`, `{dropdown}` |
+| **Exercises and solutions** | a hairline rule and a mono clay label (unchanged) | `{exercise}`, `{solution}` |
+| **Citations** | upright, in the text colour, with a dotted hairline in the link hue; a hover card with the reference | `{cite}`, `{cite:p}`, `{cite:t}`, `{cite:author}`, `{cite:year}` |
+| **References** | author–year entries with a hanging indent, numbered instead when `numbered_references` is on, set smaller in the muted colour under a mono kicker in the same colour and one hairline | the page's bibliography |
+| **Cross-references** | links with a dotted hairline, and a hover card previewing the target as it is set in the text | `{eq}`, `{numref}`, `{ref}`, `{prf:ref}`, to equations, figures, tables, environments and sections |
+| **Footnotes** | a small mono numeral in the house blue, without brackets, with a hover card; the notes, with their numbers, set smaller in the muted colour under a mono "Notes" kicker in the same colour and one hairline | `[^label]` |
+| **Margin notes** | small and muted in the 16rem gutter, opened by a clay ▸ and set off by a hairline; below 1080px, a filled box in the column with a clay rule | `{margin}`, `{aside}` |
+| **Search** | the shared search dialog on the paper, with the body face and ruled results | the masthead's search button, or Ctrl/⌘ K |
+
+Hover cards are a sheet of the paper with a hairline border, the theme's
+shadow and a blue rule down the left edge. All of this is CSS in
+[`styles/book.css`](./styles/book.css), scoped to the book; the shared
+components in `packages/common` are not changed.
+
 ## What a book no longer needs
 
 - **`fancy-lists.mjs` and `fancy-lists.css`.** `(i)`, `(a)` and `iv.` lists
@@ -88,10 +111,13 @@ The unit tests cover the book structure (`app/bookNav.ts`, in both the
 QuantEcon fork's and upstream mystmd's manifest shapes) and the citation meta
 (`app/citation.ts`).
 
-The behavioural suite builds the fixture book in `tests/fixture` with the
+The browser suite builds the fixture book in `tests/fixture` with the
 `myst` on `PATH` and checks each page type, the breadcrumb, the drawer, the
-environments, the code cards, the colour-scheme default and a clean
-hydration (no pixel snapshots):
+environments, the code cards, the colour-scheme default, a clean hydration,
+and each element of the reading furniture: present, styled by the book's
+rules, its hover card opening, and no page errors. It also takes full-page
+pixel snapshots of the four page types, light and dark
+(`tests/e2e/snapshots.spec.ts`):
 
 ```sh
 make build-book
@@ -99,4 +125,18 @@ cd themes/book
 THEME_TEMPLATE="$PWD/../../.deploy/quantecon-theme-book" npm run test:e2e
 ```
 
-CI runs it as the `book` job.
+CI runs it as the `book` job, against the `chromium-linux` baselines in
+`tests/e2e/__snapshots__`, which CI's ubuntu-24.04 image rendered.
+
+- **On CI** a page may differ from its baseline by at most 100 pixels, so a
+  change to a colour token fails the job, as well as a change to the layout
+  or a surface.
+- **A local run** allows 1% of the page, as the lecture theme does, because
+  another Chromium build draws the same page some thousands of pixels apart.
+  At that budget it catches layout and surface changes, not most colour
+  tokens.
+
+On a pull request, a maintainer's `/update-snapshots` comment refreshes the
+baselines along with the lecture theme's (`/update-new-snapshots` writes only
+missing ones). The first run on another platform fails while it writes its
+own `chromium-<platform>` set, which `.gitignore` keeps out of commits.

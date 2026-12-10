@@ -12,13 +12,14 @@ import {
   useSiteManifest,
   withBaseurl,
 } from '@myst-theme/providers';
-import { Bibliography, Footnotes } from '@myst-theme/site';
+import { Bibliography } from '@myst-theme/site';
 import {
   BusyScopeProvider,
   ComputeOptionsProvider,
   ExecuteScopeProvider,
   ThebeLoaderAndServer,
 } from '@myst-theme/jupyter';
+import { Notes } from './Notes';
 import { MyST } from 'myst-to-react';
 import { copyNode, slugToUrl, toText, type GenericNode, type GenericParent } from 'myst-common';
 import { PageProvider } from '@quantecon/theme-common/components/PageProvider';
@@ -106,6 +107,18 @@ function ChapterNav({ book, slug }: { book: Book; slug?: string }) {
   );
 }
 
+/**
+ * Upstream's references under the theme's notes rules. With
+ * `numbered_references` on, a citation prints its entry's number, so the
+ * list is numbered too (styles/book.css `.qb-bibliography--numbered`).
+ */
+function References() {
+  const config = useSiteManifest();
+  const options = ((config as any)?.options ?? {}) as BookOptions;
+  const numbered = options.numbered_references ? ' qb-bibliography--numbered' : '';
+  return <Bibliography containerClassName={`qb-notes qb-bibliography${numbered}`} />;
+}
+
 /* ------------------------------------------------------------------ chapter */
 
 function Chapter({ page }: { page: PageLoader }) {
@@ -136,8 +149,8 @@ function Chapter({ page }: { page: PageLoader }) {
               {!fm.subtitle && fm.description && <p className="qb-lede">{fm.description}</p>}
             </header>
             <MyST ast={tree} />
-            <Footnotes containerClassName="qb-notes qb-footnotes" />
-            <Bibliography containerClassName="qb-notes qb-bibliography" />
+            <Notes containerClassName="qb-notes qb-footnotes" />
+            <References />
             <ChapterNav book={book} slug={page.slug} />
           </article>
         </Article>
@@ -201,8 +214,8 @@ function Contents({ page }: { page: PageLoader }) {
           <Article page={page}>
             <div className="qb-toc-intro">
               <MyST ast={tree} />
-              <Footnotes containerClassName="qb-notes qb-footnotes" />
-              <Bibliography containerClassName="qb-notes qb-bibliography" />
+              <Notes containerClassName="qb-notes qb-footnotes" />
+              <References />
             </div>
           </Article>
         )}
@@ -375,8 +388,8 @@ function Cover({ page }: { page: PageLoader }) {
               <h2>About this book</h2>
               <div className={`qb-article ${GRID}`}>
                 <MyST ast={tree} />
-                <Footnotes containerClassName="qb-notes qb-footnotes" />
-                <Bibliography containerClassName="qb-notes qb-bibliography" />
+                <Notes containerClassName="qb-notes qb-footnotes" />
+                <References />
               </div>
             </section>
           </Article>
