@@ -20,6 +20,9 @@
  *                  Built by `pageUrl`, the same function as the canonical
  *                  link, so the two cannot disagree
  *   canonical      a `<link>`, not a meta tag, but built from the same URL
+ *   prev / next    `<link>`s to the page's neighbours in the project's order,
+ *                  which upstream computes for its footer and never puts in
+ *                  the head
  *   og:image       `og_logo_url` when the page has no thumbnail, made absolute
  *                  against the site origin: a social scraper cannot resolve a
  *                  root-relative path
@@ -34,6 +37,7 @@
  * Pure TypeScript with no React; tests/unit/seo.test.mjs runs it under
  * `node --test` with type stripping like the other helpers.
  */
+import type { FooterLinks, Heading } from '@myst-theme/common';
 import type { MetaDescriptor } from 'react-router';
 
 export interface SeoSiteOptions {
@@ -70,22 +74,6 @@ export interface PageUrlInput {
 }
 
 /**
- * The page's public URL. The canonical link and og:url are both built here, so
- * that the two rules below apply to both and they cannot drift apart.
- *
- * The home page resolves to the site root, also when it is rendered at the
- * index slug's own path (as older mystmd static exports did): that URL is not
- * served as a page of its own, so naming it would point every home page at a
- * 404.
- *
- * Every URL takes the trailing-slash form, which is what the export writes
- * (`<slug>/index.html`) and what a host redirects the slashless form to; a URL
- * taken straight from the render-time path would name a redirect.
- *
- * Returns undefined when the site sets no `site_url`, as Sphinx emits nothing
- * without `html_baseurl`.
- */
-/**
  * The base URL in the one shape the rest of the app can append to: trimmed,
  * with any trailing slashes removed, and undefined when there is nothing left.
  *
@@ -101,23 +89,29 @@ export function normalizeBaseurl(value?: string): string | undefined {
   return base || undefined;
 }
 
-export function pageUrl({
-  origin,
-  pathname,
-  baseurl,
-  projectSlug,
-  indexSlug,
-}: PageUrlInput): string | undefined {
-  if (!origin) return undefined;
-  const base = normalizeBaseurl(baseurl) ?? '';
+type SitePathOptions = Pick<PageUrlInput, 'baseurl' | 'projectSlug' | 'indexSlug'>;
 
-  // The base is stripped only where it is a real prefix -- `<base>/...` -- and
-  // never on an exact match. A router with a basename hands over paths
-  // without it, so usually there is nothing to strip; a page whose own slug
-  // happens to equal the base segment would otherwise be mistaken for the
-  // site root and canonicalised onto it.
-  let path = pathname || '/';
-  if (base && path.startsWith(`${base}/`)) path = path.slice(base.length);
+/**
+ * Takes a page's site-relative path, with no base URL: `/`, `/<slug>` or
+ * `/<project>/<slug>`, as the manifest and the footer links name it. A path
+ * that already carries the base would get it twice, so `pageUrl` strips it
+ * from the router's path first.
+ *
+ * Returns the path the site serves the page at, with the base URL and a
+ * trailing slash. The canonical link, og:url, sitemap.xml's entries and the
+ * prev / next links all name pages through this, so the two rules below apply
+ * to all of them.
+ *
+ * The home page resolves to the project's root, also when it is named by the
+ * index slug's own path (as older mystmd static exports rendered it): that URL
+ * is not served as a page of its own, so naming it would point at a 404.
+ *
+ * Every path takes the trailing-slash form, which is what the export writes
+ * (`<slug>/index.html`) and what a host redirects the slashless form to; a
+ * path taken straight from the router or the manifest would name a redirect.
+ */
+function servedPath(path: string, { baseurl, projectSlug, indexSlug }: SitePathOptions): string {
+  const base = normalizeBaseurl(baseurl) ?? '';
   const slug = trim(path);
 
   // The project's root, which serves the index page. Rendered at the index
@@ -130,7 +124,28 @@ export function pageUrl({
   if (slug === '') tail = '/';
   else if (indexSlug && slug === home) tail = project ? `/${project}/` : '/';
   else tail = `/${slug}/`;
-  return `${origin}${base}${tail}`;
+  return `${base}${tail}`;
+}
+
+/**
+ * The page's public URL, from its render-time path. The canonical link and
+ * og:url are both built here, so they cannot drift apart.
+ *
+ * Returns undefined when the site sets no `site_url`, as Sphinx emits nothing
+ * without `html_baseurl`.
+ */
+export function pageUrl({ origin, pathname, ...site }: PageUrlInput): string | undefined {
+  if (!origin) return undefined;
+  const base = normalizeBaseurl(site.baseurl) ?? '';
+
+  // The base is stripped only where it is a real prefix -- `<base>/...` -- and
+  // never on an exact match. A router with a basename hands over paths
+  // without it, so usually there is nothing to strip; a page whose own slug
+  // happens to equal the base segment would otherwise be mistaken for the
+  // site root and canonicalised onto it.
+  let path = pathname || '/';
+  if (base && path.startsWith(`${base}/`)) path = path.slice(base.length);
+  return `${origin}${servedPath(path, site)}`;
 }
 
 export interface CanonicalLink {
@@ -150,6 +165,63 @@ export interface CanonicalLink {
  */
 export function canonicalLink(url?: string): CanonicalLink[] {
   return url ? [{ tagName: 'link', rel: 'canonical', href: url }] : [];
+}
+
+export interface PrevNextLink {
+  tagName: 'link';
+  rel: 'prev' | 'next';
+  href: string;
+  title: string;
+  // An open record, as `CanonicalLink`, so it spreads into a route's `meta`.
+  [key: string]: unknown;
+}
+
+export interface PrevNextInput extends SitePathOptions {
+  /** The page loader's `footer`: the page's neighbours, from `getFooterLinks`. */
+  footer?: FooterLinks;
+  /**
+   * The project's headings, from `getProjectHeadings` called with the project
+   * the loader passed to `getFooterLinks`, so that a heading's `path` is
+   * exactly a footer link's `url`. `getFooterLinks` drops each neighbour's
+   * enumerator; this is where it comes back from.
+   */
+  headings?: Pick<Heading, 'path' | 'enumerator'>[];
+}
+
+/**
+ * `<link rel="prev">` and `<link rel="next">` for the page's neighbours in the
+ * project's order, as the Sphinx lecture builds write them in the head: each
+ * titled with the neighbour's title, numbered when the toc numbers it ("3.
+ * Cross-References and Citations", the label the contents sidebar shows), and
+ * left out on the first and last page.
+ *
+ * The home page is titled with the project's title, not the index page's own:
+ * upstream's `getProjectHeadings`, which `getFooterLinks` reads, builds the
+ * index entry from `project.title`. So the first lecture's `prev` reads
+ * "QuantEcon Theme — Visual Fixture" in the fixture, where intro.md's heading
+ * is "Introduction"; the Sphinx builds use the page's own title there.
+ *
+ * The href is root-relative: under the base URL and in the trailing-slash form
+ * the static build serves, so it loads without a redirect. It stays
+ * root-relative when `site_url` is set. The links name pages on the site the
+ * reader is on, so a PR preview or a mirror keeps pointing at its own pages,
+ * where an absolute href would send it to the `site_url` host; the Sphinx
+ * builds write relative hrefs too.
+ */
+export function prevNextLinks({ footer, headings, ...site }: PrevNextInput): PrevNextLink[] {
+  const links: PrevNextLink[] = [];
+  for (const rel of ['prev', 'next'] as const) {
+    const link = footer?.navigation?.[rel];
+    if (!link?.url) continue;
+    const enumerator = headings?.find((h) => h.path === link.url)?.enumerator;
+    links.push({
+      tagName: 'link',
+      rel,
+      href: servedPath(link.url, site),
+      title: enumerator ? `${enumerator}. ${link.title}` : link.title,
+    });
+  }
+  return links;
 }
 
 /**
@@ -181,6 +253,46 @@ export function siteOrigin(siteUrl?: string, domains?: string[]): string | undef
   if (!host) return undefined;
   const h = host.trim().replace(/\/+$/, '');
   return /^https?:\/\//i.test(h) ? h : `https://${h}`;
+}
+
+export interface SiteRootInput {
+  /** The request's own origin (`getDomainFromRequest`), for a site that names none. */
+  requestOrigin: string;
+  /** The `site_url` option. */
+  siteUrl?: string;
+  /** `site.domains`, as `siteOrigin` takes it. */
+  domains?: string[];
+  /** The site's base URL (`BASE_URL`), with or without a trailing slash. */
+  baseurl?: string;
+}
+
+/**
+ * The site's root URL as the prefix sitemap.xml and robots.txt put before every
+ * path they name (each page, the sitemap's stylesheet, the `Sitemap:` line):
+ * the origin the canonical link takes, then the base URL, with no trailing
+ * slash.
+ *
+ * The origin is `siteOrigin`'s, else the request's own, which is all a site
+ * without `site_url` has. On a static build that request comes from the
+ * renderer, not a reader, so without `site_url` the two files name no real
+ * host. The base comes from the base URL, not from `site_url`, whose path
+ * `siteOrigin` drops: the same two sources as the canonical link, so every
+ * sitemap entry is its page's canonical href.
+ */
+export function siteRootUrl({ requestOrigin, siteUrl, domains, baseurl }: SiteRootInput): string {
+  return `${siteOrigin(siteUrl, domains) ?? requestOrigin}${normalizeBaseurl(baseurl) ?? ''}`;
+}
+
+/**
+ * sitemap.xml's entries: the paths `getSiteSlugs` lists, in the trailing-slash
+ * form the canonical link names each page by, since a host redirects the
+ * slashless form. `getSiteSlugs` names a project's home by its root (`''`, or
+ * `/<project>`), so the site root becomes `/`. No base URL here: `siteRootUrl`
+ * carries it, because `createSitemap` puts that one prefix before the
+ * stylesheet's href as well as each entry.
+ */
+export function sitemapPaths(paths: string[]): string[] {
+  return paths.map((path) => servedPath(path, {}));
 }
 
 const trim = (value: string): string => value.replace(/^\/+|\/+$/g, '');
