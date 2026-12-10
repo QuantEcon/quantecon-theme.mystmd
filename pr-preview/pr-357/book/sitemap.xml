@@ -1,34 +1,34 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<?xml-stylesheet type="text/xsl" href="http://pre.render/sitemap_style.xsl" ?>
+<?xml-stylesheet type="text/xsl" href="http://pre.render/quantecon-theme.mystmd/pr-preview/pr-357/book/sitemap_style.xsl" ?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>http://pre.render</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-357/book/</loc>
   </url>
   <url>
-    <loc>http://pre.render/contents</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-357/book/contents/</loc>
   </url>
   <url>
-    <loc>http://pre.render/ch-preface</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-357/book/ch-preface/</loc>
   </url>
   <url>
-    <loc>http://pre.render/common-symbols</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-357/book/common-symbols/</loc>
   </url>
   <url>
-    <loc>http://pre.render/ch-intro</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-357/book/ch-intro/</loc>
   </url>
   <url>
-    <loc>http://pre.render/ch-production</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-357/book/ch-production/</loc>
   </url>
   <url>
-    <loc>http://pre.render/ch-opt</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-357/book/ch-opt/</loc>
   </url>
   <url>
-    <loc>http://pre.render/ch-mcs</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-357/book/ch-mcs/</loc>
   </url>
   <url>
-    <loc>http://pre.render/ch-fpms</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-357/book/ch-fpms/</loc>
   </url>
   <url>
-    <loc>http://pre.render/appendix</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-357/book/appendix/</loc>
   </url>
 </urlset>
