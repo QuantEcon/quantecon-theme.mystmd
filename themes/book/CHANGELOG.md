@@ -9,6 +9,32 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 
 ### Changed
 
+- The release workflow (`release-book.yml`) runs in two jobs, as the lecture
+  theme's does. `build`, with a read-only token, installs, tests, builds and
+  zips the theme, and uploads the zip and the release notes; `publish`, the
+  only job that can write, downloads them and creates the release, with
+  `actions/download-artifact` and `softprops/action-gh-release` pinned to a
+  commit SHA. Before anything is published, the release now also fails if the
+  tagged commit is not on `main`, or if the version's changelog heading has no
+  date, so the `## [0.1.0] - unreleased` heading below needs its date before
+  `book-v0.1.0` is tagged. A tag runs the workflow of the commit it names, so
+  all of this applies to tags on commits that include this change; a tag on an
+  older commit runs the old workflow (CONTRIBUTING.md, "What the `main` check
+  covers")
+  ([#369](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/369))
+  ([#383](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/383)).
+- The server loaders use Node's built-in `fetch`, and `node-fetch` 2 is no
+  longer a dependency, so builds and `myst start` no longer print Node's
+  DEP0169 `url.parse()` warning. Node's `fetch` refuses some URLs node-fetch
+  requested (one carrying credentials, a blocked port such as 6000), so a
+  failed fetch of the site configuration, the favicon or the stylesheet is
+  now logged with its reason, credentials removed
+  ([#290](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/290))
+  ([#342](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/342)).
+- Type-checked with TypeScript 7 instead of 5.9. `tsconfig.json` no longer sets
+  `baseUrl`, which TypeScript 7 removes; the `~/` imports resolve as before
+  ([#280](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/280))
+  ([#344](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/344)).
 - The self-hosted KaTeX stylesheet and its fonts come from the shared package,
   `packages/common/katex.ts`, as they do for the lecture theme, and the theme
   no longer declares `katex` itself. Nothing changes for a book: the built
