@@ -44,6 +44,15 @@ const staticURL = `http://localhost:${STATIC_PORT}`;
 if ([PORT, NO_THEBE_PORT, RTL_PORT].includes(STATIC_PORT)) {
   throw new Error(`STATIC_PORT (${STATIC_PORT}) must differ from the other fixture ports`);
 }
+// Fifth server: a `myst build --html` of the no-thebe fixture for a sub-path,
+// served under it with nothing at the domain root, as a GitHub Pages project
+// site is, for base-url.spec.ts.
+const BASE_PATH_PORT = process.env.BASE_PATH_PORT || "3115";
+const basePathURL = `http://localhost:${BASE_PATH_PORT}/qe-site/`;
+if ([PORT, NO_THEBE_PORT, RTL_PORT, STATIC_PORT].includes(BASE_PATH_PORT)) {
+  throw new Error(`BASE_PATH_PORT (${BASE_PATH_PORT}) must differ from the other fixture ports`);
+}
+process.env.BASE_PATH_PORT = BASE_PATH_PORT;
 
 export default defineConfig({
   testDir: "./tests/visual",
@@ -84,10 +93,12 @@ export default defineConfig({
     },
     // Static-build guard (static.spec.ts): behavioural assertions against the
     // statically-built fixture, no snapshots. Chromium only -- the defect it
-    // guards is in the router, not the renderer.
+    // guards is in the router, not the renderer. base-url.spec.ts (the head's
+    // icon and stylesheet links, at the root and under a sub-path) runs here
+    // too: it asserts markup and responses, not pixels.
     {
       name: "static-chrome",
-      testMatch: /static\.spec\.ts/,
+      testMatch: /(static|base-url)\.spec\.ts/,
       use: { ...devices["Desktop Chrome"], baseURL: staticURL },
     },
   ],
@@ -120,6 +131,14 @@ export default defineConfig({
       // slowest of the four to come up.
       command: `STATIC_PORT=${STATIC_PORT} bash tests/visual/serve-static.sh`,
       url: staticURL,
+      reuseExistingServer: !process.env.CI,
+      timeout: 300 * 1000,
+    },
+    {
+      // The no-thebe fixture built for, and served under, /qe-site
+      // (tests/visual/serve-static.sh with BASE_URL) for base-url.spec.ts.
+      command: `FIXTURE_DIR=fixture-no-thebe BASE_URL=/qe-site STATIC_PORT=${BASE_PATH_PORT} bash tests/visual/serve-static.sh`,
+      url: basePathURL,
       reuseExistingServer: !process.env.CI,
       timeout: 300 * 1000,
     },

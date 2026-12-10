@@ -10,6 +10,8 @@ jobs:
   build:
     name: Build & Typecheck
     runs-on: ubuntu-latest
+    # Usually under two and a half minutes.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -58,6 +60,9 @@ jobs:
     # Playwright jobs here (`visual`, `fouc-guard`, `book`) and
     # update-snapshots.yml on the same image, and move them together.
     runs-on: ubuntu-24.04
+    # Usually four or five minutes. `playwright install --with-deps` waits on
+    # the apt mirrors, which have held a Playwright job for over twenty.
+    timeout-minutes: 30
     permissions:
       contents: read
       pull-requests: write # daun/playwright-report-summary PR comment
@@ -69,7 +74,9 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Install mystmd CLI
-        run: npm install -g mystmd
+        # The version .github/mystmd/package.json pins, or the step fails;
+        # Dependabot bumps it. See .github/mystmd/install.sh.
+        run: bash .github/mystmd/install.sh
       # Builds the candidate theme from this branch into .deploy/quantecon-theme.
       - name: Build theme template
         run: make build-theme
@@ -128,6 +135,8 @@ jobs:
     # Playwright jobs here (`visual`, `fouc-guard`, `book`) and
     # update-snapshots.yml on the same image, and move them together.
     runs-on: ubuntu-24.04
+    # Usually two minutes; the WebKit install's apt step has taken twenty.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -137,7 +146,9 @@ jobs:
       - run: npm ci
       # The visual harness serves the fixture through a live `myst start`.
       - name: Install mystmd CLI
-        run: npm install -g mystmd
+        # The version .github/mystmd/package.json pins, or the step fails;
+        # Dependabot bumps it. See .github/mystmd/install.sh.
+        run: bash .github/mystmd/install.sh
       # Builds the candidate theme from this branch into .deploy/quantecon-theme.
       - name: Build theme template
         run: make build-theme
@@ -162,6 +173,8 @@ jobs:
   book:
     name: Book theme (Chromium)
     runs-on: ubuntu-24.04
+    # Usually two minutes; the browser install waits on apt, as in `visual`.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -170,7 +183,9 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Install mystmd CLI
-        run: npm install -g mystmd
+        # The version .github/mystmd/package.json pins, or the step fails;
+        # Dependabot bumps it. See .github/mystmd/install.sh.
+        run: bash .github/mystmd/install.sh
       - name: Build the book theme
         run: make build-book
       - name: Install Playwright Chromium
