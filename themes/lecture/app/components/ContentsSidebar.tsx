@@ -5,6 +5,7 @@ import { slugToUrl } from 'myst-common';
 import { useEffect } from 'react';
 import { usePage } from '@quantecon/theme-common/components/PageProvider';
 import { TOC_HEADING_ID, TOC_POPOVER_ID } from './contentsDrawer';
+import { PERSISTENT_DRAWER_SCRIPT, usePersistentDrawer } from './persistentDrawer';
 
 type StrictHeading = Omit<Heading, 'level'> & { level: number };
 type HeadingGroup = StrictHeading[];
@@ -97,13 +98,18 @@ function useCloseOnDialogOpen(popoverId: string) {
  * does not promise: it may scroll every scrolling ancestor. The jump is
  * instant, so there is no motion to reduce. Without JavaScript the drawer
  * opens at the top.
+ *
+ * A drawer already open when the page mounts is revealed then: the
+ * `persistent_sidebar` script reopens it while the page is parsing, so its
+ * `toggle` comes before this listener exists. An open drawer is revealed
+ * again when the page changes under it, since it stays open across a
+ * client-side navigation and no `toggle` fires.
  */
-function useRevealCurrentOnOpen(popoverId: string) {
+function useRevealCurrentOnOpen(popoverId: string, pageSlug: string | undefined) {
   useEffect(() => {
     const drawer = document.getElementById(popoverId);
     if (!drawer) return;
-    const onToggle = (event: Event) => {
-      if ((event as ToggleEvent).newState !== 'open') return;
+    const reveal = () => {
       const current = drawer.querySelector('[aria-current="page"]');
       if (!current) return;
       // The scrollport is the drawer's padding box, measured in the viewport.
@@ -113,17 +119,31 @@ function useRevealCurrentOnOpen(popoverId: string) {
       if (entry.top < top) drawer.scrollTop += entry.top - top;
       else if (entry.bottom > bottom) drawer.scrollTop += entry.bottom - bottom;
     };
+    const onToggle = (event: Event) => {
+      if ((event as ToggleEvent).newState === 'open') reveal();
+    };
     drawer.addEventListener('toggle', onToggle);
+    if (isPopoverOpen(drawer)) reveal();
     return () => drawer.removeEventListener('toggle', onToggle);
-  }, [popoverId]);
+  }, [popoverId, pageSlug]);
+}
+
+/** Whether a popover is showing; false where `:popover-open` is not known. */
+function isPopoverOpen(el: HTMLElement): boolean {
+  try {
+    return el.matches(':popover-open');
+  } catch {
+    return false;
+  }
 }
 
 export function ContentsSidebar() {
   useCloseOnDialogOpen(TOC_POPOVER_ID);
-  useRevealCurrentOnOpen(TOC_POPOVER_ID);
+  const pageSlug = usePage()?.slug;
+  useRevealCurrentOnOpen(TOC_POPOVER_ID, pageSlug);
+  const restoreScript = usePersistentDrawer();
   const config = useSiteManifest();
   const project = useProjectManifest();
-  const pageSlug = usePage()?.slug;
   const Link = useLinkProvider();
 
   if (!config) return null;
@@ -158,7 +178,14 @@ export function ContentsSidebar() {
     // A popover: the browser owns the open/closed state, so there is none in
     // React and the drawer works before hydration. All presentation lives in
     // `.qe-toc` (styles/app.css).
-    <div id={TOC_POPOVER_ID} popover="auto" className="qe-toc">
+    // With `persistent_sidebar`, the script at the end may switch `popover` to
+    // "manual" before hydration, hence `suppressHydrationWarning`.
+    <div
+      id={TOC_POPOVER_ID}
+      popover="auto"
+      className="qe-toc"
+      suppressHydrationWarning={restoreScript}
+    >
       {/* A styled div, not a heading: the drawer precedes every page's <h1>
           in DOM order, so an <h2> here would invert heading-order navigation
           whenever the drawer is open. */}
@@ -198,6 +225,7 @@ export function ContentsSidebar() {
           );
         })}
       </nav>
+      {restoreScript && <script dangerouslySetInnerHTML={{ __html: PERSISTENT_DRAWER_SCRIPT }} />}
     </div>
   );
 }

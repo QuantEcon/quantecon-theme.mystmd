@@ -10,6 +10,10 @@ export interface TemplateOptions {
   hide_toc?: boolean;
   hide_search?: boolean;
 
+  // Contents drawer, site-wide only: keep it open across pages on wide
+  // viewports (components/persistentDrawer.ts).
+  persistent_sidebar?: boolean;
+
   // Meta / SEO and analytics, passed through to @myst-theme/site.
   twitter?: string; // handle for twitter:site / twitter:creator, `@` optional
   site_url?: string; // public URL, for og:url; site.domains never reaches the manifest

@@ -99,6 +99,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   screen that wide is an open question
   ([#215](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/215),
   [#365](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/365)).
+- A `persistent_sidebar` site option keeps the contents drawer open from page
+  to page on wide viewports, as the book theme's option of that name does. The
+  drawer remembers in `localStorage` (`quantecon:sidebar`) whether the reader
+  left it open. From 1314px wide, where the open drawer covers none of the
+  reading column, it reopens on the next page without sliding in, and a click
+  or text selection in the article no longer closes it; the toggle and Escape
+  do, and opening search still does. Narrower viewports, and sites without the
+  option, keep the light-dismissed drawer. The stored value is `"open"` or
+  `"closed"`, kept per origin rather than per site: every site on one origin
+  that sets the option, such as project sites under one GitHub Pages host,
+  shares it, and renaming the key would lose readers' saved choices. The option
+  is site-wide only: a page that sets it in its front matter is ignored, with a
+  warning from `myst start` and `myst build --html`
+  ([#214](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/214))
+  ([#358](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/358)).
 
 ### Changed
 - **The code palette moves to `packages/common/styles/code-palette.css`**, out

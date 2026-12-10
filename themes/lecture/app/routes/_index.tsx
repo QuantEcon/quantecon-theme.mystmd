@@ -7,6 +7,7 @@ import { getProject, getProjectHeadings } from '@myst-theme/common';
 import { Page } from '~/components/Page';
 import { hreflangLinks } from '@quantecon/theme-common/i18n';
 import { canonicalLink, mergeMeta, pageUrl, prevNextLinks, siteOrigin, socialMetaTags } from '@quantecon/theme-common/seo';
+import { warnSiteOnlyPageOptions } from '~/siteOnlyOptions.server';
 
 // Never re-run the loader on a navigation that changes neither pathname nor
 // search (Back off an in-page anchor on a static build).
@@ -71,6 +72,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   if (!project) throw responseNoArticle();
   if (project.slug) throw redirect(`/${project.slug}`);
   const page = await getPage(request, { slug: project.index });
+  warnSiteOnlyPageOptions(page);
   return { config, page, project };
 }
 

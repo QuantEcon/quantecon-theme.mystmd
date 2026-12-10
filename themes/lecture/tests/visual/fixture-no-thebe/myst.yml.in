@@ -44,3 +44,7 @@ site:
     og_logo_url: https://assets.example.org/qe-og-logo.png
     twitter_logo_url: https://assets.example.org/qe-twitter-logo.png
     current_language: en
+    # Exercised by the "Persistent contents drawer" tests in theme.spec.ts.
+    # Every test starts with empty storage, so the drawer still loads closed
+    # for the other tests here, front-toc's snapshot included.
+    persistent_sidebar: true

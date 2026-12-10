@@ -1182,6 +1182,281 @@ test.describe("Site options reach the theme", () => {
 });
 
 /**
+ * The `persistent_sidebar` option (components/persistentDrawer.ts), set in
+ * `fixture-no-thebe` and unset in the main fixture. From 1314px wide the
+ * drawer reopens on the next page if the reader left it open, and only its
+ * toggle, Escape or a dialog close it; narrower, it is the default
+ * light-dismissed drawer. Every test starts with empty storage.
+ */
+test.describe("Persistent contents drawer", () => {
+  const noThebeBase = `http://localhost:${process.env.NO_THEBE_PORT || "3112"}`;
+  const KEY = "quantecon:sidebar";
+  const WIDE = { width: 1440, height: 900 };
+  const stored = (page: Page) => page.evaluate((key) => localStorage.getItem(key), KEY);
+  const toggle = (page: Page) => page.getByRole("button", { name: "Table of contents" });
+  // The drawer's state the moment it can be read, before any slide could end.
+  const atRest = (page: Page) =>
+    page.locator(".qe-toc").evaluate((drawer) => ({
+      open: drawer.matches(":popover-open"),
+      left: drawer.getBoundingClientRect().left,
+      sliding: drawer.getAnimations().length,
+    }));
+
+  test("persistent-drawer-restored-on-next-page", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chrome", "sets its own wide viewport");
+    await page.setViewportSize(WIDE);
+    await page.goto(`${noThebeBase}/`, { waitUntil: "domcontentloaded" });
+    await settle(page);
+    const drawer = page.locator(".qe-toc");
+    // Opened by the reader, the drawer still slides in.
+    await drawer.evaluate((el) =>
+      el.addEventListener("transitionrun", () => el.setAttribute("data-slid", ""), { once: true })
+    );
+    await toggle(page).click();
+    await expect(drawer).toBeVisible();
+    await expect(drawer).toHaveAttribute("data-slid", "");
+    expect(await stored(page)).toBe("open");
+    await drawer.getByRole("link", { name: "Outline page" }).click();
+    await page.waitForURL(/\/outline$/);
+    await expect(drawer).toBeVisible();
+    // A full page load, as every navigation is on a static build: open from
+    // the first paint, with no slide running. The client bundle never loads,
+    // so this is the inline script's doing, not the hook's at hydration.
+    await page.route(/\.m?js(\?|$)/, (route) => route.abort());
+    await page.reload({ waitUntil: "domcontentloaded" });
+    expect(await atRest(page)).toEqual({ open: true, left: 0, sliding: 0 });
+  });
+
+  test("persistent-drawer-reveals-current-page", async ({ page }, testInfo) => {
+    // Restored open on a full page load, as on a static build, the drawer
+    // still scrolls to the current page's entry: its `toggle` fired while the
+    // page was parsing, before the reveal's listener, so the reveal also runs
+    // at mount on an open drawer. Each entry is pushed a viewport apart, as in
+    // drawer-current-page-in-view, once the page has parsed.
+    test.skip(testInfo.project.name !== "desktop-chrome", "sets its own wide viewport");
+    await page.setViewportSize(WIDE);
+    await page.addInitScript((key) => {
+      localStorage.setItem(key, "open");
+      document.addEventListener("DOMContentLoaded", () => {
+        const style = document.createElement("style");
+        style.textContent = ".qe-toc nav > p, .qe-toc nav li { margin-block-end: 100vh !important; }";
+        document.head.append(style);
+      });
+    }, KEY);
+    await page.goto(`${noThebeBase}/outline`, { waitUntil: "domcontentloaded" });
+    await settle(page);
+    const drawer = page.locator(".qe-toc");
+    await expect(drawer).toBeVisible();
+    const current = drawer.locator('[aria-current="page"]');
+    await expect(current).toContainText("Outline page");
+    await expect
+      .poll(
+        () =>
+          current.evaluate((a) => {
+            const d = a.closest(".qe-toc")!;
+            const top = d.getBoundingClientRect().top + d.clientTop;
+            const r = a.getBoundingClientRect();
+            return r.top >= top - 1 && r.bottom <= top + d.clientHeight + 1;
+          }),
+        { message: "the marked entry is within the drawer's visible area" }
+      )
+      .toBe(true);
+    expect(await drawer.evaluate((d) => d.scrollTop), "the drawer scrolled").toBeGreaterThan(0);
+  });
+
+  test("persistent-drawer-stays-open-while-reading", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chrome", "sets its own wide viewport");
+    await page.setViewportSize(WIDE);
+    await page.goto(`${noThebeBase}/`, { waitUntil: "domcontentloaded" });
+    await page.evaluate((key) => localStorage.setItem(key, "open"), KEY);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await settle(page);
+    const drawer = page.locator(".qe-toc");
+    await expect(drawer).toBeVisible();
+    // A click, then a text selection, in the article: light dismiss would
+    // close the drawer at either.
+    const paragraph = page.locator("main p", { hasText: "does not set" });
+    await paragraph.click();
+    const box = (await paragraph.boundingBox())!;
+    await page.mouse.move(box.x + 4, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 5 });
+    await page.mouse.up();
+    expect((await page.evaluate(() => String(getSelection()))).length).toBeGreaterThan(5);
+    await expect(drawer).toBeVisible();
+    expect(await stored(page)).toBe("open");
+    // Escape closes it, and that is remembered.
+    await page.keyboard.press("Escape");
+    await expect(drawer).toBeHidden();
+    expect(await stored(page)).toBe("closed");
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await settle(page);
+    await expect(drawer).toBeHidden();
+    // So does the toggle.
+    await toggle(page).click();
+    await expect(drawer).toBeVisible();
+    await toggle(page).click();
+    await expect(drawer).toBeHidden();
+    expect(await stored(page)).toBe("closed");
+  });
+
+  // Restored on load, the drawer never had an invoker, and the browser keeps
+  // no element to return focus to from a manual popover in any case.
+  test("persistent-drawer-escape-returns-focus", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chrome", "sets its own wide viewport");
+    await page.setViewportSize(WIDE);
+    await page.goto(`${noThebeBase}/outline`, { waitUntil: "domcontentloaded" });
+    await page.evaluate((key) => localStorage.setItem(key, "open"), KEY);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await settle(page);
+    const drawer = page.locator(".qe-toc");
+    await expect(drawer).toBeVisible();
+    const inDrawer = () => drawer.evaluate((el) => el.contains(document.activeElement));
+    for (let presses = 0; presses < 40 && !(await inDrawer()); presses++) {
+      await page.keyboard.press("Tab");
+    }
+    expect(await inDrawer()).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(drawer).toBeHidden();
+    await expect(toggle(page)).toBeFocused();
+  });
+
+  test("persistent-drawer-reopens-after-search", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chrome", "sets its own wide viewport");
+    await page.setViewportSize(WIDE);
+    // Two pages of the same route, so the drawer stays mounted between them.
+    await page.goto(`${noThebeBase}/notebook`, { waitUntil: "domcontentloaded" });
+    await settle(page);
+    const drawer = page.locator(".qe-toc");
+    await toggle(page).click();
+    await expect(drawer).toBeVisible();
+    await page.keyboard.press("Control+k");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await expect(drawer).toBeHidden();
+    // Closed by the dialog, not by the reader: not remembered, so the page
+    // the reader picks in search opens with the drawer in place.
+    expect(await stored(page)).toBe("open");
+    await page.keyboard.type("Outline page");
+    const result = dialog.getByRole("link", { name: /Outline page/ });
+    await result.first().click();
+    await page.waitForURL(/\/outline(#.*)?$/);
+    await expect(dialog).toBeHidden();
+    await expect(drawer).toBeVisible();
+  });
+
+  // The width is where the open drawer stops covering the body column, from
+  // either side: re-measure, and move PERSISTENT_DRAWER_QUERY with it, if this
+  // fails after a change to the drawer's width or the page grid.
+  test("persistent-drawer-threshold", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chrome", "sets its own viewports");
+    const drawer = page.locator(".qe-toc");
+    await page.setViewportSize({ width: 1313, height: 900 });
+    await page.goto(`${noThebeBase}/outline`, { waitUntil: "domcontentloaded" });
+    await page.evaluate((key) => localStorage.setItem(key, "open"), KEY);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await settle(page);
+    await expect(drawer).toBeHidden();
+    await expect(drawer).toHaveAttribute("popover", "auto");
+    await page.setViewportSize({ width: 1314, height: 900 });
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await settle(page);
+    await expect(drawer).toBeVisible();
+    await expect(drawer).toHaveAttribute("popover", "manual");
+    const h1 = page.locator("main h1").first();
+    const ltr = { drawer: (await drawer.boundingBox())!, h1: (await h1.boundingBox())! };
+    expect(ltr.drawer.x + ltr.drawer.width).toBeLessThanOrEqual(ltr.h1.x);
+    // RTL: the drawer opens from the right. That fixture leaves the option
+    // unset, so open it by hand; the geometry is the same either way.
+    await page.goto(`http://localhost:${process.env.RTL_PORT || "3113"}/`, {
+      waitUntil: "domcontentloaded",
+    });
+    await settle(page);
+    await toggle(page).click();
+    await expect(page.getByText("Contents", { exact: true })).toBeInViewport({ ratio: 1 });
+    const heading = page.locator("main h2").first();
+    const rtl = { drawer: (await drawer.boundingBox())!, heading: (await heading.boundingBox())! };
+    expect(rtl.drawer.x).toBeGreaterThanOrEqual(rtl.heading.x + rtl.heading.width);
+  });
+
+  // Both projects: Pixel 5 here is a phone, and the desktop project's 1280px
+  // is under the threshold too.
+  test("persistent-drawer-light-dismissed-when-narrow", async ({ page }) => {
+    await page.goto(`${noThebeBase}/`, { waitUntil: "domcontentloaded" });
+    await page.evaluate((key) => localStorage.setItem(key, "open"), KEY);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await settle(page);
+    const drawer = page.locator(".qe-toc");
+    await expect(drawer).toBeHidden();
+    await toggle(page).click();
+    await expect(page.getByText("Contents", { exact: true })).toBeInViewport({ ratio: 1 });
+    // Outside the drawer, which is narrower than either viewport.
+    const viewport = page.viewportSize()!;
+    await page.mouse.click(viewport.width - 8, viewport.height - 100);
+    await expect(drawer).toBeHidden();
+  });
+
+  test("persistent-drawer-unset", async ({ page, request }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chrome", "sets its own wide viewport");
+    // The option reaches the theme from myst.yml: only the fixture that sets
+    // it serves the drawer's inline script.
+    expect(await (await request.get(`${noThebeBase}/`)).text()).toContain(KEY);
+    expect(await (await request.get("/")).text()).not.toContain(KEY);
+    await page.setViewportSize(WIDE);
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    const before = await page.evaluate(() => Object.keys(localStorage).sort());
+    const drawer = page.locator(".qe-toc");
+    await toggle(page).click();
+    await expect(drawer).toBeVisible();
+    // A click in the article still light-dismisses it.
+    await page.mouse.click(WIDE.width / 2, WIDE.height / 2);
+    await expect(drawer).toBeHidden();
+    await toggle(page).click();
+    await expect(drawer).toBeVisible();
+    await toggle(page).click();
+    await expect(drawer).toBeHidden();
+    expect(await page.evaluate(() => Object.keys(localStorage).sort())).toEqual(before);
+    // A value left by a site that sets the option changes nothing here.
+    await page.evaluate((key) => localStorage.setItem(key, "open"), KEY);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await settle(page);
+    await expect(drawer).toBeHidden();
+    await expect(drawer).toHaveAttribute("popover", "auto");
+  });
+
+  test("persistent-drawer-storage-throws", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chrome", "sets its own wide viewport");
+    // Only this key throws: the colour-theme hook upstream reads its own key
+    // unguarded, so a wholly blocked localStorage fails before the drawer.
+    await page.addInitScript((key) => {
+      for (const name of ["getItem", "setItem"] as const) {
+        const original = Storage.prototype[name] as (...args: string[]) => unknown;
+        Storage.prototype[name] = function (this: Storage, ...args: string[]) {
+          if (args[0] === key) throw new DOMException("blocked", "SecurityError");
+          return original.apply(this, args);
+        } as never;
+      }
+    }, KEY);
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.setViewportSize(WIDE);
+    await page.goto(`${noThebeBase}/`, { waitUntil: "domcontentloaded" });
+    await settle(page);
+    const drawer = page.locator(".qe-toc");
+    await expect(drawer).toBeHidden();
+    await toggle(page).click();
+    await expect(drawer).toBeVisible();
+    await toggle(page).click();
+    await expect(drawer).toBeHidden();
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await settle(page);
+    await expect(drawer).toBeHidden();
+    expect(errors).toEqual([]);
+  });
+});
+
+/**
  * The site footer. The lecture builds print the licence notice and the theme
  * credit on every page with no condition around them, so the theme renders
  * them as a default; `site.parts.footer` replaces that default outright, which

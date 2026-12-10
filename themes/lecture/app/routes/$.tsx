@@ -7,6 +7,7 @@ import { ErrorPage } from '~/components/ErrorPage';
 import { Page } from '~/components/Page';
 import { hreflangLinks } from '@quantecon/theme-common/i18n';
 import { canonicalLink, mergeMeta, pageUrl, prevNextLinks, siteOrigin, socialMetaTags } from '@quantecon/theme-common/seo';
+import { warnSiteOnlyPageOptions } from '~/siteOnlyOptions.server';
 
 // Never re-run the loader on a navigation that changes neither pathname nor
 // search (Back off an in-page anchor on a static build).
@@ -92,6 +93,7 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
       // canonical one would only write a redirect stub there.
       redirect: !import.meta.env.VITE_BUILD_HTML,
     });
+    warnSiteOnlyPageOptions(page);
     return { config, page, project };
   } catch (error) {
     // Not a page: under `myst start`, a project's `static_files` are served
