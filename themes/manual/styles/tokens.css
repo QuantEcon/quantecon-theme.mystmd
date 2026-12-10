@@ -37,6 +37,11 @@
      it is 4.57:1, so a link inside a note callout or on the current page's
      tint clears 4.5:1. */
   --qm-accent-soft: #ecf4f9;
+  /* The border of a callout on the accent tint: --qm-accent mixed 30% into
+     --qm-rule, as the prototype mixes it. 1.91:1 on --qm-bg (--qm-rule is
+     1.31:1): decorative, as the callouts' other borders are, since the
+     tint and the pill carry the kind. */
+  --qm-accent-rule: #97bed9;
   --qm-caution: #7a4a00;
   --qm-caution-soft: #fcf1da;
   --qm-caution-rule: #e0ad55;
@@ -88,6 +93,8 @@
   --qm-accent-strong: #8fc7ec;
   /* hsl(204 58% 14%). */
   --qm-accent-soft: #0f2838;
+  /* --qm-accent mixed 30% into --qm-rule: 2.43:1 on --qm-bg. */
+  --qm-accent-rule: #38576e;
   --qm-caution: #f0c06a;
   --qm-caution-soft: #2a2211;
   --qm-caution-rule: #7a5f27;

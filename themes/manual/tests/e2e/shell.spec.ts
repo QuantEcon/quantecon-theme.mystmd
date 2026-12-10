@@ -315,9 +315,11 @@ for (const width of WIDTHS) {
           else expect(n.y).toBe(p.y);
         }
       }
+      // From the last page, the previous link leads to the page before it.
+      const before = ORDER[ORDER.length - 2];
       await pager(page).getByRole('link', { name: /^Previous/ }).click();
-      await expect(page).toHaveURL(/\/vocabulary\/?$/);
-      await expect(page.locator('h1')).toHaveText('Vocabulary');
+      await expect.poll(() => pathOf(page.url())).toBe(before.path);
+      await expect(page.locator('h1')).toHaveText(before.name);
     });
 
     test('the skip link comes first and moves focus to the main content', async ({ page }) => {

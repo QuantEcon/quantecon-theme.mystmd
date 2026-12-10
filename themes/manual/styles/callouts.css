@@ -1,0 +1,118 @@
+/* ============================================================
+   Callouts: MyST admonitions as the manual draws them (the admonition
+   renderer in app/renderers.tsx; app/callouts.ts maps each kind to its
+   pill and family). The label encodes the kind: a small uppercase pill
+   before the title names it. Three families, set by `data-family`:
+
+     accent   note and important, on the accent tint;
+     neutral  tip, see also, hint and a plain admonition, on the surface;
+     caution  rule, warning, caution, attention, danger and error, on the
+              caution tint.
+
+   Important has the accent's full colour as its border and a filled pill.
+   A rule is policy: its whole title row is in the caution colour, where a
+   warning's title stays in the text colour.
+
+   Ported from the QuantEcon Translation Manual's stylesheet
+   (project-translation, manual/site/assets/manual.css, "callouts"), onto
+   the tokens in styles/tokens.css. Every pill and title colour is checked
+   against its callout's background in tests/unit/contrast.test.mjs.
+
+   After styles/document.css, unlayered: the rules here must win over the
+   typography plugin's `.prose` margins and the reading column's lists.
+   The family selectors are wrapped in :where(), so a kind's own rules
+   (important's border and pill, the rule's title) win over its family's
+   by coming later. The kind and family rules reach a callout's own title
+   row and pill as children (`>`), so a callout inside another keeps the
+   look of its own kind.
+   ============================================================ */
+
+.qm-callout {
+  border: 1px solid var(--qm-rule);
+  border-radius: var(--qm-radius);
+  background: var(--qm-surface);
+  padding: 0.9rem 1.1rem;
+}
+.qm-callout:where([data-family='accent']) {
+  border-color: var(--qm-accent-rule);
+  background: var(--qm-accent-soft);
+}
+.qm-callout:where([data-family='caution']) {
+  border-color: var(--qm-caution-rule);
+  background: var(--qm-caution-soft);
+}
+.qm-callout--important {
+  border-color: var(--qm-accent);
+}
+
+/* ---------- title row: the pill, then the title ---------- */
+.qm-callout__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.6rem;
+  margin: 0;
+  font-weight: 720;
+  color: var(--qm-fg);
+}
+.qm-callout--rule > .qm-callout__title {
+  color: var(--qm-caution);
+}
+.qm-callout__pill {
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0 0.5rem;
+  font-size: 0.68rem;
+  font-weight: 750;
+  line-height: 1.6;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--qm-muted);
+}
+.qm-callout:where([data-family='accent']) > .qm-callout__title > .qm-callout__pill {
+  color: var(--qm-accent-strong);
+}
+.qm-callout:where([data-family='caution']) > .qm-callout__title > .qm-callout__pill {
+  color: var(--qm-caution);
+}
+.qm-callout--important > .qm-callout__title > .qm-callout__pill {
+  border-color: var(--qm-accent-strong);
+  background: var(--qm-accent-strong);
+  color: var(--qm-accent-soft);
+}
+
+/* ---------- body ---------- */
+.qm-callout__title + .qm-callout__body {
+  margin-top: 0.5rem;
+}
+.qm-callout__body > * {
+  margin-block: 0;
+}
+.qm-callout__body > * + * {
+  margin-top: 0.5rem;
+}
+.qm-callout :where(ul, ol) {
+  padding-left: 1.25rem;
+}
+
+/* ---------- `:class: dropdown`: a <details> opened by its title row ---------- */
+summary.qm-callout__title {
+  cursor: pointer;
+  list-style: none;
+}
+summary.qm-callout__title::-webkit-details-marker {
+  display: none;
+}
+/* A chevron at the row's end: right when closed, down when open. */
+summary.qm-callout__title::after {
+  content: '';
+  width: 0.45em;
+  height: 0.45em;
+  margin: 0 0.2em 0 auto;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+}
+details.qm-callout[open] > summary.qm-callout__title::after {
+  transform: rotate(45deg);
+}

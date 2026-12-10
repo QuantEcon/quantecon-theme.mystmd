@@ -65,6 +65,8 @@ export const CONTENTS: { group?: string; pages: (ContentsPage | ContentsLink)[] 
       { path: '/changes/', name: "What's changed" },
     ],
   },
+  // mystmd serves elements/callouts.md at /callouts/.
+  { group: 'Elements', pages: [{ path: '/callouts/', name: 'Callouts' }] },
 ];
 
 /** Every page of the fixture manual, in toc order, by its path and its name in the contents. */

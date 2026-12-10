@@ -7,6 +7,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { CALLOUT_COLOURS } from '../callout-colours.ts';
 
 const css = readFileSync(new URL('../../styles/tokens.css', import.meta.url), 'utf8').replace(
   /\/\*[\s\S]*?\*\//g,
@@ -73,6 +74,24 @@ const TEXT = [
   ['accent-strong', 'accent-soft', 'the current page in the contents, a note label, a step number'],
   ['caution', 'caution-soft', 'a rule callout title, the status chip'],
 ];
+// Each callout's pill and title on its own background, and a link in its
+// body: the tokens tests/e2e/callouts.spec.ts finds on the rendered
+// callouts (tests/callout-colours.ts). Kinds that share a pair are tested
+// once, and the test's name lists them.
+const CALLOUT_TEXT = (() => {
+  const pairs = new Map();
+  const add = (fg, bg, where) => {
+    const key = `${fg} on ${bg}`;
+    if (!pairs.has(key)) pairs.set(key, [fg, bg, []]);
+    pairs.get(key)[2].push(where);
+  };
+  for (const [kind, c] of Object.entries(CALLOUT_COLOURS)) {
+    if (c.pill) add(c.pill, c.pillBackground ?? c.background, `${kind} pill`);
+    add(c.title, c.background, `${kind} title`);
+    add('accent', c.background, `${kind} link`);
+  }
+  return [...pairs.values()].map(([fg, bg, where]) => [fg, bg, `callouts: ${where.join(', ')}`]);
+})();
 const NON_TEXT = [
   ['accent', 'bg', 'the focus ring and diagram flow lines on the page'],
   ['accent', 'surface', 'the focus ring and diagram flow lines on a surface'],
@@ -82,6 +101,7 @@ const NON_TEXT = [
 for (const [mode, t] of Object.entries(MODES)) {
   for (const [list, floor] of [
     [TEXT, 4.5],
+    [CALLOUT_TEXT, 4.5],
     [NON_TEXT, 3],
   ]) {
     for (const [fg, bg, where] of list) {
