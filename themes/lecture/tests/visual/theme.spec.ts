@@ -1,4 +1,5 @@
 import { test, expect, Locator, Page } from "@playwright/test";
+import { expectKatexDelivered } from "./katex-delivery";
 
 /**
  * Full-page visual snapshots of the fixture, one per rendering surface.
@@ -824,6 +825,28 @@ test.describe("Meta/SEO and notebook output", () => {
     );
   });
 
+  // sitemap.xml and robots.txt take the same `site_url` as the canonical link,
+  // not the request's own origin (on a static build, the renderer's), and list
+  // pages in the trailing-slash form: every entry is its page's canonical href.
+  test("sitemap-and-robots-from-site-url", async ({ page, request }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chrome", "not viewport-dependent");
+    const sitemap = await (await request.get(`${noThebeBase}/sitemap.xml`)).text();
+    const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+    expect(locs).toEqual([
+      "https://example.org/",
+      "https://example.org/notebook/",
+      "https://example.org/outline/",
+    ]);
+    expect(sitemap).toContain('href="https://example.org/sitemap_style.xsl"');
+    for (const path of ["/", "/notebook"]) {
+      await page.goto(`${noThebeBase}${path}`, { waitUntil: "domcontentloaded" });
+      const canonical = await page.locator('head link[rel="canonical"]').getAttribute("href");
+      expect(locs, `the sitemap lists ${path} by its canonical href`).toContain(canonical);
+    }
+    const robots = await (await request.get(`${noThebeBase}/robots.txt`)).text();
+    expect(robots).toMatch(/^Sitemap: https:\/\/example\.org\/sitemap\.xml$/m);
+  });
+
   // A site that sets no `site_url` emits neither, as Sphinx emits nothing
   // without `html_baseurl`. The main fixture sets none.
   test("no-canonical-without-site-url", async ({ page }, testInfo) => {
@@ -831,6 +854,41 @@ test.describe("Meta/SEO and notebook output", () => {
     await page.goto("/features", { waitUntil: "domcontentloaded" });
     await expect(page.locator('head link[rel="canonical"]')).toHaveCount(0);
     await expect(meta(page, 'property="og:url"')).toHaveCount(0);
+  });
+
+  // `<link rel="prev">` / `<link rel="next">` through both page routes, on the
+  // fixture whose toc numbers its titles: the home page (routes/_index.tsx)
+  // and a lecture page (routes/$.tsx) each name a numbered neighbour, and the
+  // number comes only from the project headings the route passes (the footer
+  // links drop it). The titles are the contents sidebar's labels; outline.md
+  // stays top-level and unnumbered. The notebook's prev is the home page,
+  // titled with the project's title rather than intro.md's own heading. Hrefs
+  // stay root-relative although this fixture sets `site_url`. The main
+  // fixture's links, and that each href loads without a redirect, are checked
+  // on the static build (static.spec.ts).
+  test("prev-next-numbered", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chrome", "not viewport-dependent");
+    const NOTEBOOK = { href: "/notebook/", title: "1. Notebook outputs" };
+    const HOME = { href: "/", title: "QuantEcon Theme — No-Thebe Fixture" };
+    const OUTLINE = { href: "/outline/", title: "Outline page" };
+    const cases = [
+      { path: "/", prev: undefined, next: NOTEBOOK },
+      { path: "/notebook", prev: HOME, next: OUTLINE },
+      { path: "/outline", prev: NOTEBOOK, next: undefined },
+    ];
+    for (const { path, prev, next } of cases) {
+      await page.goto(`${noThebeBase}${path}`, { waitUntil: "domcontentloaded" });
+      for (const [rel, expected] of Object.entries({ prev, next })) {
+        const link = page.locator(`head link[rel="${rel}"]`);
+        if (!expected) {
+          await expect(link, `no ${rel} on ${path}`).toHaveCount(0);
+          continue;
+        }
+        await expect(link, `one ${rel} on ${path}`).toHaveCount(1);
+        await expect(link, `${rel} href on ${path}`).toHaveAttribute("href", expected.href);
+        await expect(link, `${rel} title on ${path}`).toHaveAttribute("title", expected.title);
+      }
+    }
   });
 
   // A cell's stderr stream is folded behind a "Code warnings" disclosure,
@@ -893,8 +951,8 @@ test.describe("Meta/SEO and notebook output", () => {
       expect(box!.left).toBeGreaterThan(1);
       expect(Math.abs(box!.left - box!.right)).toBeLessThanOrEqual(1);
     }
-    // Text outputs are untouched: only images are centred, as on the lecture
-    // sites, where a DataFrame table stays left-aligned.
+    // Text outputs are untouched: images are centred, as are narrow tables
+    // (output-table-centred), but a stream stays flush left.
     const stream = await page.evaluate(() => {
       const pre = document.querySelector('[data-name="outputs-container"] pre');
       if (!pre) return null;
@@ -903,6 +961,76 @@ test.describe("Meta/SEO and notebook output", () => {
     });
     expect(stream, "the fixture notebook should render a text output").not.toBeNull();
     expect(Math.abs(stream!)).toBeLessThanOrEqual(1);
+  });
+
+  // A DataFrame output narrower than its box is centred, as on the lecture
+  // sites; a wider one keeps its start edge and scrolls inside its own box. The
+  // no-thebe notebook carries one of each as pandas renders them, a
+  // `text/html` DataFrame drawn in the browser, and a plain HTML table that
+  // sets its own `margin-left: 0`, which the theme must leave flush left. Gaps
+  // are measured against the scroller's content box: JupyterLab pads it on the
+  // right by 20px, so the narrow table sits 10px left of the column's centre.
+  test("output-table-centred", async ({ page }) => {
+    await page.goto(`${noThebeBase}/notebook`, { waitUntil: "domcontentloaded" });
+    await settle(page);
+    const table = (code: string) =>
+      page
+        .locator(".myst-jp-nb-block", { has: page.locator("pre", { hasText: code }) })
+        .locator("table");
+    const measure = (t: Locator) =>
+      t.evaluate((el) => {
+        const box = el.closest(".jp-OutputArea-output")!;
+        const b = box.getBoundingClientRect();
+        const s = getComputedStyle(box);
+        const r = el.getBoundingClientRect();
+        return {
+          left: r.left - (b.left + parseFloat(s.paddingLeft)),
+          right: b.right - parseFloat(s.paddingRight) - r.right,
+          scrollWidth: box.scrollWidth,
+          clientWidth: box.clientWidth,
+          overflowX: s.overflowX,
+        };
+      });
+    const narrow = table("narrow = pd.DataFrame");
+    const wide = table("wide = pd.DataFrame");
+    await expect(narrow).toBeVisible();
+    await expect(wide).toBeVisible();
+
+    const n = await measure(narrow);
+    expect(n.left, "the narrow table has room on both sides").toBeGreaterThan(1);
+    expect(Math.abs(n.left - n.right)).toBeLessThanOrEqual(1);
+
+    const w = await measure(wide);
+    expect(Math.abs(w.left), "the wide table starts at its box's edge").toBeLessThanOrEqual(1);
+    expect(w.scrollWidth, "the wide table overflows its box").toBeGreaterThan(w.clientWidth);
+    // Overflowing is not scrolling: an `overflow-x: hidden` box would pass the
+    // check above, and would take a scrollLeft from script too, but a reader
+    // could not scroll it.
+    expect(["auto", "scroll"], "the wide table's box scrolls").toContain(w.overflowX);
+    const pageWidth = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    }));
+    expect(pageWidth.scrollWidth, "no horizontal page overflow").toBeLessThanOrEqual(
+      pageWidth.clientWidth + 1
+    );
+
+    // An author's own margin is kept: only pandas' tables are re-centred, so a
+    // plain table with `margin-left: 0` stays at its box's start edge.
+    const own = await measure(table("from IPython.display import HTML"));
+    expect(Math.abs(own.left), "a table's own margin-left: 0 is kept").toBeLessThanOrEqual(1);
+    expect(own.right, "the flush-left table is narrower than its box").toBeGreaterThan(1);
+
+    // A text output in the same notebook stays flush left.
+    const stream = page.locator('[data-name="outputs-container"] pre', {
+      hasText: "hello from a stream output",
+    });
+    const offset = await stream.evaluate(
+      (pre) =>
+        pre.getBoundingClientRect().left -
+        pre.closest('[data-name="outputs-container"]')!.getBoundingClientRect().left
+    );
+    expect(Math.abs(offset)).toBeLessThanOrEqual(1);
   });
 });
 
@@ -1201,6 +1329,502 @@ test.describe("Content typography", () => {
 });
 
 /**
+ * Copying maths. KaTeX renders each expression twice, as MathML for screen
+ * readers and as HTML for the eye, so the browser's own copy pastes both.
+ * The theme's copy handler (packages/common/copyMath.ts) puts each
+ * expression on the clipboard once, as its TeX: `$…$` inline and `$$…$$`
+ * for display maths. Each test makes a selection, presses the real copy
+ * shortcut, and reads what a later copy listener saw as well as what reached
+ * the clipboard.
+ */
+test.describe("Copying maths", () => {
+  test.use({ permissions: ["clipboard-read", "clipboard-write"] });
+
+  const noThebeBase = `http://localhost:${process.env.NO_THEBE_PORT || "3112"}`;
+  const rtlBase = `http://localhost:${process.env.RTL_PORT || "3113"}`;
+  const EULER = "$e^{i\\pi} + 1 = 0$";
+  const SENTENCE =
+    `Some prose with emphasis, inline code, and an inline equation ${EULER}.` +
+    " Here is a link and a footnote reference.[1]";
+  const count = (text: string, part: string) => text.split(part).length - 1;
+
+  type Copied = { prevented: boolean; plain: string; html: string };
+
+  test.beforeEach(async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chrome", "not viewport-dependent");
+    // A listener on window runs after the handler on document, so it sees
+    // what the handler put on the clipboard and whether it took over the copy.
+    await page.addInitScript(() => {
+      const copies: Copied[] = [];
+      (window as unknown as { copies: Copied[] }).copies = copies;
+      window.addEventListener("copy", (event) => {
+        copies.push({
+          prevented: event.defaultPrevented,
+          plain: event.clipboardData?.getData("text/plain") ?? "",
+          html: event.clipboardData?.getData("text/html") ?? "",
+        });
+      });
+    });
+  });
+
+  /**
+   * Run `select` in the page, press the copy shortcut, and return what the
+   * copy event carried, the clipboard's text afterwards, and whether the
+   * selection was left as it was.
+   */
+  async function copy(page: Page, select: () => void) {
+    await page.evaluate(select);
+    const before = await page.evaluate(() => getSelection()!.toString());
+    await page.evaluate(() => navigator.clipboard.writeText("(not copied)"));
+    const seen = await page.evaluate(
+      () => (window as unknown as { copies: Copied[] }).copies.length
+    );
+    await page.keyboard.press("ControlOrMeta+C");
+    await page.waitForFunction(
+      (n) => (window as unknown as { copies: Copied[] }).copies.length > n,
+      seen
+    );
+    return page.evaluate(async (before) => {
+      const copies = (window as unknown as { copies: Copied[] }).copies;
+      return {
+        ...copies[copies.length - 1],
+        clipboard: await navigator.clipboard.readText(),
+        selectionKept: getSelection()!.toString() === before,
+      };
+    }, before);
+  }
+
+  // Selections, run in the page. The intro paragraph with Euler's identity:
+  const sentence = () => {
+    const p = Array.from(document.querySelectorAll(".article p")).find((el) =>
+      el.textContent!.startsWith("Some prose")
+    )!;
+    getSelection()!.selectAllChildren(p);
+  };
+
+  test("inline-sentence", async ({ page }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    const copied = await copy(page, sentence);
+    expect(copied.prevented, "the handler takes over the copy").toBe(true);
+    expect(copied.plain).toBe(SENTENCE);
+    expect(copied.clipboard, "what reaches the clipboard").toBe(SENTENCE);
+    // Neither rendering of the expression: no MathML 𝜋, no HTML π.
+    expect(copied.clipboard).not.toMatch(/[π\u{1d70b}]/u);
+    expect(copied.selectionKept, "the user's selection is not widened").toBe(true);
+  });
+
+  // A selection that starts or ends part-way through an expression copies the
+  // whole expression, never a fragment of its glyphs.
+  test("partial-expression", async ({ page }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    const startInside = await copy(page, () => {
+      const p = Array.from(document.querySelectorAll(".article p")).find((el) =>
+        el.textContent!.startsWith("Some prose")
+      )!;
+      // From the `=` glyph to the end of the paragraph.
+      const rel = p.querySelector(".katex-html .mrel")!;
+      getSelection()!.setBaseAndExtent(rel.firstChild!, 0, p, p.childNodes.length);
+    });
+    expect(startInside.plain).toBe(`${EULER}. Here is a link and a footnote reference.[1]`);
+    expect(startInside.clipboard).toBe(startInside.plain);
+    expect(startInside.selectionKept).toBe(true);
+
+    const endInside = await copy(page, () => {
+      const p = Array.from(document.querySelectorAll(".article p")).find((el) =>
+        el.textContent!.startsWith("Some prose")
+      )!;
+      // From "prose" to the middle of the `+` glyph.
+      const bin = p.querySelector(".katex-html .mbin")!;
+      getSelection()!.setBaseAndExtent(p.firstChild!, 5, bin.firstChild!, 1);
+    });
+    expect(endInside.plain).toBe(
+      `prose with emphasis, inline code, and an inline equation ${EULER}`
+    );
+    expect(endInside.clipboard).toBe(endInside.plain);
+    expect(endInside.selectionKept).toBe(true);
+  });
+
+  // Blocks keep their line breaks, as the browser's own copy lays them out: a
+  // blank line after a paragraph and a single break after a heading.
+  test("multi-paragraph", async ({ page }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    const copied = await copy(page, () => {
+      const ps = Array.from(document.querySelectorAll(".article p"));
+      const from = ps.find((el) => el.textContent!.startsWith("This is a"))!;
+      const to = ps.find((el) => el.textContent!.startsWith("Some prose"))!;
+      getSelection()!.setBaseAndExtent(from, 0, to, to.childNodes.length);
+    });
+    expect(copied.plain).toBe(
+      "This is a visual-regression fixture for the QuantEcon MyST theme. It exercises" +
+        " the main rendering surfaces so we can diff the theme across versions.\n\n" +
+        `A section\n${SENTENCE}`
+    );
+    expect(copied.clipboard).toBe(copied.plain);
+  });
+
+  // Display maths as `$$…$$` on lines of its own, without the equation
+  // numbers beside it: "(2)" appears once, from the cross-reference.
+  test("display", async ({ page }) => {
+    await page.goto("/features", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    const INTEGRAL = "$$\\int_{-\\infty}^{\\infty} e^{-x^2}\\,dx = \\sqrt{\\pi}$$";
+    const EULER_EQ = "$$A_{t+1} = (1 + r)\\,(A_t - c_t)$$";
+    const copied = await copy(page, () => {
+      const ps = Array.from(document.querySelectorAll(".article p"));
+      const from = ps.find((el) => el.textContent === "Display math:")!;
+      const to = ps.find((el) => el.textContent!.startsWith("See "))!;
+      getSelection()!.setBaseAndExtent(from, 0, to, to.childNodes.length);
+    });
+    expect(copied.plain).toBe(
+      `Display math:\n\n${INTEGRAL}\nA numbered equation:\n\n${EULER_EQ}\nSee (2).`
+    );
+    expect(copied.clipboard).toBe(copied.plain);
+    // The rich-text copy leaves the numbers out too.
+    expect(count(copied.html, INTEGRAL)).toBe(1);
+    expect(count(copied.html, "(2)"), "only the cross-reference").toBe(1);
+    expect(copied.html).not.toContain("(1)");
+
+    // Starting inside a display expression widens to the whole of it.
+    const fromInside = await copy(page, () => {
+      const rel = document.querySelector("#euler .katex-html .mrel")!;
+      const to = Array.from(document.querySelectorAll(".article p")).find((el) =>
+        el.textContent!.startsWith("See ")
+      )!;
+      getSelection()!.setBaseAndExtent(rel.firstChild!, 0, to, to.childNodes.length);
+    });
+    expect(fromInside.plain).toBe(`${EULER_EQ}\nSee (2).`);
+    expect(fromInside.selectionKept).toBe(true);
+  });
+
+  // A selection with no maths in it is the browser's to copy.
+  test("no-maths", async ({ page }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    const copied = await copy(page, () => {
+      const from = Array.from(document.querySelectorAll(".article p")).find((el) =>
+        el.textContent!.startsWith("This is a")
+      )!;
+      const to = Array.from(document.querySelectorAll(".article h2")).find((el) =>
+        el.textContent!.includes("A section")
+      )!;
+      getSelection()!.setBaseAndExtent(from, 0, to, to.childNodes.length);
+    });
+    expect(copied.prevented, "the default copy goes ahead").toBe(false);
+    expect(copied.plain, "nothing set on the clipboard data").toBe("");
+    expect(copied.html).toBe("");
+    expect(copied.clipboard).toMatch(/across versions\.\s+A section/);
+  });
+
+  // The HTML flavour keeps the markup around the maths and carries each
+  // expression once as TeX: the paragraph it sits in, emphasis and links,
+  // with no classes and with links that work wherever it is pasted.
+  test("html-flavour", async ({ page }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    const copied = await copy(page, sentence);
+    expect(count(copied.html, EULER), "TeX once in the HTML").toBe(1);
+    expect(copied.html, "TeX set left to right").toContain(`<span dir="ltr">${EULER}</span>`);
+    expect(copied.html).not.toContain("katex");
+    expect(copied.html).not.toContain("<math");
+    expect(copied.html, "the surrounding markup is kept").toMatch(/<em\b[^>]*>emphasis<\/em>/);
+    expect(copied.html, "inside its paragraph").toMatch(/^<p\b[^>]*>Some prose/);
+    expect(copied.html, "no classes").not.toContain("class=");
+    // The footnote reference is an in-page link on the page: absolute here.
+    const hrefs = [...copied.html.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
+    expect(hrefs).toContain("https://quantecon.org/");
+    expect(hrefs.length).toBeGreaterThan(1);
+    for (const href of hrefs) expect(href).toMatch(/^https?:\/\//);
+
+    await page.evaluate(() => {
+      const box = document.createElement("div");
+      box.id = "paste-target";
+      box.contentEditable = "true";
+      document.body.append(box);
+      box.focus();
+    });
+    await page.keyboard.press("ControlOrMeta+V");
+    const box = page.locator("#paste-target");
+    await expect(box).toContainText(EULER);
+    const pasted = await box.innerText();
+    expect(count(pasted, EULER), "TeX once in the paste").toBe(1);
+    expect(pasted).not.toMatch(/[π\u{1d70b}]/u);
+    await expect(box.locator("em")).toHaveText("emphasis");
+  });
+
+  // A selection inside one block keeps the elements around it up to that
+  // block, and a definition its list, as a browser's own copy does.
+  test("html-keeps-its-block", async ({ page }) => {
+    await page.goto("/features", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    // Part of a definition: inside the <dd>, which takes its <dl>.
+    const copied = await copy(page, () => {
+      const dd = Array.from(document.querySelectorAll(".article dd")).find((el) =>
+        el.textContent!.includes("Its definition")
+      )!;
+      const walker = document.createTreeWalker(dd, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode() && !walker.currentNode.textContent!.startsWith("Its definition"));
+      // From "definition", past "Its ".
+      getSelection()!.setBaseAndExtent(walker.currentNode, 4, dd, dd.childNodes.length);
+    });
+    expect(copied.plain).toBe("definition, with $x \\in \\mathbb{R}$.");
+    expect(copied.html).toMatch(/^<dl\b[^>]*><dd\b[^>]*>(<p\b[^>]*>)?definition, with /);
+  });
+
+  // The shapes a mouse makes. A triple-click selects a paragraph up to the
+  // start of the next block, which must not come along as an empty shell. In
+  // a paragraph with maths, Chrome's paragraph also stops at an expression's
+  // hidden MathML: triple-clicked on its second line, this one is selected
+  // from inside the expression to the next block's start, so the expression
+  // is taken whole; on its first word, up to a point inside the hidden
+  // MathML, before any of the expression a reader sees, so it is left out.
+  test("triple-click", async ({ page }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    const paragraph = page.locator(".article p", { hasText: "Some prose" });
+    const box = (await paragraph.boundingBox())!;
+    const EMPTY_BLOCK = /<(p|ul|ol|li|h[1-6]|div|table)\b[^>]*>\s*<\/\1>/;
+    const end = () =>
+      page.evaluate(() => {
+        const range = getSelection()!.getRangeAt(0);
+        const p = Array.from(document.querySelectorAll(".article p")).find((el) =>
+          el.textContent!.startsWith("Some prose")
+        )!;
+        const node = range.endContainer;
+        const el = node.nodeType === Node.ELEMENT_NODE ? (node as Element) : node.parentElement!;
+        if (!p.contains(node)) return `next block, offset ${range.endOffset}`;
+        return el.closest(".katex-mathml") ? "hidden MathML" : "elsewhere";
+      });
+
+    await page.mouse.click(box.x + 30, box.y + box.height - 8, { clickCount: 3 });
+    expect(await end(), "the selection's shape").toBe("next block, offset 0");
+    const secondLine = await copy(page, () => {});
+    expect(secondLine.plain).toBe(`${EULER}. Here is a link and a footnote reference.[1]`);
+    expect(secondLine.clipboard).toBe(secondLine.plain);
+    expect(secondLine.html, "no empty block").not.toMatch(EMPTY_BLOCK);
+
+    await page.mouse.click(box.x + 10, box.y + 8, { clickCount: 3 });
+    expect(await end(), "the selection's shape").toBe("hidden MathML");
+    const firstWord = await copy(page, () => {});
+    // Taken over all the same, or the hidden MathML pastes as loose glyphs.
+    expect(firstWord.prevented).toBe(true);
+    expect(firstWord.plain).toBe("Some prose with emphasis, inline code, and an inline equation");
+    expect(firstWord.clipboard).toBe(firstWord.plain);
+
+    // The whole paragraph up to the next block's start, made exactly.
+    const exact = await copy(page, () => {
+      const p = Array.from(document.querySelectorAll(".article p")).find((el) =>
+        el.textContent!.startsWith("Some prose")
+      )!;
+      getSelection()!.setBaseAndExtent(p, 0, p.nextElementSibling!, 0);
+    });
+    expect(exact.plain).toBe(SENTENCE);
+    expect(exact.html, "no empty block").not.toMatch(EMPTY_BLOCK);
+  });
+
+  // A drag that starts past the end of a line starts at the end of that
+  // line's text: the heading above must not come along as an empty shell.
+  test("drag-from-a-line-end", async ({ page }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    const copied = await copy(page, () => {
+      const heading = Array.from(document.querySelectorAll(".article h2")).find(
+        (el) => el.textContent!.trim().startsWith("A section")
+      )!;
+      const walker = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
+      let text: Text | null = null;
+      while (walker.nextNode()) {
+        if (walker.currentNode.textContent!.includes("A section")) text = walker.currentNode as Text;
+      }
+      const p = heading.nextElementSibling!;
+      getSelection()!.setBaseAndExtent(text!, text!.length, p, p.childNodes.length);
+    });
+    expect(copied.plain).toBe(SENTENCE);
+    expect(copied.html, "the copy starts with the paragraph").toMatch(/^<p\b/);
+  });
+
+  // A selection that only touches an expression, ending at its start or
+  // starting at its end, leaves it out. The copy is still the handler's: the
+  // first of these holds the expression's hidden MathML.
+  test("touching-an-expression", async ({ page }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    // Up to the first glyph's start.
+    const endsAtStart = await copy(page, () => {
+      const p = Array.from(document.querySelectorAll(".article p")).find((el) =>
+        el.textContent!.startsWith("Some prose")
+      )!;
+      const walker = document.createTreeWalker(p.querySelector(".katex-html")!, NodeFilter.SHOW_TEXT);
+      walker.nextNode();
+      getSelection()!.setBaseAndExtent(p.firstChild!, 0, walker.currentNode, 0);
+    });
+    expect(endsAtStart.prevented).toBe(true);
+    expect(endsAtStart.plain).toBe("Some prose with emphasis, inline code, and an inline equation");
+    expect(endsAtStart.clipboard).toBe(endsAtStart.plain);
+
+    // From the last glyph's end.
+    const startsAtEnd = await copy(page, () => {
+      const p = Array.from(document.querySelectorAll(".article p")).find((el) =>
+        el.textContent!.startsWith("Some prose")
+      )!;
+      const walker = document.createTreeWalker(p.querySelector(".katex-html")!, NodeFilter.SHOW_TEXT);
+      let last: Node | null = null;
+      while (walker.nextNode()) last = walker.currentNode;
+      getSelection()!.setBaseAndExtent(last!, last!.textContent!.length, p, p.childNodes.length);
+    });
+    expect(startsAtEnd.plain).toBe(". Here is a link and a footnote reference.[1]");
+    expect(startsAtEnd.clipboard).toBe(startsAtEnd.plain);
+  });
+
+  // A copy from a form field or an editable region is the browser's, even
+  // where what is selected holds maths.
+  test("fields-and-editable-regions", async ({ page }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    await page.evaluate(() => {
+      const p = Array.from(document.querySelectorAll(".article p")).find((el) =>
+        el.textContent!.startsWith("Some prose")
+      )!;
+      const editable = p.cloneNode(true) as HTMLElement;
+      editable.id = "editable";
+      editable.contentEditable = "true";
+      const input = Object.assign(document.createElement("input"), { id: "field", value: "x = $y$" });
+      const area = Object.assign(document.createElement("textarea"), { id: "area", value: "x = $y$" });
+      p.after(editable, input, area);
+    });
+    const editable = await copy(page, () => {
+      const el = document.getElementById("editable")!;
+      el.focus();
+      getSelection()!.selectAllChildren(el);
+    });
+    expect(editable.prevented, "an editable region").toBe(false);
+    expect(editable.plain).toBe("");
+    for (const id of ["field", "area"]) {
+      await page.evaluate((id) => {
+        // The page's maths selected first, as a reader might before
+        // clicking into the field.
+        const p = Array.from(document.querySelectorAll(".article p")).find((el) =>
+          el.textContent!.startsWith("Some prose")
+        )!;
+        getSelection()!.selectAllChildren(p);
+        const el = document.getElementById(id) as HTMLInputElement;
+        el.focus();
+        el.setSelectionRange(0, el.value.length);
+      }, id);
+      const copied = await copy(page, () => {});
+      expect(copied.prevented, id).toBe(false);
+      expect(copied.plain, id).toBe("");
+      expect(copied.clipboard, id).toBe("x = $y$");
+    }
+  });
+
+  // With no range there is nothing to rewrite: a copy event fired then, by a
+  // script, is left alone.
+  test("no-range", async ({ page }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    const result = await page.evaluate(() => {
+      getSelection()!.removeAllRanges();
+      const data = new DataTransfer();
+      const event = new ClipboardEvent("copy", { clipboardData: data, bubbles: true, cancelable: true });
+      document.dispatchEvent(event);
+      return { rangeCount: getSelection()!.rangeCount, prevented: event.defaultPrevented, types: [...data.types] };
+    });
+    expect(result).toEqual({ rangeCount: 0, prevented: false, types: [] });
+    expect(errors).toEqual([]);
+  });
+
+  // Table rows keep their table in the HTML, and their cells are separated
+  // by tabs in the text.
+  test("table-rows", async ({ page }) => {
+    await page.goto("/features", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    const copied = await copy(page, () => {
+      // The body rows: the header row is a row of <th>s in the same <tbody>.
+      const rows = Array.from(document.querySelectorAll(".article table tr")).filter((tr) =>
+        tr.querySelector("td")
+      );
+      getSelection()!.setBaseAndExtent(rows[0], 0, rows[2], rows[2].childNodes.length);
+    });
+    expect(copied.plain).toBe(
+      "$r$\tinterest\t0.05\n$\\beta$\tdiscount\t0.96\n$c$\tconsumption\t1.20"
+    );
+    expect(copied.clipboard).toBe(copied.plain);
+    expect(copied.html).toMatch(/^<table\b[^>]*><tbody\b[^>]*><tr\b/);
+    expect(count(copied.html, "<tr")).toBe(3);
+    expect(copied.html).toContain('<span dir="ltr">$\\beta$</span>');
+  });
+
+  // Code keeps its white space, and its line numbers, which cannot be
+  // selected, are left out. The no-thebe notebook ends with a numbered block
+  // after a sentence with maths; the block is found by its loop, since the
+  // table outputs' code also calls range(3).
+  test("code-and-maths", async ({ page }) => {
+    await page.goto(`${noThebeBase}/notebook`, { waitUntil: "domcontentloaded" });
+    await settle(page);
+    const numbers = await page
+      .locator(".article pre", { hasText: "for t in range(3)" })
+      .evaluate((pre) =>
+        Array.from(pre.querySelectorAll("*"))
+          .filter((el) => getComputedStyle(el).userSelect === "none")
+          .map((el) => el.textContent)
+          .join("")
+          .replace(/\s+/g, "")
+      );
+    expect(numbers, "the block shows its line numbers").toBe("123");
+    const copied = await copy(page, () => {
+      const p = Array.from(document.querySelectorAll(".article p")).find((el) =>
+        el.textContent!.startsWith("A growth rate")
+      )!;
+      const pre = Array.from(document.querySelectorAll(".article pre")).find((el) =>
+        el.textContent!.includes("for t in range(3)")
+      )!;
+      getSelection()!.setBaseAndExtent(p, 0, pre, pre.childNodes.length);
+    });
+    const CODE = "a = 1.0\nfor t in range(3):\n    a = (1 + r) * a";
+    expect(copied.plain).toBe(
+      "A growth rate $r$, and the loop that applies it, its lines numbered:\n\n" + CODE
+    );
+    expect(copied.clipboard).toBe(copied.plain);
+    // The block's text in the HTML, its highlighting spans set aside.
+    const pre = /<pre\b[^>]*>([\s\S]*)<\/pre>/.exec(copied.html);
+    expect(pre, "the HTML keeps the block").not.toBeNull();
+    expect(pre![1].replace(/<[^>]+>/g, "")).toBe(CODE);
+  });
+
+  // On a right-to-left page the TeX is set left to right in the HTML. The
+  // plain text is left as it is.
+  test("right-to-left", async ({ page }) => {
+    await page.goto(`${rtlBase}/`, { waitUntil: "domcontentloaded" });
+    await settle(page);
+    const copied = await copy(page, () => {
+      const p = Array.from(document.querySelectorAll(".article p")).find((el) =>
+        el.querySelector(".katex")
+      )!;
+      getSelection()!.selectAllChildren(p);
+    });
+    expect(copied.prevented).toBe(true);
+    expect(count(copied.plain, EULER)).toBe(1);
+    expect(copied.plain).not.toContain("‎");
+    expect(copied.html).toContain(`<span dir="ltr">${EULER}</span>`);
+  });
+
+  // The deployed shape: a `myst build --html` behind a plain file server.
+  test("static-build", async ({ page }) => {
+    const staticBase = `http://localhost:${process.env.STATIC_PORT || "3114"}`;
+    await page.goto(`${staticBase}/`, { waitUntil: "domcontentloaded" });
+    await settle(page);
+    const copied = await copy(page, sentence);
+    expect(copied.plain).toBe(SENTENCE);
+    expect(copied.clipboard).toBe(SENTENCE);
+  });
+});
+
+/**
  * Multilingual editions: the language switcher and hreflang alternates,
  * right-to-left layout and translator credit. The main fixture configures
  * two editions (en current) and a project-level translator with a
@@ -1316,6 +1940,193 @@ test.describe("Multilingual editions", () => {
   });
 });
 
+/**
+ * The colour scheme a page opens in. The main fixture leaves
+ * `default_color_scheme` unset, so it follows the operating system through
+ * upstream's own loader; the no-thebe fixture sets `light`, so it opens light
+ * whatever the operating system prefers, while the toggle and a stored choice
+ * still win. Each test starts with empty storage, in a fresh context.
+ */
+test.describe("Colour scheme", () => {
+  const noThebeBase = `http://localhost:${process.env.NO_THEBE_PORT || "3112"}`;
+  const scheme = (page: Page) =>
+    page.evaluate(() => {
+      const c = document.documentElement.classList;
+      return c.contains("dark") ? "dark" : c.contains("light") ? "light" : "(none)";
+    });
+  const stored = (page: Page) => page.evaluate(() => localStorage.getItem("myst:theme"));
+  const toggle = (page: Page) => page.getByRole("button", { name: "Change contrast" });
+
+  /**
+   * Records, from inside the page, every scheme the root element carries from
+   * the moment one is first set: whether that was before the body was parsed
+   * (the blocking loader in the head), the scheme at DOMContentLoaded, and the
+   * sequence of distinct schemes after it, so a flash of the other scheme, or
+   * of none, on the way to hydration shows as an entry of its own. Read at
+   * DOMContentLoaded for the same reason as the FOUC guard's sampler
+   * (fouc.spec.ts).
+   */
+  const recordScheme = (page: Page) =>
+    page.addInitScript(() => {
+      const log = {
+        beforeBody: null as boolean | null,
+        atLoaded: null as string | null,
+        seen: [] as string[],
+      };
+      (window as any).__qeScheme = log;
+      const read = () => {
+        const c = document.documentElement?.classList;
+        return c?.contains("dark") ? "dark" : c?.contains("light") ? "light" : "";
+      };
+      // Before any scheme is set, a root with neither class is the page not
+      // yet styled. After one, it is a frame in the default (light) styles,
+      // a flash, so it is an entry of its own.
+      const note = () => {
+        const s = read() || (log.seen.length > 0 ? "(none)" : "");
+        if (!s) return;
+        if (log.beforeBody === null) log.beforeBody = !document.body;
+        if (log.seen[log.seen.length - 1] !== s) log.seen.push(s);
+      };
+      new MutationObserver(note).observe(document, {
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["class"],
+      });
+      document.addEventListener(
+        "DOMContentLoaded",
+        () => {
+          note();
+          log.atLoaded = read();
+        },
+        { once: true }
+      );
+    });
+  const record = async (page: Page) => {
+    await page.waitForFunction(() => (window as any).__qeScheme?.atLoaded !== null);
+    return page.evaluate(
+      () => (window as any).__qeScheme as { beforeBody: boolean; atLoaded: string; seen: string[] }
+    );
+  };
+
+  test.describe("unset, under a dark operating system", () => {
+    test.use({ colorScheme: "dark" });
+    test("color-scheme-unset-dark", async ({ page }) => {
+      await page.goto("/features", { waitUntil: "domcontentloaded" });
+      expect(await scheme(page)).toBe("dark");
+      await settle(page);
+      expect(await scheme(page)).toBe("dark");
+    });
+  });
+
+  test.describe("unset, under a light operating system", () => {
+    test.use({ colorScheme: "light" });
+    test("color-scheme-unset-light", async ({ page }) => {
+      await page.goto("/features", { waitUntil: "domcontentloaded" });
+      expect(await scheme(page)).toBe("light");
+      await settle(page);
+      expect(await scheme(page)).toBe("light");
+    });
+  });
+
+  test.describe("set to light, under a dark operating system", () => {
+    test.use({ colorScheme: "dark" });
+
+    test("color-scheme-default-light", async ({ page }) => {
+      await recordScheme(page);
+      await page.goto(`${noThebeBase}/outline`, { waitUntil: "domcontentloaded" });
+      const first = await record(page);
+      expect(first.atLoaded, "at DOMContentLoaded").toBe("light");
+      expect(first.beforeBody, "set by the loader in the head").toBe(true);
+      await settle(page);
+      expect(await scheme(page)).toBe("light");
+      // Light throughout, with no dark frame before or after hydration.
+      expect((await record(page)).seen).toEqual(["light"]);
+      // The site default is not stored as though the reader had chosen it.
+      expect(await stored(page)).toBeNull();
+
+      // The toggle still switches, and the reader's choice is kept.
+      await toggle(page).click();
+      await expect.poll(() => scheme(page)).toBe("dark");
+      await expect.poll(() => stored(page)).toBe("dark");
+      await page.reload({ waitUntil: "domcontentloaded" });
+      const again = await record(page);
+      expect(again.atLoaded, "after a reload").toBe("dark");
+      await settle(page);
+      expect(await scheme(page)).toBe("dark");
+      expect((await record(page)).seen).toEqual(["dark"]);
+    });
+  });
+
+  test.describe("set to light, with a stored choice", () => {
+    test.use({ colorScheme: "light" });
+
+    test("color-scheme-stored-wins", async ({ page }) => {
+      // Stored before the first load, as a choice from an earlier visit would be.
+      await page.addInitScript(() => {
+        try {
+          localStorage.setItem("myst:theme", "dark");
+        } catch {
+          // about:blank has no storage
+        }
+      });
+      await recordScheme(page);
+      await page.goto(`${noThebeBase}/outline`, { waitUntil: "domcontentloaded" });
+      expect((await record(page)).atLoaded).toBe("dark");
+      await settle(page);
+      expect(await scheme(page)).toBe("dark");
+      expect((await record(page)).seen).toEqual(["dark"]);
+    });
+  });
+
+  /**
+   * In dark mode the content's images sit on white: figures, plots and
+   * diagrams are drawn for a white page, and the fixture's drawing is black
+   * on a transparent background. The theme's own images keep theirs.
+   */
+  test("figures-on-white-in-dark", async ({ page }) => {
+    const background = (locator: Locator) =>
+      locator.evaluate((el) => getComputedStyle(el).backgroundColor);
+    const white = "rgb(255, 255, 255)";
+    const none = "rgba(0, 0, 0, 0)";
+    const figure = page.locator(".article figure img");
+    const directive = page.getByAltText("An image drawn for a white page", { exact: true });
+    const markdown = page.getByAltText("A markdown image drawn for a white page", { exact: true });
+    const logo = page.getByAltText("QuantEcon Logo (dark-mode)", { exact: true });
+    const toolbarLogo = page.locator('a[href="https://quantecon.org/"] img');
+
+    await page.goto(`${noThebeBase}/outline`, { waitUntil: "domcontentloaded" });
+    await settle(page);
+    // Light: no ground is added.
+    expect(await background(figure)).toBe(none);
+
+    await toggle(page).click();
+    await expect.poll(() => scheme(page)).toBe("dark");
+    expect(await background(figure), "a figure").toBe(white);
+    expect(await background(directive), "an image directive").toBe(white);
+    expect(await background(markdown), "a markdown image").toBe(white);
+    expect(await background(logo), "the outline's dark-mode logo").toBe(none);
+    expect(await background(toolbarLogo), "the toolbar logo").toBe(none);
+
+    // A plot output; the choice made above carries to the next page.
+    await page.goto(`${noThebeBase}/notebook`, { waitUntil: "domcontentloaded" });
+    await settle(page);
+    expect(await scheme(page)).toBe("dark");
+    const plot = page.locator("[data-name='outputs-container'] img").first();
+    await expect(plot).toHaveCount(1);
+    expect(await background(plot), "a plot output").toBe(white);
+
+    // The licence badge in the site footer, on the main fixture, which has one.
+    await page.goto("/features", { waitUntil: "domcontentloaded" });
+    await page.evaluate(() => {
+      document.documentElement.classList.remove("light");
+      document.documentElement.classList.add("dark");
+    });
+    const badge = page.locator(".qe-site-footer img");
+    await expect(badge).toHaveCount(1);
+    expect(await background(badge), "the footer's licence badge").toBe(none);
+  });
+});
+
 test.describe("Landing-page table of contents", () => {
   // The `{tableofcontents}` on the no-thebe fixture's home page, rebuilt from
   // the site manifest by ProjectTOCBlock (app/components/ProjectTOC.tsx) to
@@ -1384,6 +2195,205 @@ test.describe("Landing-page table of contents", () => {
       animations: "disabled",
     });
   });
+});
+
+// `:class: algorithm-continuous` numbers an algorithm's lines 1…N across its
+// nested lists (styles/quantecon.css, PROOF_RENDERERS in app/renderers.tsx).
+// The cases are the algorithms at the foot of the no-thebe fixture's
+// outline.md. Numbers are read as the accessibility tree reads them, from the
+// rendered page, not from the stylesheet; positions come from the browser's
+// own boxes for each item and its marker. The markers do not depend on the
+// viewport, so desktop only.
+test.describe("Algorithm line numbering", () => {
+  const noThebeBase = `http://localhost:${process.env.NO_THEBE_PORT || "3112"}`;
+
+  test.beforeEach(async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chrome", "markers do not depend on the viewport");
+    await page.goto(`${noThebeBase}/outline`, { waitUntil: "domcontentloaded" });
+    await settle(page);
+  });
+
+  type Item = { depth: number; marker: string; inset: number; gap: number; top: number };
+
+  /**
+   * Each list item under `selector`, in document order: the text the
+   * accessibility tree gives its `::marker` and `::before` (whichever it
+   * has), its nesting depth, and three distances in the inline direction of
+   * the page: `inset`, from the algorithm body's start edge to the item's;
+   * `gap`, from the marker's end edge to the item's start edge; and `top`,
+   * from the item's top to the marker's.
+   */
+  async function items(page: Page, selector: string): Promise<Item[]> {
+    const cdp = await page.context().newCDPSession(page);
+    const { root } = await cdp.send("DOM.getDocument");
+    const { nodes } = await cdp.send("Accessibility.getFullAXTree");
+    const ax = new Map(nodes.map((n) => [n.nodeId, n]));
+    const axByBackend = new Map(nodes.map((n) => [n.backendDOMNodeId, n]));
+    const text = (n: (typeof nodes)[number]): string =>
+      n.name?.value ||
+      (n.childIds ?? [])
+        .map((id) => ax.get(id)!)
+        .filter((c) => c.role?.value === "StaticText")
+        .map((c) => c.name?.value ?? "")
+        .join("");
+    const rtl = await page.evaluate(() => getComputedStyle(document.body).direction === "rtl");
+    const box = async (where: { nodeId?: number; backendNodeId?: number }) => {
+      const [x0, y0, x1] = (await cdp.send("DOM.getBoxModel", where)).model.border;
+      return { start: rtl ? -x1 : x0, end: rtl ? -x0 : x1, top: y0 };
+    };
+    const body = await cdp.send("DOM.querySelector", {
+      nodeId: root.nodeId,
+      selector: `${selector} .myst-proof-body`,
+    });
+    const bodyStart = (await box(body)).start;
+    const { nodeIds } = await cdp.send("DOM.querySelectorAll", {
+      nodeId: root.nodeId,
+      selector: `${selector} li`,
+    });
+    const depths = await page.evaluate(
+      (sel) =>
+        Array.from(document.querySelectorAll(`${sel} li`), (el) => {
+          let d = 0;
+          for (let p = el.parentElement; p && !p.matches(".myst-proof-body"); p = p.parentElement) {
+            if (p.matches("ol, ul")) d++;
+          }
+          return d;
+        }),
+      selector
+    );
+    const out: Item[] = [];
+    for (const [i, nodeId] of nodeIds.entries()) {
+      const { node } = await cdp.send("DOM.describeNode", { nodeId });
+      const pseudos = (node.pseudoElements ?? []).filter((p) =>
+        ["marker", "before"].includes(p.pseudoType ?? "")
+      );
+      const shown = pseudos.filter((p) => !axByBackend.get(p.backendNodeId)?.ignored);
+      if (!shown.length) throw new Error(`${selector}: item ${i + 1} shows no marker`);
+      const marker = shown.map((p) => text(axByBackend.get(p.backendNodeId)!)).join("");
+      const li = await box({ nodeId });
+      const mark = await box({ backendNodeId: shown[0].backendNodeId });
+      out.push({
+        depth: depths[i],
+        marker,
+        inset: Math.round(li.start - bodyStart),
+        gap: Math.round(li.start - mark.end),
+        top: Math.round(mark.top - li.top),
+      });
+    }
+    await cdp.detach();
+    return out;
+  }
+
+  test("algorithm-continuous-numbers-every-line", async ({ page }) => {
+    const lines = await items(page, "#algo-jump-chain");
+    // The loop body is lines 3-7 and the closing **end** is line 8, as the
+    // algorithm2e original reads.
+    expect(lines.map((l) => l.marker)).toEqual(
+      ["1", "2", "3", "4", "5", "6", "7", "8"].map((n) => `${n}. `)
+    );
+    expect(lines.map((l) => l.depth)).toEqual([1, 1, 2, 2, 2, 2, 2, 1]);
+    // The class lands on the algorithm's <aside>, where the rule looks for it.
+    await expect(page.locator("#algo-jump-chain")).toHaveClass(/(^|\s)algorithm-continuous(\s|$)/);
+  });
+
+  test("algorithm-without-class-restarts", async ({ page }) => {
+    await expect(page.locator("#algo-restart")).not.toHaveClass(/algorithm-continuous/);
+    const lines = await items(page, "#algo-restart");
+    expect(lines.map((l) => l.marker)).toEqual(["1. ", "2. ", "1. ", "2. ", "3. "]);
+  });
+
+  test("algorithm-continuous-over-stamped-lists", async ({ page }) => {
+    // Lists stamped lower-roman and lower-alpha in parentheses: decimal with
+    // the class, the stamped markers without it.
+    const continuous = await items(page, "#algo-stamped-continuous");
+    expect(continuous.map((l) => l.marker)).toEqual(["1. ", "2. ", "3. "]);
+    const stamped = await items(page, "#algo-stamped");
+    expect(stamped.map((l) => l.marker)).toEqual(["(i)", "(a)", "(ii)"]);
+  });
+
+  test("algorithm-continuous-counts-ordered-items-only", async ({ page }) => {
+    // Bulleted remarks under a step keep their bullets and take no number;
+    // the count runs on past them.
+    const lines = await items(page, "#algo-remarks");
+    const numbered = lines.filter((l) => /\d/.test(l.marker));
+    expect(numbered.map((l) => l.marker)).toEqual(["1. ", "2. ", "3. ", "4. ", "5. "]);
+    const remarks = lines.filter((l) => !/\d/.test(l.marker));
+    expect(remarks.map((l) => l.marker.trim())).toEqual(["•", "•", "•"]);
+    expect(lines.map((l) => l.depth)).toEqual([1, 2, 1, 2, 3, 3, 2, 1]);
+  });
+
+  test("algorithm-continuous-ignores-start", async ({ page }) => {
+    // The list is written from 5, and carries it; the lines still read 1-3.
+    await expect(page.locator("#algo-start ol").first()).toHaveAttribute("start", "5");
+    const lines = await items(page, "#algo-start");
+    expect(lines.map((l) => l.marker)).toEqual(["1. ", "2. ", "3. "]);
+  });
+
+  test("algorithm-continuous-in-a-dropdown", async ({ page }) => {
+    // `:class: dropdown algorithm-continuous`: upstream folds the algorithm
+    // into a <details>, which takes the class.
+    const folded = page.locator("#algo-dropdown");
+    await expect(folded).toHaveJSProperty("tagName", "DETAILS");
+    await expect(folded).toHaveClass(/(^|\s)algorithm-continuous(\s|$)/);
+    await folded.evaluate((el) => ((el as HTMLDetailsElement).open = true));
+    const lines = await items(page, "#algo-dropdown");
+    expect(lines.map((l) => l.marker)).toEqual(["1. ", "2. ", "3. "]);
+  });
+
+  test("algorithm-continuous-skips-nested-directives", async ({ page }) => {
+    // A list in a {note} or a {dropdown} inside a step is that directive's
+    // own: it numbers from 1, and the algorithm's count runs on past it.
+    await page.locator("#algo-nested details").evaluateAll((els) =>
+      els.forEach((el) => ((el as HTMLDetailsElement).open = true))
+    );
+    const lines = await items(page, "#algo-nested");
+    expect(lines.map((l) => l.marker)).toEqual(
+      ["1", "2", "3", "1", "2", "4", "1", "2", "5"].map((n) => `${n}. `)
+    );
+  });
+
+  test("algorithm-continuous-inside-a-proof", async ({ page }) => {
+    // An algorithm in another directive's body (a {prf:proof}) numbers its
+    // own lines as one on its own does.
+    const lines = await items(page, "#algo-in-proof");
+    expect(lines.map((l) => l.marker)).toEqual(["1. ", "2. ", "3. ", "4. "]);
+  });
+
+  test("algorithm-continuous-in-any-case", async ({ page }) => {
+    // `:class: Algorithm-Continuous`, matched as upstream matches `dropdown`.
+    await expect(page.locator("#algo-capitals")).toHaveClass(/(^|\s)algorithm-continuous(\s|$)/);
+    const lines = await items(page, "#algo-capitals");
+    expect(lines.map((l) => l.marker)).toEqual(["1. ", "2. ", "3. "]);
+  });
+
+  for (const dir of ["ltr", "rtl"] as const) {
+    test(`algorithm-continuous-layout-${dir}`, async ({ page }) => {
+      // The Persian fixture is snapshotted whole, so it cannot carry an
+      // algorithm; RTL is the same page with the document's direction
+      // flipped, which is what `enable_rtl` sets.
+      if (dir === "rtl") {
+        await page.evaluate(() => document.documentElement.setAttribute("dir", "rtl"));
+      }
+      // The restarting algorithm shows the browser's own markers: each
+      // continuous item must sit exactly as the item at its depth there.
+      const native = await items(page, "#algo-restart");
+      const at = (depth: number) => {
+        const item = native.find((l) => l.depth === depth);
+        expect(item, `a numbered line at depth ${depth}, as the native lists have`).toBeDefined();
+        const { inset, gap, top } = item!;
+        return { inset, gap, top };
+      };
+      // Nesting keeps its indentation.
+      expect(at(2).inset).toBeGreaterThan(at(1).inset);
+      for (const selector of ["#algo-jump-chain", "#algo-stamped-continuous", "#algo-remarks"]) {
+        // The numbered lines; a remark keeps its own bullet, where it sits.
+        for (const l of (await items(page, selector)).filter((l) => /\d/.test(l.marker))) {
+          const where = `${selector} ${l.marker}`;
+          expect({ inset: l.inset, gap: l.gap, top: l.top }, where).toEqual(at(l.depth));
+        }
+      }
+    });
+  }
 });
 
 // Long code inputs and long outputs collapse behind an Expand / Collapse bar
@@ -1523,5 +2533,14 @@ test.describe("Long cells", () => {
       expect(await height(body(longInput))).toBe(await fullHeight(body(longInput)));
       await expect(longInput.locator(".qe-collapse__bar")).toBeHidden();
     });
+  });
+});
+
+// KaTeX's stylesheet and fonts, served from the theme's own build
+// (packages/common/katex.ts); see tests/visual/katex-delivery.ts.
+test.describe("Maths", () => {
+  test("katex-delivered", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chrome", "not viewport-dependent");
+    await expectKatexDelivered(page, "/features");
   });
 });

@@ -8,6 +8,9 @@
 /* QuantEcon content styles. Last, so it has the final say among the
    imports -- see the file's header for the specificity rules. */
 @import './quantecon.css';
+/* QuantEcon's code palette, shared with any QuantEcon theme. After
+   quantecon.css, none of whose rules set a code token's colour or weight. */
+@import '../../../packages/common/styles/code-palette.css';
 /* Right-to-left editions: mirrors the physical utilities upstream markup
    uses and keeps code and maths LTR. After quantecon.css, and unlayered. */
 @import '../../../packages/common/styles/rtl.css';

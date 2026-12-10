@@ -1,12 +1,12 @@
 import { redirect, type LoaderFunctionArgs, type MetaArgs } from 'react-router';
-import { getProject, isFlatSite, type PageLoader } from '@myst-theme/common';
+import { getProject, getProjectHeadings, isFlatSite, type PageLoader } from '@myst-theme/common';
 import { getMetaTagsForArticle } from '@myst-theme/site';
 import { getConfig, getPage, getStaticFileUrl } from '@quantecon/theme-common/backend/loaders.server';
 import type { SiteManifest } from 'myst-config';
 import { ErrorPage } from '~/components/ErrorPage';
 import { Page } from '~/components/Page';
 import { hreflangLinks } from '@quantecon/theme-common/i18n';
-import { canonicalLink, mergeMeta, pageUrl, siteOrigin, socialMetaTags } from '@quantecon/theme-common/seo';
+import { canonicalLink, mergeMeta, pageUrl, prevNextLinks, siteOrigin, socialMetaTags } from '@quantecon/theme-common/seo';
 
 // Never re-run the loader on a navigation that changes neither pathname nor
 // search (Back off an in-page anchor on a static build).
@@ -62,6 +62,14 @@ export function meta({ loaderData, matches, location }: MetaArgs<typeof loader>)
     // hreflang alternates for the translated editions.
     ...hreflangLinks(config?.options, location.pathname, baseurl),
     ...canonicalLink(url),
+    // The page's neighbours in the project's order, from the loader's footer.
+    ...prevNextLinks({
+      footer: loaderData.page.footer,
+      headings: getProjectHeadings(config, loaderData.page.project),
+      baseurl,
+      projectSlug: project?.slug,
+      indexSlug: project?.index,
+    }),
   ];
 }
 
