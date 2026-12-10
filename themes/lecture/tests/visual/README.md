@@ -34,6 +34,30 @@ either a local theme **build directory** or a GitHub **archive zip URL**.
 | **This repo (current candidate)** | a local build dir — `make build-theme` then `$PWD/.deploy/quantecon-theme` |
 | **A released bundle** | the pinned release-asset URL — `https://github.com/QuantEcon/quantecon-theme.mystmd/releases/download/vX.Y.Z/quantecon-theme.zip` |
 
+`serve.sh` does not serve the fixture in place. Each instance copies it to a
+gitignored working copy beside it, `.serve-<fixture>-<port>/`
+(`.serve-fixture-3111/` by default), writes `myst.yml` there and runs
+`myst start` in the copy; nothing is written into the fixture itself. Two
+instances on the same fixture and different ports therefore never share a
+`myst.yml` or a `_build/`, and each serves the theme it was given, so a
+baseline and a candidate can run side by side (see below).
+
+`myst start` watches the copy, not the fixture: editing a page in `fixture/`
+while `serve.sh` runs does not live-reload it. Restart `serve.sh` to pick the
+edit up; each start copies the fixture afresh, which also discards any edit
+made in the copy. A start therefore begins with an empty `_build/`, so a zip
+URL is downloaded again every time.
+
+**Restart a `serve.sh` left running whenever the fixture has changed** — after
+editing it, pulling, or switching branch — before a local Playwright run.
+Locally, `playwright.config.ts` reuses a server already listening on a fixture's
+port (`reuseExistingServer` is off only in CI), and that server still shows the
+fixture as it was when it started: the run diffs against stale pages without
+warning, while `theme.spec.ts` reads some files from the source fixture
+itself. `serve.sh` prints when it made its copy (`[serve] copy: … made
+<time>`), and it refuses to start on a port that is already in use rather than
+replace the copy a running server is serving.
+
 The committed `__snapshots__/` baselines are **platform-suffixed** — font
 antialiasing differs across OSes, so each platform diffs against pixels it
 rendered itself:
@@ -74,6 +98,18 @@ artifacts (`visual-playwright-report`, `visual-test-diff`).
 > the `@myst-theme` 0.14 → 1.x upgrade, then re-based to **v2.0.0** once that upgrade
 > shipped. To compare against any released bundle, point `THEME_TEMPLATE` at its
 > archive zip.
+
+To compare two builds by eye instead, serve both at once on two ports. Each
+`serve.sh` has its own working copy, so neither changes the theme the other
+serves:
+
+```bash
+cd themes/lecture
+THEME_TEMPLATE=https://github.com/QuantEcon/quantecon-theme.mystmd/releases/download/vX.Y.Z/quantecon-theme.zip \
+  PORT=3131 bash tests/visual/serve.sh &
+THEME_TEMPLATE="$PWD/../../.deploy/quantecon-theme" \
+  PORT=3132 bash tests/visual/serve.sh &
+```
 
 ## FOUC guard (WebKit)
 
@@ -124,8 +160,10 @@ THEME_TEMPLATE="$PWD/../../.deploy/quantecon-theme" \
   toggle (second port)
 - `fixture-rtl/` — a Persian edition with `enable_rtl` (third port), for the `rtl`
   snapshot and the right-to-left assertions (#91)
-- `fixture/myst.yml.in` — template; `serve.sh` writes `myst.yml` from it
-- `serve.sh` — `myst start` with the chosen `THEME_TEMPLATE`
+- `fixture/myst.yml.in` — template; `serve.sh` writes `myst.yml` from it into
+  its working copy
+- `serve.sh` — `myst start` of a working copy of the fixture
+  (`.serve-<fixture>-<port>/`) with the chosen `THEME_TEMPLATE`
 - `serve-static.sh` / `static-server.mjs` — `myst build --html` of the fixture behind
   a plain file server (fourth port), for the static-build guard
 - `static.spec.ts` — static-build guard, no snapshots (Chromium, `static-chrome`)
@@ -135,5 +173,8 @@ THEME_TEMPLATE="$PWD/../../.deploy/quantecon-theme" \
 - `fouc.spec.ts` — FOUC guard, no snapshots (WebKit)
 - `__snapshots__/` — committed baselines
 
-> The generated `fixture/myst.yml`, `fixture/_build/`, `.static/` and
-> `playwright-report/` are gitignored.
+> The working copies (`.serve-*/`, `.static/`) and `playwright-report/` are
+> gitignored. The copies are safe to delete once no server is using them;
+> `npm run clean -w themes/lecture` removes the `.serve-*/` ones. A `myst.yml`
+> and `_build/` inside a fixture directory are gitignored too: they are left
+> over from a `serve.sh` that served the fixture in place, and can be deleted.

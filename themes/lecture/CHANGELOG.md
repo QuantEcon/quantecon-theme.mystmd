@@ -70,6 +70,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dependabot no longer proposes `node-fetch` 3, which is ESM-only and fails
   the typecheck in the loaders; the theme stays on 2.x
   ([#301](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/301)).
+- The visual tests' `serve.sh` serves a gitignored working copy of its
+  fixture, one per fixture and port (`tests/visual/.serve-<fixture>-<port>/`),
+  instead of writing `myst.yml` into the fixture itself. Two instances on the
+  same fixture, such as a baseline and a candidate served side by side, no
+  longer overwrite each other's `myst.yml`, which names the theme, or share a
+  `_build/`. `myst start` watches the copy, so an edit to a fixture page shows
+  after a restart rather than live, and `serve.sh` refuses to start on a port
+  already in use rather than replace the copy a running server is serving
+  ([#234](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/234))
+  ([#346](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/346)).
 - The release workflow (`release.yml`) runs in two jobs. `build`, with a
   read-only token, installs, tests, builds and zips the theme, and uploads the
   zip and the release notes; `publish`, the only job that can write, downloads
