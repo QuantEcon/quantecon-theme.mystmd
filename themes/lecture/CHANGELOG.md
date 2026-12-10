@@ -64,8 +64,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dependabot proposes major updates to `@myst-theme/*`, `myst-to-react`,
   `react`, `react-dom` and their type packages again. The hold on them
   ([#279](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/279)) was
-  there until the move to React Router 8 landed; the holds on `tailwindcss`,
-  `typescript` and `katex` stay
+  there until the move to React Router 8 landed; the holds on `tailwindcss`
+  and `katex` stay
   ([#283](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/283)).
 - The visual tests' `serve.sh` serves a gitignored working copy of its
   fixture, one per fixture and port (`tests/visual/.serve-<fixture>-<port>/`),
@@ -121,6 +121,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   match ([#283](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/283)).
 
 ### Dependencies
+- `typescript` 5.9 → 7.0, the native compiler, for `npm run compile` in every
+  workspace. TypeScript 7 removes `baseUrl`, so the theme tsconfigs no longer
+  set it; their `~/*` paths resolve from the tsconfig's own folder, for `tsc`
+  and Vite alike, and the bundle is unchanged. `packages/common` now declares
+  `typescript` itself, as the copy at the root stays on 5.9 for `ts-jest`
+  (pulled in by `thebe-core`), which accepts only TypeScript below 6. The
+  Dependabot hold on TypeScript majors goes with it
+  ([#280](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/280))
+  ([#344](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/344)).
 - `sanitize-html` 2.17.5 → 2.18.2, with its root `overrides` entry now the
   range `^2.18.2` instead of an exact pin, and `@jupyterlab/apputils` 4.6.5 →
   4.7.7. It reaches the bundle through the Jupyter output renderers. The pin

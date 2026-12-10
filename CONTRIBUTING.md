@@ -44,7 +44,7 @@ directory the same script names run that theme's own version.
 | ------------------- | ------------------------------------------------ |
 | `npm run dev`       | Start dev server with CSS watch + hot reload     |
 | `npm run prod:build`| Production build: CSS + Thebe assets, then the two Vite builds (`build/server`, `build/renderer`) |
-| `npm run compile`   | TypeScript type-check of every workspace (`tsc --noEmit --skipLibCheck`) |
+| `npm run compile`   | TypeScript 7 type-check of every workspace (`tsc --noEmit --skipLibCheck`; see [TypeScript versions](#typescript-versions)) |
 | `npm run test:unit` | Pure-function unit tests of every workspace (`node --test`, Node ≥ 23.6) |
 | `npm run test:plugin` | End-to-end test of `plugins/git-metadata.mjs` (needs `myst`) |
 | `npm run test:visual` | Playwright pixel-diff suite against the fixture |
@@ -53,6 +53,23 @@ directory the same script names run that theme's own version.
 | `npm run build:css -w themes/lecture` | Tailwind build only (`styles/app.css` → `app/styles/app.css`) |
 | `npm run format -w themes/lecture` | Format code with Prettier |
 | `npm run clean -w themes/lecture` | Remove build artifacts |
+
+### TypeScript versions
+
+The workspaces are type-checked with TypeScript 7, but the root `node_modules`
+holds TypeScript 5.9.3: `ts-jest`, which `thebe-core` pulls in, accepts only
+TypeScript below 6. Which `tsc` runs depends on where it is resolved from:
+
+- Every workspace with a `compile` script declares `typescript` `~7` in its
+  own `devDependencies`. One that does not gets the root's 5.9.3 without any
+  warning, so a new workspace must add it.
+- Run the check through `npm run compile` (from the root, or inside a
+  workspace) or `npx tsc` from inside a workspace: each finds that
+  workspace's TypeScript 7. `npx tsc` from the repository root is 5.9.3.
+- The `typescript` 7 package ships no `tsserver`, so editors cannot use it:
+  VS Code's "workspace version" is the root's 5.9.3, otherwise the editor
+  uses its bundled copy. Editor diagnostics can therefore differ from
+  `npm run compile` and CI's; the compile is the one that counts.
 
 ## Project Structure
 
@@ -479,4 +496,6 @@ release-equivalent zip).
 
 - The theme is built on [React Router 8](https://reactrouter.com/) with [Vite](https://vite.dev/), and [@myst-theme](https://github.com/jupyter-book/myst-theme) 2.x.
 - Tailwind CSS is used for styling — see `themes/lecture/tailwind.config.js` for the theme configuration.
-- TypeScript strict mode is enabled — all code must pass `tsc --noEmit`.
+- TypeScript strict mode is enabled — all code must pass `tsc --noEmit` with
+  TypeScript 7, run through `npm run compile` (see
+  [TypeScript versions](#typescript-versions): `npx tsc` from the root is 5.9.3).
