@@ -9,10 +9,11 @@ the site root, and the QuantEcon logo, which links to quantecon.org. On the
 right: the search trigger, the full-screen toggle, the font-size control, the
 dark-mode toggle, and — each only when it is configured — downloads (when the
 project or the page declares any), the live-compute control, the launch button
-and the language switcher, with a GitHub link beside them. The toolbar carries no site title. Below `md` the
-full-screen toggle is hidden, and downloads, launch, GitHub and the font-size
-control move into an overflow menu. `hide_search: true` (site-wide or on a
-page) removes the search trigger and its Ctrl+K (⌘K on a Mac) shortcut.
+and the language switcher, with a GitHub link beside them. The toolbar carries
+no site title. Below `md` the full-screen toggle is hidden, and downloads,
+launch, GitHub and the font-size control move into an overflow menu.
+`hide_search: true` (site-wide or on a page) removes the search trigger and its
+Ctrl+K (⌘K on a Mac) shortcut.
 
 The font-size control has three steps for the root size: `0.9rem`, the
 browser's own size and `1.1rem`, so a reader's browser text-size setting still
