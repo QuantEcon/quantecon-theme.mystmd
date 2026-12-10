@@ -1,74 +1,119 @@
 name: Release
 
-# Tag-triggered build → zip → GitHub Release pipeline.
+# Tag-triggered build → zip → GitHub Release for the lecture theme
+# (themes/lecture), on its own tag series, separate from the book theme's
+# `book-vX.Y.Z` (release-book.yml):
 #
-# Pushing a `vX.Y.Z` tag builds the theme, assembles the same bundle that
-# `make build-theme` ships (adapted from upstream jupyter-book/myst-theme's
-# `theme-assets.yml`), and publishes a GitHub Release for the tag with
-# `quantecon-theme.zip` attached. Lectures then pin a release URL:
+#   vX.Y.Z  →  a GitHub Release with quantecon-theme.zip
+#
+# Lectures pin a release URL:
 #   …/releases/download/vX.Y.Z/quantecon-theme.zip
 #
-# The zip contains:
-#   server/, renderer/              (from `npm run prod:build`: the server
-#                                   `myst start` runs and the pre-renderer
-#                                   `myst build --html` runs, each with every
-#                                   dependency compiled in -- there is no
-#                                   node_modules and no lockfile to ship)
-#   .env.prod                       (NODE_ENV for both)
-#   template.yml                    (version stamped from package.json)
+# The zip holds the bundle `make build-theme` assembles:
+#   server/, renderer/   (from `npm run prod:build`: the server `myst start`
+#                        runs and the pre-renderer `myst build --html` runs,
+#                        each with every dependency compiled in -- there is
+#                        no node_modules and no lockfile to ship)
+#   .env.prod            (NODE_ENV for both)
+#   template.yml         (version stamped from package.json)
 #   package.json, LICENSE, README.md, thumbnail.png, qe-logo.png
-#                                   (from template/, with VERSION substituted)
+#                        (from template/, with VERSION substituted)
 #   CHANGELOG.md
 #
 # The lecture theme is the `themes/lecture` workspace: its package.json,
 # CHANGELOG.md, template/ and template.yml live there, and the build runs from
-# the repository root through npm workspaces. The tag series, the asset name
-# and the zip's contents are unchanged by that layout. (The book theme
-# releases separately, on `book-v*` tags — see release-book.yml.)
+# the repository root through npm workspaces.
 #
-# Guards (both fail the release):
-#   - the tag must match themes/lecture/package.json `version`
-#   - themes/lecture/CHANGELOG.md must have a `## [X.Y.Z]` section — it
-#     becomes the release notes
+# Two jobs. `build` has a read-only token, which its checkout does not keep:
+# it runs the guards, `npm ci` (and so every install script), the tests and
+# the build, then uploads the zip and the release notes as an artifact.
+# `publish` alone can write: it checks nothing out and installs nothing, only
+# downloads that artifact and creates the release, with actions pinned to a
+# commit (.github/dependabot.yml updates them).
+#
+# Guards (each fails the release before anything is published):
+#   - the tagged commit must be on main
+#   - the tag must be `v` + themes/lecture/package.json `version`
+#   - themes/lecture/CHANGELOG.md must have a `## [X.Y.Z] - YYYY-MM-DD`
+#     section, which becomes the release notes
+#
+# These guards, like the two-job split, live in this file, and a tag runs
+# this file as it is at the commit the tag names. So they cover tags on
+# commits that contain them (#383): a tag on an older commit runs the old
+# one-job workflow, and a tagged commit that edits this file runs its own
+# edit. A tag ruleset on `v*` and `book-v*`, letting only maintainers
+# create, update or delete them, is the control that does not depend on
+# the tagged tree; it is a repository setting (CONTRIBUTING.md, "What the
+# `main` check covers").
+#
+# The release is marked "latest": that badge, and /releases/latest,
+# belong to the lecture theme's series.
+#
+# The tag patterns cannot overlap. A tag pattern must match the whole tag
+# name, from its first character: release.yml's `v*.*.*` needs a tag that
+# starts with `v`, and release-book.yml's `book-v*.*.*` one that starts with
+# `book-`, so neither series' tags start the other's workflow.
 
 on:
   push:
     tags: ['v*.*.*']
 
-permissions:
-  contents: write
+permissions: {}
 
 env:
   LECTURE: themes/lecture
+  ASSET: quantecon-theme
 
 jobs:
-  release:
-    name: Build & publish release zip
+  build:
+    name: Build lecture theme zip
     runs-on: ubuntu-latest
+    # Usually two minutes; a slow `npm ci` and zip once took nine. The Build
+    # step has its own, shorter limit.
+    timeout-minutes: 30
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Full history, so the next step can tell whether main holds the
+          # tagged commit.
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
 
-      - name: Verify tag matches package.json version
+      - name: Verify the tagged commit is on main
         run: |
-          VERSION=$(node -p "require('./$LECTURE/package.json').version")
-          if [ "v$VERSION" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version v$VERSION — bump $LECTURE/package.json (see CONTRIBUTING.md \"Releases\") and re-tag."
+          # A full-history checkout has origin/main already.
+          git rev-parse --verify --quiet refs/remotes/origin/main > /dev/null ||
+            git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::Tag $GITHUB_REF_NAME is on $GITHUB_SHA, which is not on main — tag the release commit on main (see CONTRIBUTING.md \"Releases\") and re-tag."
             exit 1
           fi
 
-      - name: Extract release notes from CHANGELOG.md
+      - name: Verify tag matches themes/lecture/package.json version
         run: |
           VERSION=$(node -p "require('./$LECTURE/package.json').version")
-          # Second stage: unwrap hard-wrapped lines. CHANGELOG.md is wrapped for
-          # the repo view, but GitHub renders release bodies like comments — a
-          # single newline becomes <br> — so wrapped source shows as narrow
-          # ragged lines. Joins indented continuation lines into their bullet
-          # and consecutive "> " lines into one; fenced code blocks and nested
-          # bullets pass through untouched.
+          if [ "v$VERSION" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match $LECTURE/package.json version v$VERSION — bump the version (see CONTRIBUTING.md \"Releases\") and re-tag."
+            exit 1
+          fi
+
+      - name: Extract release notes from themes/lecture/CHANGELOG.md
+        run: |
+          VERSION=$(node -p "require('./$LECTURE/package.json').version")
+          # The version's section, unwrapped. The changelog is wrapped for the
+          # repository view, but GitHub renders a release body as it does a
+          # comment, with each single newline a line break. The second stage
+          # joins indented continuation lines onto their bullet and
+          # consecutive "> " lines into one; fenced code blocks and nested
+          # bullets pass through untouched. A continuation line starts with
+          # two or more spaces, `^  +`: mawk 1.3.4 20240123 (Ubuntu 24.04's
+          # awk) reads `^ {2,}` as exactly two.
           awk -v ver="$VERSION" '
             index($0, "## [" ver "]") == 1 { flag = 1; next }
             /^## /                         { flag = 0 }
@@ -77,7 +122,7 @@ jobs:
             function flush() { if (have) { print buf; have = 0 } }
             /^```/  { flush(); print; infence = !infence; next }
             infence { print; next }
-            /^ {2,}[^ ]/ && have && $0 !~ /^ +[-*] / {
+            /^  +[^ ]/ && have && $0 !~ /^ +[-*] / {
               line = $0; sub(/^ +/, "", line); buf = buf " " line; next
             }
             /^> [^ ]/ && have && buf ~ /^> / {
@@ -87,25 +132,34 @@ jobs:
             END { flush() }
           ' > release-notes.md
           if ! grep -q '[^[:space:]]' release-notes.md; then
-            echo "::error::$LECTURE/CHANGELOG.md has no \"## [$VERSION]\" section — add the curated entry (see CONTRIBUTING.md \"Releases\") and re-tag."
+            echo "::error::$LECTURE/CHANGELOG.md has no \"## [$VERSION]\" section — add the entry (see CONTRIBUTING.md \"Releases\") and re-tag."
             exit 1
           fi
+          # The release PR dates the heading: `## [X.Y.Z] - YYYY-MM-DD`.
+          HEADING=$(awk -v ver="$VERSION" 'index($0, "## [" ver "]") == 1 { print; exit }' "$LECTURE/CHANGELOG.md")
+          case "$HEADING" in
+            "## [$VERSION] - "[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;;
+            *)
+              echo "::error::$LECTURE/CHANGELOG.md has \"$HEADING\", not \"## [$VERSION] - YYYY-MM-DD\" — date the heading (see CONTRIBUTING.md \"Releases\") and re-tag."
+              exit 1
+              ;;
+          esac
 
       - run: npm ci
       - run: npm run compile
-      # Cheap (~1s) but load-bearing: the unit suite includes the guard that
+      # Cheap but load-bearing: the unit suite includes the guard that
       # `patches/` actually applied, and this is the only build that produces
       # the published artifact.
       - run: npm run test:unit
       - name: Build
         # A hung build is cheaper to retry than to wait out: time out fast.
         timeout-minutes: 20
-        run: npm run prod:build
+        run: npm run prod:build -w "$LECTURE"
 
       - name: Assemble theme bundle and zip
         run: |
           VERSION=$(node -p "require('./$LECTURE/package.json').version")
-          DIST=dist/quantecon-theme
+          DIST="dist/$ASSET"
           mkdir -p "$DIST"
           find "$LECTURE/template" -type f -exec cp {} "$DIST" \;
           cp -r "$LECTURE/build/server" "$DIST/server"
@@ -116,10 +170,35 @@ jobs:
           # cannot drift.
           sed -i "s/VERSION/$VERSION/g" "$DIST/package.json"
           sed -E "s/^version: .*/version: $VERSION/" "$LECTURE/template.yml" > "$DIST/template.yml"
-          (cd dist && zip -r ../quantecon-theme.zip quantecon-theme)
+          (cd dist && zip -r "../$ASSET.zip" "$ASSET")
 
+      # Kept for seven days, so a failed publish job can be re-run alone.
+      - name: Upload the zip and the release notes
+        uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: |
+            ${{ env.ASSET }}.zip
+            release-notes.md
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish lecture theme release
+    needs: build
+    runs-on: ubuntu-latest
+    # A download and an upload: seconds.
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Download the zip and the release notes
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           body_path: release-notes.md
-          files: quantecon-theme.zip
+          files: ${{ env.ASSET }}.zip
+          make_latest: true
