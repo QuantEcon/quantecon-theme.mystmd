@@ -2,8 +2,14 @@ import type { MetaArgs } from 'react-router';
 // Stylesheets are imported for their side effect, not as URLs for `links()`:
 // Vite then lists them as this route's CSS, which the static renderer re-bases
 // onto the site's BASE_URL. Order is cascade order: the Tailwind bundle, then
-// the self-hosted fonts and KaTeX stylesheet (app/links.ts).
+// Thebe's, then the self-hosted fonts and KaTeX stylesheet (app/links.ts).
+//
+// Thebe's stylesheet is JupyterLab's, for the outputs thebe-core draws (HTML
+// such as a pandas table, widgets). `@myst-theme/styles` colours a pandas
+// table black and sets the dark scheme's `--jp-*` colours on `html.dark` for
+// this stylesheet to apply, so without it a table is black on the dark page.
 import '~/styles/app.css';
+import 'thebe-core/dist/lib/thebe-core.css';
 import '~/links';
 import { getConfig } from '@quantecon/theme-common/backend/loaders.server';
 import type { SiteLoader } from '@myst-theme/common';

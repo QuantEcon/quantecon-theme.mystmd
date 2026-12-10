@@ -473,8 +473,21 @@ body.qb-body {
 }
 
 /* ---------- Article typography ---------- */
+/* Thebe's stylesheet (app/root.tsx) sets every `pre`, `code`, `kbd`, `samp`
+   and `tt` from JupyterLab's code variables (13px, in its own monospace
+   stack) with an element rule that comes after Tailwind's. In the article
+   the variables take what Tailwind gives those elements, its monospace stack
+   at the size of the text around them, and a stored text output's `code`
+   keeps its `pre`'s line-height, which no variable can say. So a stream or
+   error output reads as it does without Thebe's stylesheet. Code cards and
+   inline literals set their own. */
 .qb-article {
   font-size: 1rem;
+  --jp-code-font-family: theme('fontFamily.mono');
+  --jp-code-font-size: 1em;
+}
+.qb-article :is(.myst-jp-stream-output, .myst-jp-error-output) code {
+  line-height: inherit;
 }
 .qb-article p,
 .qb-article ul,
