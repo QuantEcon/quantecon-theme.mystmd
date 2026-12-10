@@ -359,13 +359,30 @@
      `active-outputs-container` once a reader starts live compute, and the plot
      should not jump left at that moment.
 
-     Only the side margins are set, so the vertical rhythm is untouched, and
-     only images: tables and text outputs stay left-aligned, as they are on the
-     lecture sites. */
+     Only the side margins are set, so the vertical rhythm is untouched. Text
+     outputs stay left-aligned; pandas tables take the rule below. */
   [data-name='outputs-container'] img,
   [data-name='active-outputs-container'] img {
     margin-left: auto;
     margin-right: auto;
+  }
+
+  /* A pandas DataFrame output narrower than its box is centred too, as the
+     lecture builds' stylesheet centres tables. Other output tables already
+     are, by JupyterLab's `.jp-RenderedHTMLCommon table` auto side margins;
+     @myst-theme/styles takes them away from `table.dataframe`, the class
+     pandas gives its tables, with `margin: 0 !important` at (0,1,1). So this
+     rule is `!important` too, and at (0,3,1) it wins on specificity whatever
+     the source order. It names `table.dataframe` alone so as to leave every
+     other table's own margins be: an inline style, a pandas Styler's `#T_…`
+     rules (a Styler's table has no `dataframe` class), a nested layout table.
+     The table centres in the output's content box, which JupyterLab pads with
+     `padding-right: 20px`, so it sits 10px left of the column's centre. A
+     table wider than that box keeps its start edge, as auto margins resolve
+     to 0 when it overflows, and scrolls inside `.jp-OutputArea-output`. */
+  [data-name='outputs-container'] .jp-OutputArea-output table.dataframe,
+  [data-name='active-outputs-container'] .jp-OutputArea-output table.dataframe {
+    margin-inline: auto !important;
   }
 }
 

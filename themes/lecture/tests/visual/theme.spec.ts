@@ -674,8 +674,8 @@ test.describe("Meta/SEO and notebook output", () => {
       expect(box!.left).toBeGreaterThan(1);
       expect(Math.abs(box!.left - box!.right)).toBeLessThanOrEqual(1);
     }
-    // Text outputs are untouched: only images are centred, as on the lecture
-    // sites, where a DataFrame table stays left-aligned.
+    // Text outputs are untouched: images are centred, as are narrow tables
+    // (output-table-centred), but a stream stays flush left.
     const stream = await page.evaluate(() => {
       const pre = document.querySelector('[data-name="outputs-container"] pre');
       if (!pre) return null;
@@ -684,6 +684,76 @@ test.describe("Meta/SEO and notebook output", () => {
     });
     expect(stream, "the fixture notebook should render a text output").not.toBeNull();
     expect(Math.abs(stream!)).toBeLessThanOrEqual(1);
+  });
+
+  // A DataFrame output narrower than its box is centred, as on the lecture
+  // sites; a wider one keeps its start edge and scrolls inside its own box. The
+  // no-thebe notebook carries one of each as pandas renders them, a
+  // `text/html` DataFrame drawn in the browser, and a plain HTML table that
+  // sets its own `margin-left: 0`, which the theme must leave flush left. Gaps
+  // are measured against the scroller's content box: JupyterLab pads it on the
+  // right by 20px, so the narrow table sits 10px left of the column's centre.
+  test("output-table-centred", async ({ page }) => {
+    await page.goto(`${noThebeBase}/notebook`, { waitUntil: "domcontentloaded" });
+    await settle(page);
+    const table = (code: string) =>
+      page
+        .locator(".myst-jp-nb-block", { has: page.locator("pre", { hasText: code }) })
+        .locator("table");
+    const measure = (t: Locator) =>
+      t.evaluate((el) => {
+        const box = el.closest(".jp-OutputArea-output")!;
+        const b = box.getBoundingClientRect();
+        const s = getComputedStyle(box);
+        const r = el.getBoundingClientRect();
+        return {
+          left: r.left - (b.left + parseFloat(s.paddingLeft)),
+          right: b.right - parseFloat(s.paddingRight) - r.right,
+          scrollWidth: box.scrollWidth,
+          clientWidth: box.clientWidth,
+          overflowX: s.overflowX,
+        };
+      });
+    const narrow = table("narrow = pd.DataFrame");
+    const wide = table("wide = pd.DataFrame");
+    await expect(narrow).toBeVisible();
+    await expect(wide).toBeVisible();
+
+    const n = await measure(narrow);
+    expect(n.left, "the narrow table has room on both sides").toBeGreaterThan(1);
+    expect(Math.abs(n.left - n.right)).toBeLessThanOrEqual(1);
+
+    const w = await measure(wide);
+    expect(Math.abs(w.left), "the wide table starts at its box's edge").toBeLessThanOrEqual(1);
+    expect(w.scrollWidth, "the wide table overflows its box").toBeGreaterThan(w.clientWidth);
+    // Overflowing is not scrolling: an `overflow-x: hidden` box would pass the
+    // check above, and would take a scrollLeft from script too, but a reader
+    // could not scroll it.
+    expect(["auto", "scroll"], "the wide table's box scrolls").toContain(w.overflowX);
+    const pageWidth = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    }));
+    expect(pageWidth.scrollWidth, "no horizontal page overflow").toBeLessThanOrEqual(
+      pageWidth.clientWidth + 1
+    );
+
+    // An author's own margin is kept: only pandas' tables are re-centred, so a
+    // plain table with `margin-left: 0` stays at its box's start edge.
+    const own = await measure(table("from IPython.display import HTML"));
+    expect(Math.abs(own.left), "a table's own margin-left: 0 is kept").toBeLessThanOrEqual(1);
+    expect(own.right, "the flush-left table is narrower than its box").toBeGreaterThan(1);
+
+    // A text output in the same notebook stays flush left.
+    const stream = page.locator('[data-name="outputs-container"] pre', {
+      hasText: "hello from a stream output",
+    });
+    const offset = await stream.evaluate(
+      (pre) =>
+        pre.getBoundingClientRect().left -
+        pre.closest('[data-name="outputs-container"]')!.getBoundingClientRect().left
+    );
+    expect(Math.abs(offset)).toBeLessThanOrEqual(1);
   });
 });
 

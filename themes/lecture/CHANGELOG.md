@@ -95,6 +95,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     cell's border in dark mode) move to `@myst-theme/styles` 2.x's colour
     tokens. Apart from the theorem block, each change is at most 16/255 per
     colour channel in light mode.
+- A pandas DataFrame output narrower than its output box is centred in that
+  box instead of sitting flush left, as other HTML table outputs already were
+  and as the Sphinx lecture sites centre tables. The box keeps JupyterLab's
+  20px right padding, so the table sits about 10px left of the content
+  column's centre. A table that sets its own margins keeps them, one wider
+  than its box still scrolls inside it, and text outputs stay left-aligned
+  ([#294](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/294))
+  ([#350](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/350)).
 - Dependabot proposes major updates to `@myst-theme/*`, `myst-to-react`,
   `react`, `react-dom` and their type packages again. The hold on them
   ([#279](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/279)) was
