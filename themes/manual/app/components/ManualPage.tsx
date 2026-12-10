@@ -46,7 +46,7 @@ export function ManualPage() {
         frontmatter={page.frontmatter}
       >
         <main id="skip-to-article" className="px-4">
-          <article className="article-grid subgrid-gap prose prose-stone dark:prose-invert max-w-none">
+          <article className="article-grid subgrid-gap prose max-w-none">
             <h1>{page.frontmatter.title}</h1>
             <MyST ast={tree} />
             <Footnotes />

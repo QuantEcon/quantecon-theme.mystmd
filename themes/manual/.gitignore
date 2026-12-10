@@ -6,9 +6,9 @@
 
 /app/styles/app.css
 
-# Playwright, and the fixture build and server log that tests/serve.sh and
+# Playwright, and the fixture builds and server log that tests/serve.sh and
 # tests/smoke.sh write
 /playwright-report
 /test-results
-/tests/.fixture-build
+/tests/.fixture-build*
 /tests/.smoke.log

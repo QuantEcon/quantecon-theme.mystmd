@@ -1,0 +1,99 @@
+/* ============================================================
+   The manual theme's tokens, as `--qm-*` custom properties: every colour
+   and font stack the theme uses, the type scale of its text and headings,
+   and its main measures. No other stylesheet writes a colour or a font
+   stack of its own; smaller sizes and layout widths are set in the
+   stylesheet that draws them.
+
+   Ported from the QuantEcon Translation Manual's stylesheet
+   (project-translation, manual/site/assets/manual.css, `:root`). Its
+   `[data-theme="dark"]` and `prefers-color-scheme` blocks become
+   `:root.dark`: the shared Document puts `light` or `dark` on <html>
+   before first paint (reader's saved choice, then the site's
+   `default_color_scheme`, then the OS preference when that is `system`).
+   With no class, as when scripts are off, the light values apply.
+
+   Contrast: tests/unit/contrast.test.mjs reads this file and checks every
+   text, link and accent pair the theme draws, in both modes, against WCAG
+   AA. Change a colour here and run `npm run test:unit`.
+   ============================================================ */
+
+:root {
+  /* ---------- colour: light ---------- */
+  --qm-bg: #fbfcfd;
+  --qm-surface: #f1f4f7;
+  --qm-surface-2: #e5eaef;
+  --qm-fg: #16202a;
+  --qm-muted: #55616f;
+  --qm-rule: #d8dfe6;
+  /* Links and accents: QuantEcon's link blue, the lecture theme's
+     `--qe-link-color`; 4.95:1 on --qm-bg. */
+  --qm-accent: #0072bc;
+  /* Link hover, the current page, note labels: the lecture theme's link
+     hover colour (`--qe-link-hover-color`); 8.47:1 on --qm-accent-soft. */
+  --qm-accent-strong: #004979;
+  /* #0072bc's hue, at the saturation of the tint it replaces (50%) and 95%
+     lightness. At that tint's 92% lightness #0072bc is 4.27:1 on it; at 95%
+     it is 4.57:1, so a link inside a note callout or on the current page's
+     tint clears 4.5:1. */
+  --qm-accent-soft: #ecf4f9;
+  --qm-caution: #7a4a00;
+  --qm-caution-soft: #fcf1da;
+  --qm-caution-rule: #e0ad55;
+  /* One step lighter than #edf1f5, on which #0072bc is 4.48:1: a link
+     that wraps inline code is now 4.52:1. */
+  --qm-code-bg: #eef2f6;
+  --qm-header-bg: rgb(251 252 253 / 0.9);
+  --qm-shadow: 0 1px 2px rgb(16 32 42 / 0.06), 0 6px 20px rgb(16 32 42 / 0.07);
+
+  /* ---------- type ---------- */
+  /* Two faces are shipped, both self-hosted (styles/fonts.css): Atkinson
+     Hyperlegible Next for text and IBM Plex Mono for code. Everything after
+     them is a system font. */
+  --qm-font-body: 'Atkinson Hyperlegible Next', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans',
+    'Helvetica Neue', Arial, sans-serif;
+  --qm-font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* The type scale: 14, 17, 20, 24 and 34px at the browser's default
+     16px root. */
+  --qm-step--1: 0.875rem;
+  --qm-step-0: 1.0625rem;
+  --qm-step-1: 1.25rem;
+  --qm-step-2: 1.5rem;
+  --qm-step-3: 2.125rem;
+
+  /* ---------- layout ---------- */
+  /* The reading column, about 70 characters of body text. */
+  --qm-measure: 70ch;
+  --qm-header-h: 3.5rem;
+  --qm-radius: 10px;
+  --qm-gutter: 16px;
+
+  color-scheme: light;
+}
+
+:root.dark {
+  /* ---------- colour: dark ---------- */
+  --qm-bg: #0e141a;
+  --qm-surface: #151d25;
+  --qm-surface-2: #1d2731;
+  --qm-fg: #e3e9ef;
+  --qm-muted: #9ba8b5;
+  --qm-rule: #28333e;
+  /* The three accents below keep the dark palette's saturation and
+     lightness and take #0072bc's hue (204 degrees), so they read as the
+     light mode's blue, lightened. --qm-accent is hsl(204 66% 62%): 7.36:1
+     on --qm-bg and 6.02:1 on --qm-surface-2, its darkest background. */
+  --qm-accent: #5dabde;
+  /* hsl(204 71% 74%): 8.36:1 on --qm-accent-soft. */
+  --qm-accent-strong: #8fc7ec;
+  /* hsl(204 58% 14%). */
+  --qm-accent-soft: #0f2838;
+  --qm-caution: #f0c06a;
+  --qm-caution-soft: #2a2211;
+  --qm-caution-rule: #7a5f27;
+  --qm-code-bg: #17212b;
+  --qm-header-bg: rgb(14 20 26 / 0.88);
+  --qm-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 6px 20px rgb(0 0 0 / 0.35);
+
+  color-scheme: dark;
+}

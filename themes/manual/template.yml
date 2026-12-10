@@ -14,8 +14,14 @@ tags:
 # list and drops any key not declared here, so every option the theme reads
 # is declared below. No `default:` on any option: a declared default is
 # written into every page's validated `site:` block and overrides the site
-# value. Defaults live in code.
+# value. Defaults live in code (app/root.tsx).
 options:
+  - id: default_color_scheme
+    type: string
+    description: >
+      The colour scheme a reader sees until they choose one with the toggle:
+      `light` (the default), `dark`, or `system` to follow the reader's
+      operating system. Any other value is `light`.
   - id: favicon
     type: file
     description: Favicon file, relative to myst.yml.
