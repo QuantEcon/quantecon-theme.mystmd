@@ -24,7 +24,7 @@ shared code in `packages/`, and thin theme apps in `themes/`.
 | ---- | ---------- |
 | [`themes/lecture/`](./themes/lecture) | The lecture theme, `@quantecon/lecture-theme`: the React Router app, its styles, `template/` and `template.yml`, its `CHANGELOG.md` and its test suites. It ships as `quantecon-theme.zip` on `vX.Y.Z` tags. |
 | [`themes/book/`](./themes/book) | The book theme, `@quantecon/book-theme`, in the Manuscript direction. It ships as `quantecon-theme-book.zip` on `book-vX.Y.Z` tags; see its [README](./themes/book/README.md). |
-| [`packages/common/`](./packages/common) | `@quantecon/theme-common`: components, helpers and styles every theme uses (search, the language switcher, project frontmatter and git history in the page header, long-cell collapsing, i18n and SEO helpers, list and right-to-left styles). It is TypeScript source, compiled by each theme's build, and is never published on its own. |
+| [`packages/common/`](./packages/common) | `@quantecon/theme-common`: components, helpers and styles every theme uses (search, the language switcher, project frontmatter and git history in the page header, long-cell collapsing, i18n and SEO helpers, the colour-scheme default and toggle, list and right-to-left styles, the self-hosted KaTeX stylesheet). It is TypeScript source, compiled by each theme's build, and is never published on its own. |
 | [`plugins/`](./plugins) | Build-time MyST plugins (`git-metadata.mjs`). They stay at the repository root so the raw URLs consumers pin keep working. |
 | [`scripts/`](./scripts) | Repository tooling that is not part of a theme build (`rewrite-raw-blocks.mjs`, used by the preview workflow). |
 | [`patches/`](./patches) | `patch-package` patches, applied to the root `node_modules` on install. |
@@ -266,6 +266,18 @@ page's canonical is the site root, and every URL takes the trailing-slash form
 the build actually serves. With `site_url` unset neither is emitted — what
 Sphinx does without `html_baseurl`.
 
+`sitemap.xml` and `robots.txt` take the same `site_url`: each sitemap entry is
+its page's canonical href, and `robots.txt` names the sitemap under the same
+root. The origin comes from `site_url` and the base path from the build's
+`BASE_URL`, as for the canonical link. With `site_url` unset the two files fall
+back to the host that served the request, which on a static build is the
+renderer's, not the site's. The sitemap's stylesheet, `sitemap_style.xsl`, is
+named under that root too, and a browser applies an XSLT stylesheet only from
+the sitemap's own origin: with `site_url` set, the formatted view of
+`sitemap.xml` shows on the site itself but not under `myst start` or on a
+preview deploy (and recent Chromium builds no longer apply XSLT at all).
+Crawlers read the XML either way.
+
 ### Collapsible stderr
 
 A notebook cell's stderr stream is folded behind a "⚠ Code warnings"
@@ -285,10 +297,11 @@ block inside a string (`key: |`), which the theme parses.
 | Option | Scope | Purpose |
 | ------ | ----- | ------- |
 | `twitter` | site | Handle for the `twitter:site` / `twitter:creator` card meta tags |
-| `site_url` | site | The site's public URL, for the canonical link and `og:url` ([Meta tags](#meta-tags)) |
+| `site_url` | site | The site's public URL, for the canonical link, `og:url`, `sitemap.xml` and `robots.txt` ([Meta tags](#meta-tags)) |
 | `og_logo_url`, `twitter_logo_url` | site | Site-level images for `og:image` / `twitter:image` when a page has no thumbnail ([Meta tags](#meta-tags)) |
 | `favicon` | site | Favicon file, relative to `myst.yml`; served at `/favicon.ico` (the QuantEcon lectures favicon when unset) |
 | `analytics_google`, `analytics_plausible` | site | Analytics IDs, rendered by `@myst-theme/site` |
+| `default_color_scheme` | site | `light`, `dark` or `system`: the colour scheme a page opens in until the reader chooses one; unset, it follows the operating system ([dark mode](docs/dark-mode.md)) |
 | `hide_toc`, `hide_search` | site or page | Hide the contents drawer / the search control |
 | `launch_notebook_repo`, `launch_notebook_branch`, `launch_notebook_dir`, `launch_notebook_source_dir`, `launch_colab` | site | Notebook launcher ([Launch buttons](#launch-buttons)) |
 | `current_language`, `enable_rtl`, `languages`, `language_switcher_label` | site | Multilingual editions ([below](#multilingual-editions)) |
