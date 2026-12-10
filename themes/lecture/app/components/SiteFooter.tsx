@@ -94,13 +94,27 @@ function DefaultFooterContent() {
   );
 }
 
+/**
+ * The site footer: the site's `parts.footer`, or the theme's own text.
+ *
+ * `className` is added to the footer element's classes, so it only reaches
+ * what the theme's CSS leaves unset there. styles/quantecon.css pins
+ * `font-size`, `line-height`, `color` (in both modes), `padding-top`,
+ * `padding-bottom` and `opacity` on `.article .qe-site-footer`, at (0,2,0),
+ * which outranks a utility class. styles/app.css sets `margin-top: 0
+ * !important` on every child of a `simple-center-grid`, which this element
+ * is. And `col-screen` below is emitted after `col-body`, so a `col-body`
+ * passed here leaves the footer full-width. A class can add what none of
+ * these set, a background say; changing them takes Tailwind's `!` modifier.
+ */
 export function SiteFooter({ content, className }: { content?: GenericParent; className?: string }) {
   const grid = useGridSystemProvider();
   return (
     <div
       className={classNames(
         'qe-site-footer col-screen subgrid-gap',
-        grid
+        grid,
+        className
       )}
     >
       <div className="border-t-[5px] border-t-qeborder-blue col-body mb-5" />
