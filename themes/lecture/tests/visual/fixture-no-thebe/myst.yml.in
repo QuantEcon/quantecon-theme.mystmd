@@ -7,6 +7,10 @@ version: 1
 project:
   title: QuantEcon Theme — No-Thebe Fixture
   github: https://github.com/QuantEcon/quantecon-theme.mystmd
+  # Stamps `% fancy:` lists with style/delimiter, so outline.md's algorithms
+  # can check that continuous numbering overrides a parenthesised style.
+  plugins:
+    - ../fixture/fancy-lists.mjs
   # Section numbering as the lecture repos configure it, so outline.md's
   # "On this page" entries carry real enumerators. Only this fixture
   # numbers: it has no snapshots, so the numbers move no baseline.
@@ -30,6 +34,9 @@ site:
   title: QE Theme No-Thebe Fixture
   template: __THEME__
   options:
+    # Opens light whatever the reader's operating system prefers, asserted
+    # in theme.spec.ts ("Colour scheme"). The main fixture leaves it unset.
+    default_color_scheme: light
     # Social meta, asserted in theme.spec.ts ("social-meta"). `site_url`
     # feeds og:url; myst's own `site.domains` never reaches the theme's manifest.
     site_url: https://example.org
@@ -37,3 +44,7 @@ site:
     og_logo_url: https://assets.example.org/qe-og-logo.png
     twitter_logo_url: https://assets.example.org/qe-twitter-logo.png
     current_language: en
+    # Exercised by the "Persistent contents drawer" tests in theme.spec.ts.
+    # Every test starts with empty storage, so the drawer still loads closed
+    # for the other tests here, front-toc's snapshot included.
+    persistent_sidebar: true
