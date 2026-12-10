@@ -1,6 +1,6 @@
 import * as RTooltip from '@radix-ui/react-tooltip';
 import classNames from 'classnames';
-import { useCallback } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 export function Tooltip({
   children,
@@ -8,6 +8,7 @@ export function Tooltip({
   asChild,
   disabled,
   ignoreNextFocusRef,
+  showIf,
 }: React.PropsWithChildren<{
   label: string;
   asChild?: boolean;
@@ -21,6 +22,13 @@ export function Tooltip({
    * refocus.
    */
   ignoreNextFocusRef?: React.MutableRefObject<boolean>;
+  /**
+   * When given, the tooltip opens only while this returns true for the
+   * trigger element, checked as it would open. For a trigger whose visible
+   * label a theme shows at some widths and hides at others: the tooltip is
+   * needed only while the label is hidden.
+   */
+  showIf?: (trigger: HTMLElement) => boolean;
 }>) {
   // Radix only opens on focus when the event is not defaultPrevented, so a
   // preventDefault() here swallows exactly one open (focus events themselves
@@ -34,10 +42,24 @@ export function Tooltip({
     },
     [ignoreNextFocusRef],
   );
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  // Without `showIf` the tooltip keeps Radix's own open state.
+  const controlled = showIf
+    ? {
+        open,
+        onOpenChange: (next: boolean) => setOpen(next && !!triggerRef.current && showIf(triggerRef.current)),
+      }
+    : {};
   return (
     <RTooltip.Provider>
-      <RTooltip.Root>
-        <RTooltip.Trigger asChild={asChild} className="flex items-center" onFocus={handleTriggerFocus}>
+      <RTooltip.Root {...controlled}>
+        <RTooltip.Trigger
+          asChild={asChild}
+          className="flex items-center"
+          onFocus={handleTriggerFocus}
+          ref={triggerRef}
+        >
           {children}
         </RTooltip.Trigger>
         <RTooltip.Portal>
