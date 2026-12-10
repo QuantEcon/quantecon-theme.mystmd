@@ -1,4 +1,4 @@
-import type { LinksFunction, MetaArgs } from 'react-router';
+import type { MetaArgs } from 'react-router';
 // Stylesheets are imported for their side effect, not as URLs for `links()`:
 // Vite then lists them as this route's CSS in the route manifest, which is the
 // one place the static renderer re-bases asset URLs onto the site's BASE_URL.
@@ -27,15 +27,19 @@ import { JUPYTER_RENDERERS } from '@myst-theme/jupyter';
 import {
   LIST_RENDERERS,
   LONG_CELL_RENDERERS,
+  PROOF_RENDERERS,
   STDERR_RENDERERS,
   TOC_RENDERERS,
 } from './renderers';
 import { Document } from '@quantecon/theme-common/components/Document';
+import { normaliseColorScheme } from '@quantecon/theme-common/colorScheme';
 import { htmlDir, htmlLang } from '@quantecon/theme-common/i18n';
 import { normalizeBaseurl } from '@quantecon/theme-common/seo';
 import type { TemplateOptions } from './types';
 import { FONT_SCALE_SCRIPT } from './components/toolbar/fontScale';
-export { AppErrorBoundary as ErrorBoundary } from '@myst-theme/site';
+// Upstream's error page, in the shared Document so its head links carry the
+// base URL.
+export { ErrorBoundary } from '@quantecon/theme-common/components/ErrorBoundary';
 // Never re-run the loader on a navigation that changes neither pathname nor
 // search (Back off an in-page anchor on a static build).
 export { shouldRevalidate } from '@quantecon/theme-common/revalidate';
@@ -52,6 +56,8 @@ const RENDERERS: NodeRenderers = mergeRenderers([
   // notebook-cell `block` entry under its own key, and wraps `code` and
   // `outputs`. After JUPYTER_RENDERERS for the same reason as STDERR.
   LONG_CELL_RENDERERS,
+  // Wraps upstream's `proof` renderer: `:class: algorithm-continuous` only.
+  PROOF_RENDERERS,
 ]);
 
 export function meta({ loaderData }: MetaArgs<typeof loader>) {
@@ -179,35 +185,22 @@ const CRITICAL_CSS = `
 @media (min-width:1280px){:where(.simple-center-grid){grid-template-columns:[screen-start] 1fr minmax(0,200px) 20px [body-start] 800px [body-end] 20px [margin-start] 200px [margin-end] 1fr [screen-end]}}
 `;
 
-export const links: LinksFunction = () => {
-  return [
-    // The root-absolute fallback. It is wrong on a site served under a
-    // sub-path, where it resolves to the domain root, but it is the only icon
-    // link that also applies when the root ErrorBoundary renders -- that
-    // boundary is upstream's, with upstream's own Document and no base URL.
-    // The local Document emits the base-aware one after this, and a later
-    // `rel="icon"` wins, so only error pages fall back to this.
-    {
-      rel: 'icon',
-      href: '/favicon.ico',
-    },
-    // The stylesheets are this route's CSS (the imports at the top of the
-    // file), which React Router emits ahead of these links. Being the *root*
-    // route's, they also apply when the root ErrorBoundary renders -- a 404,
-    // or the missing-site response thrown below -- so the body font and the
-    // headings' PT Serif are right on those pages too.
-    // `/myst-theme.css` (the consumer's own stylesheet slot) is NOT declared
-    // here: its href has to carry the base URL, and `links()` takes no
-    // arguments while BASE_URL reaches the app only through the root loader.
-    // The local Document emits it instead.
-    // jupyter-matplotlib's stylesheet is vendored into the Tailwind bundle
-    // (styles/mpl-widget.css) rather than linked from jsdelivr here: that
-    // would be a render-blocking request to a third-party CDN that is
-    // intermittently unreachable in mainland China.
-    // Font Awesome intentionally not loaded: nothing in the theme renders
-    // `fa-*` classes; use the bundled `lucide-react` icons instead.
-  ];
-};
+// No `links()`. The stylesheets are this route's CSS (the imports at the top
+// of the file), which React Router emits in the head. Being the *root*
+// route's, they also apply when the root ErrorBoundary renders -- the
+// missing-site response thrown below, say -- so the body font and the
+// headings' PT Serif are right on those pages too.
+// The icon and `/myst-theme.css` (the consumer's own stylesheet slot) are
+// not declared in a `links()` either: their hrefs have to carry the base URL,
+// and `links()` takes no arguments while BASE_URL reaches the app only
+// through the root loader. The shared Document emits both, on error pages
+// too.
+// jupyter-matplotlib's stylesheet is vendored into the Tailwind bundle
+// (styles/mpl-widget.css) rather than linked from jsdelivr: that would be a
+// render-blocking request to a third-party CDN that is intermittently
+// unreachable in mainland China.
+// Font Awesome intentionally not loaded: nothing in the theme renders
+// `fa-*` classes; use the bundled `lucide-react` icons instead.
 
 export async function loader(): Promise<SiteLoader> {
   // Normalised here, at the one place the value enters the app: it reaches the
@@ -246,6 +239,11 @@ export default function App() {
   // Edition language and direction, from the declared site options (see
   // app/i18n.ts). Set on <html> in the server render by the local Document.
   const options: TemplateOptions = (config as any)?.options ?? {};
+  // The colour scheme a reader sees before choosing one, when the site sets
+  // `default_color_scheme`. Unset, or invalid (with a warning), nothing is
+  // passed and the Document runs upstream's theme hook and loader, which
+  // follow the operating system.
+  const defaultColorScheme = normaliseColorScheme(options.default_color_scheme, undefined);
 
   return (
     <SearchFactoryProvider factory={searchFactory}>
@@ -274,6 +272,7 @@ export default function App() {
         }
         lang={htmlLang(options)}
         dir={htmlDir(options)}
+        defaultColorScheme={defaultColorScheme}
       >
         <SkipTo
           targets={[

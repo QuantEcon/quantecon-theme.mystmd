@@ -15,7 +15,18 @@ import { MobileActionsMenu } from './MobileActionsMenu';
 import { LanguageSwitcher } from '@quantecon/theme-common/components/LanguageSwitcher';
 import { useLinkProvider } from '@myst-theme/providers';
 
-export function Toolbar() {
+/**
+ * The fixed header toolbar. `hideToc` and `hideSearch` (the `hide_toc` and
+ * `hide_search` options) leave out the contents-drawer toggle and the search
+ * control, each with its list item, so neither leaves a gap in the row.
+ */
+export function Toolbar({
+  hideToc,
+  hideSearch,
+}: {
+  hideToc?: boolean;
+  hideSearch?: boolean;
+}) {
   const Link = useLinkProvider();
   const iconSize = 20;
   return (
@@ -39,9 +50,11 @@ export function Toolbar() {
         gap, hence the `empty:hidden` on the two slots that may render nothing.
       */}
       <ul className="flex items-center w-full gap-x-3 lg:gap-x-5 text-qetext-light dark:text-qetext-dark">
-        <li>
-          <SidebarToggle />
-        </li>
+        {!hideToc && (
+          <li>
+            <SidebarToggle />
+          </li>
+        )}
         <li>
           <Tooltip label="Home" asChild>
             <Link to="/" aria-label="Home">
@@ -59,9 +72,11 @@ export function Toolbar() {
           <QuantEconButton />
         </li>
         <li className="flex-grow" />
-        <li>
-          <Search />
-        </li>
+        {!hideSearch && (
+          <li>
+            <Search />
+          </li>
+        )}
         <li className="hidden md:block">
           <FullScreenButton size={iconSize} />
         </li>
@@ -96,9 +111,9 @@ export function Toolbar() {
         <li className="qe-language-slot flex items-center empty:hidden">
           <LanguageSwitcher size={iconSize} />
         </li>
-        <li className="block md:hidden">
-          <MobileActionsMenu sizeClasses="w-5 h-5" size={iconSize} />
-        </li>
+        {/* Its own list item, and none at all on a page with nothing to put
+            in the menu: no downloads, no launch and no edit link. */}
+        <MobileActionsMenu className="block md:hidden" sizeClasses="w-5 h-5" size={iconSize} />
       </ul>
       <LoadingBar />
     </div>

@@ -1,4 +1,3 @@
-import fetch from "node-fetch";
 import type { SiteManifest } from "myst-config";
 import {
   MYST_SPEC_VERSION,
@@ -18,6 +17,7 @@ import {
 import type { MystSearchIndex } from "@myst-theme/search";
 import { slugToUrl } from "myst-common";
 import { migrate } from "myst-migrate";
+import { siteRootUrl } from "../seo";
 const CONTENT_CDN_PORT = process.env.CONTENT_CDN_PORT ?? "3100";
 const CONTENT_CDN = normalizeBaseURL(
   process.env.CONTENT_CDN ?? `http://localhost:${CONTENT_CDN_PORT}`
@@ -31,11 +31,49 @@ export function getCDNUrl(path: string): string {
   return `${CONTENT_CDN}/${path}`;
 }
 
+/** A URL fit for a log: without the username and password it may carry. */
+function redact(url: string): string {
+  try {
+    const parsed = new URL(url);
+    if (!parsed.username && !parsed.password) return url;
+    parsed.username = "";
+    parsed.password = "";
+    return parsed.href;
+  } catch {
+    // Not a URL `URL` parses (fetch refuses it too), so strip by pattern.
+    return url.replace(/^([a-z][a-z\d+.-]*:\/\/)[^/?#]*@/i, "$1");
+  }
+}
+
+/**
+ * Why a fetch of `url` failed, for a server log. Node's fetch refuses some
+ * URLs node-fetch 2 requested -- one carrying credentials, a port on the
+ * Fetch spec's blocked list such as 6000 -- and puts the reason for a failed
+ * request in the error's `cause` ("fetch failed", cause "bad port"), so both
+ * messages are kept. Its messages repeat the URL as given, credentials
+ * included, so every copy is redacted.
+ */
+function fetchFailure(url: string, error: unknown): string {
+  const messages = [error, error instanceof Error ? error.cause : undefined]
+    .filter((e) => e !== undefined && e !== null)
+    // An `AggregateError` cause (each address refused) has no message of its
+    // own, only a code.
+    .map((e) =>
+      e instanceof Error ? e.message || (e as { code?: string }).code || e.name : String(e)
+    );
+  const safe = redact(url);
+  return `${safe}: ${messages.join(": ").split(url).join(safe)}`;
+}
+
 export async function getConfig(
   opts?: LinkRewriteOptions
 ): Promise<SiteManifest> {
   const url = `${CONTENT_CDN}/config.json`;
-  const response = await fetch(url).catch(() => null);
+  // The root loaders discard the error thrown below, so the reason is logged.
+  const response = await fetch(url).catch((error) => {
+    console.error(`Site configuration fetch failed: ${fetchFailure(url, error)}`);
+    return null;
+  });
   if (!response || response.status === 404) {
     throw new Error(`No site configuration found at ${url}`);
   }
@@ -147,7 +185,7 @@ export async function getObjectsInv(): Promise<Buffer | null> {
   const url = `${CONTENT_CDN}/objects.inv`;
   const response = await fetch(url).catch(() => null);
   if (!response || response.status === 404) return null;
-  return response.buffer();
+  return Buffer.from(await response.arrayBuffer());
 }
 
 export async function getMystXrefJson(): Promise<Record<string, any> | null> {
@@ -166,6 +204,23 @@ export async function getMystSearchJson(): Promise<MystSearchIndex | null> {
   const response = await fetch(url).catch(() => null);
   if (!response || response.status === 404) return null;
   return (await response.json()) as MystSearchIndex;
+}
+
+/**
+ * The root URL sitemap.xml and robots.txt name every path under, for the
+ * request a theme's `[sitemap.xml]` or `[robots.txt]` route is answering:
+ * `site_url`'s origin, else the request's own, then the build's base URL.
+ * `siteRootUrl` (../seo.ts) builds it; this gathers its inputs, so each route
+ * is one call.
+ */
+export function siteRoot(request: Request, config?: SiteManifest): string {
+  const siteUrl = config?.options?.site_url;
+  return siteRootUrl({
+    requestOrigin: getDomainFromRequest(request),
+    siteUrl: typeof siteUrl === "string" ? siteUrl : undefined,
+    domains: config?.domains,
+    baseurl: process.env.BASE_URL,
+  });
 }
 
 /**
@@ -197,11 +252,14 @@ export async function getFavicon(defaultDataUrl?: string): Promise<{
 }
 
 async function fetchFavicon(url: string) {
-  const response = await fetch(url).catch(() => null);
+  const response = await fetch(url).catch((error) => {
+    console.warn(`Favicon fetch failed: ${fetchFailure(url, error)}`);
+    return null;
+  });
   if (!response || response.status === 404) return null;
   return {
     contentType: response.headers.get("Content-Type"),
-    buffer: await response.buffer(),
+    buffer: Buffer.from(await response.arrayBuffer()),
   };
 }
 
@@ -215,7 +273,10 @@ export async function getCustomStyleSheet(): Promise<string | undefined> {
   const config = await getConfig({ rewriteStaticFolder: false });
   const url = (config.options as Record<string, unknown> | undefined)?.style;
   if (typeof url !== 'string' || !url) return undefined;
-  const response = await fetch(url).catch(() => null);
+  const response = await fetch(url).catch((error) => {
+    console.warn(`Stylesheet fetch failed: ${fetchFailure(url, error)}`);
+    return null;
+  });
   if (!response || response.status === 404) return undefined;
   return response.text();
 }
