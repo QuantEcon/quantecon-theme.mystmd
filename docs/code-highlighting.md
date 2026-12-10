@@ -8,7 +8,8 @@ default `qetheme_code_style`, in light and dark mode. MyST tokenises with
 highlight.js rather than Pygments, so the palette is mapped scope by scope onto
 the `hljs-*` classes; the mapping, and the two Pygments classes highlight.js has
 no scope for (operators and module names), are documented in
-`styles/quantecon.css`.
+`packages/common/styles/code-palette.css`, which any QuantEcon theme can
+import; the lecture theme does.
 
 Only the default style ships. No lecture repository sets a different
 `qetheme_code_style`, so the alternative palettes and the Pygments toggle the

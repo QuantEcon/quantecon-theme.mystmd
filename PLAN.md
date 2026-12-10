@@ -33,7 +33,7 @@ The two themes run in fundamentally different environments:
 
 | | `quantecon-book-theme` (Sphinx) | `quantecon-theme.mystmd` (MyST) |
 | --- | --- | --- |
-| Runs | At **build time**, inside the lecture repo | As a **runtime Remix server** consuming pre-built content JSON from the MyST content CDN |
+| Runs | At **build time**, inside the lecture repo | As a **runtime React Router server** consuming pre-built content JSON from the MyST content CDN |
 | Has the git repo? | **Yes** — can shell out to `git` | **No** — only sees per-page `mdast` + `frontmatter` JSON |
 | Customised via | Jinja templates + a Sphinx extension (`__init__.py`) | React/TSX components + `myst.yml` config |
 
@@ -74,7 +74,7 @@ Derived from `quantecon-book-theme` v0.20.3 (see its `README.md`, `docs/user/*`,
 | Translator credit (`translators` + localisable label; #143, QuantEcon/workspace-themes#3) | ✅ | ✅ | **4** |
 | Collapsible stderr warnings in notebook cells | ✅ | ❓ verify | **6** |
 | Full OpenGraph / Twitter card meta tags | ✅ | ⚠️ partial | **6** |
-| Pinned, scroll-tracking "On this page" outline with nested entries (`sticky_contents`, scrollspy, `contents_autoexpand`) | ✅ | ✅ (#182: pinned + scroll-spy + h3 sub-lists collapsed to the current branch) | **—** |
+| Pinned, scroll-tracking "On this page" outline with nested entries (`sticky_contents`, scrollspy, `contents_autoexpand`) | ✅ | ✅ (#182: pinned + scroll-spy + h3 sub-lists collapsed to the current branch; #215: per-entry copy link) | **—** |
 | **Already at parity:** dark mode, font scaling, fullscreen, search, back-to-top, contents sidebar, downloads (PDF/notebook), Colab launch, edit-on-GitHub, author header, content-driven footer, responsive/mobile | ✅ | ✅ | — |
 
 **Shipped state (2026-08-20).** Phase 0 completed across
@@ -228,9 +228,9 @@ upstream is heading.
       the pinned-release form ([#79](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/79)).
 - [x] Triaged & consolidated the ~20 Dependabot PRs into a single lockfile refresh
       ([#55](https://github.com/QuantEcon/quantecon-theme-src/pull/55)–58; `npm audit`
-      68 → 45). The remaining findings need the framework migration, retargeted in June
-      2026 from Remix v2 to **React Router 7** and gated on upstream `jupyter-book/myst-theme`
-      ([#28](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/28); see `SECURITY.md`).
+      68 → 45). The Remix-family findings among the remainder needed the framework migration,
+      which landed as **React Router 8** in [#283](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/283)
+      ([#28](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/28); see `SECURITY.md` for what is still deferred).
 - [x] Stand up a **visual preview / smoke test** against a real lecture repo (the book-theme
       uses `quantecon-book-theme-fixtures` + Playwright + Netlify previews — a lighter MyST
       equivalent would de-risk every later phase).
@@ -406,7 +406,8 @@ the scoping pass on #89 found that no lecture repo sets `qetheme_code_style` or
 `color_scheme`: every live site runs the defaults, so parity is the default rendering,
 applied unconditionally, and the switch surface (Pygments toggle, `gruvbox` / `none`,
 the custom-CSS hook) has no user and is deferred until one appears. Both goals ship as
-CSS in `styles/quantecon.css`, where the token mapping is documented.
+CSS in `styles/quantecon.css`; the code palette, where the token mapping is documented,
+has since moved to `packages/common/styles/code-palette.css` (#297).
 
 Two related theming features; bundle together since both touch the CSS/token layer.
 
@@ -428,7 +429,7 @@ between custom QuantEcon token colours and any built-in Pygments style.
       the async build inlines nothing, so the `hljs-*` classes are themable in CSS. The QE
       Pygments palette is mapped scope by scope, light and dark; the mapping and its two
       gaps (Pygments `.o` operators and `.nn` module names have no highlight.js scope) are
-      in the stylesheet's CODE HIGHLIGHTING comment.
+      in the CODE HIGHLIGHTING comment of `packages/common/styles/code-palette.css`.
 - [ ] *Deferred:* a `myst.yml` option to select a scheme, rendered as a root class the way
       the book-theme does. Not built because no consumer sets one; when asked for, it is a
       class that re-points the four tokens.

@@ -1,10 +1,11 @@
 /* Forked from @myst-theme/site@1.3.0 (src/components/Navigation/Search.tsx),
    with the index request and link handling of 2.1.1.
    Local changes: the dialog trigger is an icon-only toolbar button instead of
-   the boxed placeholder input, and the keyboard-shortcut hint (⌘K / CTRL K)
-   renders inside the dialog over the right edge of the search input. The
-   internals (SearchForm, SearchResults, useSearch) are not exported upstream,
-   hence the full copy. */
+   the boxed placeholder input (or, with `trigger="field"`, a field-like button
+   with a label and the ⌘K / Ctrl K hint), and the keyboard-shortcut hint
+   (⌘K / CTRL K) renders inside the dialog over the right edge of the search
+   input. The internals (SearchForm, SearchResults, useSearch) are not
+   exported upstream, hence the full copy. */
 import {
   createElement,
   useEffect,
@@ -172,6 +173,39 @@ root.querySelectorAll(".show-mac").forEach(node => {node.classList.add(!isMac ? 
 
 function BlockingPlatformLoader() {
   return <script dangerouslySetInnerHTML={{ __html: clientThemeCode }} />;
+}
+
+// The field's hint, set before hydration as the dialog's is: the server
+// renders "Ctrl K" and hides "⌘K", and on a Mac this script swaps them as
+// the page parses. It sets `hidden` attributes rather than utilities, since
+// the field is drawn by the theme's stylesheet.
+const fieldShortcutCode = `
+;(() => {
+const kbd = document.currentScript.parentElement;
+const isMac = /mac/i.test(
+      window.navigator.userAgentData?.platform ?? window.navigator.userAgent,
+    );
+kbd.querySelector(".hide-mac").hidden = isMac;
+kbd.querySelector(".show-mac").hidden = !isMac;
+})()`;
+
+/**
+ * The field trigger's shortcut hint: ⌘K on a Mac, Ctrl K elsewhere. `mac` is
+ * undefined until the trigger has mounted, so the hydrating render matches
+ * the server's; the inline script has already shown the right key by then.
+ */
+function FieldShortcut({ mac }: { mac?: boolean }) {
+  return (
+    <kbd className="myst-search-bar__key" aria-hidden="true">
+      <span className="hide-mac" hidden={mac === true} suppressHydrationWarning>
+        Ctrl K
+      </span>
+      <span className="show-mac" hidden={mac !== true} suppressHydrationWarning>
+        ⌘K
+      </span>
+      <script dangerouslySetInnerHTML={{ __html: fieldShortcutCode }} />
+    </kbd>
+  );
 }
 
 /**
@@ -578,19 +612,73 @@ function SearchForm({
   );
 }
 
+/**
+ * The `field` trigger: a button drawn as a search field, with an icon, a
+ * label and the shortcut hint. Its parts carry only `myst-search-bar__*`
+ * classes, so the theme that asks for it draws them. The button's utilities
+ * are the icon trigger's, so no new utility reaches another theme's
+ * stylesheet.
+ */
+const SearchFieldButton = forwardRef<HTMLButtonElement, React.ButtonHTMLAttributes<HTMLButtonElement>>(
+  ({ className, ...props }, ref) => {
+    // The platform, for the hint and `aria-keyshortcuts`: unknown on the
+    // server and while hydrating, so both renders agree; known after mount.
+    const [mac, setMac] = useState<boolean>();
+    useEffect(() => setMac(isMac()), []);
+    return (
+      <button
+        {...props}
+        aria-label="Search"
+        aria-keyshortcuts={mac === undefined ? undefined : mac ? 'Meta+K' : 'Control+K'}
+        className={classNames('myst-search-bar flex items-center cursor-pointer', className)}
+        ref={ref}
+      >
+        <SearchIcon className="myst-search-bar__icon" width={15} height={15} aria-hidden="true" />
+        <span className="myst-search-bar__label">Search</span>
+        <FieldShortcut mac={mac} />
+      </button>
+    );
+  },
+);
+
+/**
+ * True when the field trigger's label is not drawn: a theme may draw the
+ * field as an icon at some widths, and only then does the button need a
+ * tooltip to name it.
+ */
+function fieldLabelHidden(trigger: HTMLElement): boolean {
+  const label = trigger.querySelector('.myst-search-bar__label');
+  return (label?.getClientRects().length ?? 0) === 0;
+}
+
+/** How the dialog's trigger is drawn (`SearchProps.trigger`). */
+export type SearchTrigger = 'icon' | 'field';
+
 interface SearchTriggerButtonProps {
   className?: string;
   disabled?: boolean;
+  trigger?: SearchTrigger;
 }
 const SearchTriggerButton = forwardRef<
   HTMLButtonElement,
   SearchTriggerButtonProps & Dialog.DialogTriggerProps
->(({ className, disabled, ...props }, ref) => {
+>(({ className, disabled, trigger = 'icon', ...props }, ref) => {
   // Here we remove aria-controls from props so we can *decide* whether to insert it later
   // This is because radix has a bug where it'll try pointing to a non-existent element
   // if the dialog isn't open, so that's the logic we test below.
   // ref: https://github.com/radix-ui/primitives/issues/3560
   const { 'aria-controls': ariaControls, ...restProps } = props;
+  if (trigger === 'field') {
+    return (
+      <SearchFieldButton
+        {...restProps}
+        aria-controls={restProps['aria-expanded'] ? ariaControls : undefined}
+        className={className}
+        disabled={!!disabled}
+        ref={ref}
+      />
+    );
+  }
   return (
     <button
       {...restProps}
@@ -608,11 +696,17 @@ const SearchTriggerButton = forwardRef<
 export interface SearchProps {
   debounceTime?: number;
   charLimit?: number;
+  /**
+   * `icon` (the default): an icon button. `field`: a button drawn as a search
+   * field, with a label and the ⌘K / Ctrl K hint. Either way ⌘K (Ctrl K off a
+   * Mac) opens the dialog; there is no single-key shortcut.
+   */
+  trigger?: SearchTrigger;
 }
 /**
  * Component that implements a basic search interface
  */
-export function Search({ debounceTime = 500, charLimit = 64 }: SearchProps) {
+export function Search({ debounceTime = 500, charLimit = 64, trigger = 'icon' }: SearchProps) {
   const [open, setOpen] = useState(false);
   const [searchResults, setSearchResults] = useState<RankedSearchResult[] | undefined>();
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -651,9 +745,14 @@ export function Search({ debounceTime = 500, charLimit = 64 }: SearchProps) {
   const triggerClose = useCallback(() => setOpen(false), [setOpen]);
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Tooltip label="Search" asChild ignoreNextFocusRef={suppressTooltipRef}>
+      <Tooltip
+        label="Search"
+        asChild
+        ignoreNextFocusRef={suppressTooltipRef}
+        showIf={trigger === 'field' ? fieldLabelHidden : undefined}
+      >
         <Dialog.Trigger asChild>
-          <SearchTriggerButton />
+          <SearchTriggerButton trigger={trigger} />
         </Dialog.Trigger>
       </Tooltip>
       <Dialog.Portal>
