@@ -1,0 +1,8 @@
+{
+  "name": "quantecon-theme-mystmd-pin",
+  "private": true,
+  "description": "The mystmd CLI version the CI, preview and snapshot workflows install. Dependabot proposes each new release (.github/dependabot.yml); CONTRIBUTING.md \"CI: visual tests and PR previews\" says how to bump it by hand.",
+  "dependencies": {
+    "mystmd": "1.15.0"
+  }
+}

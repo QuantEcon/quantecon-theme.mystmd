@@ -61,8 +61,10 @@ options:
   - id: site_url
     type: string
     description: >
-      The site's public URL, for the canonical link, og:url and
-      citation_public_url. Leave unset for no canonical link.
+      The site's public URL, for the canonical link, og:url,
+      citation_public_url and the URLs in sitemap.xml and robots.txt. Its
+      origin is used; the base path comes from the build's BASE_URL. Leave
+      unset for no canonical link.
   - id: og_logo_url
     type: string
     description: og:image for pages without a thumbnail.
@@ -81,12 +83,6 @@ options:
   - id: hide_search
     type: boolean
     description: Hide the search control.
-  - id: layout
-    type: string
-    description: >
-      Per page (under `site:` in a page's frontmatter): `contents` renders the
-      page as the full table of contents. A page with the slug `contents` does
-      so without it.
 # How mystmd runs the theme, as the lecture theme does: two self-contained
 # bundles (every dependency compiled in), so the `install` step only has to
 # succeed. `start` is the server `myst start` runs; `render` is the
