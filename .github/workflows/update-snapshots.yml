@@ -126,8 +126,15 @@ jobs:
           THEME_TEMPLATE: ${{ github.workspace }}/.deploy/quantecon-theme
           PORT: "3111"
 
+      # A branch that predates the book's snapshots has no spec to refresh:
+      # skip the book there rather than fail, and say so.
+      - name: Note a branch without the book's snapshots
+        if: hashFiles('themes/book/tests/e2e/snapshots.spec.ts') == ''
+        run: echo "::notice::This branch has no themes/book/tests/e2e/snapshots.spec.ts, so only the lecture theme's snapshots are refreshed. Merge main into the branch to refresh the book's too."
+
       - name: Build the book theme
         id: book-build
+        if: hashFiles('themes/book/tests/e2e/snapshots.spec.ts') != ''
         continue-on-error: true
         run: make build-book
 
@@ -179,7 +186,9 @@ jobs:
           BOOK: ${{ steps.book.outcome }}
 
       - name: Fail if a theme's refresh failed
-        if: steps.lecture.outcome != 'success' || steps.book.outcome != 'success'
+        if: >-
+          steps.lecture.outcome != 'success' ||
+          (steps.book.outcome != 'success' && hashFiles('themes/book/tests/e2e/snapshots.spec.ts') != '')
         run: |
           echo "::error::Snapshot refresh: lecture ${LECTURE:-not run}, book build ${BOOK_BUILD:-not run}, book ${BOOK:-not run}."
           exit 1

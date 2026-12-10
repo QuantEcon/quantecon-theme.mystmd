@@ -37,15 +37,19 @@ const pages = [
   { name: 'chapter-code', path: '/ch-two/' },
 ];
 
-/** Waits until fonts, images and code highlighting have settled. */
+/**
+ * Waits until the page has hydrated and its fonts and images have settled.
+ * Code is highlighted on the client, so the page must have hydrated. React
+ * Router's `<ScrollRestoration>` sets `history.scrollRestoration` in an
+ * effect, which runs once the hydrated page is committed. Waiting on that,
+ * not on a highlighted token, holds whatever a code card says: one holding
+ * `x = 1`, or plain text, has no keyword.
+ */
 async function settle(page: Page) {
   await page.waitForLoadState('load');
+  await page.waitForFunction(() => history.scrollRestoration === 'manual');
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   await page.waitForFunction(() => Array.from(document.images).every((img) => img.complete));
-  // Code is highlighted on the client, after hydration.
-  if (await page.locator('.qb-codecard').count()) {
-    await expect(page.locator('.qb-codecard .hljs-keyword').first()).toBeVisible();
-  }
   await page.waitForTimeout(500);
 }
 
