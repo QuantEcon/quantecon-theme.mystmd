@@ -35,6 +35,23 @@ Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad
 minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea
 commodo consequat.
 
+The same drawing, black on a transparent background, three ways: a figure, an
+image directive and a markdown image. In dark mode each sits on white.
+
+:::{figure} diagram.svg
+:alt: A figure drawn for a white page
+:width: 240px
+
+A figure.
+:::
+
+```{image} diagram.svg
+:alt: An image drawn for a white page
+:width: 240px
+```
+
+![A markdown image drawn for a white page](diagram.svg)
+
 Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu
 fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in
 culpa qui officia deserunt mollit anim id est laborum.

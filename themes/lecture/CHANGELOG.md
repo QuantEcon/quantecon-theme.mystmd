@@ -24,7 +24,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > off Remix v1 at last. Consumers need **mystmd 1.11.0 or later** (QuantEcon/mystmd
 > from `qe-v11`) for `myst build --html`, and **Node 22.22 or later**.
 
+### Added
+- Each page's head names its neighbours in the series, as the Sphinx lecture
+  builds' heads do: `<link rel="prev">` and `<link rel="next">`, titled with the
+  neighbour's title and, when the toc numbers it, its number ("3.
+  Cross-References and Citations"). The home page, first in the series, has
+  only a `next` (the first lecture), and the last page only a `prev`. The first
+  lecture's `prev` is titled with the project's title rather than the home
+  page's own, as upstream names the index in the project's headings; the Sphinx
+  builds use the page's title there. Hrefs are root-relative, under the base
+  URL and in the trailing-slash form a static build serves, so they load
+  without a redirect, whether or not `site_url` is set. There is no visible
+  previous / next control, as on the Sphinx sites
+  ([#293](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/293))
+  ([#340](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/340)).
+- **A `default_color_scheme` site option**: `light`, `dark` or `system`, the
+  scheme a page opens in until the reader chooses one with the toggle. A
+  reader's stored choice still wins, and the toggle still works. Unset, the
+  theme follows the operating system exactly as before. The book theme reads
+  the same option under the same name
+  ([#268](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/268),
+  [#363](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/363)).
+- **Images in the content sit on white in dark mode**: figures, `{image}` and
+  markdown images, and plot outputs. They are drawn for a white page, and one
+  with a transparent background, such as a TikZ drawing, a commutative
+  diagram or a plot saved with `transparent=True`, lost its black lines and
+  labels on the dark ground. The theme's own images, the "On this page" logo
+  and the footer's licence badge, are left as they are
+  ([#268](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/268),
+  [#363](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/363)).
+
 ### Changed
+- **The code palette moves to `packages/common/styles/code-palette.css`**, out
+  of `styles/quantecon.css`, so that any QuantEcon theme can import it. The
+  lecture theme imports it straight after `quantecon.css`; its pages render as
+  before ([#330](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/330)).
 - **The theme moves from Remix 1.17 to React Router 8 and Vite 8, and from
   `@myst-theme/*` 1.3.0 to 2.1.1**, following upstream's book theme
   ([#28](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/28))
@@ -64,18 +98,101 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dependabot proposes major updates to `@myst-theme/*`, `myst-to-react`,
   `react`, `react-dom` and their type packages again. The hold on them
   ([#279](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/279)) was
-  there until the move to React Router 8 landed; the holds on `tailwindcss`,
-  `typescript` and `katex` stay
+  there until the move to React Router 8 landed; the holds on `tailwindcss`
+  and `katex` stay
   ([#283](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/283)).
-- Dependabot no longer proposes `node-fetch` 3, which is ESM-only and fails
-  the typecheck in the loaders; the theme stays on 2.x
-  ([#301](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/301)).
+- The visual tests' `serve.sh` serves a gitignored working copy of its
+  fixture, one per fixture and port (`tests/visual/.serve-<fixture>-<port>/`),
+  instead of writing `myst.yml` into the fixture itself. Two instances on the
+  same fixture, such as a baseline and a candidate served side by side, no
+  longer overwrite each other's `myst.yml`, which names the theme, or share a
+  `_build/`. `myst start` watches the copy, so an edit to a fixture page shows
+  after a restart rather than live, and `serve.sh` refuses to start on a port
+  already in use rather than replace the copy a running server is serving
+  ([#234](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/234))
+  ([#346](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/346)).
+- The release workflow (`release.yml`) runs in two jobs. `build`, with a
+  read-only token, installs, tests, builds and zips the theme, and uploads the
+  zip and the release notes; `publish`, the only job that can write, downloads
+  them and creates the release, with `actions/download-artifact` and
+  `softprops/action-gh-release` pinned to a commit SHA. Before anything is
+  published, the release now also fails if the tagged commit is not on `main`,
+  or if the version's changelog heading has no date
+  (`## [X.Y.Z] - YYYY-MM-DD`). A tag runs the workflow of the commit it names,
+  so all of this applies to tags on commits that include this change; a tag on
+  an older commit runs the old workflow (CONTRIBUTING.md, "What the `main`
+  check covers"). The zip's name and contents are unchanged
+  ([#369](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/369))
+  ([#383](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/383)).
+- CI installs mystmd 1.15.0, the version pinned in
+  `.github/mystmd/package.json`, which Dependabot checks weekly, instead of
+  whichever release was latest at each run, and fails rather than install
+  another version if it cannot read the pin; and every workflow job has a
+  `timeout-minutes`, so a hung job no longer runs to GitHub's six-hour limit
+  ([#369](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/369))
+  ([#383](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/383)).
+- The self-hosted KaTeX stylesheet and its fonts come from the shared package,
+  `packages/common/katex.ts`, which now declares `katex` for every theme, so
+  the lecture and book themes serve one version the same way. Nothing changes
+  for a site: the built `server/` and `renderer/` are byte for byte the same
+  ([#372](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/372))
+  ([#386](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/386)).
+- The shared colour-scheme code in `packages/common`, which a theme with a
+  default colour scheme runs, keeps the reader's choice under `myst:theme`,
+  the key upstream's code uses, so a choice made on a lecture page holds on
+  a book page on the same site, and stores only what the reader picks, never
+  a scheme the operating system picks; it warns about an invalid
+  `default_color_scheme` and falls back to the theme's default; and it has a
+  third, Auto, state for a shared toggle that a theme can turn on where the
+  default is `system`, stored as no value. Nothing changes for a lecture site
+  yet: the theme sets no default, so it runs upstream's colour-scheme code and
+  its own button as before, and its CSS and server-rendered markup are the
+  same apart from the hashed name of the root script. See `docs/dark-mode.md`
+  ([#373](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/373))
+  ([#389](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/389)).
 
 ### Fixed
 - `npm ci` works with npm 10 as well as 11: the root `katex` override is an
   explicit range rather than `$katex`, which npm 10 rejects (the root package
   does not depend on `katex`) and npm 11 silently skipped
   ([#283](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/283)).
+- The release notes join every wrapped line. mawk, Ubuntu's default `awk`,
+  reads the unwrapping pattern `^ {2,}` as exactly two spaces, so the
+  continuation lines of a nested bullet, indented four, would have stayed on
+  lines of their own, each a line break in the release body. No published
+  release was affected
+  ([#369](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/369))
+  ([#383](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/383)).
+- Every page has one icon link, under the site's base URL. The root route no
+  longer declares a root-absolute `/favicon.ico`, which on a site served under
+  a sub-path sat beside the base-aware link and 404ed. Root error pages render
+  in the theme's own document rather than upstream's. When the site's
+  configuration has loaded and an error still reaches the root (the home page
+  failing to load, say), their icon and `/myst-theme.css` links carry the base
+  URL too, and an edition's `lang` and `dir` apply to them, with upstream's
+  English error text marked as English. When the content server cannot be
+  reached there is no configuration: the icon link stays root-absolute, and
+  `/myst-theme.css`, which is built from the configuration, is left out
+  ([#235](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/235),
+  [#367](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/367)).
+- The renderer's check on its output directory no longer takes a folder whose
+  name begins with two dots, such as `..manual`, for a step up to its parent.
+  A `BUILD_DIRECTORY` whose path to the home directory, the current directory
+  or the theme bundle started with such a folder was accepted and emptied, as
+  was such a folder inside the bundle; both are now refused.
+  `myst build --html` always passes `_build/html`, so only the renderer run by
+  hand was affected
+  ([#378](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/378))
+  ([#390](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/390)).
+- `sitemap.xml` and `robots.txt` name the site by its `site_url` and base path,
+  as the canonical link does, instead of the host that rendered them (a static
+  build's own, such as `http://localhost:3000`) without the base path. Each
+  sitemap entry takes the trailing-slash form, so it is its page's canonical
+  href rather than a redirect, and the home page is the site root. The
+  sitemap's stylesheet and the `Sitemap:` line in `robots.txt` follow the same
+  root. Without `site_url` both files still name the rendering host
+  ([#248](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/248))
+  ([#341](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/341)).
 
 ### Security
 - Moving off Remix v1 clears every deferred Remix-family advisory
@@ -87,6 +204,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   match ([#283](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/283)).
 
 ### Dependencies
+- `typescript` 5.9 → 7.0, the native compiler, for `npm run compile` in every
+  workspace. TypeScript 7 removes `baseUrl`, so the theme tsconfigs no longer
+  set it; their `~/*` paths resolve from the tsconfig's own folder, for `tsc`
+  and Vite alike, and the bundle is unchanged. `packages/common` now declares
+  `typescript` itself, as the copy at the root stays on 5.9 for `ts-jest`
+  (pulled in by `thebe-core`), which accepts only TypeScript below 6. The
+  Dependabot hold on TypeScript majors goes with it
+  ([#280](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/280))
+  ([#344](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/344)).
 - `sanitize-html` 2.17.5 → 2.18.2, with its root `overrides` entry now the
   range `^2.18.2` instead of an exact pin, and `@jupyterlab/apputils` 4.6.5 →
   4.7.7. It reaches the bundle through the Jupyter output renderers. The pin
@@ -102,6 +228,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   for nested code cells is carried over unchanged to 2.1.1, whose file it
   patches is identical to 1.3.0's
   ([#283](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/283)).
+- `node-fetch` 2 and `@types/node-fetch` removed: the server loaders use Node's
+  built-in `fetch`. node-fetch 2 calls `url.parse()`, which Node 24 and later
+  report as DEP0169 from the theme's own bundle on every `myst build --html`
+  and `myst start`; neither prints it now. Node's `fetch` refuses some URLs
+  node-fetch requested (one carrying credentials, a blocked port such as
+  6000), so a failed fetch of the site configuration, the favicon or the
+  stylesheet is now logged with its reason, credentials removed
+  ([#290](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/290))
+  ([#342](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/342)).
 
 ## [3.2.1] - 2026-11-20
 
