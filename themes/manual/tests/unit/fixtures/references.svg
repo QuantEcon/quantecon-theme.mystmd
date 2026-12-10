@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 600 200" role="img" aria-labelledby="refs-title refs-desc">
+<!-- Every kind of id and of reference to one that a diagram can use. -->
+<title id="refs-title">Every kind of reference</title>
+<desc id="refs-desc">Markers, paints, clips, masks, filters, uses, a text path and aria id lists.</desc>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="d-arrow-accent"/></marker>
+<linearGradient id="fade"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+<linearGradient id="fade-again" href="#fade"/>
+<clipPath id="clip"><rect width="100" height="100"/></clipPath>
+<mask id="mask"><rect width="100" height="100" fill="#fff"/></mask>
+<filter id="soften"><feGaussianBlur stdDeviation="1"/></filter>
+<pattern id="dots" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1" class="d-dot"/></pattern>
+<path id="curve" d="M10 180 Q 300 120 590 180"/>
+<g id="node"><rect width="120" height="40" rx="8" class="d-node"/></g>
+</defs>
+<line x1="10" y1="20" x2="200" y2="20" class="d-flow" marker-start="url(#arrow)" marker-mid="url( '#arrow' )" marker-end='url("#arrow")'/>
+<rect x="10" y="40" width="100" height="40" fill="url(#fade)" stroke="url(#dots)" clip-path="url(#clip)" mask="url(#mask)" filter="url(#soften)"/>
+<rect x="120" y="40" width="100" height="40" style="fill: url(#fade-again); stroke: url('#dots')"/>
+<use href="#node" x="240" y="40"/>
+<use xlink:href="#node" x="380" y="40"/>
+<text class="d-sub"><textPath href="#curve">along the curve</textPath></text>
+<a href="#node"><text x="240" y="110" class="d-label" aria-describedby="refs-desc">A linked node</text></a>
+<a href="#a-heading-on-the-page"><text x="400" y="110" class="d-label">A heading on the page</text></a>
+<text x="10" y="140" class="d-mono">id="arrow" url(#arrow) #arrow</text>
+</svg>

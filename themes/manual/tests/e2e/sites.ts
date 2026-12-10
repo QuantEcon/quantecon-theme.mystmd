@@ -72,6 +72,7 @@ export const CONTENTS: { group?: string; pages: (ContentsPage | ContentsLink)[] 
       { path: '/callouts/', name: 'Callouts' },
       { path: '/steps/', name: 'Step lists' },
       { path: '/reference/', name: 'Reference blocks' },
+      { path: '/diagrams/', name: 'Diagrams' },
     ],
   },
 ];

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd" [
+  <!ENTITY ns_svg "http://www.w3.org/2000/svg">
+  <!ENTITY ink "#1f2328">
+]>
+<svg xmlns="&ns_svg;" viewBox="0 0 480 96" role="img" aria-label="Exported with an entity: Draft, then Review, in the drawing's own colours.">
+<rect width="480" height="96" rx="8" fill="#ffffff"/>
+<rect x="16" y="20" width="176" height="56" rx="8" fill="#ffffff" stroke="#8c959f"/>
+<text x="36" y="54" font-family="system-ui, sans-serif" font-size="16" fill="&ink;">Draft</text>
+<line x1="192" y1="48" x2="284" y2="48" stroke="#0969da" stroke-width="2"/>
+<path d="M276 42 L288 48 L276 54 z" fill="#0969da"/>
+<rect x="288" y="20" width="176" height="56" rx="8" fill="#ddf4ff" stroke="#0969da"/>
+<text x="308" y="54" font-family="system-ui, sans-serif" font-size="16" fill="&ink;">Review</text>
+</svg>

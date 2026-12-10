@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<!-- A diagram with everything the sanitiser must take out of it, beside what it keeps. -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+     xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+     viewBox="0 0 400 200" role="img" aria-label="Two steps, Draft and Review, joined by an arrow"
+     onload="alert('svg onload')" ONMOUSEOVER="alert('svg upper-case handler')" autofocus="">
+  <title>A review round</title>
+  <desc>Draft, then Review.<script>alert('script in desc')</script></desc>
+  <sodipodi:namedview id="namedview" inkscape:zoom="1"/>
+  <metadata><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"/></metadata>
+  <script>alert('script')</script>
+  <script xlink:href="https://evil.example/remote.js"/>
+  <foreignObject x="0" y="0" width="100" height="100">
+    <div xmlns="http://www.w3.org/1999/xhtml"><img src="x" onerror="alert('foreignObject')"/></div>
+  </foreignObject>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" class="d-arrow-accent"/>
+    </marker>
+  </defs>
+  <a href="javascript:alert('href')"><rect x="10" y="10" width="160" height="60" rx="10" class="d-node" onclick="alert('onclick')"/></a>
+  <a xlink:href="  JavaScript:alert('xlink:href')"><text x="30" y="45" class="d-label">Draft</text></a>
+  <a HREF="https://evil.example/upper-case"><text x="30" y="62" class="d-sub">&lt;b&gt;bold&lt;/b&gt; &amp; plain</text></a>
+  <a href="#review" PING="https://evil.example/ping"><text x="230" y="62" class="d-sub">Jump to Review</text></a>
+  <rect id="review" x="230" y="10" width="160" height="60" rx="10" class="d-node-accent"/>
+  <text x="250" y="45" class="d-label" onfocus="alert('onfocus')">Review</text>
+  <line x1="170" y1="40" x2="230" y2="40" class="d-flow" marker-end="url(#arrow)" inkscape:connector-curvature="0"/>
+  <use href="other.svg#node"/>
+  <use xlink:href="data:image/svg+xml;base64,PHN2Zy8+"/>
+  <image href="https://evil.example/tracker.png" width="1" height="1"/>
+  <rect x="10" y="100" width="40" height="40" fill="url(https://evil.example/paint.svg#p)"/>
+  <rect x="60" y="100" width="40" height="40" style="fill: url(#arrow); stroke: url('https://evil.example/stroke')"/>
+  <rect x="110" y="100" width="40" height="40" style="fill: \75 rl(https://evil.example/escaped)"/>
+  <rect x="160" y="100" width="40" height="40" style="stroke: var(--qm-rule)" class="d-node"/>
+  <rect x="210" y="100" width="40" height="40" cursor='image-set("https://evil.example/cursor.png" 1x), auto'/>
+  <rect x="260" y="100" width="40" height="40" mask='-webkit-image-set("https://evil.example/mask.png" 1x)'/>
+  <rect x="310" y="100" width="40" height="40" filter="src('https://evil.example/filter.svg')" style="fill: image('https://evil.example/fill.png')"/>
+  <rect x="360" y="100" width="40" height="40" cursor="pointer" mask="url(#arrow)"/>
+  <set attributeName="href" to="javascript:alert('set')"/>
+  <animate attributeName="xlink:href" values="javascript:alert('animate')"/>
+  <p>An HTML paragraph, which an HTML parser would lift out of the SVG.</p>
+  <iframe src="https://evil.example/frame"/>
+  <![CDATA[<script>alert('cdata')</script>]]>
+</svg>

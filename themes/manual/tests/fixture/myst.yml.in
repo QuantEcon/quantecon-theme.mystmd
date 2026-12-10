@@ -40,6 +40,7 @@ project:
         - file: elements/callouts.md
         - file: elements/steps.md
         - file: elements/reference.md
+        - file: elements/diagrams.md
 # Keep `site` the last block: tests/serve.sh appends site options to it.
 site:
   template: __THEME__

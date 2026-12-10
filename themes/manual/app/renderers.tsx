@@ -1,9 +1,18 @@
-import { createElement, type CSSProperties } from 'react';
+import { createElement, useId, type CSSProperties } from 'react';
 import type { GenericNode } from 'myst-common';
 import { useIsScrollable, useXRefState, type NodeRenderer, type NodeRenderers } from '@myst-theme/providers';
-import { CodeBlock, Details, MyST } from 'myst-to-react';
+import { CodeBlock, DEFAULT_RENDERERS, Details, MyST } from 'myst-to-react';
 import { listStart, opensWithStrong, tableSections } from './blocks';
 import { calloutOf } from './callouts';
+import { diagramParts, isDiagramFigure } from './diagrams';
+import { prefixSvg } from './svg';
+
+/** The stock renderer for a node type, which a theme renderer falls back to. */
+function stock(type: string): NodeRenderer {
+  return (DEFAULT_RENDERERS[type] as { base: NodeRenderer }).base;
+}
+const StockContainer = stock('container');
+const StockImage = stock('image');
 
 /**
  * Headings with the manual's section anchor: a `#` after the text of each
@@ -213,6 +222,63 @@ const Code: NodeRenderer = ({ node, className }) => {
   return node.visibility === 'hide' ? <Details title="Source">{block}</Details> : block;
 };
 
+/**
+ * A figure with the class `diagram` (styles/diagrams.css), as the stock
+ * renderer draws a figure, except that inside a cross-reference preview it
+ * leaves out its id, as the figure is already on the page. Every other
+ * figure, table or code container is the stock renderer's.
+ */
+const Figure: NodeRenderer = ({ node, className }) => {
+  const { inCrossRef } = useXRefState();
+  if (!isDiagramFigure(node)) return <StockContainer node={node} className={className} />;
+  const cls = [node.kind && `fig-${node.kind}`, node.subcontainer && 'subcontainer', node.class, className]
+    .filter(Boolean)
+    .join(' ');
+  return (
+    <figure id={inCrossRef ? undefined : node.html_id || node.identifier || node.key} className={cls}>
+      <MyST ast={node.children} />
+    </figure>
+  );
+};
+
+/**
+ * An image, as the stock renderer draws it, unless it is a diagram whose
+ * SVG the page loader placed inline (app/diagrams.ts):
+ *
+ *   <div class="qm-diagram"><svg role="img" aria-label="…">…</svg></div>
+ *
+ * In a cross-reference preview of another project, whose tree the browser
+ * fetches from that project's site, the markup did not pass through this
+ * site's sanitiser, so every image is the stock renderer's.
+ *
+ * Each copy of the markup takes an id prefix of its own from React's
+ * useId, which the server and the browser agree on, so two diagrams, two
+ * copies of one, or a diagram and its cross-reference preview never share
+ * an id. The SVG keeps its scale on a narrow screen and scrolls sideways
+ * inside the frame; while it does, the frame is a named region in the tab
+ * order, as a scrolling table's is, so a keyboard can scroll it.
+ */
+const Image: NodeRenderer = ({ node, className }) => {
+  const parts = diagramParts(node, useXRefState());
+  if (!parts) return <StockImage node={node} className={className} />;
+  return <InlineDiagram parts={parts} />;
+};
+
+function InlineDiagram({ parts }: { parts: string[] }) {
+  const prefix = `qm${useId().replace(/[^\w-]/g, '')}-`;
+  const { ref, isScrollable } = useIsScrollable<HTMLDivElement>();
+  return (
+    <div
+      ref={ref}
+      className="qm-diagram"
+      tabIndex={isScrollable ? 0 : undefined}
+      role={isScrollable ? 'region' : undefined}
+      aria-label={isScrollable ? 'Scrollable diagram' : undefined}
+      dangerouslySetInnerHTML={{ __html: prefixSvg(parts, prefix) }}
+    />
+  );
+}
+
 export const MANUAL_RENDERERS: NodeRenderers = {
   heading: Heading,
   admonition: Callout,
@@ -220,4 +286,6 @@ export const MANUAL_RENDERERS: NodeRenderers = {
   listItem: ListItem,
   table: Table,
   code: Code,
+  container: Figure,
+  image: Image,
 };
