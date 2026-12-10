@@ -1053,3 +1053,59 @@
   margin-left: auto;
   margin-right: auto;
 }
+
+/* Continuous line numbering for algorithms. A `{prf:algorithm}` written with
+   `:class: algorithm-continuous` numbers its lines 1…N across its nested
+   ordered lists, as algorithm2e typesets pseudocode, so that prose can cite
+   "line 7". Nesting keeps its indentation; only the count runs on. One
+   counter is scoped to the algorithm's body and every item of an ordered
+   list adds one, with no reset on a nested list, so the line after a
+   five-line loop body at line 2 is 8. A bulleted item is a remark, not a
+   line: it keeps its bullet and takes no number. An ordered list's own start
+   number is not read, since it numbers that list alone, so the first line is
+   always 1. The class reaches the `<aside>` (the `<details>` of a dropdown)
+   through PROOF_RENDERERS (app/renderers.tsx); an algorithm without it
+   numbers each list from 1, as upstream does.
+
+   Unlayered, like the sizing classes above, because the class is written in
+   a lecture's Markdown, which Tailwind does not scan, so a layered rule for
+   it would be purged. Unlayered and more specific, it also outranks the
+   parenthesised markers of packages/common/styles/lists.css and rtl.css, so
+   the numbers are decimal whatever list style the project sets. The number
+   is a `::before` hung outside the item, where the browser's marker would
+   sit, with the browser's marker styling; Safari (to 26) ignores
+   `::marker { content }`, styling only a marker's colour and size. Logical
+   insets, so a right-to-left edition hangs it on the right.
+
+   An ordered list inside a directive nested in a step (a `{note}`, an
+   `{admonition}`, a `{dropdown}`, each an `<aside>` or a `<details>` within
+   the body) is that directive's own list, not lines of the algorithm: it
+   keeps its own numbering and the count runs on past it. The exclusion looks
+   only inside an `algorithm-continuous` body: the algorithm's own `<aside>`
+   or `<details>` holds that body, and an algorithm placed in another
+   directive's body (a `{prf:proof}`, say) still numbers its own lines. */
+.myst-proof.algorithm-continuous .myst-proof-body {
+  counter-reset: algorithm-line;
+}
+
+.myst-proof.algorithm-continuous .myst-proof-body ol:not(.myst-proof.algorithm-continuous .myst-proof-body :is(aside, details) ol) {
+  list-style: none;
+}
+
+.myst-proof.algorithm-continuous .myst-proof-body ol:not(.myst-proof.algorithm-continuous .myst-proof-body :is(aside, details) ol) > li {
+  position: relative;
+  counter-increment: algorithm-line;
+}
+
+.myst-proof.algorithm-continuous .myst-proof-body ol:not(.myst-proof.algorithm-continuous .myst-proof-body :is(aside, details) ol) > li::before {
+  content: counter(algorithm-line) '. ';
+  position: absolute;
+  inset-inline-start: auto;
+  inset-inline-end: 100%;
+  transform: none;
+  white-space: pre;
+  unicode-bidi: isolate;
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  color: var(--tw-prose-counters);
+}

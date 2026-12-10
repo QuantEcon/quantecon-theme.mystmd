@@ -7,6 +7,10 @@ version: 1
 project:
   title: QuantEcon Theme — No-Thebe Fixture
   github: https://github.com/QuantEcon/quantecon-theme.mystmd
+  # Stamps `% fancy:` lists with style/delimiter, so outline.md's algorithms
+  # can check that continuous numbering overrides a parenthesised style.
+  plugins:
+    - ../fixture/fancy-lists.mjs
   # Section numbering as the lecture repos configure it, so outline.md's
   # "On this page" entries carry real enumerators. Only this fixture
   # numbers: it has no snapshots, so the numbers move no baseline.

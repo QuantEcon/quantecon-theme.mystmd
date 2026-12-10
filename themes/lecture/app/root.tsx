@@ -27,6 +27,7 @@ import { JUPYTER_RENDERERS } from '@myst-theme/jupyter';
 import {
   LIST_RENDERERS,
   LONG_CELL_RENDERERS,
+  PROOF_RENDERERS,
   STDERR_RENDERERS,
   TOC_RENDERERS,
 } from './renderers';
@@ -54,6 +55,8 @@ const RENDERERS: NodeRenderers = mergeRenderers([
   // notebook-cell `block` entry under its own key, and wraps `code` and
   // `outputs`. After JUPYTER_RENDERERS for the same reason as STDERR.
   LONG_CELL_RENDERERS,
+  // Wraps upstream's `proof` renderer: `:class: algorithm-continuous` only.
+  PROOF_RENDERERS,
 ]);
 
 export function meta({ loaderData }: MetaArgs<typeof loader>) {
