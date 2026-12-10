@@ -41,10 +41,10 @@
 # sticky comment says so. A manual that fails to fetch or build does not hold
 # back the other two previews, and the comment says so on every pull request;
 # on one that changes what the manual preview is built from (the manual
-# theme, packages/common, patches/, this workflow, the Makefile or the root
-# package files), a check after the deploy then fails the job if the manual's
-# pages were not built and staged, and warns if GitHub Pages has not served
-# them within about three minutes.
+# theme, packages/common, patches/, this workflow, the pinned mystmd, the
+# Makefile or the root package files), a check after the deploy then fails
+# the job if the manual's pages were not built and staged, and warns if
+# GitHub Pages has not served them within about three minutes.
 name: PR Preview
 
 on:
@@ -77,6 +77,8 @@ jobs:
     # The same pull requests as the preview job; a closed one needs no manual.
     if: github.event.pull_request.head.repo.full_name == github.repository && github.event.action != 'closed'
     runs-on: ubuntu-latest
+    # Usually under a minute: a checkout and an upload.
+    timeout-minutes: 10
     # The checkout authenticates with MANUAL_READ_TOKEN and the upload with
     # the runner's own artifact token, so GITHUB_TOKEN gets nothing.
     permissions: {}
@@ -414,10 +416,11 @@ jobs:
           check=false
           # What the manual's bundle is built from: its theme, the shared
           # code, the patch-package fixes it bundles with its dependencies,
-          # this workflow, the Makefile and the root package files.
+          # this workflow, the mystmd version it builds with
+          # (.github/mystmd), the Makefile and the root package files.
           while IFS= read -r file; do
             case "$file" in
-              themes/manual/*|packages/common/*|patches/*|.github/workflows/preview.yml|Makefile|package.json|package-lock.json)
+              themes/manual/*|packages/common/*|patches/*|.github/workflows/preview.yml|.github/mystmd/*|Makefile|package.json|package-lock.json)
                 echo "This pull request changes ${file}, so the manual preview is checked."
                 check=true
                 break
@@ -540,6 +543,8 @@ jobs:
     needs: [manual-source, preview]
     if: ${{ always() && needs.manual-source.result != 'skipped' && needs.manual-source.outputs.enabled != 'false' }}
     runs-on: ubuntu-latest
+    # Usually seconds: a list and a delete.
+    timeout-minutes: 10
     permissions:
       actions: write # list and delete this run's artifacts
     steps:
