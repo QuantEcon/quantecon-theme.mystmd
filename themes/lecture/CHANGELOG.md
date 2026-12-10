@@ -335,9 +335,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `hide_search: true` the search control and its Ctrl+K (⌘K) shortcut
   ([#370](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/370))
   ([#384](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/384)).
-- The Downloads control is hidden when neither the project nor the page
-  declares any downloads, in the toolbar and in the "More actions" menu,
-  instead of opening an empty menu. Its empty slot takes no space in either
+- The toolbar's Downloads control is hidden when neither the project nor the
+  page declares any downloads, instead of opening an empty menu, and its empty
+  slot takes no space; below `md` the "More actions" menu already leaves its
+  Downloads row out
   ([#212](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/212))
   ([#353](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/353)).
 

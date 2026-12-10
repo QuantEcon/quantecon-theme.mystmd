@@ -521,11 +521,10 @@ test.describe("QuantEcon theme — visual regression", () => {
   });
 
   // Downloads come from the project's and the page's `downloads`, and the
-  // main fixture declares none, so there is no control to open an empty menu,
-  // and its slot takes no space: computed `display`, for the reason given in
-  // launch-absent-without-config. In "More actions" the slot is the first
-  // item, so the check there is that the first visible item starts at the
-  // top of the list rather than a spacing step below it.
+  // main fixture's /notebook has none, so there is no control to open an
+  // empty menu, and its slot takes no space: computed `display`, for the
+  // reason given in launch-absent-without-config. "More actions" has no
+  // Downloads row.
   test("downloads-absent-without-config", async ({ page }, testInfo) => {
     await page.goto("/notebook", { waitUntil: "domcontentloaded" });
     await settle(page);
@@ -533,24 +532,11 @@ test.describe("QuantEcon theme — visual regression", () => {
 
     if (testInfo.project.name === "mobile-chrome") {
       // Below `md` the toolbar slot is display:none regardless, so the mobile
-      // case is only really tested inside the overflow menu.
+      // case is the overflow menu's.
       await page.getByRole("button", { name: "More actions" }).click();
-      const menu = page.getByRole("menu");
-      await expect(menu).toBeVisible();
-      await expect(menu.getByRole("button", { name: "Downloads" })).toHaveCount(0);
-      await expect(menu.locator(".qe-downloads-slot")).toHaveCSS("display", "none");
-      // Its top margin as well as its offset: a top margin on the first item
-      // collapses through the list's own top and moves the list down with
-      // it, so the offset within the list alone would miss it.
-      const first = await menu.locator("ul").evaluate((ul) => {
-        const li = [...ul.children].find((el) => getComputedStyle(el).display !== "none")!;
-        return {
-          offset: li.getBoundingClientRect().top - ul.getBoundingClientRect().top,
-          marginTop: getComputedStyle(li).marginTop,
-        };
-      });
-      expect(Math.abs(first.offset), "space above the first visible item").toBeLessThanOrEqual(1);
-      expect(first.marginTop).toBe("0px");
+      const menu = page.getByRole("menu", { name: "More actions" });
+      await expect(menu.getByRole("menuitem", { name: "Launch notebook" })).toBeVisible();
+      await expect(menu.getByRole("menuitem", { name: "Downloads" })).toHaveCount(0);
     } else {
       const slot = page.locator(".qe-downloads-slot");
       expect(await slot.count()).toBeGreaterThan(0);
@@ -559,29 +545,31 @@ test.describe("QuantEcon theme — visual regression", () => {
   });
 
   // A page with downloads keeps the control at both widths, and its menu lists
-  // every entry by title, the project's before the page's own: the no-thebe
-  // fixture declares one in myst.yml.in and its outline page one more. A page
-  // that declares none lists the project's alone, so both halves of the merge,
-  // and the guard over it, are covered.
+  // them by title: the project's alone on the right-to-left fixture, which
+  // declares one in myst.yml.in as the lecture sites declare their book PDF,
+  // and a page's own on the no-thebe fixture's more-actions-downloads.md. So
+  // both halves of the list, and the guard over it, are covered.
   test("downloads-listed", async ({ page }, testInfo) => {
+    const rtlBase = `http://localhost:${process.env.RTL_PORT || "3113"}`;
     const noThebeBase = `http://localhost:${process.env.NO_THEBE_PORT || "3112"}`;
-    const listed = async (path: string) => {
-      await page.goto(`${noThebeBase}${path}`, { waitUntil: "domcontentloaded" });
+    const listed = async (url: string) => {
+      await page.goto(url, { waitUntil: "domcontentloaded" });
       await settle(page);
       if (testInfo.project.name === "mobile-chrome") {
+        // Below `md`, a row of "More actions" that opens a sub-menu.
         await page.getByRole("button", { name: "More actions" }).click();
-        await expect(page.getByRole("menu")).toBeVisible();
+        await page.getByRole("menuitem", { name: "Downloads" }).click();
+      } else {
+        const trigger = page.getByRole("button", { name: "Downloads" });
+        await expect(trigger).toBeVisible();
+        await trigger.click();
       }
-      const trigger = page.getByRole("button", { name: "Downloads" });
-      await expect(trigger).toBeVisible();
-      await trigger.click();
-      return page.getByRole("menu").last().getByRole("menuitem");
+      return page.getByRole("menu", { name: "Downloads" }).getByRole("menuitem");
     };
-    await expect(await listed("/outline")).toHaveText([
-      "Notebook outputs (ipynb)",
-      "Outline page (PDF)",
+    await expect(await listed(`${rtlBase}/`)).toHaveText(["Book (PDF)"]);
+    await expect(await listed(`${noThebeBase}/more-actions-downloads`)).toHaveText([
+      "Page source",
     ]);
-    await expect(await listed("/notebook")).toHaveText(["Notebook outputs (ipynb)"]);
   });
 
   // Live compute: the fixture sets `project.thebe: { lite: true }`, which
@@ -2147,9 +2135,10 @@ test.describe("Download PDF", () => {
       await expect(control).toHaveCount(1);
       await expect(control).toBeHidden();
       // Its slot goes with it, so no empty item takes a gap on the toolbar,
-      // and the rest of the toolbar stays.
+      // and the rest of the toolbar stays (this page has no downloads, so
+      // the control before it is the contrast toggle).
       await expect(page.locator("li.qe-print-slot")).toBeHidden();
-      await expect(page.getByRole("button", { name: "Downloads" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Change contrast" })).toBeVisible();
     });
   });
 
