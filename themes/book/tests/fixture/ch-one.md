@@ -14,6 +14,8 @@ description: Metric spaces and contractions.
 
 Some text with a footnote.[^a]
 
+A contraction shrinks distances by a factor $\beta \in (0, 1)$ at each step.
+
 ```{prf:theorem} Banach
 :label: thm-banach
 

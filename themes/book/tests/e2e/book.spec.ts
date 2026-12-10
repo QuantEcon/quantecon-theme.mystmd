@@ -144,6 +144,24 @@ test.describe('chapter', () => {
     expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('return 2 * x');
   });
 
+  // KaTeX renders an expression twice, as MathML and as HTML; the copy
+  // handler puts it on the clipboard once, as its TeX.
+  test('copied maths pastes once, as its TeX', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const errors = watchErrors(page);
+    await page.goto('/ch-one/');
+    await page.evaluate(() => {
+      const p = Array.from(document.querySelectorAll('p')).find((el) =>
+        el.textContent!.startsWith('A contraction'),
+      )!;
+      getSelection()!.selectAllChildren(p);
+    });
+    await page.keyboard.press('ControlOrMeta+C');
+    const text = await page.evaluate(() => navigator.clipboard.readText());
+    expect(text).toBe('A contraction shrinks distances by a factor $\\beta \\in (0, 1)$ at each step.');
+    expect(errors).toEqual([]);
+  });
+
   test('drawer, and previous / next', async ({ page }) => {
     await page.goto('/ch-one/');
     const drawer = page.locator('#qb-drawer');

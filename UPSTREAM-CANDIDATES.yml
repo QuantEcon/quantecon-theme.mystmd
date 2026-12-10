@@ -205,3 +205,27 @@ upstream_candidates:
       `<aside>` / `<details>` (a defect on its own: every other directive
       keeps its class), and the class-scoped numbering rule. See #119 for
       the house-style decision.
+
+  - id: copy-maths-as-tex
+    title: Copy maths once, as its TeX
+    description: |
+      A `copy` handler (packages/common/copyMath.ts and copyMathFormat.ts)
+      that puts each KaTeX expression in a selection on the clipboard once,
+      as its TeX between `$…$` or `$$…$$`, in place of the doubled text a
+      browser serialises from KaTeX's MathML and HTML copies. A selection
+      that cuts an expression takes the whole of it; the plain text keeps
+      paragraph breaks and leaves out what cannot be selected, such as
+      equation numbers. Both themes install it (installMathCopy in
+      app/entry.client.tsx).
+    status: pending
+    target: jupyter-book/myst-theme
+    provenance:
+      - local_pr: 364
+        note: The handler, its formatting, unit tests (copy-math.test.mjs) and browser tests in both themes.
+    upstream:
+      pr: null
+    notes: |
+      Generic to every myst-theme site that renders KaTeX. KaTeX's own
+      contrib/copy-tex is the nearest prior art; the handler's doc comment
+      says how it differs. #247 (option C) says the theme's handler goes
+      once upstream has one.

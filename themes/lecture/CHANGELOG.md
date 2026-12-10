@@ -67,6 +67,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Documented in `docs/typography.md`
   ([#119](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/119),
   [#366](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/366)).
+- **Copied maths pastes once, as its TeX.** KaTeX renders each expression
+  twice, as MathML for screen readers and as HTML for the eye, and the
+  browser's own copy took both, so every expression in a copied sentence
+  pasted twice, split across lines. The theme's copy handler puts each one on
+  the clipboard once: inline maths as `$…$`, a lone number such as `$500$`
+  included, and display maths as `$$…$$` on a line of its own. A selection that
+  starts or ends inside an expression takes the whole of it, and one that only
+  touches an expression leaves it out. Paragraph breaks are kept, table cells
+  are separated by tabs, code keeps its white space, and equation and line
+  numbers are left out. The rich-text copy carries the same TeX, set left to
+  right, in the selected markup (emphasis, links, code, lists and tables)
+  inside the block it came from, without the page's classes and with links
+  made absolute. Macros are copied as written, not expanded. A selection with
+  no maths in it, and a copy from a form field or an editable region, is left
+  to the browser. The book theme installs the same handler. Find-in-page still
+  cannot match a phrase that runs across an expression
+  ([#247](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/247),
+  [#364](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/364)).
 
 ### Changed
 - **The code palette moves to `packages/common/styles/code-palette.css`**, out

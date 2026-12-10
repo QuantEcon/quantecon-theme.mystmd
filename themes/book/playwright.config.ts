@@ -5,9 +5,9 @@ import { BASE_PATH, BASE_PORT, BASE_SITE, PORT, SITE } from './tests/e2e/sites';
  * Tests for the book theme: a static build of the fixture book
  * (tests/fixture) served by tests/serve.sh, with the theme under test chosen
  * by THEME_TEMPLATE. Behavioural assertions (the page types, the navigation,
- * the environments, the code cards, the colour-scheme default and a clean
- * hydration) and full-page pixel snapshots of each page type
- * (tests/e2e/snapshots.spec.ts).
+ * the environments, the code cards, a copy of inline maths, the colour-scheme
+ * default and a clean hydration) and full-page pixel snapshots of each page
+ * type (tests/e2e/snapshots.spec.ts).
  *
  * Two fixture servers (tests/e2e/sites.ts): the fixture built for the host's
  * root, and the fixture built for a base URL and served under it, for the

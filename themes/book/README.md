@@ -111,6 +111,9 @@ its left.
 It adds `citation_*` meta (title, authors, publisher, DOI, PDF; a chapter as
 `citation_inbook_title` of the book) for Google Scholar and reference managers.
 
+Copied maths pastes once, as its TeX, as it does from the lecture theme: see
+[Copying maths](../../docs/typography.md#copying-maths).
+
 ## Site options
 
 Declared in [`template.yml`](./template.yml) (the CLI drops anything else):
@@ -141,10 +144,10 @@ QuantEcon fork's and upstream mystmd's manifest shapes) and the citation meta
 
 The browser suite builds the fixture book in `tests/fixture` with the
 `myst` on `PATH` and checks each page type, the breadcrumb, the drawer, the
-environments, the code cards, the colour-scheme default, a clean hydration,
-and each element of the reading furniture: present, styled by the book's
-rules, its hover card opening, and no page errors. It also takes full-page
-pixel snapshots of the four page types, light and dark
+environments, the code cards, the colour-scheme default, a copy of inline
+maths, a clean hydration, and each element of the reading furniture: present,
+styled by the book's rules, its hover card opening, and no page errors. It
+also takes full-page pixel snapshots of the four page types, light and dark
 (`tests/e2e/snapshots.spec.ts`). And it builds the fixture for a base URL
 (`/some/base`), as the previews are, serves it under that path, and checks
 that every link to a page carries the base once, and that the icon under
