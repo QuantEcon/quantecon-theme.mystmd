@@ -72,10 +72,13 @@ options:
     type: string
     description: >
       The site's public URL (the Sphinx sites' `html_baseurl`), for the
-      `<link rel="canonical">` and the absolute `og:url` on every page, and
-      for making `og:image` absolute. Neither the canonical link nor `og:url`
-      is emitted without it. `site.domains` would be the natural source but
-      does not reach the theme.
+      `<link rel="canonical">` and the absolute `og:url` on every page, for
+      making `og:image` absolute, and for the URLs in `sitemap.xml` and
+      `robots.txt`. Its origin is used; the base path comes from the build's
+      `BASE_URL`. Neither the canonical link nor `og:url` is emitted without
+      it, and the two files then name the renderer's placeholder host.
+      `site.domains` would be the natural source but does not reach the
+      theme.
   - id: og_logo_url
     type: string
     description: >
@@ -98,13 +101,29 @@ options:
   - id: analytics_plausible
     type: string
     description: Plausible analytics domain (e.g. `python.quantecon.org`).
+  # --- Colour scheme (site-wide) ---
+  - id: default_color_scheme
+    type: string
+    description: >
+      The colour scheme a reader sees until they choose one with the toggle:
+      `light`, `dark`, or `system` to follow the reader's operating system.
+      Unset, the site follows the operating system, as it always has. A
+      reader's own choice is kept and wins over this.
   # --- Layout (per-page: a page may set either under `site:`) ---
   - id: hide_toc
     type: boolean
     description: Hide the contents drawer and its toolbar toggle.
   - id: hide_search
     type: boolean
-    description: Hide the toolbar search control.
+    description: Hide the toolbar search control and its Ctrl+K (Cmd+K) shortcut.
+  # --- Contents drawer (site-wide; see docs/layout.md) ---
+  - id: persistent_sidebar
+    type: boolean
+    description: >
+      Remember whether the reader left the contents drawer open. On viewports
+      at least 1314px wide it then reopens on the next page and stays open
+      while they read, until they close it with its toggle or Escape. Off when
+      unset. Site-wide only: a page's front matter cannot set it.
   # --- Notebook launcher (see docs/launch.md) ---
   # Opt-in on both axes: the control renders only with `launch_notebook_repo`
   # set and `launch_colab` true. Names are flat because template options are

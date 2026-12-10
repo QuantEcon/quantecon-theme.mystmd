@@ -8,7 +8,10 @@ import { TOC_POPOVER_ID } from '../contentsDrawer';
  * to the browser, which also supplies Escape, light dismiss and the expanded
  * state in the accessibility tree. Don't add any of those here — including an
  * `aria-expanded` attribute: the DOM attribute reads `null` by design, the
- * browser exposes the state directly to assistive tech.
+ * browser exposes the state directly to assistive tech. The one exception is a
+ * drawer the `persistent_sidebar` option keeps open on a wide viewport: it is
+ * `popover="manual"`, so it has no light dismiss and its Escape comes from
+ * persistentDrawer.ts.
  *
  * Both icons are `aria-hidden` so the button is the single accessible name;
  * which one shows is decided in CSS from the drawer's `:popover-open` state
