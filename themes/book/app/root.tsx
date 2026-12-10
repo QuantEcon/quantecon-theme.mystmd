@@ -30,9 +30,7 @@ import { normalizeBaseurl } from '@quantecon/theme-common/seo';
 import { BOOK_RENDERERS } from './renderers';
 import { MASTHEAD_HEIGHT } from './components/BookShell';
 import type { BookOptions } from './types';
-// Upstream's error page, in the shared Document so its head links carry the
-// base URL.
-export { ErrorBoundary } from '@quantecon/theme-common/components/ErrorBoundary';
+import { ErrorBoundary as SharedErrorBoundary } from '@quantecon/theme-common/components/ErrorBoundary';
 export { shouldRevalidate } from '@quantecon/theme-common/revalidate';
 
 const RENDERERS: NodeRenderers = mergeRenderers([
@@ -92,6 +90,13 @@ function createSearch(index: MystSearchIndex): ISearch {
     idField: 'id',
     searchOptions: { fuzzy: 0.2, prefix: true },
   });
+}
+
+// Upstream's error page, in the shared Document so its head links carry the
+// base URL, and in the book's default colour scheme, light unless the book
+// says otherwise, as App below.
+export function ErrorBoundary() {
+  return <SharedErrorBoundary fallbackColorScheme="light" />;
 }
 
 export default function App() {
