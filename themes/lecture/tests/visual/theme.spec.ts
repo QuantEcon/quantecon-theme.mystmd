@@ -1227,6 +1227,43 @@ test.describe("Persistent contents drawer", () => {
     expect(await atRest(page)).toEqual({ open: true, left: 0, sliding: 0 });
   });
 
+  test("persistent-drawer-reveals-current-page", async ({ page }, testInfo) => {
+    // Restored open on a full page load, as on a static build, the drawer
+    // still scrolls to the current page's entry: its `toggle` fired while the
+    // page was parsing, before the reveal's listener, so the reveal also runs
+    // at mount on an open drawer. Each entry is pushed a viewport apart, as in
+    // drawer-current-page-in-view, once the page has parsed.
+    test.skip(testInfo.project.name !== "desktop-chrome", "sets its own wide viewport");
+    await page.setViewportSize(WIDE);
+    await page.addInitScript((key) => {
+      localStorage.setItem(key, "open");
+      document.addEventListener("DOMContentLoaded", () => {
+        const style = document.createElement("style");
+        style.textContent = ".qe-toc nav > p, .qe-toc nav li { margin-block-end: 100vh !important; }";
+        document.head.append(style);
+      });
+    }, KEY);
+    await page.goto(`${noThebeBase}/outline`, { waitUntil: "domcontentloaded" });
+    await settle(page);
+    const drawer = page.locator(".qe-toc");
+    await expect(drawer).toBeVisible();
+    const current = drawer.locator('[aria-current="page"]');
+    await expect(current).toContainText("Outline page");
+    await expect
+      .poll(
+        () =>
+          current.evaluate((a) => {
+            const d = a.closest(".qe-toc")!;
+            const top = d.getBoundingClientRect().top + d.clientTop;
+            const r = a.getBoundingClientRect();
+            return r.top >= top - 1 && r.bottom <= top + d.clientHeight + 1;
+          }),
+        { message: "the marked entry is within the drawer's visible area" }
+      )
+      .toBe(true);
+    expect(await drawer.evaluate((d) => d.scrollTop), "the drawer scrolled").toBeGreaterThan(0);
+  });
+
   test("persistent-drawer-stays-open-while-reading", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop-chrome", "sets its own wide viewport");
     await page.setViewportSize(WIDE);
