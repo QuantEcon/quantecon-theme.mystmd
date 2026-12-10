@@ -65,6 +65,10 @@ export function DownloadItem({
 /** The toolbar's Downloads control, from `md` up; below it, MobileActionsMenu. */
 export function DownloadsButton({ size }: { size: number }) {
   const downloads = useDownloads();
+  // Nothing to download, no control, as LaunchButton does: a trigger here
+  // would open an empty menu. The toolbar hides the slot this leaves empty
+  // with `empty:hidden`; "More actions" leaves its Downloads row out itself.
+  if (downloads.length === 0) return null;
 
   return (
     <DropdownMenu.Root>

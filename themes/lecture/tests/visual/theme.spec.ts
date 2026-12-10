@@ -520,6 +520,58 @@ test.describe("QuantEcon theme — visual regression", () => {
     }
   });
 
+  // Downloads come from the project's and the page's `downloads`, and the
+  // main fixture's /notebook has none, so there is no control to open an
+  // empty menu, and its slot takes no space: computed `display`, for the
+  // reason given in launch-absent-without-config. "More actions" has no
+  // Downloads row.
+  test("downloads-absent-without-config", async ({ page }, testInfo) => {
+    await page.goto("/notebook", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    await expect(page.getByRole("button", { name: "Downloads" })).toHaveCount(0);
+
+    if (testInfo.project.name === "mobile-chrome") {
+      // Below `md` the toolbar slot is display:none regardless, so the mobile
+      // case is the overflow menu's.
+      await page.getByRole("button", { name: "More actions" }).click();
+      const menu = page.getByRole("menu", { name: "More actions" });
+      await expect(menu.getByRole("menuitem", { name: "Launch notebook" })).toBeVisible();
+      await expect(menu.getByRole("menuitem", { name: "Downloads" })).toHaveCount(0);
+    } else {
+      const slot = page.locator(".qe-downloads-slot");
+      expect(await slot.count()).toBeGreaterThan(0);
+      await expect(slot.first()).toHaveCSS("display", "none");
+    }
+  });
+
+  // A page with downloads keeps the control at both widths, and its menu lists
+  // them by title: the project's alone on the right-to-left fixture, which
+  // declares one in myst.yml.in as the lecture sites declare their book PDF,
+  // and a page's own on the no-thebe fixture's more-actions-downloads.md. So
+  // both halves of the list, and the guard over it, are covered.
+  test("downloads-listed", async ({ page }, testInfo) => {
+    const rtlBase = `http://localhost:${process.env.RTL_PORT || "3113"}`;
+    const noThebeBase = `http://localhost:${process.env.NO_THEBE_PORT || "3112"}`;
+    const listed = async (url: string) => {
+      await page.goto(url, { waitUntil: "domcontentloaded" });
+      await settle(page);
+      if (testInfo.project.name === "mobile-chrome") {
+        // Below `md`, a row of "More actions" that opens a sub-menu.
+        await page.getByRole("button", { name: "More actions" }).click();
+        await page.getByRole("menuitem", { name: "Downloads" }).click();
+      } else {
+        const trigger = page.getByRole("button", { name: "Downloads" });
+        await expect(trigger).toBeVisible();
+        await trigger.click();
+      }
+      return page.getByRole("menu", { name: "Downloads" }).getByRole("menuitem");
+    };
+    await expect(await listed(`${rtlBase}/`)).toHaveText(["Book (PDF)"]);
+    await expect(await listed(`${noThebeBase}/more-actions-downloads`)).toHaveText([
+      "Page source",
+    ]);
+  });
+
   // Live compute: the fixture sets `project.thebe: { lite: true }`, which
   // surfaces the @myst-theme/jupyter NotebookToolbar. It's portaled into the
   // desktop header toolbar (next to Launch), so assert the Power toggle
@@ -2083,9 +2135,10 @@ test.describe("Download PDF", () => {
       await expect(control).toHaveCount(1);
       await expect(control).toBeHidden();
       // Its slot goes with it, so no empty item takes a gap on the toolbar,
-      // and the rest of the toolbar stays.
+      // and the rest of the toolbar stays (this page has no downloads, so
+      // the control before it is the contrast toggle).
       await expect(page.locator("li.qe-print-slot")).toBeHidden();
-      await expect(page.getByRole("button", { name: "Downloads" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Change contrast" })).toBeVisible();
     });
   });
 
