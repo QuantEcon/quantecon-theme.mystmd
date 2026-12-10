@@ -10,3 +10,8 @@
 /playwright-report
 /test-results
 /tests/.fixture-build
+# tests/harness/serve.mjs builds the colour-scheme harness here
+/tests/harness/.build
+# Pixel baselines: only CI's set is committed (tests/e2e/snapshots.spec.ts).
+/tests/e2e/__snapshots__/*
+!/tests/e2e/__snapshots__/chromium-linux
