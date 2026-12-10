@@ -44,6 +44,27 @@ test.describe('cover', () => {
   });
 });
 
+test.describe('head links', () => {
+  // The shared Document emits the icon and the consumer's stylesheet under the
+  // base URL. A route's `links()` cannot see the base, so an icon declared
+  // there sat beside the Document's on every page and 404ed on a book served
+  // under a sub-path (#235).
+  test('one icon and one consumer stylesheet, and both load', async ({ page }) => {
+    for (const path of ['/', '/contents/', '/ch-one/']) {
+      await page.goto(path);
+      const icon = page.locator('head link[rel~="icon"]');
+      await expect(icon, `${path}: exactly one icon link`).toHaveCount(1);
+      await expect(icon).toHaveAttribute('href', '/favicon.ico');
+      const css = page.locator('head link[rel="stylesheet"][href$="/myst-theme.css"]');
+      await expect(css, `${path}: exactly one consumer stylesheet`).toHaveCount(1);
+      for (const link of [icon, css]) {
+        const url = await link.evaluate((el: HTMLLinkElement) => el.href);
+        expect((await page.request.get(url)).status(), url).toBe(200);
+      }
+    }
+  });
+});
+
 test.describe('contents', () => {
   test('front matter in roman numerals, parts, glosses, and not itself', async ({ page }) => {
     const errors = watchErrors(page);
@@ -172,8 +193,348 @@ test.describe('colour scheme', () => {
     await expect(page.locator('html')).toHaveClass(/\bdark\b/);
     await page.getByRole('button', { name: 'Toggle dark mode' }).click();
     await expect(page.locator('html')).toHaveClass(/\blight\b/);
-    expect(await page.evaluate(() => localStorage.getItem('myst:theme'))).toBe('light');
+    await expect(page.locator('html')).toHaveAttribute('data-color-scheme', 'light');
+    // The choice under upstream's key, and nothing else.
+    expect(await storage(page)).toEqual({ 'myst:theme': 'light' });
     expect(errors).toEqual([]);
     await ctx.close();
+  });
+
+  test("a myst:theme stored by upstream's toggle is the reader's choice, and wins over the default", async ({
+    browser,
+  }) => {
+    // As a reader of a lecture site on the same origin, whose theme runs
+    // upstream's code, left it (#373). The OS agrees with the book's default,
+    // so only the stored choice can make the page dark.
+    const ctx = await browser.newContext({ colorScheme: 'light' });
+    await ctx.addInitScript(() => {
+      if (!sessionStorage.getItem('seeded')) {
+        sessionStorage.setItem('seeded', '1');
+        localStorage.setItem('myst:theme', 'dark');
+      }
+    });
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    await page.goto('/ch-one/');
+    await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+    await expect(page.locator('html')).toHaveAttribute('data-color-scheme', 'dark');
+    // A new choice with the toggle replaces it, and the next page keeps it.
+    await page.getByRole('button', { name: 'Toggle dark mode' }).click();
+    await expect(page.locator('html')).toHaveClass(/\blight\b/);
+    expect(await storage(page)).toEqual({ 'myst:theme': 'light' });
+    await page.goto('/ch-two/');
+    await expect(page.locator('html')).toHaveClass(/\blight\b/);
+    expect(errors).toEqual([]);
+    await ctx.close();
+  });
+
+  test('with the inline loader not run, the page takes its scheme when it hydrates', async ({ browser }) => {
+    // As where a content security policy refuses inline scripts: the loader's
+    // element is there, but it does nothing, so the page arrives with no
+    // scheme on <html>, and Document puts it there.
+    const ctx = await browser.newContext({ colorScheme: 'light' });
+    await ctx.addInitScript(() => localStorage.setItem('myst:theme', 'dark'));
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    let disabled = 0;
+    await page.route('**/ch-one/', async (route) => {
+      const response = await route.fetch();
+      const body = (await response.text()).replace(
+        '<script>(function(){var d=document.documentElement',
+        () => {
+          disabled++;
+          return '<script>if(0)(function(){var d=document.documentElement';
+        },
+      );
+      await route.fulfill({ response, body });
+    });
+    await page.goto('/ch-one/');
+    expect(disabled).toBe(1);
+    await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+    await expect(page.locator('html')).toHaveAttribute('data-color-scheme', 'dark');
+    await page.getByRole('button', { name: 'Toggle dark mode' }).click();
+    await expect(page.locator('html')).toHaveClass(/\blight\b/);
+    expect(errors).toEqual([]);
+    await ctx.close();
+  });
+
+  test('a myst:theme that is not light or dark is no choice: the default applies', async ({ browser }) => {
+    // Auto is stored as no value, so not even `auto` counts.
+    const ctx = await browser.newContext({ colorScheme: 'dark' });
+    await ctx.addInitScript(() => localStorage.setItem('myst:theme', 'auto'));
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    await page.goto('/ch-one/');
+    await expect(page.locator('html')).toHaveClass(/\blight\b/);
+    await expect(page.locator('html')).toHaveAttribute('data-color-scheme', 'light');
+    expect(errors).toEqual([]);
+    await ctx.close();
+  });
+
+  for (const [name, setup, scheme] of [
+    ['no choice', () => {}, 'light'],
+    ['a choice of dark', () => localStorage.setItem('myst:theme', 'dark'), 'dark'],
+    [
+      'storage blocked',
+      () =>
+        Object.defineProperty(window, 'localStorage', {
+          get() {
+            throw new DOMException('storage is blocked', 'SecurityError');
+          },
+        }),
+      'light',
+    ],
+  ] as const) {
+    test(`no flash: the scheme is on <html> before first paint, and stays (${name})`, async ({ browser }) => {
+      const ctx = await browser.newContext({ colorScheme: 'dark' });
+      await ctx.addInitScript(setup);
+      // Every change to <html>'s class, with when it happened.
+      await ctx.addInitScript(() => {
+        const log: { t: number; cls: string }[] = [];
+        (window as any).__schemeLog = log;
+        new MutationObserver((records) => {
+          for (const r of records) {
+            if (r.target === document.documentElement) {
+              log.push({ t: performance.now(), cls: document.documentElement.className });
+            }
+          }
+        }).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'] });
+      });
+      const page = await ctx.newPage();
+      const errors = watchErrors(page);
+      await page.goto('/ch-one/', { waitUntil: 'networkidle' });
+      const { log, paint } = await page.evaluate(() => ({
+        log: (window as any).__schemeLog as { t: number; cls: string }[],
+        paint: performance.getEntriesByType('paint').find((e) => e.name === 'first-paint')?.startTime,
+      }));
+      // Set by the loader before the first paint, and never changed after:
+      // hydration agrees with it.
+      expect(log.map((e) => e.cls)).toEqual([scheme]);
+      expect(paint).toBeDefined();
+      expect(log[0].t).toBeLessThan(paint!);
+      expect(errors).toEqual([]);
+      await ctx.close();
+    });
+  }
+});
+
+/** Everything in storage: the reader's choice under `myst:theme`, and nothing else. */
+function storage(page: Page) {
+  return page.evaluate(() => Object.fromEntries(Object.keys(localStorage).map((k) => [k, localStorage.getItem(k)])));
+}
+
+test.describe('masthead search', () => {
+  /** A computed style of the first match. */
+  const css = (page: Page, selector: string, prop: string) =>
+    page.locator(selector).first().evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), prop);
+  /** A theme token's computed value, as a colour the browser reports. */
+  const token = (page: Page, name: string) =>
+    page.evaluate((n) => {
+      const probe = document.createElement('span');
+      probe.style.color = `var(${n})`;
+      document.body.appendChild(probe);
+      const value = getComputedStyle(probe).color;
+      probe.remove();
+      return value;
+    }, name);
+  const trigger = '.qb-masthead__search .myst-search-bar';
+
+  test('a field with the shortcut hint on a wide screen, and Ctrl K opens the dialog', async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto('/ch-one/');
+    await hydrated(page);
+    const field = page.locator(trigger);
+    const key = field.locator('.myst-search-bar__key');
+    // As chapter.html draws `.masthead__search`: 34px high, at least 180px
+    // wide, the word "Search" and a key hint. The hint is the shortcut that
+    // opens the dialog, Ctrl K off a Mac (this runner).
+    await expect(field).toBeVisible();
+    await expect(field.locator('.myst-search-bar__label')).toHaveText('Search');
+    await expect(key).toBeVisible();
+    await expect(key.locator('.hide-mac')).toHaveText('Ctrl K');
+    await expect(key.locator('.hide-mac')).toBeVisible();
+    await expect(key.locator('.show-mac')).toBeHidden();
+    const box = (await field.boundingBox())!;
+    expect(box.height).toBe(34);
+    expect(box.width).toBeGreaterThanOrEqual(180);
+    expect(await css(page, trigger, 'font-size')).toBe('13px');
+    // The label and the key in `muted`: `faint` is under AA for text.
+    expect(await css(page, `${trigger} .myst-search-bar__label`, 'color')).toBe(await token(page, '--qb-muted'));
+    expect(await css(page, `${trigger} .myst-search-bar__key`, 'color')).toBe(await token(page, '--qb-muted'));
+    await expect(field).toHaveAttribute('aria-label', 'Search');
+    // Set once the trigger has mounted, as the platform is then known.
+    await expect(field).toHaveAttribute('aria-keyshortcuts', 'Control+K');
+
+    // Ctrl K opens the dialog, with the input focused.
+    const dialog = page.locator('.myst-search-dialog');
+    const input = dialog.locator('.myst-search-input');
+    await page.keyboard.press('Control+k');
+    await expect(dialog).toBeVisible();
+    await expect(input).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    // The field opens it too.
+    await field.click();
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+
+    // `/` is not a shortcut: a single key would need a setting to turn it
+    // off (WCAG 2.1.4).
+    await page.locator('body').press('/');
+    await page.waitForTimeout(300);
+    await expect(dialog).toBeHidden();
+
+    // No "Search" tooltip under a field that already says "Search", so the
+    // button's name is not repeated as its description.
+    await page.mouse.move(0, 400);
+    await field.hover();
+    await page.waitForTimeout(1200);
+    await expect(page.getByRole('tooltip')).toHaveCount(0);
+    await expect(field).not.toHaveAttribute('aria-describedby', /.+/);
+    expect(errors).toEqual([]);
+  });
+
+  test('on a Mac the hint is ⌘K from the first paint, and ⌘K opens the dialog', async ({ browser }) => {
+    const ctx = await browser.newContext();
+    await ctx.addInitScript(() =>
+      Object.defineProperty(Navigator.prototype, 'userAgentData', {
+        configurable: true,
+        get: () => ({ platform: 'macOS' }),
+      }),
+    );
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    const key = page.locator(`${trigger} .myst-search-bar__key`);
+
+    // Before hydration (the app's scripts blocked): the inline script has
+    // already swapped the server's "Ctrl K" for "⌘K".
+    await page.route(/\.js(\?|$)/, (route) => route.abort());
+    await page.goto('/ch-one/');
+    // Not hydrated: the attribute is set only after mount.
+    await expect(page.locator(trigger)).not.toHaveAttribute('aria-keyshortcuts', /.+/);
+    await expect(key.locator('.show-mac')).toHaveText('⌘K');
+    await expect(key.locator('.show-mac')).toBeVisible();
+    await expect(key.locator('.hide-mac')).toBeHidden();
+    await page.unroute(/\.js(\?|$)/);
+
+    // Hydrated, it stays so, without a hydration error.
+    await page.goto('/ch-one/');
+    await hydrated(page);
+    const field = page.locator(trigger);
+    await expect(field).toHaveAttribute('aria-keyshortcuts', 'Meta+K');
+    await expect(key.locator('.show-mac')).toBeVisible();
+    await expect(key.locator('.hide-mac')).toBeHidden();
+    const dialog = page.locator('.myst-search-dialog');
+    await page.keyboard.press('Meta+k');
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    expect(errors).toEqual([]);
+    await ctx.close();
+  });
+
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`the label passes WCAG AA at rest and hovered (${scheme})`, async ({ browser }) => {
+      const ctx = await browser.newContext();
+      await ctx.addInitScript((s) => localStorage.setItem('myst:theme', s), scheme);
+      const page = await ctx.newPage();
+      await page.goto('/ch-one/');
+      await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${scheme}\\b`));
+      /** The label's contrast on the field's ground, as WCAG computes it. */
+      const ratio = () =>
+        page.locator(trigger).evaluate((field) => {
+          const label = field.querySelector('.myst-search-bar__label')!;
+          const rgb = (c: string) => (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+          const lum = (c: string) => {
+            const [r, g, b] = rgb(c).map((v) => {
+              const s = v / 255;
+              return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+            });
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          };
+          const [hi, lo] = [lum(getComputedStyle(label).color), lum(getComputedStyle(field).backgroundColor)].sort(
+            (x, y) => y - x,
+          );
+          return (hi + 0.05) / (lo + 0.05);
+        });
+      expect(await ratio()).toBeGreaterThanOrEqual(4.5);
+      const rest = await css(page, trigger, 'background-color');
+      await page.locator(trigger).hover();
+      // Hovered, the ground darkens to `paper-3` and the label to `ink-soft`.
+      await expect.poll(() => css(page, trigger, 'background-color')).not.toBe(rest);
+      expect(await css(page, trigger, 'background-color')).toBe(await token(page, '--qb-paper-3'));
+      expect(await css(page, `${trigger} .myst-search-bar__label`, 'color')).toBe(await token(page, '--qb-ink-soft'));
+      expect(await ratio()).toBeGreaterThanOrEqual(4.5);
+      await ctx.close();
+    });
+  }
+
+  test('below 980px the field falls back to the masthead icon', async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.setViewportSize({ width: 900, height: 900 });
+    await page.goto('/ch-one/');
+    await hydrated(page);
+    const icon = page.locator(trigger);
+    await expect(icon).toBeVisible();
+    await expect(icon.locator('.myst-search-bar__label')).toBeHidden();
+    await expect(icon.locator('.myst-search-bar__key')).toBeHidden();
+    const box = (await icon.boundingBox())!;
+    expect(box.width).toBe(34);
+    expect(box.height).toBe(34);
+    // The same size and ground as the theme toggle beside it.
+    expect(await css(page, trigger, 'background-color')).toBe(
+      await css(page, '.qb-masthead .qb-icon', 'background-color'),
+    );
+    const dialog = page.locator('.myst-search-dialog');
+    await expect(async () => {
+      await icon.click();
+      await expect(dialog).toBeVisible({ timeout: 500 });
+    }).toPass();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    // With its label hidden, the icon keeps the "Search" tooltip.
+    await page.mouse.move(0, 400);
+    await icon.hover();
+    await expect(page.getByRole('tooltip')).toHaveText('Search');
+    // And on a phone.
+    await page.setViewportSize({ width: 390, height: 800 });
+    await expect(icon).toBeVisible();
+    expect((await icon.boundingBox())!.width).toBe(34);
+    expect(errors).toEqual([]);
+  });
+
+  test('a long breadcrumb ends in an ellipsis instead of running over the field', async ({ page }) => {
+    // 1000px: the field is drawn (from 980px), and a book's titles are longer
+    // than the fixture's. These are Economic Networks' chapter 4 and section
+    // 4.1, which ran over each other and over the field from 980px to about
+    // 1130px.
+    await page.setViewportSize({ width: 1000, height: 900 });
+    await page.goto('/ch-one/');
+    await expect(page.locator('.qb-crumb--sec')).toBeVisible();
+    await page.evaluate(() => {
+      const label = (crumb: string, text: string) => {
+        document.querySelector(`.qb-crumb--${crumb} .qb-crumb__lbl`)!.textContent = text;
+      };
+      label('chap', 'Markov Chains and Networks');
+      label('sec', 'Markov Chains as Digraphs');
+    });
+    const boxes = await page.evaluate(() => {
+      const right = (el: Element) => el.getBoundingClientRect().right;
+      const left = (el: Element) => el.getBoundingClientRect().left;
+      const crumbs = [...document.querySelectorAll('.qb-crumb')].map((c) => c.querySelector('.qb-crumb__btn')!);
+      const field = document.querySelector('.qb-masthead__search .myst-search-bar')!;
+      return {
+        gaps: crumbs.slice(1).map((c, i) => left(c) - right(crumbs[i])),
+        toField: left(field) - right(crumbs[crumbs.length - 1]),
+        truncated: crumbs.map((c) => {
+          const l = c.querySelector('.qb-crumb__lbl')!;
+          return l.scrollWidth > l.clientWidth;
+        }),
+      };
+    });
+    for (const gap of boxes.gaps) expect(gap).toBeGreaterThanOrEqual(0);
+    expect(boxes.toField).toBeGreaterThanOrEqual(0);
+    // The chapter and section labels are cut short; the part's is whole.
+    expect(boxes.truncated).toEqual([false, true, true]);
   });
 });
