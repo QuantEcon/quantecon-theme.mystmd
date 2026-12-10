@@ -695,9 +695,11 @@ test.describe("More actions menu", () => {
     await expect(menu).toBeHidden();
     await expect(trigger).toBeFocused();
 
-    // Edit opens the page's source on GitHub, in this tab.
+    // Edit opens the page's source on GitHub, in this tab. Radix moves focus
+    // a task after the key, so each press waits for the last to land.
     await openMenu();
     await page.keyboard.press("ArrowDown");
+    await expect(item("Launch notebook")).toBeFocused();
     await page.keyboard.press("ArrowDown");
     const edit = item("Edit on GitHub");
     await expect(edit).toBeFocused();
@@ -3558,8 +3560,10 @@ test.describe("Font size", () => {
       page.getByRole("button", { name: "Increase font size", includeHidden: true })
     ).toBeDisabled();
 
-    // The arrow keys reach the items; Enter takes a step.
-    await page.keyboard.press("ArrowDown");
+    // The keys reach the items; Enter takes a step. End, not ArrowDown: Radix
+    // leaves the dimmed Increase out of the arrows' order, so ArrowDown from
+    // it goes to the menu's first entry, not to Reduce.
+    await page.keyboard.press("End");
     await expect(reduce).toBeFocused();
     await page.keyboard.press("Enter");
     await expect.poll(() => rootSize(page)).toBe("16px");
