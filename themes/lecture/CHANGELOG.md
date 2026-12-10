@@ -57,12 +57,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   across its nested numbered lists**, as algorithm2e typesets pseudocode, so a
   loop body continues the count instead of restarting at 1 and prose can cite
   "line 7". Only numbered items are lines: a bulleted remark keeps its bullet
-  and takes no number, and a list's own start number is not read. Nested
-  steps keep their indentation, the numbers are decimal whatever list style
-  the project sets, and they sit where the list's own numbers would, in
-  right-to-left editions too. The class works in any case and in a dropdown.
-  Opt-in: an algorithm without the class renders as before. HTML only; a PDF, LaTeX or Typst export numbers the lists as it
-  always has. Documented in `docs/typography.md`
+  and takes no number, a numbered list inside a note, admonition or dropdown
+  within a step keeps its own numbering and is not counted, and a list's own
+  start number is not read. Nested steps keep their indentation, the numbers are
+  decimal whatever list style the project sets, and they sit where the list's
+  own numbers would, in right-to-left editions too. The class works in any case
+  and in a dropdown. Opt-in: an algorithm without the class renders as before.
+  HTML only; a PDF, LaTeX or Typst export numbers the lists as it always has.
+  Documented in `docs/typography.md`
   ([#119](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/119),
   [#366](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/366)).
 

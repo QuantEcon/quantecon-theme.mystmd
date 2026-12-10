@@ -1075,21 +1075,27 @@
    is a `::before` hung outside the item, where the browser's marker would
    sit, with the browser's marker styling; Safari (to 26) ignores
    `::marker { content }`, styling only a marker's colour and size. Logical
-   insets, so a right-to-left edition hangs it on the right. */
+   insets, so a right-to-left edition hangs it on the right.
+
+   An ordered list inside a directive nested in a step (a `{note}`, an
+   `{admonition}`, a `{dropdown}`, each an `<aside>` or a `<details>` within
+   the body) is that directive's own list, not lines of the algorithm: it
+   keeps its own numbering and the count runs on past it. The algorithm's own
+   `<aside>` or `<details>` holds the body, so it is not matched. */
 .myst-proof.algorithm-continuous .myst-proof-body {
   counter-reset: algorithm-line;
 }
 
-.myst-proof.algorithm-continuous .myst-proof-body ol {
+.myst-proof.algorithm-continuous .myst-proof-body ol:not(.myst-proof-body :is(aside, details) ol) {
   list-style: none;
 }
 
-.myst-proof.algorithm-continuous .myst-proof-body ol > li {
+.myst-proof.algorithm-continuous .myst-proof-body ol:not(.myst-proof-body :is(aside, details) ol) > li {
   position: relative;
   counter-increment: algorithm-line;
 }
 
-.myst-proof.algorithm-continuous .myst-proof-body ol > li::before {
+.myst-proof.algorithm-continuous .myst-proof-body ol:not(.myst-proof-body :is(aside, details) ol) > li::before {
   content: counter(algorithm-line) '. ';
   position: absolute;
   inset-inline-start: auto;

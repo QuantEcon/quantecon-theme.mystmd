@@ -61,11 +61,14 @@ the list's own numbers would, on the right in a right-to-left edition.
 
 Only the items of numbered lists are lines. A bulleted item under a step is a
 remark: it keeps its bullet and takes no number, and the count runs on past
-it. A list's own start number is not read, so the first line is always 1,
-even where the list is written from `5.`: the count belongs to the whole
-algorithm, and a start number says where one list begins. The class can be
-written in any case and combined with `dropdown`. It does nothing on other
-`prf:` kinds, and an algorithm without it renders as before.
+it. A numbered list inside a directive within a step (a `{note}`, an
+`{admonition}` or a `{dropdown}`) is not a line either: it is that directive's
+own list, numbered from 1, and the count runs on past it. A list's own start
+number is not read, so the first line is always 1, even where the list is
+written from `5.`: the count belongs to the whole algorithm, and a start
+number says where one list begins. The class can be written in any case and
+combined with `dropdown`. It does nothing on other `prf:` kinds, and an
+algorithm without it renders as before.
 
 The numbering is the theme's, so it is on the HTML site only: a PDF, LaTeX or
 Typst export from `myst build` numbers the lists as it always has.

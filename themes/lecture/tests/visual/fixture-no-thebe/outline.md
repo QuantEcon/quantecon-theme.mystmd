@@ -181,6 +181,34 @@ As a dropdown, and with the class in capitals.
 2. **return** $x$
 ```
 
+A list in a note or a dropdown inside a step is that directive's own list:
+it numbers from 1, and the algorithm's count runs on past it.
+
+````{prf:algorithm} Directives inside steps
+:label: algo-nested
+:class: algorithm-continuous
+
+1. set $x \leftarrow x_0$
+2. **while** $|x - Tx| > \epsilon$ **do**
+   1. $x \leftarrow Tx$
+
+      ```{note}
+      Two ways to stop early:
+
+      1. a budget of iterations
+      2. a tolerance on the step
+      ```
+
+   2. record $x$
+
+      ```{dropdown} Why record it
+      1. to plot the path
+      2. to check convergence
+      ```
+
+3. **return** $x$
+````
+
 ## Last section
 
 Deliberately short, so it can never reach the activation window on its own and

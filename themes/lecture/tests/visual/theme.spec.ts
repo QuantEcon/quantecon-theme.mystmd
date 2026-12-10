@@ -1567,6 +1567,18 @@ test.describe("Algorithm line numbering", () => {
     expect(lines.map((l) => l.marker)).toEqual(["1. ", "2. ", "3. "]);
   });
 
+  test("algorithm-continuous-skips-nested-directives", async ({ page }) => {
+    // A list in a {note} or a {dropdown} inside a step is that directive's
+    // own: it numbers from 1, and the algorithm's count runs on past it.
+    await page.locator("#algo-nested details").evaluateAll((els) =>
+      els.forEach((el) => ((el as HTMLDetailsElement).open = true))
+    );
+    const lines = await items(page, "#algo-nested");
+    expect(lines.map((l) => l.marker)).toEqual(
+      ["1", "2", "3", "1", "2", "4", "1", "2", "5"].map((n) => `${n}. `)
+    );
+  });
+
   test("algorithm-continuous-in-any-case", async ({ page }) => {
     // `:class: Algorithm-Continuous`, matched as upstream matches `dropdown`.
     await expect(page.locator("#algo-capitals")).toHaveClass(/(^|\s)algorithm-continuous(\s|$)/);
