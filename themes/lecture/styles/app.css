@@ -130,6 +130,21 @@
     color: theme(colors.qetext-dark);
   }
 
+  /* The entry for the page being read, styled from the `aria-current` on its
+     link so the visual and the accessible mark cannot drift apart: full
+     opacity and one weight step above its siblings. A page entry is
+     `font-light opacity-80` on its <li>, hence the `:has()`; a top-level
+     entry is already opaque and `font-semibold`. */
+  .qe-toc li:has(> a[aria-current='page']) {
+    opacity: 1;
+  }
+  .qe-toc li > a[aria-current='page'] {
+    font-weight: 400;
+  }
+  .qe-toc p > a[aria-current='page'] {
+    font-weight: 700;
+  }
+
   .qe-toc:popover-open {
     translate: 0 0;
   }
