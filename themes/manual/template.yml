@@ -58,9 +58,9 @@ options:
     description: >
       The manual's public URL, such as `https://manual.quantecon.org`, for the
       URLs in `sitemap.xml` and `robots.txt`. Its origin is used; the base
-      path comes from the build's `BASE_URL`. Without it the two files name
-      the host that rendered them, which for `myst build --html` is a
-      placeholder (`http://pre.render`).
+      path always comes from the build's `BASE_URL`. Without it the two files
+      name the host that rendered them, which for `myst build --html` is a
+      placeholder (`http://pre.render`). The manual emits no canonical link.
 # How mystmd runs the theme, as the lecture and book themes do: two
 # self-contained bundles (every dependency compiled in), so the `install` step
 # only has to succeed. `start` is the server `myst start` runs; `render` is the
