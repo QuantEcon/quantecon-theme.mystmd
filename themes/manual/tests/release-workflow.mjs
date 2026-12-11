@@ -44,6 +44,7 @@ export const JOBS = {
     settings: {
       name: 'Build manual theme zip',
       'runs-on': 'ubuntu-latest',
+      'timeout-minutes': 30,
       permissions: { contents: 'read' },
     },
     steps: [
@@ -75,6 +76,7 @@ export const JOBS = {
       name: 'Publish manual theme release',
       needs: 'build',
       'runs-on': 'ubuntu-latest',
+      'timeout-minutes': 10,
       permissions: { contents: 'write' },
     },
     steps: [

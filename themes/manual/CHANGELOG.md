@@ -14,7 +14,10 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
 > by step. It runs on React Router 8 and Vite with `@myst-theme/*` 2.1.1, as
 > the lecture and book themes do. A manual is written in stock MyST and needs
 > no plugin. It needs **mystmd 1.11.0 or later** for `myst build --html` (the
-> theme is tested with mystmd 1.15.0), and **Node 22.22 or later**.
+> theme is tested with mystmd 1.15.0), and **Node 22.22 or later**. In this
+> release each formula is shown twice, as MathML and as KaTeX's HTML, and code
+> is in one colour; the README's "What the theme does not do" lists these and
+> the rest.
 
 ### Added
 
@@ -31,8 +34,8 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
   ([#333](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/333)).
 - Atkinson Hyperlegible Next and IBM Plex Mono, self-hosted in Latin and
   Latin Extended, with their OFL licences served at `/fonts/`. Nothing is
-  requested from another site, and text marked with another language is set
-  in the reader's system fonts
+  requested from another site; text in other scripts is set in the reader's
+  system fonts
   ([#333](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/333)).
 - The page shell: a sticky header with the manual's name, search and the
   colour toggle; a contents rail built from the table of contents, which is a
@@ -61,9 +64,6 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
   `noindex` robots tag and are left out of `sitemap.xml`, for sections in
   development
   ([#359](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/359)).
-- PR previews build the operations manual with the pull request's manual
-  theme, at `pr-preview/pr-<n>/manual/`
-  ([#338](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/338)).
 - The theme's README: using the theme, its site options, an example of each
   element, its design tokens, and its accessibility
   ([#360](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/360)).

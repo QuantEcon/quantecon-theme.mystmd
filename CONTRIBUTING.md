@@ -536,13 +536,14 @@ changelog already has its first version's heading, `## [0.1.0] - unreleased`;
 the release PR sets its date (step 1), since the release fails a heading with
 no date.
 
-Both release workflows have the same two jobs. `build`, with a read-only token
+The release workflows (these two, and the manual theme's below) have the same
+two jobs. `build`, with a read-only token
 that its checkout does not keep, fails unless the tagged commit is on `main`,
 runs the guards, installs, tests, builds and zips, and uploads the zip and the
 release notes as an artifact. `publish`, the only job that can write, checks
 nothing out: it downloads the artifact and creates the release, with its
 actions pinned to a commit SHA that Dependabot updates. Apart from the theme's
-name, paths, tag pattern and whether the release is marked latest, the two
+name, paths, tag pattern and whether the release is marked latest, the three
 workflows are the same; keep them so.
 
 **What the `main` check covers.** A tag runs the release workflow as it is at
@@ -553,8 +554,8 @@ on an older commit, such as one on a branch cut before #383 merged and
 never updated from `main`, runs the old one-job workflow, which has a write
 token throughout and no `main` check; and a tagged commit that edits the
 workflow runs its own edit. The control that does not depend on the tagged
-tree is a tag ruleset on `v*` and `book-v*` that lets only maintainers create,
-update or delete those tags. That is a repository setting for the owner; the
+tree is a tag ruleset on `v*`, `book-v*` and `manual-v*` that lets only
+maintainers create, update or delete those tags. That is a repository setting for the owner; the
 repository has none at the time of writing.
 
 If a release run fails, the failed run published nothing, so recovery is safe:

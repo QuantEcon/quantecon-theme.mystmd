@@ -268,6 +268,8 @@ jobs:
   manual-release:
     name: Manual theme release (dry run)
     runs-on: ubuntu-latest
+    # Usually a minute.
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
@@ -278,6 +280,8 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Install mystmd CLI
-        run: npm install -g mystmd
+        # The version .github/mystmd/package.json pins, or the step fails;
+        # Dependabot bumps it. See .github/mystmd/install.sh.
+        run: bash .github/mystmd/install.sh
       - name: Dry-run the manual theme's release
         run: npm run test:release -w themes/manual

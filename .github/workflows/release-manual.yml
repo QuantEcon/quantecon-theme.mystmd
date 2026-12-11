@@ -58,6 +58,9 @@ jobs:
   build:
     name: Build manual theme zip
     runs-on: ubuntu-latest
+    # Usually two minutes, as the book's; the Build step has its own, shorter
+    # limit.
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
@@ -162,6 +165,8 @@ jobs:
     name: Publish manual theme release
     needs: build
     runs-on: ubuntu-latest
+    # A download and an upload: seconds.
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
