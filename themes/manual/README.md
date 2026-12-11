@@ -18,12 +18,14 @@ theme's style.
 ```yaml
 # myst.yml
 site:
-  template: https://github.com/QuantEcon/quantecon-theme.mystmd/releases/download/manual-vX.Y.Z/quantecon-theme-manual.zip
+  template: https://github.com/QuantEcon/quantecon-theme.mystmd/releases/download/manual-v0.1.0/quantecon-theme-manual.zip
 ```
 
-No release has been cut yet. To try a local build, run `make build-manual` at
-the repository root and point `site.template` at the absolute path of
-`.deploy/quantecon-theme-manual`.
+Pin a release: each is on the repository's
+[releases page](https://github.com/QuantEcon/quantecon-theme.mystmd/releases)
+under its `manual-vX.Y.Z` tag. To try a build of `main` instead, run
+`make build-manual` at the repository root and point `site.template` at the
+absolute path of `.deploy/quantecon-theme-manual`.
 
 `myst start` serves the manual with the theme, and `myst build --html` exports
 it as a static site with the theme's own renderer, which needs mystmd 1.11.0
