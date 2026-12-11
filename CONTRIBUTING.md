@@ -536,13 +536,14 @@ changelog already has its first version's heading, `## [0.1.0] - unreleased`;
 the release PR sets its date (step 1), since the release fails a heading with
 no date.
 
-Both release workflows have the same two jobs. `build`, with a read-only token
+The release workflows (these two, and the manual theme's below) have the same
+two jobs. `build`, with a read-only token
 that its checkout does not keep, fails unless the tagged commit is on `main`,
 runs the guards, installs, tests, builds and zips, and uploads the zip and the
 release notes as an artifact. `publish`, the only job that can write, checks
 nothing out: it downloads the artifact and creates the release, with its
 actions pinned to a commit SHA that Dependabot updates. Apart from the theme's
-name, paths, tag pattern and whether the release is marked latest, the two
+name, paths, tag pattern and whether the release is marked latest, the three
 workflows are the same; keep them so.
 
 **What the `main` check covers.** A tag runs the release workflow as it is at
@@ -553,8 +554,8 @@ on an older commit, such as one on a branch cut before #383 merged and
 never updated from `main`, runs the old one-job workflow, which has a write
 token throughout and no `main` check; and a tagged commit that edits the
 workflow runs its own edit. The control that does not depend on the tagged
-tree is a tag ruleset on `v*` and `book-v*` that lets only maintainers create,
-update or delete those tags. That is a repository setting for the owner; the
+tree is a tag ruleset on `v*`, `book-v*` and `manual-v*` that lets only
+maintainers create, update or delete those tags. That is a repository setting for the owner; the
 repository has none at the time of writing.
 
 If a release run fails, the failed run published nothing, so recovery is safe:
@@ -575,6 +576,47 @@ To test the bundle/artifact locally without cutting a release, use
 `make build-theme` (assembles the bundle into `.deploy/quantecon-theme`, as used
 by the visual test harness) or `make build-zip` (also produces the
 release-equivalent zip).
+
+### Releasing the manual theme
+
+The manual theme (`themes/manual`) follows the same steps on its own files and
+tags: its changelog is `themes/manual/CHANGELOG.md`, its version
+`themes/manual/package.json`, and its tag `manual-vX.Y.Z`. The tag triggers
+[`release-manual.yml`](./.github/workflows/release-manual.yml), which attaches
+`quantecon-theme-manual.zip` to a release that is **not** marked latest, so the
+repository's latest release stays the lecture theme's. The three tag patterns
+cannot overlap (each matches from the start of the tag name, and `v*.*.*`,
+`book-v*.*.*` and `manual-v*.*.*` start differently);
+`themes/manual/tests/unit/release.test.mjs` checks them.
+
+The release PR sets the date in the version's changelog heading
+(`## [X.Y.Z] - YYYY-MM-DD`, step 1): the release fails a heading with no date,
+such as `## [0.1.0] - unreleased`. Until the first release, the manual theme's
+README gives its `site.template` URL with the tag series (`manual-vX.Y.Z`). The
+first release's PR drops "No release has been cut yet." from
+`themes/manual/README.md` and "with no release yet" from the root README, and
+names the real version in the README's example URL; later releases bump that
+URL, as step 2 says for the lecture theme's.
+
+The workflow has two jobs. `build`, with a read-only token that its checkout
+does not keep, fails unless the tagged commit is on `main`, runs both guards,
+installs, tests, builds and zips, and uploads the zip and the release notes as
+an artifact. `publish`, the only job that can write, checks nothing out: it
+downloads the artifact and creates the release. A failed run is recovered as
+above, with the `manual-vX.Y.Z` tag; a tag on a commit that is not on `main`
+is moved the same way. If only `publish` failed, "Re-run failed jobs" runs it
+again with the same artifact, which is kept for seven days; after that, re-run
+all jobs.
+
+To test the bundle/artifact locally without cutting a release, use
+`make build-manual` (assembles the bundle into `.deploy/quantecon-theme-manual`)
+or `make build-manual-zip` (also produces the release-equivalent zip).
+`npm run test:release -w themes/manual` runs the release workflow's guard, build
+and zip steps on your checkout without a tag. It fails unless both jobs have
+exactly the steps it expects, in order; it checks each guard, compares the zip
+the publish step would attach with `make build-manual-zip`'s, and builds the
+fixture manual from the zip served at a release URL. CI's `manual-release` job
+runs it on every pull request, on the runner the release's `build` job uses.
 
 ## Notes
 
