@@ -1,1 +1,0 @@
-import{t as e}from"./rolldown-runtime-DoHqwKmD.js";var t=e(((e,t)=>{t.exports=function(e){return{name:`Node REPL`,contains:[{className:`meta`,starts:{end:/ |$/,starts:{end:`$`,subLanguage:`javascript`}},variants:[{begin:/^>(?=[ ]|$)/},{begin:/^\.\.\.(?=[ ]|$)/}]}]}}}));export default t();
