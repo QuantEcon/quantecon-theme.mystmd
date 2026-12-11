@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { hydrated, watchErrors } from './hydrated';
-import { BASE_PATH, BASE_SITE, ORDER, SITE } from './sites';
+import { BASE_NOINDEX, BASE_PATH, BASE_SITE, ORDER, PAGES, SITE, SITE_URL } from './sites';
 
 /**
  * The fixture built for a base URL (`BASE_URL=/some/base myst build --html`,
@@ -143,5 +143,39 @@ test.describe('under a base URL', () => {
       await expectAt(page, '/vocabulary/', errors);
       await expectLinksUnderBase(page, '/vocabulary/');
     });
+  });
+});
+
+/**
+ * sitemap.xml and robots.txt name each page as a reader reaches it: under
+ * `site_url` and the base URL, in the trailing-slash form, as the lecture and
+ * book themes do. Without `site_url` a static build would name the renderer's
+ * placeholder host, and without the base URL every entry would be a 404.
+ * BASE_SITE leaves out its one `noindex` page (BASE_NOINDEX).
+ */
+test.describe('sitemap.xml and robots.txt under a base URL and site_url', () => {
+  const root = `${SITE_URL}${BASE_PATH}`;
+
+  test('sitemap.xml lists every indexed page under site_url and the base URL', async ({ request }) => {
+    const sitemap = await (await request.get(at('/sitemap.xml'))).text();
+    const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+    const expected = PAGES.filter((path) => path !== BASE_NOINDEX.path).map((path) => `${root}${path}`);
+    expect(locs.sort()).toEqual(expected.sort());
+    expect(sitemap).toContain(`href="${root}/sitemap_style.xsl"`);
+  });
+
+  test('every path the sitemap names is served without a redirect', async ({ request }) => {
+    const sitemap = await (await request.get(at('/sitemap.xml'))).text();
+    const paths = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
+    expect(paths.length).toBeGreaterThan(0);
+    for (const path of [...paths, `${BASE_PATH}/sitemap_style.xsl`]) {
+      const response = await request.get(`${BASE_SITE}${path}`, { maxRedirects: 0 });
+      expect(response.status(), `${path} must load without a redirect`).toBe(200);
+    }
+  });
+
+  test("robots.txt names the sitemap under the same root", async ({ request }) => {
+    const robots = await (await request.get(at('/robots.txt'))).text();
+    expect(robots.match(/^Sitemap: (\S+)$/m)?.[1]).toBe(`${root}/sitemap.xml`);
   });
 });

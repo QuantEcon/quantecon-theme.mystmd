@@ -16,6 +16,11 @@ export interface ManualOptions {
    * list, also for a single path.
    */
   noindex?: string[] | string;
+  /**
+   * The manual's public URL: its origin, then the base URL, names the pages in
+   * sitemap.xml and robots.txt (siteRoot in @quantecon/theme-common).
+   */
+  site_url?: string;
 }
 
 /**
