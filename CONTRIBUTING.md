@@ -554,9 +554,12 @@ on an older commit, such as one on a branch cut before #383 merged and
 never updated from `main`, runs the old one-job workflow, which has a write
 token throughout and no `main` check; and a tagged commit that edits the
 workflow runs its own edit. The control that does not depend on the tagged
-tree is a tag ruleset on `v*`, `book-v*` and `manual-v*` that lets only
-maintainers create, update or delete those tags. That is a repository setting for the owner; the
-repository has none at the time of writing.
+tree is the repository's **Release tags** ruleset, set up on 2026-12-11
+([#388](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/388)):
+only the Maintain and Admin roles can create, update or delete a tag matching
+`v*`, `book-v*`, `manual-v*` or `pre-slimdown-*` (the backup tag on v3.2.1's
+commit). It is a repository setting, under Settings, Rules, Rulesets; a
+change to it is the owner's.
 
 If a release run fails, the failed run published nothing (except a release candidate's pre-release, below), so recovery is safe:
 
