@@ -115,6 +115,16 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 
 ### Fixed
 
+- **Text a reader reads is in `muted`, not `faint`**, which is under WCAG AA
+  for normal-size text (3.24:1 on the paper, 3.40:1 in dark mode): the
+  eyebrow labels, the breadcrumb menus' headings and part numbers, the
+  drawer's numbers, the previous and next labels, the colophon, the cover's
+  fact labels, and an ordered list's numbers. `faint` stays on decoration
+  (the breadcrumb separators and caret, bullets, the disclosure arrow, the
+  drawn cover's mark) and on the chapter opener's large numeral, which
+  passes AA as large text. The owner's decision of 2026-12-11 on
+  QuantEcon/workspace-themes#48
+  ([#399](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/399)).
 - Every page has one icon link, under the book's base URL: the root route no
   longer declares a root-absolute `/favicon.ico`, which on a book served under
   a sub-path sat beside the base-aware link and 404ed. Root error pages render

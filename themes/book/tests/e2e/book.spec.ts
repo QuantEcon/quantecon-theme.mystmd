@@ -557,3 +557,51 @@ test.describe('masthead search', () => {
     expect(boxes.truncated).toEqual([false, true, true]);
   });
 });
+
+/**
+ * The `faint` grey is under AA for normal-size text (3.24:1 on the paper), so
+ * text a reader has to read takes `muted`, and `faint` is left to decoration
+ * and to large text, where AA asks 3:1 (QuantEcon/workspace-themes#48,
+ * decided 2026-12-11).
+ */
+test.describe('the faint grey', () => {
+  /** The computed colour of the first match, or of its `pseudo` element. */
+  const colour = (page: Page, selector: string, pseudo?: string) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((el, p) => getComputedStyle(el, p ?? null).color, pseudo);
+  /** A theme token's computed value, as a colour the browser reports. */
+  const token = (page: Page, name: string) =>
+    page.evaluate((n) => {
+      const probe = document.createElement('span');
+      probe.style.color = `var(${n})`;
+      document.body.appendChild(probe);
+      const value = getComputedStyle(probe).color;
+      probe.remove();
+      return value;
+    }, name);
+
+  test('labels and numbers a reader reads are muted', async ({ page }) => {
+    await page.goto('/');
+    const muted = await token(page, '--qb-muted');
+    expect(await colour(page, '.qb-metastrip dt')).toBe(muted);
+
+    await page.goto('/contents/');
+    expect(await colour(page, '.qb-eyebrow')).toBe(muted);
+
+    await page.goto('/ch-one/');
+    for (const selector of ['.qb-chap-nav__dir', '.qb-colophon__made', '#qb-drawer .qb-drawer__link .qb-num']) {
+      expect(await colour(page, selector), selector).toBe(muted);
+    }
+    expect(await colour(page, '.qb-article ol > li', '::marker'), 'an ordered list number').toBe(muted);
+  });
+
+  test('decoration and the chapter numeral stay faint', async ({ page }) => {
+    await page.goto('/ch-one/');
+    const faint = await token(page, '--qb-faint');
+    expect(faint).not.toBe(await token(page, '--qb-muted'));
+    expect(await colour(page, '.qb-crumb__sep'), 'the breadcrumb separator').toBe(faint);
+    expect(await colour(page, '.qb-ch-num'), 'the opener numeral, large text').toBe(faint);
+  });
+});

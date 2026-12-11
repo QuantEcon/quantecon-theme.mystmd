@@ -60,7 +60,7 @@ body.qb-body {
   font-size: 11px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--qb-faint);
+  color: var(--qb-muted);
   margin: 0 0 10px;
 }
 
@@ -301,7 +301,7 @@ body.qb-body {
   font-size: 10.5px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--qb-faint);
+  color: var(--qb-muted);
   padding: 9px 10px 5px;
   margin: 0;
 }
@@ -325,7 +325,7 @@ body.qb-body {
   text-decoration: none;
 }
 .qb-crumb__item--muted .qb-num {
-  color: var(--qb-faint);
+  color: var(--qb-muted);
 }
 .qb-crumb__item[aria-current] {
   background: color-mix(in oklab, var(--qb-blue) 12%, var(--qb-paper));
@@ -387,7 +387,7 @@ body.qb-body {
   line-height: 1.35;
 }
 .qb-drawer__link .qb-num {
-  color: var(--qb-faint);
+  color: var(--qb-muted);
   min-width: 1.6em;
 }
 .qb-drawer__link:hover {
@@ -531,6 +531,11 @@ body.qb-body {
 }
 .qb-article li::marker {
   color: var(--qb-faint);
+}
+/* An ordered list's numbers are read, so they take muted, which passes AA;
+   a bullet stays faint, as decoration. */
+.qb-article ol > li::marker {
+  color: var(--qb-muted);
 }
 .qb-article li > p {
   margin-bottom: 0.4em;
@@ -1441,7 +1446,7 @@ details.qb-env[open] > summary::after {
   font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--qb-faint);
+  color: var(--qb-muted);
   margin-bottom: 6px;
 }
 .qb-chap-nav__ttl {
@@ -1472,7 +1477,7 @@ details.qb-env[open] > summary::after {
 .qb-colophon__made {
   font-family: var(--qb-font-mono);
   font-size: 12px;
-  color: var(--qb-faint);
+  color: var(--qb-muted);
   margin-left: auto;
 }
 
@@ -1705,7 +1710,7 @@ details.qb-env[open] > summary::after {
   font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--qb-faint);
+  color: var(--qb-muted);
   margin-bottom: 6px;
 }
 .qb-metastrip dd {
