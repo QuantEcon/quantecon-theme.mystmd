@@ -33,15 +33,15 @@ export const SCRIPTS = {
 /** Stands for a `run:` script the dry run runs: any text with no `${{ }}`. */
 const SCRIPT = Symbol('script');
 
+/** The publish step's `prerelease`: true for a tag with a pre-release part (a hyphen). */
+export const PRERELEASE = "${{ contains(github.ref_name, '-') }}";
+
 /**
  * Each job's settings and steps, in order. A step must have exactly the keys
  * given. `uses` names the action, at any version; in a job marked `pinned`
  * the version must be a full commit SHA. `run` is matched exactly, or is
  * SCRIPT. Every other value is matched exactly.
  */
-/** The publish step's `prerelease`: true for a tag with a pre-release part (a hyphen). */
-export const PRERELEASE = "${{ contains(github.ref_name, '-') }}";
-
 export const JOBS = {
   build: {
     settings: {
