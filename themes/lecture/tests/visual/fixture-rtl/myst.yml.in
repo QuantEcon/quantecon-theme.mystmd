@@ -6,6 +6,12 @@ version: 1
 project:
   title: نظریهٔ نمونه — ویرایش فارسی
   github: https://github.com/QuantEcon/quantecon-theme.mystmd
+  # A project-level download, as the lecture sites declare their book PDF:
+  # the one fixture with one, so the Downloads control is shown for the
+  # project's list as well as a page's. Asserted by `downloads-listed`.
+  downloads:
+    - url: https://example.org/book.pdf
+      title: Book (PDF)
   # Stamps `% fancy:` lists with style/delimiter, so intro.md can exercise the
   # theme's parenthesised markers in RTL whichever mystmd parses it.
   plugins:

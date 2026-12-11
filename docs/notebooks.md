@@ -5,7 +5,11 @@
 Notebook outputs render through `@myst-theme/jupyter`: streams and errors as
 `<pre>`, execute results and display data by MIME type (text, HTML, images,
 Plotly and widgets). Images in a cell's outputs are centred in the content
-column; tables and text stay left-aligned, as on the Sphinx sites.
+column. A table narrower than its output box is centred in that box: a pandas
+DataFrame by the theme, any other HTML table by JupyterLab's styles unless it
+sets its own margins. The box keeps JupyterLab's 20px right padding, so such a
+table sits about 10px left of the column's centre. A wider table scrolls inside
+its output box, and text stays left-aligned.
 
 A long output renders at full length unless its cell is tagged
 `collapse-output-N`; see [Long cells](#long-cells) below.

@@ -1,6 +1,6 @@
 import { slugToUrl } from 'myst-common';
 import React, { useEffect, useRef, useState } from 'react';
-import { useBaseurl, useLinkProvider, withBaseurl } from '@myst-theme/providers';
+import { useLinkProvider } from '@myst-theme/providers';
 import { locate, type Book, type BookChapter, type BookGroup } from '~/bookNav';
 import type { PageType } from './BookShell';
 
@@ -77,7 +77,6 @@ function Item({
   onClick?: (e: React.MouseEvent) => void;
 }) {
   const Link = useLinkProvider();
-  const baseurl = useBaseurl();
   const inner = (
     <>
       <span className="qb-num">{num || '·'}</span>
@@ -96,7 +95,7 @@ function Item({
     );
   }
   return (
-    <Link to={withBaseurl(to, baseurl)} className={className} {...({ 'aria-current': current ? 'page' : undefined } as any)}>
+    <Link to={to} className={className} {...({ 'aria-current': current ? 'page' : undefined } as any)}>
       {inner}
     </Link>
   );
