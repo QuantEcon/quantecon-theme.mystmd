@@ -121,8 +121,8 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 
 - **Text a reader reads is in `muted`, not `faint`**, which is under WCAG AA
   for normal-size text (3.24:1 on the paper, 3.40:1 in dark mode): the
-  eyebrow labels, the breadcrumb menus' headings and part numbers, the
-  drawer's numbers, the previous and next labels, the colophon, the cover's
+  breadcrumb menus' headings and part numbers, the drawer's part headings
+  and numbers, the previous and next labels, the colophon, the cover's
   fact labels, and an ordered list's numbers. `faint` stays on decoration
   (the breadcrumb separators and caret, bullets, the disclosure arrow, the
   drawn cover's mark) and on the chapter opener's large numeral, which

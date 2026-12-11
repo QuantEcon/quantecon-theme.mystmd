@@ -587,11 +587,8 @@ test.describe('the faint grey', () => {
     const muted = await token(page, '--qb-muted');
     expect(await colour(page, '.qb-metastrip dt')).toBe(muted);
 
-    await page.goto('/contents/');
-    expect(await colour(page, '.qb-eyebrow')).toBe(muted);
-
     await page.goto('/ch-one/');
-    for (const selector of ['.qb-chap-nav__dir', '.qb-colophon__made', '#qb-drawer .qb-drawer__link .qb-num']) {
+    for (const selector of ['.qb-chap-nav__dir', '.qb-colophon__made', '#qb-drawer .qb-kicker', '#qb-drawer .qb-drawer__link .qb-num']) {
       expect(await colour(page, selector), selector).toBe(muted);
     }
     expect(await colour(page, '.qb-article ol > li', '::marker'), 'an ordered list number').toBe(muted);
@@ -602,6 +599,20 @@ test.describe('the faint grey', () => {
     const faint = await token(page, '--qb-faint');
     expect(faint).not.toBe(await token(page, '--qb-muted'));
     expect(await colour(page, '.qb-crumb__sep'), 'the breadcrumb separator').toBe(faint);
-    expect(await colour(page, '.qb-ch-num'), 'the opener numeral, large text').toBe(faint);
+    // The fixture's chapters have no enumerator, so no opener draws its
+    // numeral: a probe in the chapter head takes the rule instead. It stays
+    // faint because it is large text, where AA asks 3:1 (faint is 3.24:1).
+    const numeral = await page.locator('.qb-chapter-head').evaluate((head) => {
+      const probe = document.createElement('div');
+      probe.className = 'qb-ch-num';
+      probe.textContent = '1';
+      head.prepend(probe);
+      const style = getComputedStyle(probe);
+      const result = { color: style.color, size: parseFloat(style.fontSize) };
+      probe.remove();
+      return result;
+    });
+    expect(numeral.color, 'the opener numeral').toBe(faint);
+    expect(numeral.size, 'the numeral is large text').toBeGreaterThanOrEqual(24);
   });
 });

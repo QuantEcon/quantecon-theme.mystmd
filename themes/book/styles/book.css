@@ -60,6 +60,8 @@ body.qb-body {
   font-size: 11px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
+  /* Muted, as a kicker is read (the drawer's part headings). For an eyebrow
+     it is a default: the chapter and contents heads set their own colour. */
   color: var(--qb-muted);
   margin: 0 0 10px;
 }
