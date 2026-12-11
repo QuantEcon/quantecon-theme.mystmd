@@ -618,6 +618,18 @@ the publish step would attach with `make build-manual-zip`'s, and builds the
 fixture manual from the zip served at a release URL. CI's `manual-release` job
 runs it on every pull request, on the runner the release's `build` job uses.
 
+
+### Release candidates
+
+A version with a pre-release part (`4.0.0-rc.1`, so the tag `v4.0.0-rc.1`;
+`book-v0.2.0-rc.1`; `manual-v0.2.0-rc.1`) is released by the same steps: the
+release PR sets it in `package.json` and gives it a dated changelog heading,
+`## [4.0.0-rc.1] - YYYY-MM-DD`. Each workflow publishes a tag with a hyphen
+in it as a GitHub **pre-release**, never marked latest, so a site can pin the
+candidate's URL to test it while `/releases/latest` stays the last release.
+The final release's PR moves the candidate's entries under the final
+version's heading.
+
 ## Notes
 
 - The theme is built on [React Router 8](https://reactrouter.com/) with [Vite](https://vite.dev/), and [@myst-theme](https://github.com/jupyter-book/myst-theme) 2.x.

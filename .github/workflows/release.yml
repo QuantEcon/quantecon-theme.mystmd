@@ -201,4 +201,8 @@ jobs:
         with:
           body_path: release-notes.md
           files: ${{ env.ASSET }}.zip
-          make_latest: true
+          # A version with a pre-release part (a hyphen: v4.0.0-rc.1) is
+          # published as a pre-release and never marked latest, so a site can
+          # pin it for testing while /releases/latest stays the last release.
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          make_latest: ${{ !contains(github.ref_name, '-') }}

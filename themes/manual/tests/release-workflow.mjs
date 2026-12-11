@@ -39,6 +39,9 @@ const SCRIPT = Symbol('script');
  * the version must be a full commit SHA. `run` is matched exactly, or is
  * SCRIPT. Every other value is matched exactly.
  */
+/** The publish step's `prerelease`: true for a tag with a pre-release part (a hyphen). */
+export const PRERELEASE = "${{ contains(github.ref_name, '-') }}";
+
 export const JOBS = {
   build: {
     settings: {
@@ -84,7 +87,12 @@ export const JOBS = {
       {
         name: 'Publish GitHub Release',
         uses: 'softprops/action-gh-release',
-        with: { body_path: 'release-notes.md', files: '${{ env.ASSET }}.zip', make_latest: false },
+        with: {
+          body_path: 'release-notes.md',
+          files: '${{ env.ASSET }}.zip',
+          prerelease: PRERELEASE,
+          make_latest: false,
+        },
       },
     ],
   },
