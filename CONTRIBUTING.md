@@ -558,7 +558,7 @@ tree is a tag ruleset on `v*`, `book-v*` and `manual-v*` that lets only
 maintainers create, update or delete those tags. That is a repository setting for the owner; the
 repository has none at the time of writing.
 
-If a release run fails, the failed run published nothing, so recovery is safe:
+If a release run fails, the failed run published nothing (except a release candidate's pre-release, below), so recovery is safe:
 
 - **Transient build failure** (e.g. a hung build hitting the step's timeout): no
   changes needed — re-run the failed workflow from the Actions UI. If only `publish`
@@ -617,6 +617,24 @@ exactly the steps it expects, in order; it checks each guard, compares the zip
 the publish step would attach with `make build-manual-zip`'s, and builds the
 fixture manual from the zip served at a release URL. CI's `manual-release` job
 runs it on every pull request, on the runner the release's `build` job uses.
+
+### Release candidates
+
+A version with a pre-release part (`4.0.0-rc.1`, so the tag `v4.0.0-rc.1`;
+`book-v0.2.0-rc.1`; `manual-v0.2.0-rc.1`) is released by the same steps: the
+release PR sets it in `package.json` and gives it a dated changelog heading,
+`## [4.0.0-rc.1] - YYYY-MM-DD`. Each workflow publishes a tag with a hyphen
+in it as a GitHub **pre-release**, never marked latest, so a site can pin the
+candidate's URL to test it while `/releases/latest` stays the last release.
+Leave the pinned URLs in `README.md` and `themes/lecture/template/README.md`
+(step 2) at the last full release: a candidate is for testing, and those
+examples are what consumers copy. The final release's PR moves the
+candidate's entries under the final version's heading and bumps the pins.
+
+A pre-release is published as soon as it is created, and its zip is uploaded
+after, where a full release stays a draft until its zip is on it. So if a
+candidate's upload fails, the pre-release is public without its zip until
+"Re-run failed jobs" uploads it to the same release.
 
 ## Notes
 

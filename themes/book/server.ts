@@ -18,14 +18,8 @@ import path from 'node:path';
 // serve (its assets and links are laid out for the pre-renderer instead).
 if (process.env.MODE === 'static') {
   console.error(
-    `This version of the QuantEcon theme needs mystmd 1.11.0 or later (or a
-QuantEcon/mystmd build from qe-v11 on) to build a static site.
-
-Either upgrade mystmd, or pin the last theme release that supports older
-versions in myst.yml:
-
-site:
-  template: https://github.com/QuantEcon/quantecon-theme.mystmd/releases/download/v3.2.0/quantecon-theme.zip
+    `The QuantEcon book theme needs mystmd 1.11.0 or later (or a QuantEcon/mystmd
+build from qe-v11 on) to build a static site. Upgrade mystmd and build again.
 `,
   );
   process.exit(1);

@@ -179,4 +179,8 @@ jobs:
         with:
           body_path: release-notes.md
           files: ${{ env.ASSET }}.zip
+          # A version with a pre-release part (a hyphen: manual-v0.2.0-rc.1) is
+          # published as a pre-release. No release of this theme is marked
+          # latest: /releases/latest stays the lecture theme's.
+          prerelease: ${{ contains(github.ref_name, '-') }}
           make_latest: false

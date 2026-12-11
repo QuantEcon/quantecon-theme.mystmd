@@ -25,7 +25,7 @@ Either upgrade mystmd, or pin the last theme release that supports older
 versions in myst.yml:
 
 site:
-  template: https://github.com/QuantEcon/quantecon-theme.mystmd/releases/download/v3.2.0/quantecon-theme.zip
+  template: https://github.com/QuantEcon/quantecon-theme.mystmd/releases/download/v3.2.1/quantecon-theme.zip
 `,
   );
   process.exit(1);

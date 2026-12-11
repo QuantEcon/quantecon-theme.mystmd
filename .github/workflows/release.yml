@@ -46,8 +46,9 @@ name: Release
 # the tagged tree; it is a repository setting (CONTRIBUTING.md, "What the
 # `main` check covers").
 #
-# The release is marked "latest": that badge, and /releases/latest,
-# belong to the lecture theme's series.
+# A release is marked "latest" (that badge, and /releases/latest, belong to
+# the lecture theme's series) unless its tag has a pre-release part, such as
+# v4.0.0-rc.1: that is published as a pre-release, never latest.
 #
 # The tag patterns cannot overlap. A tag pattern must match the whole tag
 # name, from its first character: release.yml's `v*.*.*` needs a tag that
@@ -201,4 +202,8 @@ jobs:
         with:
           body_path: release-notes.md
           files: ${{ env.ASSET }}.zip
-          make_latest: true
+          # A version with a pre-release part (a hyphen: v4.0.0-rc.1) is
+          # published as a pre-release and never marked latest, so a site can
+          # pin it for testing while /releases/latest stays the last release.
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          make_latest: ${{ !contains(github.ref_name, '-') }}

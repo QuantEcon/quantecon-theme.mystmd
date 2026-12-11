@@ -159,7 +159,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     command (mystmd 1.11.0 added it), instead of the CLI scraping a running theme
     server. An older mystmd falls back to that scraping, which this theme
     refuses with a message naming the mystmd it needs; `myst start` itself is
-    unaffected. Pin v3.2.0 on an older mystmd.
+    unaffected. Pin v3.2.1, the last release for an older mystmd, until it is upgraded.
   - **Node 22.22 or later** (`engines.node`), React Router 8's own floor.
   - **A new bundle layout**: `server/` (run by `myst start`) and `renderer/`
     (run by `myst build --html`), each a self-contained Vite build with every
@@ -226,6 +226,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `timeout-minutes`, so a hung job no longer runs to GitHub's six-hour limit
   ([#369](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/369))
   ([#383](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/383)).
+- A tag with a pre-release part, such as `v4.0.0-rc.1`, is published as a
+  GitHub pre-release and is not marked latest, so a site can pin a release
+  candidate's URL to test it while `/releases/latest` stays the last release.
+  Every other `vX.Y.Z` release is marked latest, as before; the book and
+  manual themes' workflows publish their hyphenated tags the same way
+  ([#398](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/398)).
 - The self-hosted KaTeX stylesheet and its fonts come from the shared package,
   `packages/common/katex.ts`, which now declares `katex` for every theme, so
   the lecture and book themes serve one version the same way. Nothing changes
