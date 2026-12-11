@@ -33,6 +33,9 @@ export const SCRIPTS = {
 /** Stands for a `run:` script the dry run runs: any text with no `${{ }}`. */
 const SCRIPT = Symbol('script');
 
+/** The publish step's `prerelease`: true for a tag with a pre-release part (a hyphen). */
+export const PRERELEASE = "${{ contains(github.ref_name, '-') }}";
+
 /**
  * Each job's settings and steps, in order. A step must have exactly the keys
  * given. `uses` names the action, at any version; in a job marked `pinned`
@@ -84,7 +87,12 @@ export const JOBS = {
       {
         name: 'Publish GitHub Release',
         uses: 'softprops/action-gh-release',
-        with: { body_path: 'release-notes.md', files: '${{ env.ASSET }}.zip', make_latest: false },
+        with: {
+          body_path: 'release-notes.md',
+          files: '${{ env.ASSET }}.zip',
+          prerelease: PRERELEASE,
+          make_latest: false,
+        },
       },
     ],
   },

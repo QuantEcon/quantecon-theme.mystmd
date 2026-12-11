@@ -17,6 +17,7 @@ import {
   NO_LEDE,
   PORT,
   SITE,
+  SITE_URL,
   SYSTEM_NOINDEX,
   SYSTEM_PORT,
   SYSTEM_SITE,
@@ -71,7 +72,7 @@ export default defineConfig({
       timeout,
     })),
     {
-      command: `PORT=${BASE_PORT} BASE_URL=${BASE_PATH} NOINDEX='${BASE_NOINDEX.option}' STATIC=1 bash tests/serve.sh`,
+      command: `PORT=${BASE_PORT} BASE_URL=${BASE_PATH} NOINDEX='${BASE_NOINDEX.option}' SITE_URL=${SITE_URL} STATIC=1 bash tests/serve.sh`,
       url: `${BASE_SITE}${BASE_PATH}/`,
       reuseExistingServer: !process.env.CI,
       timeout,

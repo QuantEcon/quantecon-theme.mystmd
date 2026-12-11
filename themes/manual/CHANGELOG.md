@@ -64,6 +64,13 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
   `noindex` robots tag and are left out of `sitemap.xml`, for sections in
   development
   ([#359](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/359)).
+- `sitemap.xml` names each page, and `robots.txt` the sitemap, under the base
+  URL and in the trailing-slash form, as the lecture and book themes do since
+  [#341](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/341). The
+  new `site_url` site option gives their origin; without it they name the
+  host that rendered them, a placeholder on a static build. The manual uses
+  `site_url` for these two files only
+  ([#397](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/397)).
 - The theme's README: using the theme, its site options, an example of each
   element, its design tokens, and its accessibility
   ([#360](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/360)).

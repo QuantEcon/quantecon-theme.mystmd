@@ -195,8 +195,8 @@ test.describe('noindex under a base URL', () => {
   });
 
   test('sitemap.xml leaves that page out', async ({ request }) => {
-    // Its entries are paths below the base URL for now; either way, the
-    // same pages.
+    // Its entries carry the base URL (sitemapPaths reads them without it, as
+    // the pages' paths below the base); the same pages either way.
     const paths = (await sitemapPaths(request, `${BASE_SITE}${BASE_PATH}`)).map((path) =>
       path.startsWith(`${BASE_PATH}/`) ? path.slice(BASE_PATH.length) : path === BASE_PATH ? '/' : path,
     );

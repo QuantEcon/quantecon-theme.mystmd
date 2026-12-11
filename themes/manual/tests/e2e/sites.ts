@@ -15,7 +15,8 @@
  *   BASE_SITE            the fixture built by `myst build --html` for the
  *                        base URL BASE_PATH, as the preview is, and served
  *                        under it, with one `noindex` prefix written with the
- *                        base URL in front (BASE_NOINDEX)
+ *                        base URL in front (BASE_NOINDEX), and `site_url`
+ *                        set to SITE_URL
  *   NOINDEX_SITE         the fixture with `folders: true` and the `noindex`
  *                        prefixes NOINDEX, served by `myst start`
  *   NOINDEX_STATIC_SITE  the same, built by `myst build --html` and served as
@@ -39,6 +40,8 @@ export const NOINDEX_SITE = `http://localhost:${NOINDEX_PORT}`;
 export const NOINDEX_STATIC_SITE = `http://localhost:${NOINDEX_STATIC_PORT}`;
 /** The base URL BASE_SITE is built for: every page is under it. */
 export const BASE_PATH = '/some/base';
+/** BASE_SITE's `site_url`: sitemap.xml and robots.txt name its pages under it. */
+export const SITE_URL = 'https://manual.example.org';
 /** SYSTEM_SITE's `noindex` option, as YAML: `/` covers every page. */
 export const SYSTEM_NOINDEX = '[/]';
 /**

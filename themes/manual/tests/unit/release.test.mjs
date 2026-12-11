@@ -18,7 +18,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 // The YAML parser @quantecon/theme-common depends on.
 import { parse } from 'yaml';
-import { JOBS, SCRIPTS, readReleaseWorkflow } from '../release-workflow.mjs';
+import { JOBS, PRERELEASE, SCRIPTS, readReleaseWorkflow } from '../release-workflow.mjs';
 
 const REPO = fileURLToPath(new URL('../../../../', import.meta.url));
 const read = (path) => readFileSync(join(REPO, path), 'utf8');
@@ -88,9 +88,9 @@ test('filterPattern matches the examples in GitHub’s filter pattern cheat shee
 
 /** Each release workflow, and the tags of its own series. */
 const SERIES = {
-  'release.yml': ['v1.2.3', 'v0.1.0', 'v3.2.1'],
-  'release-book.yml': ['book-v1.2.3', 'book-v0.1.0'],
-  'release-manual.yml': ['manual-v1.2.3', 'manual-v0.1.0', 'manual-v10.20.30'],
+  'release.yml': ['v1.2.3', 'v0.1.0', 'v3.2.1', 'v4.0.0-rc.1'],
+  'release-book.yml': ['book-v1.2.3', 'book-v0.1.0', 'book-v0.2.0-rc.1'],
+  'release-manual.yml': ['manual-v1.2.3', 'manual-v0.1.0', 'manual-v10.20.30', 'manual-v0.2.0-rc.1'],
 };
 
 /** The tag patterns a workflow starts on. */
@@ -136,8 +136,26 @@ test('the release attaches the zip, takes the notes, and is not marked latest', 
   assert.deepEqual(publish.with, {
     body_path: 'release-notes.md',
     files: '${{ env.ASSET }}.zip',
+    prerelease: PRERELEASE,
     make_latest: false,
   });
+});
+
+// A tag with a pre-release part (v4.0.0-rc.1) is a GitHub pre-release in
+// every series, so a site can pin it for testing; only the lecture theme's
+// other releases are marked latest.
+test('each series publishes a hyphenated tag as a pre-release, and only the lecture theme marks latest', () => {
+  const latest = {
+    'release.yml': "${{ !contains(github.ref_name, '-') }}",
+    'release-book.yml': false,
+    'release-manual.yml': false,
+  };
+  for (const [name, makeLatest] of Object.entries(latest)) {
+    const publish = workflow(name).jobs.publish.steps.find((step) => step.uses?.startsWith('softprops/action-gh-release@'));
+    assert.ok(publish, `${name}: no softprops/action-gh-release step`);
+    assert.equal(publish.with.prerelease, PRERELEASE, `${name}: prerelease`);
+    assert.equal(publish.with.make_latest, makeLatest, `${name}: make_latest`);
+  }
 });
 
 test('the README’s site.template URL is one this workflow publishes', () => {
@@ -260,6 +278,9 @@ const DRIFTS = [
   }],
   ['a release marked latest', /has with: /, (wf) => {
     wf.jobs.publish.steps[1].with.make_latest = true;
+  }],
+  ['a pre-release tag published as a full release', /has with: /, (wf) => {
+    delete wf.jobs.publish.steps[1].with.prerelease;
   }],
   ['a third job', /the jobs are build, publish, notify/, (wf) => {
     wf.jobs.notify = { 'runs-on': 'ubuntu-latest', steps: [{ run: 'true' }] };
