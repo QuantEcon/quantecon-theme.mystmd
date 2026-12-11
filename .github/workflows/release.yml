@@ -47,8 +47,8 @@ name: Release
 # (CONTRIBUTING.md, "What the `main` check covers").
 #
 # A release is marked "latest" (that badge, and /releases/latest, belong to
-# the lecture theme's series) unless its tag has a pre-release part, such as
-# v4.0.0-rc.1: that is published as a pre-release, never latest.
+# the lecture theme's series) unless its version has a pre-release part,
+# such as 4.0.0-rc.1: that is published as a pre-release, never latest.
 #
 # The tag patterns cannot overlap. A tag pattern must match the whole tag
 # name, from its first character: release.yml's `v*.*.*` needs a tag that
@@ -74,6 +74,10 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+    # Whether the version has a pre-release part, from the version guard,
+    # for the publish job.
+    outputs:
+      prerelease: ${{ steps.version.outputs.prerelease }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -97,12 +101,20 @@ jobs:
           fi
 
       - name: Verify tag matches themes/lecture/package.json version
+        id: version
         run: |
           VERSION=$(node -p "require('./$LECTURE/package.json').version")
           if [ "v$VERSION" != "$GITHUB_REF_NAME" ]; then
             echo "::error::Tag $GITHUB_REF_NAME does not match $LECTURE/package.json version v$VERSION — bump the version (see CONTRIBUTING.md \"Releases\") and re-tag."
             exit 1
           fi
+          # A version with a pre-release part (4.0.0-rc.1) is published as a
+          # pre-release. The version decides, not the tag: every
+          # `book-v` and `manual-v` tag has a hyphen in its series prefix.
+          case "$VERSION" in
+            *-*) echo 'prerelease=true' >> "$GITHUB_OUTPUT" ;;
+            *) echo 'prerelease=false' >> "$GITHUB_OUTPUT" ;;
+          esac
 
       - name: Extract release notes from themes/lecture/CHANGELOG.md
         run: |
@@ -202,8 +214,11 @@ jobs:
         with:
           body_path: release-notes.md
           files: ${{ env.ASSET }}.zip
-          # A version with a pre-release part (a hyphen: v4.0.0-rc.1) is
-          # published as a pre-release and never marked latest, so a site can
-          # pin it for testing while /releases/latest stays the last release.
-          prerelease: ${{ contains(github.ref_name, '-') }}
-          make_latest: ${{ !contains(github.ref_name, '-') }}
+          # A version with a pre-release part (4.0.0-rc.1, the build job's
+          # `prerelease` output) is published as a pre-release and never
+          # marked latest, so a site can pin it for testing while
+          # /releases/latest stays the last release. Each setting compares
+          # the output with a value, so a missing output publishes neither
+          # a pre-release nor a release marked latest.
+          prerelease: ${{ needs.build.outputs.prerelease == 'true' }}
+          make_latest: ${{ needs.build.outputs.prerelease == 'false' }}

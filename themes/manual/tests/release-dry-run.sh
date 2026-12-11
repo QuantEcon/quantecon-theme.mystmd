@@ -10,13 +10,14 @@
 # order, so a step added, removed, moved or changed anywhere fails the dry
 # run. The guard, build and zip steps' `run:` scripts are read from the
 # workflow file and run the way GitHub runs a step with no `shell:`
-# (`bash -e <script>`), with the workflow's `env:`, and GITHUB_REF_NAME and
-# GITHUB_SHA set here. The build step runs at the repository root, where it
-# writes themes/manual/build as `make build-manual` does. The other steps run
-# in a scratch directory whose `themes` is this checkout's, so the release
-# notes, dist/ and the zip they write stay out of the working tree. The steps
-# it does not run are the actions, `npm ci`, `npm run compile` and
-# `npm run test:unit`, which it holds to their exact text.
+# (`bash -e <script>`), with the workflow's `env:`, and GITHUB_REF_NAME,
+# GITHUB_SHA and GITHUB_OUTPUT set here. The build step runs at the
+# repository root, where it writes themes/manual/build as `make build-manual`
+# does. The other steps run in a scratch directory whose `themes` is this
+# checkout's, so the release notes, dist/ and the zip they write stay out of
+# the working tree. The steps it does not run are the actions, `npm ci`,
+# `npm run compile` and `npm run test:unit`, which it holds to their exact
+# text.
 #
 # It checks that:
 #   1. the main guard passes a tagged commit on main and fails one off it, in
@@ -26,10 +27,12 @@
 #      or when the section's heading is not dated `YYYY-MM-DD`;
 #   4. the notes step joins each hard-wrapped entry and quotation into one
 #      line: a sample section comes out exactly as expected;
-#   5. with the right tag both guards pass, and the notes are the version's
-#      section with the same words, one line per entry and no wrapped line
-#      left. Until the release PR dates the version's heading, the notes
-#      guard must fail it, and the notes come from a copy dated today;
+#   5. with the right tag both guards pass, the version guard's `prerelease`
+#      output says whether the version has a pre-release part, and the notes
+#      are the version's section with the same words, one line per entry and
+#      no wrapped line left. Until the release PR dates the version's
+#      heading, the notes guard must fail it, and the notes come from a copy
+#      dated today;
 #   6. the publish step attaches the zip the steps assemble, and the notes the
 #      notes step writes, as the artifact carries them from the build job,
 #      and that zip holds the same files, byte for byte, as
@@ -82,8 +85,12 @@ head_sha="$(git -C "$repo" rev-parse HEAD)"
 # run_step <script> <directory> <tag> [<commit>]: runs the step whose script
 # is $scratch/steps/<script>.sh in <directory>, as GitHub runs it in the
 # checkout, for a push of <tag> on <commit> (by default, this checkout's).
+# A step's outputs go to $scratch/outputs/<script>, which each run replaces.
 run_step() {
-  (cd "$2" && GITHUB_REF_NAME="$3" GITHUB_SHA="${4:-$head_sha}" bash -e "$scratch/steps/$1.sh")
+  mkdir -p "$scratch/outputs"
+  : > "$scratch/outputs/$1"
+  (cd "$2" && GITHUB_REF_NAME="$3" GITHUB_SHA="${4:-$head_sha}" GITHUB_OUTPUT="$scratch/outputs/$1" \
+    bash -e "$scratch/steps/$1.sh")
 }
 
 # A directory laid out as the checkout, for the steps that read themes/ and
@@ -246,6 +253,10 @@ say "ok: the notes step joins wrapped entries and quotations into one line each,
 release="$scratch/release"
 checkout_dir "$release"
 run_step verify "$release" "$TAG" || fail "the version guard failed $TAG"
+if [[ "$VERSION" == *-* ]]; then prerelease=true; else prerelease=false; fi
+[ "$(cat "$scratch/outputs/verify")" = "prerelease=$prerelease" ] ||
+  fail "the version guard's output for $TAG is \"$(cat "$scratch/outputs/verify")\", not prerelease=$prerelease"
+say "ok: the version guard passes $TAG, a $([ "$prerelease" = true ] && echo pre-release || echo full release)"
 heading="$(awk -v ver="$VERSION" 'index($0, "## [" ver "]") == 1 { print; exit }' "$repo/$MANUAL/CHANGELOG.md")"
 changelog="$repo/$MANUAL/CHANGELOG.md"
 if [[ "$heading" =~ ^"## [$VERSION] - "[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then

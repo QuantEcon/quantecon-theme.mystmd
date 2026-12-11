@@ -55,10 +55,14 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   covers")
   ([#369](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/369))
   ([#383](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/383)).
-- A `book-v` tag with a pre-release part, such as `book-v0.2.0-rc.1`, is
-  published as a GitHub pre-release; like every book release it is not marked
-  latest. On mystmd before 1.11.0 a static build now says to upgrade mystmd,
-  rather than to pin a lecture theme release ([#398](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/398)).
+- A book version with a pre-release part, such as `0.2.0-rc.1` (the tag
+  `book-v0.2.0-rc.1`), is published as a GitHub pre-release, and every other
+  version as a full release; no book release is marked latest. The release
+  workflow reads the pre-release part from `package.json`'s version, since
+  every `book-v` tag has a hyphen. On mystmd before 1.11.0 a static build now
+  says to upgrade mystmd, rather than to pin a lecture theme release
+  ([#398](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/398))
+  ([#402](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/402)).
 - The server loaders use Node's built-in `fetch`, and `node-fetch` 2 is no
   longer a dependency, so builds and `myst start` no longer print Node's
   DEP0169 `url.parse()` warning. Node's `fetch` refuses some URLs node-fetch

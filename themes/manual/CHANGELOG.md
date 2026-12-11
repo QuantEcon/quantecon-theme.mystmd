@@ -8,6 +8,14 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
 
 ## [Unreleased]
 
+### Fixed
+
+- The release workflow published `manual-v0.1.0` as a GitHub pre-release: it
+  took the hyphen in the `manual-v` prefix for a pre-release part. That
+  release's flag was cleared by hand. A release is now a pre-release only when
+  its version in `package.json` has a pre-release part, such as `0.2.0-rc.1`
+  ([#402](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/402)).
+
 ## [0.1.0] - 2026-12-11
 
 > The first release of the manual theme, for manuals that readers follow step

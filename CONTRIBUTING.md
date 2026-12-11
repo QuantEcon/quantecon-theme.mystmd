@@ -626,9 +626,12 @@ runs it on every pull request, on the runner the release's `build` job uses.
 A version with a pre-release part (`4.0.0-rc.1`, so the tag `v4.0.0-rc.1`;
 `book-v0.2.0-rc.1`; `manual-v0.2.0-rc.1`) is released by the same steps: the
 release PR sets it in `package.json` and gives it a dated changelog heading,
-`## [4.0.0-rc.1] - YYYY-MM-DD`. Each workflow publishes a tag with a hyphen
-in it as a GitHub **pre-release**, never marked latest, so a site can pin the
+`## [4.0.0-rc.1] - YYYY-MM-DD`. Each workflow publishes such a version as a
+GitHub **pre-release**, never marked latest, so a site can pin the
 candidate's URL to test it while `/releases/latest` stays the last release.
+The workflow reads the pre-release part from the version in `package.json`
+(its version guard's `prerelease` output), not from the tag: every `book-v`
+and `manual-v` tag has a hyphen in its prefix.
 Leave the pinned URLs in `README.md` and `themes/lecture/template/README.md`
 (step 2) at the last full release: a candidate is for testing, and those
 examples are what consumers copy. The final release's PR moves the
