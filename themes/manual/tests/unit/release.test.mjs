@@ -13,12 +13,14 @@
 // (tests/release-workflow.mjs) fails a workflow that has drifted from it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { delimiter, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 // The YAML parser @quantecon/theme-common depends on.
 import { parse } from 'yaml';
-import { JOBS, PRERELEASE, SCRIPTS, readReleaseWorkflow } from '../release-workflow.mjs';
+import { JOBS, PRERELEASE, PRERELEASE_OUTPUT, SCRIPTS, readReleaseWorkflow } from '../release-workflow.mjs';
 
 const REPO = fileURLToPath(new URL('../../../../', import.meta.url));
 const read = (path) => readFileSync(join(REPO, path), 'utf8');
@@ -141,20 +143,73 @@ test('the release attaches the zip, takes the notes, and is not marked latest', 
   });
 });
 
-// A tag with a pre-release part (v4.0.0-rc.1) is a GitHub pre-release in
+// A version with a pre-release part (4.0.0-rc.1) is a GitHub pre-release in
 // every series, so a site can pin it for testing; only the lecture theme's
-// other releases are marked latest.
-test('each series publishes a hyphenated tag as a pre-release, and only the lecture theme marks latest', () => {
-  const latest = {
-    'release.yml': "${{ !contains(github.ref_name, '-') }}",
-    'release-book.yml': false,
-    'release-manual.yml': false,
-  };
-  for (const [name, makeLatest] of Object.entries(latest)) {
-    const publish = workflow(name).jobs.publish.steps.find((step) => step.uses?.startsWith('softprops/action-gh-release@'));
+// other releases are marked latest. The version guard decides, from
+// package.json's version, not the tag: every `book-v` and `manual-v` tag has
+// a hyphen in its series prefix.
+const RELEASES = {
+  'release.yml': { theme: 'LECTURE', prefix: 'v', latest: "${{ needs.build.outputs.prerelease == 'false' }}" },
+  'release-book.yml': { theme: 'BOOK', prefix: 'book-v', latest: false },
+  'release-manual.yml': { theme: 'MANUAL', prefix: 'manual-v', latest: false },
+};
+
+/** A workflow's version guard: the build job's step with the id `version`. */
+const versionGuard = (wf) => wf.jobs.build.steps.find((step) => step.id === 'version');
+
+test('each series takes pre-release from the version guard, and only the lecture theme marks latest', () => {
+  for (const [name, { latest }] of Object.entries(RELEASES)) {
+    const wf = workflow(name);
+    assert.match(versionGuard(wf)?.name ?? '', /^Verify tag matches themes\/\w+\/package\.json version$/, `${name}: no step with the id version`);
+    assert.deepEqual(wf.jobs.build.outputs, { prerelease: PRERELEASE_OUTPUT }, `${name}: the build job's outputs`);
+    assert.equal(wf.jobs.publish.needs, 'build', `${name}: the publish job's needs`);
+    const publish = wf.jobs.publish.steps.find((step) => step.uses?.startsWith('softprops/action-gh-release@'));
     assert.ok(publish, `${name}: no softprops/action-gh-release step`);
     assert.equal(publish.with.prerelease, PRERELEASE, `${name}: prerelease`);
-    assert.equal(publish.with.make_latest, makeLatest, `${name}: make_latest`);
+    assert.equal(publish.with.make_latest, latest, `${name}: make_latest`);
+  }
+});
+
+/**
+ * Runs workflow `name`'s version guard as GitHub runs it (`bash -e`, with the
+ * workflow's `env:`), for a push of `tag` with the theme's package.json at
+ * `version`, in a scratch directory. Returns what the step wrote to
+ * GITHUB_OUTPUT, or throws if the step fails.
+ */
+function runVersionGuard(name, version, tag) {
+  const wf = workflow(name);
+  const dir = mkdtempSync(join(tmpdir(), 'release-guard-'));
+  try {
+    const theme = join(dir, wf.env[RELEASES[name].theme]);
+    mkdirSync(theme, { recursive: true });
+    writeFileSync(join(theme, 'package.json'), JSON.stringify({ version }));
+    writeFileSync(join(dir, 'step.sh'), versionGuard(wf).run);
+    const output = join(dir, 'output');
+    writeFileSync(output, '');
+    execFileSync('bash', ['-e', 'step.sh'], {
+      cwd: dir,
+      env: {
+        PATH: [dirname(process.execPath), process.env.PATH].join(delimiter),
+        ...wf.env,
+        GITHUB_REF_NAME: tag,
+        GITHUB_OUTPUT: output,
+      },
+      stdio: 'pipe',
+    });
+    return readFileSync(output, 'utf8');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test('the version guard marks a version with a pre-release part, and only one, in every series', () => {
+  const versions = { '0.1.0': false, '3.2.1': false, '10.20.30': false, '0.2.0-rc.1': true, '4.0.0-beta': true };
+  for (const [name, { prefix }] of Object.entries(RELEASES)) {
+    for (const [version, prerelease] of Object.entries(versions)) {
+      const tag = `${prefix}${version}`;
+      assert.equal(runVersionGuard(name, version, tag), `prerelease=${prerelease}\n`, `${name}, ${tag}`);
+    }
+    assert.throws(() => runVersionGuard(name, '0.1.0', `${prefix}0.1.1`), /Command failed/, `${name} passed a wrong tag`);
   }
 });
 
@@ -279,8 +334,17 @@ const DRIFTS = [
   ['a release marked latest', /has with: /, (wf) => {
     wf.jobs.publish.steps[1].with.make_latest = true;
   }],
-  ['a pre-release tag published as a full release', /has with: /, (wf) => {
+  ['a pre-release version published as a full release', /has with: /, (wf) => {
     delete wf.jobs.publish.steps[1].with.prerelease;
+  }],
+  ['pre-release read from the tag, whose prefix has a hyphen', /has with: /, (wf) => {
+    wf.jobs.publish.steps[1].with.prerelease = "${{ contains(github.ref_name, '-') }}";
+  }],
+  ['the version guard without its id', /has the keys name, run, not name, id, run/, (wf) => {
+    delete stepOf(wf, SCRIPTS.verify).id;
+  }],
+  ['the build job without its prerelease output', /the build job has/, (wf) => {
+    delete wf.jobs.build.outputs;
   }],
   ['a third job', /the jobs are build, publish, notify/, (wf) => {
     wf.jobs.notify = { 'runs-on': 'ubuntu-latest', steps: [{ run: 'true' }] };

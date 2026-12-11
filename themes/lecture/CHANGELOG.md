@@ -230,8 +230,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   GitHub pre-release and is not marked latest, so a site can pin a release
   candidate's URL to test it while `/releases/latest` stays the last release.
   Every other `vX.Y.Z` release is marked latest, as before; the book and
-  manual themes' workflows publish their hyphenated tags the same way
-  ([#398](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/398)).
+  manual themes' workflows publish a pre-release version, such as
+  `book-v0.2.0-rc.1`, the same way. Each workflow reads the pre-release part
+  from the version in `package.json`, not from the tag, whose `book-` or
+  `manual-` prefix has a hyphen of its own
+  ([#398](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/398))
+  ([#402](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/402)).
 - The self-hosted KaTeX stylesheet and its fonts come from the shared package,
   `packages/common/katex.ts`, which now declares `katex` for every theme, so
   the lecture and book themes serve one version the same way. Nothing changes

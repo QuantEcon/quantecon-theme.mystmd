@@ -33,8 +33,16 @@ export const SCRIPTS = {
 /** Stands for a `run:` script the dry run runs: any text with no `${{ }}`. */
 const SCRIPT = Symbol('script');
 
-/** The publish step's `prerelease`: true for a tag with a pre-release part (a hyphen). */
-export const PRERELEASE = "${{ contains(github.ref_name, '-') }}";
+/**
+ * The build job's `prerelease` output, which the version guard (the step with
+ * the id `version`) writes: true when package.json's version has a
+ * pre-release part (0.2.0-rc.1). The version decides, not the tag, since
+ * every `manual-v` tag has a hyphen.
+ */
+export const PRERELEASE_OUTPUT = '${{ steps.version.outputs.prerelease }}';
+
+/** The publish step's `prerelease`: the build job's output, compared with a value. */
+export const PRERELEASE = "${{ needs.build.outputs.prerelease == 'true' }}";
 
 /**
  * Each job's settings and steps, in order. A step must have exactly the keys
@@ -49,12 +57,13 @@ export const JOBS = {
       'runs-on': 'ubuntu-latest',
       'timeout-minutes': 30,
       permissions: { contents: 'read' },
+      outputs: { prerelease: PRERELEASE_OUTPUT },
     },
     steps: [
       { uses: 'actions/checkout', with: { 'fetch-depth': 0, 'persist-credentials': false } },
       { uses: 'actions/setup-node', with: { 'node-version': 24, cache: 'npm' } },
       { name: SCRIPTS['on-main'], run: SCRIPT },
-      { name: SCRIPTS.verify, run: SCRIPT },
+      { name: SCRIPTS.verify, id: 'version', run: SCRIPT },
       { name: SCRIPTS.notes, run: SCRIPT },
       { run: 'npm ci' },
       { run: 'npm run compile' },

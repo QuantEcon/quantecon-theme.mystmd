@@ -63,6 +63,10 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+    # Whether the version has a pre-release part, from the version guard,
+    # for the publish job.
+    outputs:
+      prerelease: ${{ steps.version.outputs.prerelease }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -84,12 +88,20 @@ jobs:
           fi
 
       - name: Verify tag matches themes/manual/package.json version
+        id: version
         run: |
           VERSION=$(node -p "require('./$MANUAL/package.json').version")
           if [ "manual-v$VERSION" != "$GITHUB_REF_NAME" ]; then
             echo "::error::Tag $GITHUB_REF_NAME does not match $MANUAL/package.json version manual-v$VERSION — bump the version (see CONTRIBUTING.md \"Releasing the manual theme\") and re-tag."
             exit 1
           fi
+          # A version with a pre-release part (0.2.0-rc.1) is published as a
+          # pre-release. The version decides, not the tag: every
+          # `book-v` and `manual-v` tag has a hyphen in its series prefix.
+          case "$VERSION" in
+            *-*) echo 'prerelease=true' >> "$GITHUB_OUTPUT" ;;
+            *) echo 'prerelease=false' >> "$GITHUB_OUTPUT" ;;
+          esac
 
       - name: Extract release notes from themes/manual/CHANGELOG.md
         run: |
@@ -179,8 +191,9 @@ jobs:
         with:
           body_path: release-notes.md
           files: ${{ env.ASSET }}.zip
-          # A version with a pre-release part (a hyphen: manual-v0.2.0-rc.1) is
-          # published as a pre-release. No release of this theme is marked
-          # latest: /releases/latest stays the lecture theme's.
-          prerelease: ${{ contains(github.ref_name, '-') }}
+          # A version with a pre-release part (0.2.0-rc.1, the build job's
+          # `prerelease` output) is published as a pre-release. No release
+          # of this theme is marked latest: that belongs to the lecture
+          # theme's series.
+          prerelease: ${{ needs.build.outputs.prerelease == 'true' }}
           make_latest: false
