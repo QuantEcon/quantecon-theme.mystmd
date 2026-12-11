@@ -60,6 +60,8 @@ export const BLOCK_COLOURS = {
   kbd: { text: 'fg', background: 'surface', border: 'rule' },
   /** A block quote: its text, and the rule at its start. */
   quote: { text: 'muted', background: 'bg', border: 'rule' },
+  /** An `{epigraph}`'s attribution, under its quotation, which is drawn as a block quote. */
+  attribution: { text: 'muted', background: 'bg' },
   /** A thematic break. */
   break: { background: 'bg', border: 'rule' },
 } satisfies Record<string, BlockColours>;

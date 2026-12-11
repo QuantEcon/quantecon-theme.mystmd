@@ -54,6 +54,22 @@ directory the same script names run that theme's own version.
 | `npm run format -w themes/lecture` | Format code with Prettier |
 | `npm run clean -w themes/lecture` | Remove build artifacts |
 
+The manual theme (`themes/manual`) has its own `compile`, `test:unit`,
+`test:smoke` and `test:e2e` scripts. The last two serve its fixture manual
+with the bundle `make build-manual` assembles, so they need `myst` on `PATH`
+and `THEME_TEMPLATE` pointing at that bundle:
+
+```bash
+make build-manual
+npm run test:unit -w themes/manual
+export THEME_TEMPLATE="$PWD/.deploy/quantecon-theme-manual"
+npm run test:smoke -w themes/manual
+npm run test:e2e -w themes/manual
+```
+
+The manual theme's [README](./themes/manual/README.md#development) says what
+each suite covers.
+
 ### TypeScript versions
 
 The workspaces are type-checked with TypeScript 7, but the root `node_modules`
@@ -111,6 +127,12 @@ themes/
     template.yml     #   declared site options
     CHANGELOG.md     #   the lecture theme's release notes (vX.Y.Z tags)
     tests/           #   unit, plugin and Playwright (visual, FOUC, static) suites
+  manual/            # @quantecon/manual-theme — ships as quantecon-theme-manual.zip (manual-v* tags)
+    app/             #   React Router app: the page shell, the element renderers, diagrams
+    styles/          #   tokens.css (the design tokens), the self-hosted fonts, a stylesheet per element
+    public/fonts/    #   the fonts' OFL licences
+    template/, template.yml, CHANGELOG.md, README.md
+    tests/           #   unit, smoke and Playwright suites, and the fixture manual (tests/fixture)
 ```
 
 ### The package boundary
@@ -365,8 +387,9 @@ ones locally with `npm run test:visual:update`. Playwright is the only gate.
 `myst build --html`. That is the export path a live `myst start` never
 exercises, so the preview catches static-build defects the Playwright suite
 cannot. It deploys to the `gh-pages` branch under `pr-preview/pr-<n>/`,
-sticky-comments the link, and tears the directory down when the PR closes. It
-needs no org secrets, only `GITHUB_TOKEN`.
+sticky-comments the link, and tears the directory down when the PR closes.
+Deploying needs only `GITHUB_TOKEN`; `MANUAL_READ_TOKEN` is passed to the
+"Fetch the operations manual" job alone (see below).
 
 The content repo is still a legacy Jupyter Book, so the workflow's `myst init`
 step doubles as a migration-readiness check: if the Jupyter Book upgrade breaks
@@ -383,6 +406,44 @@ cover image yet, so the preview adds a contents page, and the hero image of
 the book's public site (networks.quantecon.org) as the project thumbnail,
 which the cover draws on its book. A shared change that breaks either theme's
 static build fails the preview.
+
+The run also builds the manual theme on the operations manual
+(`QuantEcon/manual`) and publishes it at `pr-preview/pr-<n>/manual/`. The
+manual is a Jupyter Book too, converted by `myst init`, and is built with the
+pinned mystmd. It is built from the manual's default branch, so every theme
+pull request previews that branch publicly, as the manual's owner has decided.
+
+The manual's repository is private, so a job of its own, "Fetch the operations
+manual" (`manual-source`), reads it. That job gives `GITHUB_TOKEN` no
+permissions (`permissions: {}`) and runs nothing from this repository: it
+checks the manual out with the `MANUAL_READ_TOKEN` secret, a token that can
+only read that repository, with `persist-credentials: false`, and uploads the
+book's folder as an artifact. The preview job downloads the artifact and
+builds it. A third job, "Delete the fetched manual" (`manual-source-cleanup`),
+deletes the artifact when the run ends, however it ended; the artifact's
+one-day retention is the fallback if the deletion fails. So "Re-run failed
+jobs" on the preview job alone finds no artifact and reports the manual as not
+fetched: re-run all jobs instead.
+
+A run without the secret, such as Dependabot's, skips the manual with a
+notice, and the sticky comment says so. A manual that fails to fetch or build
+does not hold back the other two previews, and the comment says whether it
+failed while fetching, converting, building or staging the manual. On a pull
+request that changes what the manual preview is built from (`themes/manual`,
+`packages/common`, `patches/`, `preview.yml`, the mystmd pin in
+`.github/mystmd/`, the `Makefile` or the root package files), in a run with
+the secret, a check after the deploy then fails
+the job unless the manual's home page and the first page of each of its
+contents groups are staged as pages of the manual theme. It warns, without
+failing, if GitHub Pages has not served those pages within about three
+minutes: a Pages deployment can be slow, or be cancelled by the next push to
+`gh-pages`.
+
+**The manual theme's tests.** The `manual` job in `ci.yml` ("Manual theme")
+runs the manual theme's unit tests, then installs the pinned mystmd, builds
+the theme with `make build-manual`, and runs its smoke check and its
+Playwright tests on the fixture manual. A pull request that breaks the manual
+theme's build or its tests fails it.
 
 **The mystmd version.** `ci.yml`, `preview.yml` and `update-snapshots.yml`
 install the mystmd CLI at the version in `.github/mystmd/package.json`, so a
