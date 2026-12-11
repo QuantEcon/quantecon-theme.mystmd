@@ -28,6 +28,13 @@ name: Release (manual theme)
 #   - themes/manual/CHANGELOG.md must have a `## [X.Y.Z] - YYYY-MM-DD`
 #     section, which becomes the release notes
 #
+# These guards, like the two-job split, live in this file, and a tag runs
+# this file as it is at the commit the tag names, so a tagged commit that
+# edits this file runs its own edit. The control that does not depend on the
+# tagged tree is the repository's "Release tags" ruleset (#388): only
+# maintainers can create, update or delete a `v*`, `book-v*`, `manual-v*` or
+# `pre-slimdown-*` tag (CONTRIBUTING.md, "What the `main` check covers").
+#
 # The release is never marked "latest": that badge, and
 # /releases/latest, stay with the lecture theme's series.
 #
