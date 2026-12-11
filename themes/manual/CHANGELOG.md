@@ -8,7 +8,7 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
 
 ## [Unreleased]
 
-## [0.1.0] - unreleased
+## [0.1.0] - 2026-12-11
 
 > The first release of the manual theme, for manuals that readers follow step
 > by step. It runs on React Router 8 and Vite with `@myst-theme/*` 2.1.1, as
@@ -74,3 +74,6 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
 - The theme's README: using the theme, its site options, an example of each
   element, its design tokens, and its accessibility
   ([#360](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/360)).
+
+[Unreleased]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/manual-v0.1.0...HEAD
+[0.1.0]: https://github.com/QuantEcon/quantecon-theme.mystmd/releases/tag/manual-v0.1.0
