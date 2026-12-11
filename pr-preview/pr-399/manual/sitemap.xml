@@ -1,139 +1,139 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<?xml-stylesheet type="text/xsl" href="http://pre.render/sitemap_style.xsl" ?>
+<?xml-stylesheet type="text/xsl" href="http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/sitemap_style.xsl" ?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>http://pre.render</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/</loc>
   </url>
   <url>
-    <loc>http://pre.render/styleguide/writing</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/styleguide/writing/</loc>
   </url>
   <url>
-    <loc>http://pre.render/styleguide/code</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/styleguide/code/</loc>
   </url>
   <url>
-    <loc>http://pre.render/styleguide/jax</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/styleguide/jax/</loc>
   </url>
   <url>
-    <loc>http://pre.render/styleguide/figures</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/styleguide/figures/</loc>
   </url>
   <url>
-    <loc>http://pre.render/styleguide/math</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/styleguide/math/</loc>
   </url>
   <url>
-    <loc>http://pre.render/styleguide/admonitions</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/styleguide/admonitions/</loc>
   </url>
   <url>
-    <loc>http://pre.render/styleguide/doclinks</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/styleguide/doclinks/</loc>
   </url>
   <url>
-    <loc>http://pre.render/styleguide/references</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/styleguide/references/</loc>
   </url>
   <url>
-    <loc>http://pre.render/styleguide/datasets</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/styleguide/datasets/</loc>
   </url>
   <url>
-    <loc>http://pre.render/styleguide/gen-index</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/styleguide/gen-index/</loc>
   </url>
   <url>
-    <loc>http://pre.render/team/pull-request</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/team/pull-request/</loc>
   </url>
   <url>
-    <loc>http://pre.render/team/tags</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/team/tags/</loc>
   </url>
   <url>
-    <loc>http://pre.render/team/translation</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/team/translation/</loc>
   </url>
   <url>
-    <loc>http://pre.render/team/glossary-english-chinese</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/team/glossary-english-chinese/</loc>
   </url>
   <url>
-    <loc>http://pre.render/operations/contractors</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/operations/contractors/</loc>
   </url>
   <url>
-    <loc>http://pre.render/operations/numfocus</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/operations/numfocus/</loc>
   </url>
   <url>
-    <loc>http://pre.render/operations/qeps</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/operations/qeps/</loc>
   </url>
   <url>
-    <loc>http://pre.render/build/locally</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/build/locally/</loc>
   </url>
   <url>
-    <loc>http://pre.render/writing/notebooks</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/writing/notebooks/</loc>
   </url>
   <url>
-    <loc>http://pre.render/writing/myst</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/writing/myst/</loc>
   </url>
   <url>
-    <loc>http://pre.render/writing/converting</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/writing/converting/</loc>
   </url>
   <url>
-    <loc>http://pre.render/writing/jupyterlab-myst</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/writing/jupyterlab-myst/</loc>
   </url>
   <url>
-    <loc>http://pre.render/writing/new-repo</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/writing/new-repo/</loc>
   </url>
   <url>
-    <loc>http://pre.render/styleguide/repos</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/styleguide/repos/</loc>
   </url>
   <url>
-    <loc>http://pre.render/workflows/git</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/workflows/git/</loc>
   </url>
   <url>
-    <loc>http://pre.render/workflows/tailnet</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/workflows/tailnet/</loc>
   </url>
   <url>
-    <loc>http://pre.render/workflows/server</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/workflows/server/</loc>
   </url>
   <url>
-    <loc>http://pre.render/publish/publishing</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/publish/publishing/</loc>
   </url>
   <url>
-    <loc>http://pre.render/config/repo</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/config/repo/</loc>
   </url>
   <url>
-    <loc>http://pre.render/config/publishing</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/config/publishing/</loc>
   </url>
   <url>
-    <loc>http://pre.render/tools/templates</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/tools/templates/</loc>
   </url>
   <url>
-    <loc>http://pre.render/tools/themes</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/tools/themes/</loc>
   </url>
   <url>
-    <loc>http://pre.render/tools/development</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/tools/development/</loc>
   </url>
   <url>
-    <loc>http://pre.render/tools/playwright</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/tools/playwright/</loc>
   </url>
   <url>
-    <loc>http://pre.render/tools/software</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/tools/software/</loc>
   </url>
   <url>
-    <loc>http://pre.render/tools/gpu</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/tools/gpu/</loc>
   </url>
   <url>
-    <loc>http://pre.render/tools/github-actions</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/tools/github-actions/</loc>
   </url>
   <url>
-    <loc>http://pre.render/tools/reports</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/tools/reports/</loc>
   </url>
   <url>
-    <loc>http://pre.render/tools/backups</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/tools/backups/</loc>
   </url>
   <url>
-    <loc>http://pre.render/stats/lectures</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/stats/lectures/</loc>
   </url>
   <url>
-    <loc>http://pre.render/stats/dashboards</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/stats/dashboards/</loc>
   </url>
   <url>
-    <loc>http://pre.render/tools/stats</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/tools/stats/</loc>
   </url>
   <url>
-    <loc>http://pre.render/status</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/status/</loc>
   </url>
   <url>
-    <loc>http://pre.render/demo/myst-demo-jupytext</loc>
+    <loc>http://pre.render/quantecon-theme.mystmd/pr-preview/pr-399/manual/demo/myst-demo-jupytext/</loc>
   </url>
 </urlset>
