@@ -125,6 +125,7 @@ the theme's own.
 | ------ | ----- | ------- | ------------ |
 | `default_color_scheme` | `light`, `dark` or `system`, in any case | `light` | The colour scheme a reader sees until they choose one with the toggle. `system` follows the reader's operating system, and any other value is read as `light`. A reader's own choice is saved in their browser and wins. |
 | `noindex` | a list of site paths, or one path | none | Keeps the pages at and below those paths out of search engines. With `/` listed, the header shows an "In development" chip too ([A section in development](#a-section-in-development)). |
+| `site_url` | the manual's public URL, such as `https://manual.quantecon.org` | none | Names the pages in `sitemap.xml`, and the sitemap in `robots.txt`: its origin, then the base URL the site is built for, each page in the trailing-slash form. Without it both files name the host that rendered them, which for `myst build --html` is a placeholder, `http://pre.render`. The lecture and book themes read it the same way ([#341]). |
 | `favicon` | a file, relative to `myst.yml` | MyST's favicon | Served as `favicon.ico` at the site's root, under its base URL if it has one, and linked from every page. |
 | `analytics_google` | a Google Analytics key | none | Adds Google Analytics to every page. |
 | `analytics_plausible` | a Plausible domain | none | Adds Plausible Analytics to every page. |
@@ -661,8 +662,9 @@ it needs is in: "Auto" in the toggle, the maths fonts and syntax colours.
   formula is shown twice, as MathML and as KaTeX's HTML. It will take
   self-hosted KaTeX from the shared helper ([#372]), as a step of its own once
   that is in ([#329], [#338]).
-- **Syntax colours.** Code is drawn in one colour until the shared code palette
-  ([#330]) lands; the theme then takes it ([#351]).
+- **Syntax colours.** Code is drawn in one colour. The shared code palette
+  ([#330]) is in the shared package; the theme takes it in a step of its own
+  ([#351]).
 - **A minimum width for a table's columns.** In a table that scrolls on a
   phone, the text columns narrow to their longest word ([#351]).
 - **Exercise, solution and proof blocks** in the callouts' style: they keep
@@ -680,9 +682,6 @@ it needs is in: "Auto" in the toggle, the maths fonts and syntax colours.
   `project:` in `myst.yml`. The contents, the previous and next links and the
   header's name come from the site's first project, so a `myst.yml` with
   several projects shows only the first ([#334]).
-- **Base URLs in `sitemap.xml`.** Its entries carry none, and a static export
-  names `http://pre.render` as the host, as the other themes' sitemaps do
-  until [#341] lands ([#359]).
 
 ## Design tokens
 
@@ -845,7 +844,6 @@ at `pr-preview/pr-<n>/manual/`.
 [#351]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/351
 [#354]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/354
 [#356]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/356
-[#359]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/359
 [#330]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/330
 [#341]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/341
 [#372]: https://github.com/QuantEcon/quantecon-theme.mystmd/issues/372
