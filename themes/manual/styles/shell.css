@@ -16,7 +16,7 @@
      below 480px    the brand hides "QuantEcon", and the menu button and
                     the toggle their words, on screen only, which leaves
                     room for the manual's name beside the search button at
-                    360px
+                    390px (tests/e2e/shell.spec.ts)
    ============================================================ */
 
 /* ---------- skip link ---------- */
