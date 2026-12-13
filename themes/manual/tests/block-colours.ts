@@ -71,10 +71,13 @@ export type CodeToken = {
   /** What the token is drawn in. */
   text: string;
   /**
-   * Set where the shared code palette sets the kind bold: the weight of the
-   * kind's span, and of every token inside it.
+   * The weight of the kind's span, and of every token inside it: set where
+   * the shared code palette sets the kind bold, and for built-ins, so that
+   * keyword green stands apart from amber numbers by weight too.
    */
   weight?: 500;
+  /** The style of the kind's span, and of every token inside it: comments are italic. */
+  style?: 'italic';
 };
 
 /**
@@ -84,7 +87,7 @@ export type CodeToken = {
  * it is drawn in. Any other kind is drawn as the code is, in `code.text`.
  * Every token's span carries the classes of the kinds around it before its
  * own, so it takes the colour of the last of its classes listed here, and
- * the weight of any of them that sets one.
+ * the weight and style of any of them that sets one.
  *
  * tests/unit/code-tokens.test.mjs checks styles/blocks.css against this
  * map, the order of its rules included; tests/unit/contrast.test.mjs checks
@@ -93,8 +96,8 @@ export type CodeToken = {
  * same map, in both colour modes.
  */
 export const CODE_TOKENS = {
-  comment: { text: 'muted' },
-  quote: { text: 'muted' },
+  comment: { text: 'muted', style: 'italic' },
+  quote: { text: 'muted', style: 'italic' },
   /** Decorators, the `>>>` prompt, a shebang. */
   meta: { text: 'muted', weight: 500 },
   tag: { text: 'accent-strong', weight: 500 },
@@ -108,7 +111,7 @@ export const CODE_TOKENS = {
   subst: { text: 'fg' },
   keyword: { text: 'code-keyword', weight: 500 },
   literal: { text: 'code-keyword', weight: 500 },
-  built_in: { text: 'code-keyword' },
+  built_in: { text: 'code-keyword', weight: 500 },
   addition: { text: 'code-keyword' },
   number: { text: 'caution' },
   symbol: { text: 'caution' },

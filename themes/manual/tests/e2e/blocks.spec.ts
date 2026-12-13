@@ -421,15 +421,17 @@ for (const { scheme, site } of SCHEMES) {
       );
       // A span carries the classes of the kinds around it before its own: it
       // takes the colour of the last one the palette colours, else the
-      // code's own, and 500 where any of them is set bold.
+      // code's own, 500 where any of them is set in 500, and italic where
+      // any of them is italic.
       for (const { kinds, text, look } of spans) {
         const listed = kinds.filter((k) => k in CODE);
         const own = listed.at(-1);
         const weight = listed.some((k) => CODE[k].weight) ? '500' : '400';
+        const style = listed.some((k) => CODE[k].style) ? 'italic' : 'normal';
         expect(look, `${kinds.join(' ')} "${text}"`).toEqual([
           t[own ? CODE[own].text : BLOCK_COLOURS.code.text],
           weight,
-          'normal',
+          style,
         ]);
       }
       // The kinds the fixture's Python and shell blocks show.

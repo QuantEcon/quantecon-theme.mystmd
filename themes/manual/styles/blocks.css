@@ -237,6 +237,13 @@
    the code background and on an emphasised line (CODE_TOKENS in
    tests/block-colours.ts). Where the palette sets a kind bold, it is set in
    500, the heavier of the two IBM Plex Mono weights the theme ships.
+   Built-ins are too, so that keywords, literals and built-ins stand apart
+   from numbers by weight as well as colour: under red-green colour
+   blindness the keyword green and the amber look alike. Comments are
+   italic, to stand apart from strings and from the line numbers, which
+   share their grey. The theme ships no italic Plex Mono, so the browser
+   slants the upright face (`font-synthesis` is left at its default, which
+   allows it). A diff's lines keep their colours, and their + and - marks.
 
    Order matters. The highlighter flattens its tree: each token's span
    carries the classes of the kinds around it before its own, each once
@@ -257,6 +264,7 @@
 .qm-code .myst-code-body .hljs-comment,
 .qm-code .myst-code-body .hljs-quote {
   color: var(--qm-muted);
+  font-style: italic;
 }
 /* Decorators, the `>>>` prompt, a shebang. */
 .qm-code .myst-code-body .hljs-meta {
@@ -285,11 +293,11 @@
 }
 /* The tokens inside them. */
 .qm-code .myst-code-body .hljs-keyword,
-.qm-code .myst-code-body .hljs-literal {
+.qm-code .myst-code-body .hljs-literal,
+.qm-code .myst-code-body .hljs-built_in {
   color: var(--qm-code-keyword);
   font-weight: 500;
 }
-.qm-code .myst-code-body .hljs-built_in,
 .qm-code .myst-code-body .hljs-addition {
   color: var(--qm-code-keyword);
 }

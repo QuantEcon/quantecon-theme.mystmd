@@ -410,6 +410,13 @@ class names in `--qm-accent-strong`, and comments and decorators in
 Each colour is 4.5:1 or more on the code background and on an emphasised
 line, in both modes.
 
+Weight and style keep tokens apart where colour alone would not. Keywords,
+literals and built-ins are in the 500 weight, so they stand apart from
+numbers for a reader who cannot tell the green from the amber. Comments are
+italic, so they stand apart from strings and from the line numbers, which
+share their grey. The theme ships no italic Plex Mono, so the browser slants
+the upright face. A diff's added and removed lines keep their `+` and `-`.
+
 Inline code has a border and the code background, and a long path in it
 breaks onto the next line rather than widen the page. Inside a link it takes
 the link's colour.

@@ -3,7 +3,7 @@
 // read:
 //
 // - the stylesheet colours exactly the kinds the map lists, each in the
-//   map's token and weight;
+//   map's token, weight and style;
 // - the cascade gives each token its own kind's colour. The highlighter
 //   flattens its tree: a token's span carries the classes of the kinds
 //   around it, ancestors first, each once (react-syntax-highlighter's
@@ -34,27 +34,29 @@ const RULES = [...plain('blocks.css').matchAll(/([^{}]+)\{([^}]*)\}/g)].flatMap(
       kinds,
       colour: /(?:^|;)\s*color:\s*var\(--qm-([\w-]+)\)/.exec(body)?.[1],
       weight: Number(/font-weight:\s*(\d+)/.exec(body)?.[1]) || undefined,
+      style: /font-style:\s*([\w-]+)/.exec(body)?.[1],
     },
   ];
 });
 
 /** What a span with these classes is drawn in, as the cascade decides it. */
 function drawn(kinds) {
-  let look = { colour: BLOCK_COLOURS.code.text, weight: 400 };
+  let look = { colour: BLOCK_COLOURS.code.text, weight: 400, style: 'normal' };
   for (const rule of RULES) {
     if (!rule.kinds.some((k) => kinds.includes(k))) continue;
-    look = { colour: rule.colour ?? look.colour, weight: rule.weight ?? look.weight };
+    look = { colour: rule.colour ?? look.colour, weight: rule.weight ?? look.weight, style: rule.style ?? look.style };
   }
   return look;
 }
 
-/** What it should be: the last listed kind's colour, and 500 where any listed kind is bold. */
+/** What it should be: the last listed kind's colour, and the weight and style any listed kind sets. */
 function expected(kinds) {
   const listed = kinds.filter((k) => k in CODE_TOKENS);
   const own = listed.at(-1);
   return {
     colour: own ? CODE_TOKENS[own].text : BLOCK_COLOURS.code.text,
     weight: listed.some((k) => CODE_TOKENS[k].weight) ? 500 : 400,
+    style: listed.some((k) => CODE_TOKENS[k].style) ? 'italic' : 'normal',
   };
 }
 
@@ -81,8 +83,9 @@ test('no other rule in styles/ names a token class, so the order of the rules ab
 });
 
 for (const [kind, token] of Object.entries(CODE_TOKENS)) {
-  test(`hljs-${kind} is drawn in --qm-${token.text}, weight ${token.weight ?? 400}`, () => {
-    assert.deepEqual(drawn([kind]), { colour: token.text, weight: token.weight ?? 400 });
+  const look = { colour: token.text, weight: token.weight ?? 400, style: token.style ?? 'normal' };
+  test(`hljs-${kind} is drawn in --qm-${look.colour}, weight ${look.weight}, ${look.style}`, () => {
+    assert.deepEqual(drawn([kind]), look);
   });
 }
 

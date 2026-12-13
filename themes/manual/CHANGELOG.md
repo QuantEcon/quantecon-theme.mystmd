@@ -18,7 +18,9 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
   and class names in `--qm-accent-strong`, and comments in `--qm-muted`. Two
   tokens are new, `--qm-code-keyword` and `--qm-code-string`. Each colour is
   4.5:1 or more on the code background and on an emphasised line, in both
-  modes ([#409](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/409)).
+  modes. Keywords, literals and built-ins are in the 500 weight and comments
+  are italic, so they stand apart from numbers and strings without relying
+  on colour ([#409](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/409)).
 
 ### Fixed
 
