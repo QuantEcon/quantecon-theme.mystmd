@@ -190,9 +190,10 @@ the settings above.
 - **Where.** The logo is pinned to the foot of the contents. From 900px wide
   the contents are as tall as the window below the header, and the logo sits
   at their foot on every page, so it is in sight without scrolling; when the
-  list is longer than the window it scrolls above the logo, behind it. Below
-  900px the logo is at the foot of the drawer, and without scripts it follows
-  the contents, under the text.
+  list is longer than the window it scrolls above the logo, behind it, and an
+  entry the keyboard moves to is scrolled clear of the logo, focus ring and
+  all. Below 900px the logo is at the foot of the drawer, and without scripts
+  it follows the contents, under the text.
 - **Dark scheme.** With `logo_dark` the dark scheme shows that file and the
   light scheme `logo`; without it, `logo` is shown in both, so choose one that
   reads on both backgrounds or set `logo_dark`. Without scripts the light
@@ -865,7 +866,8 @@ The faces, type steps and measures are the same in both modes:
 - **Keyboard.** A skip link to the text comes first. Focus shows the accent
   ring. The contents drawer closes on Escape and gives focus back to its
   button. A table, code block or diagram that scrolls is a named region in the
-  tab order.
+  tab order. A site's logo at the foot of the contents never hides the entry
+  with focus (WCAG 2.4.11): the contents scroll it clear of the logo.
 - **Screen readers.** A callout's label is real text. A step list and the
   start-here cards are lists, with each item's place in them, in WebKit too.
   A link that opens a new tab says so in its name: a toc `url:` entry, the

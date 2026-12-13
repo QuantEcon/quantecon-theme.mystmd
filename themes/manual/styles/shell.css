@@ -374,11 +374,18 @@
    foot of the drawer, and without scripts after the contents, under the
    text. The rail's own space below the list becomes the space above the
    logo's rule. The logo is 28px tall, a little more than the footer's
-   credit, and no wider than the rail. */
+   credit, and no wider than the rail.
+
+   Focus is never hidden under the logo (WCAG 2.4.11). The rail's scroll
+   padding keeps clear of the logo's band (its rule, its padding and the
+   image) and of the rail's top, with room for the focus ring, so an entry
+   the keyboard moves to is scrolled into the part of the rail nothing
+   covers. */
 .qm-rail.qm-rail--logo {
   display: flex;
   flex-direction: column;
   padding-bottom: 0;
+  scroll-padding-block: 0.5rem calc(1px + 1rem + 28px + 1.5rem + env(safe-area-inset-bottom, 0px) + 0.5rem);
 }
 .qm-rail--logo > * {
   flex: none;

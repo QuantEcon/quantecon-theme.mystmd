@@ -130,6 +130,66 @@ test.describe('the logo at the foot of the contents', () => {
       expect(last.y + last.height).toBeLessThanOrEqual((await foot(page).boundingBox())!.y);
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
     });
+
+    test('in a short window, keyboard focus in the contents is never hidden under the logo, forwards or back', async ({
+      page,
+    }) => {
+      // WCAG 2.4.11: the rail scrolls each entry the keyboard moves to, with
+      // its focus ring, clear of the logo's band, and of the rail's top.
+      await page.setViewportSize({ width: 1280, height: 420 });
+      await open(page, `${SITE}/`);
+      const nav = rail(page);
+      const [height, scrollHeight] = await nav.evaluate((el) => [el.clientHeight, el.scrollHeight]);
+      expect(scrollHeight, 'the contents are taller than the rail').toBeGreaterThan(height);
+      /** Where focus is, and its box with its focus ring, against the logo's band and the rail's top. */
+      const focused = () =>
+        page.evaluate(() => {
+          const el = document.activeElement as HTMLElement;
+          const nav = document.querySelector('.qm-rail')!;
+          const band = nav.querySelector('.qm-rail__logo')!;
+          const style = getComputedStyle(el);
+          const ring = style.outlineStyle === 'none' ? 0 : parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+          const box = el.getBoundingClientRect();
+          return {
+            where: band.contains(el) ? 'logo' : nav.contains(el) ? 'contents' : 'elsewhere',
+            name: (el.textContent ?? '').trim(),
+            top: box.top - ring,
+            bottom: box.bottom + ring,
+            railTop: nav.getBoundingClientRect().top,
+            bandTop: band.getBoundingClientRect().top,
+          };
+        });
+      type Focus = Awaited<ReturnType<typeof focused>>;
+      const expectClear = (f: Focus, key: string) => {
+        expect(f.where, `${key} to ${f.name}`).toBe('contents');
+        expect(f.bottom, `${key} to ${f.name}: the foot of its ring, against the logo's band`).toBeLessThanOrEqual(
+          f.bandTop,
+        );
+        expect(f.top, `${key} to ${f.name}: the top of its ring, against the rail's`).toBeGreaterThanOrEqual(f.railTop);
+      };
+
+      // Forwards, from the first entry to the logo's link.
+      await nav.getByRole('link', { name: 'Welcome', exact: true }).focus();
+      const passed: string[] = [];
+      for (let i = 0; i < 40 && (await focused()).where !== 'logo'; i++) {
+        const f = await focused();
+        expectClear(f, 'Tab');
+        passed.push(f.name);
+        await page.keyboard.press('Tab');
+      }
+      expect((await focused()).where).toBe('logo');
+      expect(passed).toContain('Cards');
+      expect(await nav.evaluate((el) => el.scrollTop), 'the rail scrolled to the last entries').toBeGreaterThan(0);
+
+      // And back, from the logo to the first entry.
+      for (let i = 0; i < 40; i++) {
+        await page.keyboard.press('Shift+Tab');
+        const f = await focused();
+        expectClear(f, 'Shift+Tab');
+        if (f.name === 'Welcome') break;
+      }
+      expect((await focused()).name).toBe('Welcome');
+    });
   });
 
   test('in the dark scheme, the dark logo; in the light, the logo', async ({ page }) => {
