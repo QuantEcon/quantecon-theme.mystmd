@@ -71,7 +71,9 @@ export function holdsText(cell: BlockNode): boolean {
   return letters(cell) > 10;
 }
 
-const WIDE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
+// By Script_Extensions, so the long-vowel mark ー, which hiragana and
+// katakana share, counts as wide.
+const WIDE = /[\p{scx=Han}\p{scx=Hiragana}\p{scx=Katakana}\p{scx=Hangul}]/u;
 
 /**
  * The letters in a node's text, a wide character counting as two. Inline

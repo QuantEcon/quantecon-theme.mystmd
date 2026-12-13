@@ -90,6 +90,8 @@ test('a word or two of up to ten letters is a short value', () => {
 
 test('digits and punctuation are not letters, so numbers and dates are short values', () => {
   assert.equal(holdsText(cell('1,234,567.89')), false);
+  // More than ten digits: they would count if digits were letters.
+  assert.equal(holdsText(cell('1,234,567,890.12')), false);
   assert.equal(holdsText(cell('2026-12-13')), false);
   assert.equal(holdsText(cell('10 MB')), false);
 });
@@ -105,6 +107,9 @@ test('code, keys and maths count for nothing', () => {
 
 test('a Chinese, Japanese or Korean character counts as two letters', () => {
   assert.equal(holdsText(cell('レビューを読む')), true);
+  // The long-vowel mark ー is shared by hiragana and katakana, and is as
+  // wide: six characters, twelve letters.
+  assert.equal(holdsText(cell('スーパーマン')), true);
   assert.equal(holdsText(cell('翻訳の確認')), false);
   assert.equal(holdsText(cell('검토 요청입니다')), true);
 });

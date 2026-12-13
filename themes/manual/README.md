@@ -368,15 +368,18 @@ A table with a title has its caption above the frame:
 ```
 ````
 
-On a phone, below 600px wide, a column of text keeps at least 10em, its
+On a phone, below 600px wide, a column of text keeps at least 9em, its
 padding included, rather than narrowing to its longest word. A table with
-three such columns, as in the list table above, scrolls in its frame; two
-still sit side by side from a 340px window. A column of numbers, dates, keys,
-code or a word or two keeps its own width, as the code column of the first
-table does. A cell counts as text when it has more than ten letters outside
-its code, keys and maths, a Chinese, Japanese or Korean character counting as
+three such columns, as in the list table above, scrolls in its frame on any
+phone. Two still sit side by side in the text from a 308px window, and inside
+a step, a callout or a card from 354px. A column of numbers, dates, keys, code
+or a word or two keeps its own width, as the code column of the first table
+does. A cell counts as text when it has more than ten letters outside its
+code, keys and maths, a Chinese, Japanese or Korean character counting as
 two. From 600px wide there is no minimum: a column of code can take much of
-the width there, and a minimum would make a table that fits scroll.
+the width there, and a minimum would make a table that fits scroll. So from
+600px a wide table can again narrow its text columns towards their longest
+word.
 
 ### Definition lists
 
@@ -701,7 +704,7 @@ text and headings and the measures in the second table below. No other
 stylesheet writes a colour or a font stack of its own. Smaller sizes (labels,
 the eyebrow, a diagram's text), the home page's title and the layout's widths
 (the 1440px page, the rail and outline columns, the home page's 46rem header,
-a diagram's 600px minimum, a table's 10em text columns) are set in the
+a diagram's 600px minimum, a table's 9em text columns) are set in the
 stylesheet that draws them. The light values are on `:root` and the dark ones
 on `:root.dark`, the class the shared `Document` puts on `<html>` before the
 first paint. With no class, as with scripts off, the light values apply.

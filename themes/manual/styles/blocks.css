@@ -145,18 +145,23 @@
    room: with three or more, it narrows each one towards its longest word, a
    tall stack of single words, and the table barely scrolls. Here a cell
    that holds text (`qm-cell--text`, from the cell renderer in
-   app/renderers.tsx) is at least 10em wide (152px at the table's text
+   app/renderers.tsx) is at least 9em wide (136.8px at the table's text
    size), its padding included, so such a table scrolls in its frame
-   instead. 10em lets two text columns sit side by side in the text from a
-   340px window, and three scroll on any phone. A column of numbers, keys
-   or code has no such cell and keeps its own width. Header cells do not
-   wrap, so only the body's cells need the minimum.
-   From 600px the column is at least 568px, where the layout leaves text
-   columns readable, and the minimum does not apply. There it would make a
-   table that fits scroll when a column of code takes most of the width. */
+   instead. 9em lets two text columns sit side by side in the text from a
+   308px window, and inside a step, a callout or a card from 354px; three
+   scroll on any phone. A column of numbers, keys or code has no such cell
+   and keeps its own width. The minimum is on the body's cells, where a
+   table of header rows alone keeps its rows (app/blocks.ts); the cells of
+   a header row in <thead> do not wrap, so they need none.
+   From 600px the minimum is off: there it would make a table that fits the
+   column scroll when a column of code takes most of the width. So from
+   600px a wide table can again narrow its text columns towards their
+   longest word, where the column is at its narrowest: just above 600px,
+   and from 900 and 1200px, where the contents rail and the outline take
+   their share of the window. */
 @media (max-width: 599px) {
   .qm-doc .qm-table tbody .qm-cell--text {
-    min-width: 10em;
+    min-width: 9em;
   }
 }
 

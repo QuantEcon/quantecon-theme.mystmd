@@ -77,8 +77,10 @@ function tokens(page: Page) {
   }, names);
 }
 
-/** A text column's minimum on a phone (styles/blocks.css): 10em of the table's 15.2px text. */
-const TEXT_COLUMN = 152;
+/** A text column's minimum on a phone (styles/blocks.css): 9em of the table's 15.2px (0.95rem) text. */
+const TEXT_COLUMN = 9 * 15.2;
+/** True when a computed `min-width` is the text column's minimum, to a tenth of a pixel. */
+const isTextColumnMin = (minWidth: string) => Math.abs(parseFloat(minWidth) - TEXT_COLUMN) < 0.05;
 
 /**
  * Each column of a framed table: whether a body cell in it holds text
@@ -606,7 +608,7 @@ test.describe('blocks at 390px', () => {
       const cols = await columns(frame);
       expect(cols.map((c) => c.text)).toEqual([true, true, true]);
       for (const [i, col] of cols.entries()) {
-        expect(col.minWidth, `column ${i + 1}`).toBe(`${TEXT_COLUMN}px`);
+        expect(isTextColumnMin(col.minWidth), `column ${i + 1}: min-width ${col.minWidth}`).toBe(true);
         expect(col.width, `column ${i + 1}`).toBeGreaterThanOrEqual(TEXT_COLUMN - 0.5);
       }
       // So the table is wider than its frame, which scrolls, and the page
@@ -625,7 +627,7 @@ test.describe('blocks at 390px', () => {
       await open(page, `${site}${REFERENCE}`, scheme);
       const cols = await columns(page.locator('main .qm-table').first());
       expect(cols.map((c) => c.text)).toEqual([true, false, true]);
-      expect(cols[1].minWidth).not.toBe(`${TEXT_COLUMN}px`);
+      expect(isTextColumnMin(cols[1].minWidth), `min-width ${cols[1].minWidth}`).toBe(false);
       // The steps page's table, a language and its file, holds no text, and
       // still fits inside its step.
       await open(page, `${site}${STEPS}`, scheme);
@@ -689,8 +691,8 @@ test('a text column takes its minimum below 600px only', async ({ page }) => {
     const mins = await page
       .locator('main .qm-table tbody .qm-cell--text')
       .evaluateAll((cells) => [...new Set(cells.map((cell) => getComputedStyle(cell).minWidth))]);
-    if (applies) expect(mins, `${width}px`).toEqual([`${TEXT_COLUMN}px`]);
-    else expect(mins, `${width}px`).not.toContain(`${TEXT_COLUMN}px`);
+    expect(mins.length, `${width}px`).toBeGreaterThan(0);
+    expect(mins.map(isTextColumnMin), `${width}px: ${mins.join(', ')}`).toEqual(mins.map(() => applies));
   }
 });
 
