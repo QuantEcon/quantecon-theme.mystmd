@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 280" role="img" aria-label="The parts of a diagram. A shaded band groups three steps: someone else's step, your step and a step not settled yet, joined by a flow and by a dashed flow. Below the band, a command in a node is joined by a plain edge to a second node, which a flow with a point on it joins to a third.">
+<defs>
+<marker id="parts-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="d-arrow"/></marker>
+<marker id="parts-arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="d-arrow-accent"/></marker>
+</defs>
+
+<rect x="8" y="8" width="704" height="138" rx="12" class="d-band"/>
+<text x="28" y="34" class="d-band-label">A BAND</text>
+
+<line x1="228" y1="82" x2="256" y2="82" class="d-flow" marker-end="url(#parts-arrow-accent)"/>
+<line x1="460" y1="82" x2="488" y2="82" class="d-flow-dash" marker-end="url(#parts-arrow-accent)"/>
+
+<rect x="28" y="50" width="200" height="64" rx="10" class="d-node"/>
+<circle cx="50" cy="73" r="11" class="d-node-accent"/><text x="50" y="77" text-anchor="middle" class="d-num">1</text>
+<text x="70" y="78" class="d-label">Someone else's</text>
+<text x="70" y="98" class="d-sub">d-node</text>
+
+<rect x="260" y="50" width="200" height="64" rx="10" class="d-node-accent"/>
+<circle cx="282" cy="73" r="11" class="d-node"/><text x="282" y="77" text-anchor="middle" class="d-num">2</text>
+<text x="302" y="78" class="d-label">Yours</text>
+<text x="302" y="98" class="d-sub">d-node-accent</text>
+
+<rect x="492" y="50" width="200" height="64" rx="10" class="d-node-quiet" stroke-dasharray="5 4"/>
+<text x="512" y="78" class="d-label">Not settled yet</text>
+<text x="512" y="98" class="d-sub">d-node-quiet</text>
+
+<line x1="228" y1="222" x2="292" y2="222" class="d-edge" marker-end="url(#parts-arrow)"/>
+<text x="236" y="212" class="d-edge-label">an edge</text>
+<line x1="496" y1="222" x2="560" y2="222" class="d-flow" marker-end="url(#parts-arrow-accent)"/>
+<circle cx="512" cy="222" r="4" class="d-dot"/>
+<text x="504" y="208" class="d-flow-label">a flow</text>
+
+<rect x="28" y="190" width="200" height="64" rx="10" class="d-node"/>
+<text x="48" y="218" class="d-label">A command</text>
+<text x="48" y="238" class="d-mono">git switch main</text>
+
+<rect x="296" y="190" width="200" height="64" rx="10" class="d-node"/>
+<text x="316" y="218" class="d-label">A plain step</text>
+<text x="316" y="238" class="d-sub">d-edge, d-arrow</text>
+
+<rect x="564" y="190" width="136" height="64" rx="10" class="d-node-accent"/>
+<text x="584" y="218" class="d-label">The work</text>
+<text x="584" y="238" class="d-sub">d-flow, d-dot</text>
+</svg>
