@@ -16,8 +16,8 @@ export interface HarnessOptions {
 
 /**
  * The shared three-way toggle on its own, for tests/harness/color-scheme.spec.ts:
- * no theme turns Auto on yet, so this page does, with the real hook, context
- * and toggle. With `upstream`, there is no site default and no provider, and
+ * the book's toggle does not turn Auto on (the manual's does), so this page
+ * does, with the real hook, context and toggle. With `upstream`, there is no site default and no provider, and
  * a plain theme state stands in for upstream's hook.
  */
 export function App(options: HarnessOptions) {

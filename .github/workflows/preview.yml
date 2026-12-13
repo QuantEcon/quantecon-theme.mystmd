@@ -341,6 +341,10 @@ jobs:
           # which is private. Without it, the public preview's pages carry no
           # source or edit URLs into that repository.
           yq -i 'del(.project.github)' myst.yml
+          # The operations manual follows the reader's system, with Auto in
+          # the colour toggle: its owner's choice on 2026-12-13, for when it
+          # moves to this theme.
+          yq -i '.site.options.default_color_scheme = "system"' myst.yml
       - name: Build manual site
         id: manual-build
         if: github.event.action != 'closed' && steps.manual-config.outcome == 'success'
