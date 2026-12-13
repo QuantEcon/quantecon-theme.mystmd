@@ -303,6 +303,43 @@ test.describe('step lists', () => {
   });
 });
 
+test("in a page's body, a code block stands 1.5rem from the text above and below it", async ({ page }) => {
+  await page.goto(REFERENCE);
+  await page.evaluate(() => document.fonts.ready);
+  // The reference page's three code blocks, the last in a captioned figure,
+  // each between two paragraphs: the space above each and below each.
+  const gaps = await page
+    .locator('main .qm-doc-body > :is(.qm-code, figure.fig-code)')
+    .evaluateAll((blocks) =>
+      blocks.map((block) => {
+        const box = block.getBoundingClientRect();
+        const before = block.previousElementSibling!;
+        const after = block.nextElementSibling!;
+        const above = box.top - before.getBoundingClientRect().bottom;
+        const below = after.getBoundingClientRect().top - box.bottom;
+        return [before.tagName, Math.round(above * 10) / 10, after.tagName, Math.round(below * 10) / 10];
+      }),
+    );
+  expect(gaps).toEqual([
+    ['P', 24, 'P', 24],
+    ['P', 24, 'P', 24],
+    ['P', 24, 'P', 24],
+  ]);
+  // A thematic break straight after a code block keeps its own 2rem. The
+  // fixture has none, so the pair is added to the page's body and removed.
+  const breakTop = await page.locator('main .qm-doc-body').evaluate((body) => {
+    const code = document.createElement('div');
+    code.className = 'qm-code';
+    const hr = document.createElement('hr');
+    body.append(code, hr);
+    const top = getComputedStyle(hr).marginTop;
+    code.remove();
+    hr.remove();
+    return top;
+  });
+  expect(breakTop).toBe('32px');
+});
+
 for (const { scheme, site } of SCHEMES) {
   test.describe(`reference blocks in ${scheme} mode`, () => {
     test('a table sits in a framed box, with its header row uppercase on the surface', async ({ page }) => {

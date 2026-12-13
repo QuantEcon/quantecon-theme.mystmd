@@ -9,6 +9,9 @@
    `--qm-*` properties. */
 @import './tokens.css';
 @import './base.css';
+/* The shared colour toggle's states (app/components/ThemeToggle.tsx), shown
+   from the class and `data-color-scheme` on <html>. It writes no colour. */
+@import '../../../packages/common/styles/color-scheme.css';
 @import './shell.css';
 @import './document.css';
 @import './blocks.css';
