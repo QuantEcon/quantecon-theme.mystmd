@@ -81,7 +81,8 @@
 /* QuantEcon's mark (app/components/QuantEconLogo.tsx), as tall as the
    placeholder it replaced; its bars make it about twice as wide as it is
    high. It is drawn in the brand's own colours, in both modes. Below 600px
-   it is 18px tall, which leaves the manual's name its room at 360px. */
+   it is 16px tall, the header's icons' size, and below 480px it sits
+   closer to the name, which leaves the name its room at 360px. */
 .qm-brand__mark {
   width: 51px;
   height: 26px;
@@ -372,6 +373,9 @@
   .qm-header__inner {
     gap: 0.5rem;
   }
+  .qm-brand {
+    gap: 0.4rem;
+  }
   /* "QuantEcon" and the buttons' words are hidden on screen but stay in
      the brand link's and the buttons' accessible names. */
   .qm-brand__org,
@@ -428,8 +432,8 @@
 }
 @media (max-width: 599px) {
   .qm-brand__mark {
-    width: 35px;
-    height: 18px;
+    width: 31px;
+    height: 16px;
   }
   .qm-pager {
     grid-template-columns: 1fr;

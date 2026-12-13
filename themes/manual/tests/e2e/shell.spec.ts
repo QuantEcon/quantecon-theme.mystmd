@@ -130,7 +130,7 @@ for (const width of WIDTHS) {
       await expect(mark).toHaveAttribute('aria-hidden', 'true');
       expect(await barFills(mark)).toEqual(BRAND);
       const markBox = (await mark.boundingBox())!;
-      expect(markBox.height).toBe(width < SMALL_BELOW ? 18 : 26);
+      expect(markBox.height).toBe(width < SMALL_BELOW ? 16 : 26);
       expect(markBox.x + markBox.width).toBeLessThan((await brand.locator('.qm-brand__text').boundingBox())!.x);
       await expect(header.getByRole('button', { name: 'Search' })).toBeVisible();
       await expect(header.getByRole('button', { name: 'Colour theme: Light' })).toBeVisible();
@@ -498,7 +498,11 @@ test.describe('at 360px', () => {
     const brand = page.getByRole('banner').getByRole('link', { name: /Translation Manual/ });
     await expect(brand.locator('svg.qm-brand__mark')).toBeVisible();
     const name = brand.locator('.qm-brand__name');
-    expect(await name.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    const [needs, has] = await name.evaluate((el) => [el.scrollWidth, el.clientWidth]);
+    const row = await page
+      .locator('.qm-header__inner > *, .qm-brand > *')
+      .evaluateAll((els) => els.map((el) => `${el.classList[0]} ${el.getBoundingClientRect().width.toFixed(1)}`));
+    expect(needs, `the name needs ${needs}px and has ${has}px; the header: ${row.join(', ')}`).toBeLessThanOrEqual(has);
     const search = (await page.getByRole('banner').getByRole('button', { name: 'Search' }).boundingBox())!;
     const box = (await name.boundingBox())!;
     expect(box.x + box.width).toBeLessThanOrEqual(search.x);

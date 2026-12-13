@@ -12,7 +12,7 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
 
 - QuantEcon's own logo, from QuantEcon's website, replaces the header's
   placeholder mark: its four-colour bars sit before the manual's name, 26px
-  tall, or 18px below 600px wide. The footer starts with the whole logo,
+  tall, or 16px below 600px wide. The footer starts with the whole logo,
   small, linking to quantecon.org in a new tab, beside its text or above it
   on a phone. The logo is drawn into the page in the brand's own colours in
   both modes, and the footer's wordmark in the footer's text colour

@@ -88,8 +88,8 @@ less a leading "QuantEcon": the header shows "QuantEcon" before every
 manual's name, so "Operations Manual" and "QuantEcon Operations Manual" both
 read "QuantEcon Operations Manual". Below 480px wide the word "QuantEcon" is
 hidden on screen, and stays in the link's accessible name. Below 600px the
-mark is 18px tall rather than 26px, which leaves room for the manual's name
-at 360px. The footer, with no `footer` part, shows the same title as written.
+mark is 16px tall rather than 26px, the size of the header's icons, which
+leaves room for the manual's name at 360px. The footer, with no `footer` part, shows the same title as written.
 
 QuantEcon's logo is the menubar logo of QuantEcon's website
 (`assets/img/qe-menubar-logo.svg` in QuantEcon/website): the header draws its
