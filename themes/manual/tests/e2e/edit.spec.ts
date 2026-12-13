@@ -77,10 +77,11 @@ for (const [name, at] of SITES) {
         }
         // mystmd had what it makes an edit URL from, the project's `github`
         // and the page's file in git: it made the page's source URL from
-        // them, and left `edit_url` null.
+        // them, and left `edit_url` null. A page's file is Markdown, or, for
+        // the page of cell outputs, a notebook.
         const source = frontmatter.source_url ?? '';
         expect(
-          source.startsWith(`${GITHUB}/blob/`) && source.endsWith(`/${fileOf(path)}.md`),
+          source.startsWith(`${GITHUB}/blob/`) && ['.md', '.ipynb'].some((ext) => source.endsWith(`/${fileOf(path)}${ext}`)),
           `${path}: ${source}`,
         ).toBe(true);
         expect(frontmatter.edit_url, path).toBeNull();

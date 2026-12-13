@@ -211,14 +211,15 @@ for (const { scheme, site } of SCHEMES) {
           });
           expect(size.natural, `${kind} loaded`).toBeGreaterThan(0);
           expect(size.shown, `${kind} fits its frame`).toBeLessThanOrEqual(size.inner + 0.5);
+          // The PNG, from an 8-inch figure at 100 dpi (687px once trimmed),
+          // is wider than a phone's column, so there it is drawn narrower
+          // than it is.
+          if (kind === 'image' && width === 390) {
+            expect(size.natural, 'the PNG is wider than its frame').toBeGreaterThan(size.inner);
+          }
           if (size.natural > size.inner) expect(size.shown, `${kind} is scaled down`).toBeLessThan(size.natural);
           expect(await overflows(frame)).toBe(false);
         }
-        // The PNG is 8 inches wide at 100 dpi, wider than the column at both widths.
-        const png = await page
-          .locator('main .qm-output--image img')
-          .evaluate((el: HTMLImageElement) => el.naturalWidth);
-        expect(png).toBeGreaterThan(700);
         await expect(page.locator('main .qm-output--svg img')).toHaveAttribute('src', /^data:image\/svg\+xml;/);
       });
 
