@@ -158,7 +158,7 @@ the theme's own.
 | `logo_alt` | text | empty | The logo's alt text. Without it the logo is decorative. |
 | `logo_url` | an `http` or `https` URL, such as `https://quantecon.org` | none | Makes the logo a link to that URL, which opens in a new tab. |
 | `site_url` | the manual's public URL, such as `https://manual.quantecon.org` | none | The origin `sitemap.xml` names its pages under, and `robots.txt` the sitemap. Both always add the base URL the site is built for, and give each page in the trailing-slash form; without `site_url` their origin is the host that rendered them, which for `myst build --html` is a placeholder, `http://pre.render`. The manual uses it for these two files only: unlike the lecture and book themes ([#341]), it emits no canonical link or `og:url`. |
-| `favicon` | a file, relative to `myst.yml` | MyST's favicon | Served as `favicon.ico` at the site's root, under its base URL if it has one, and linked from every page. |
+| `favicon` | a file, relative to `myst.yml` | the manual icon | Served as `favicon.ico` at the site's root, under its base URL if it has one, and linked from every page. Without it the theme serves its own, the manual icon in white on a tile of the accent, at 16 and 32px, from its build ([`app/favicon.svg`](./app/favicon.svg)). |
 | `analytics_google` | a Google Analytics key | none | Adds Google Analytics to every page. |
 | `analytics_plausible` | a Plausible domain | none | Adds Plausible Analytics to every page. |
 
@@ -801,7 +801,9 @@ components and the shared search follow both modes. QuantEcon's logo in the
 footer's credit is the one exception: its four colours are the brand's, the
 same in both modes, so they are the SVG's own fills, in
 [`app/logo.ts`](./app/logo.ts), rather than tokens. A site's own logo, at the
-foot of the contents, is an image in its own colours.
+foot of the contents, is an image in its own colours, and so is the theme's
+favicon, whose tile is the light `--qm-accent` in both modes, as a browser's
+tab bar is light or dark whatever the page's scheme.
 
 `tests/unit/readme.test.mjs` checks every value below against
 `styles/tokens.css`, and that no other stylesheet writes a colour or a font
@@ -925,7 +927,7 @@ file a release will attach.
   contents, the outline, the title, the colour-scheme option, callouts,
   blocks, cards, dates, the edit URL, `noindex`, the diagram loader and the
   SVG sanitiser, the font files, QuantEcon's logo and the fixture's copies of
-  it, the manual icon, the logo options, contrast, the syntax
+  it, the manual icon and the favicon, the logo options, contrast, the syntax
   colours' rules and their order (`code-tokens.test.mjs`), the smoke check's
   own failure message, the release workflows' tag patterns, the jobs and
   steps of `release-manual.yml`, and this README.
@@ -953,7 +955,8 @@ file a release will attach.
   1280px and the header's brand at 360 and 600px, each element in both
   modes, the colour scheme, page dates, the edit link, the logo at the foot
   of the contents, the requests a page makes, links and the icon under a
-  base URL, and `noindex` and the chip.
+  base URL, the favicon, and `noindex` and the chip. The `noindex` static
+  export sets a `favicon` of its own, and the others none.
 - **The release dry run** (`tests/release-dry-run.sh`, needs `myst` on
   `PATH`) runs the guard, build and zip steps of
   `.github/workflows/release-manual.yml` on the checkout, without a tag. It

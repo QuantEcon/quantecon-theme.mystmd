@@ -18,6 +18,8 @@
 #                         `site_url`
 #   CONTENTS_OPEN         if set, written into the fixture's site options as
 #                         `contents_open`, as YAML (`[Start here]`)
+#   FAVICON               if set, written into the fixture's site options as
+#                         `favicon`, a file relative to myst.yml
 #   DROP_OPTIONS          site options of the fixture's own to leave out, by
 #                         name, separated by spaces (`logo_dark logo_url`):
 #                         its `logo`, `logo_dark`, `logo_alt` and `logo_url`
@@ -61,6 +63,7 @@ options=()
 [ -n "${NOINDEX:-}" ] && options+=("noindex: $NOINDEX")
 [ -n "${SITE_URL:-}" ] && options+=("site_url: $SITE_URL")
 [ -n "${CONTENTS_OPEN:-}" ] && options+=("contents_open: $CONTENTS_OPEN")
+[ -n "${FAVICON:-}" ] && options+=("favicon: $FAVICON")
 if [ "${#options[@]}" -gt 0 ]; then
   printf '    %s\n' "${options[@]}" >> "$work/myst.yml"
 fi

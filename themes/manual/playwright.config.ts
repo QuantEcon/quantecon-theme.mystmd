@@ -9,6 +9,7 @@ import {
   CONTENTS_SITE,
   DARK_PORT,
   DARK_SITE,
+  FAVICON,
   LOGO_NO_ALT,
   LOGO_ONLY,
   MISSPELT_PORT,
@@ -43,11 +44,12 @@ import {
  * page-date tests; a static build for a base URL, served under it, for the
  * link checks, and with a `noindex` prefix that starts with the base URL;
  * the fixture with folder URLs and `noindex` prefixes, under `myst start`
- * and as a static build, for the noindex tests; and the fixture with
- * `contents_open` under `myst start`, for the contents rail's groups. Each
- * shows the fixture's logo at the foot of the contents, but for the
- * `system` site, which drops its dark logo and its link, the base URL's,
- * which drops its alt text, and the misspelt one, which has no logo.
+ * and as a static build, for the noindex tests, the static one also with a
+ * `favicon` of its own; and the fixture with `contents_open` under
+ * `myst start`, for the contents rail's groups. Each shows the fixture's
+ * logo at the foot of the contents, but for the `system` site, which drops
+ * its dark logo and its link, the base URL's, which drops its alt text, and
+ * the misspelt one, which has no logo.
  */
 const timeout = 300 * 1000;
 
@@ -101,7 +103,7 @@ export default defineConfig({
       timeout,
     },
     {
-      command: `PORT=${NOINDEX_STATIC_PORT} FOLDERS=1 NOINDEX='${NOINDEX}' STATIC=1 bash tests/serve.sh`,
+      command: `PORT=${NOINDEX_STATIC_PORT} FOLDERS=1 NOINDEX='${NOINDEX}' FAVICON=${FAVICON} STATIC=1 bash tests/serve.sh`,
       url: `${NOINDEX_STATIC_SITE}/`,
       reuseExistingServer: !process.env.CI,
       timeout,

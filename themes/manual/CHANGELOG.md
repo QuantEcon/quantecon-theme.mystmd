@@ -56,6 +56,12 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
   as it was. The files are copied into the build, so the page loads them
   from the site
   ([#413](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/413)).
+- A favicon of the theme's own. A site with no `favicon` option is served the
+  manual icon in white on a tile of the accent, at 16 and 32px, so a
+  manual's browser tab stands out; it used to be MyST's, which the theme's
+  server fetched from mystmd.org. The icon is inlined into the theme's build,
+  and a site's `favicon` still wins
+  ([#413](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/413)).
 
 ### Changed
 

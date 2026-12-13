@@ -20,7 +20,8 @@
  *   NOINDEX_SITE         the fixture with `folders: true` and the `noindex`
  *                        prefixes NOINDEX, served by `myst start`
  *   NOINDEX_STATIC_SITE  the same, built by `myst build --html` and served as
- *                        a static host serves it
+ *                        a static host serves it, with the `favicon` option
+ *                        FAVICON
  *   CONTENTS_SITE        the fixture with the `contents_open` groups
  *                        CONTENTS_OPEN, served by `myst start`, where the
  *                        router moves the reader between pages (a static
@@ -124,6 +125,12 @@ export const LOGO_ONLY = 'logo_dark logo_url';
 export const LOGO_NO_ALT = 'logo_alt';
 /** The logo options MISSPELT_SITE leaves out: all of them, so it has no logo. */
 export const NO_LOGO = 'logo logo_dark logo_alt logo_url';
+
+/**
+ * NOINDEX_STATIC_SITE's `favicon` option, a file of the fixture's: every
+ * other site sets none, so it is served the theme's own favicon.
+ */
+export const FAVICON = 'logos/qe-logo-large.png';
 
 /** The repository the fixture names as the project's `github` (tests/fixture/myst.yml.in). */
 export const GITHUB = 'https://github.com/QuantEcon/quantecon-theme.mystmd';
