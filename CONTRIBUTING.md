@@ -427,7 +427,8 @@ fetched: re-run all jobs instead.
 
 A run without the secret, such as Dependabot's, skips the manual with a
 notice, and the sticky comment says so. A manual that fails to fetch or build
-does not hold back the other two previews, and the comment says whether it
+does not hold back the other previews (a manual theme that cannot build at all
+fails the test manual first, below), and the comment says whether it
 failed while fetching, converting, building or staging the manual. On a pull
 request that changes what the manual preview is built from (`themes/manual`,
 `packages/common`, `patches/`, `preview.yml`, the mystmd pin in
@@ -438,6 +439,12 @@ contents groups are staged as pages of the manual theme. It warns, without
 failing, if GitHub Pages has not served those pages within about three
 minutes: a Pages deployment can be slow, or be cancelled by the next push to
 `gh-pages`.
+
+The operations manual uses few of the elements the manual theme styles, so
+the run also builds the theme's own test manual, `themes/manual/tests/fixture`,
+which has a page for each of them, and publishes it at
+`pr-preview/pr-<n>/manual-test/`. It needs no secret, so every run builds it,
+and a failure fails the preview, as the book's does.
 
 **The manual theme's tests.** The `manual` job in `ci.yml` ("Manual theme")
 runs the manual theme's unit tests, then installs the pinned mystmd, builds

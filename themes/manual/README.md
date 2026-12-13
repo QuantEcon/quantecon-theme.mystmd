@@ -846,7 +846,8 @@ CI runs the first three in the `manual` job ("Manual theme"), and the dry run
 in the `manual-release` job, on the runner the release builds on; both use the
 current mystmd release. The pull-request preview builds the operations manual
 (QuantEcon/manual), from its default branch, with the pull request's theme,
-at `pr-preview/pr-<n>/manual/`.
+at `pr-preview/pr-<n>/manual/`, and the fixture, which has a page for each
+element the theme styles, at `pr-preview/pr-<n>/manual-test/`.
 
 [#329]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/329
 [#333]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/333
