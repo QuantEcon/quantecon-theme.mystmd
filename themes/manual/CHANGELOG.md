@@ -20,7 +20,9 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
   it, and a status message announces each new state to screen readers. Auto
   has its own icon, a half-filled screen, and below 480px the toggle shows its
   icon alone, with the word kept in its accessible name
-  ([#389](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/389),
+  ([#408](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/408), on
+  the shared opt-in of
+  [#389](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/389) for
   [#373](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/373)).
 
 ### Fixed
