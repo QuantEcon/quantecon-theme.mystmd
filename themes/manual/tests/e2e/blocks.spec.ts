@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { BLOCK_COLOURS, type BlockColours } from '../block-colours';
+import { BLOCK_COLOURS, CODE_TOKENS, type BlockColours, type CodeToken } from '../block-colours';
 import { DARK_SITE, SITE } from './sites';
 
 /**
@@ -7,9 +7,10 @@ import { DARK_SITE, SITE } from './sites';
  * and code renderers in app/renderers.tsx) on the fixture's element pages,
  * elements/steps.md and elements/reference.md, in light (the fixture under
  * `myst start`) and in dark (its dark-default static build): step lists,
- * tables, definition lists, code, keys, block quotes, an epigraph and
- * thematic breaks, against the tokens in tests/block-colours.ts, and no
- * overflow on a phone, where a table's text columns keep their minimum.
+ * tables, definition lists, code and its syntax colours, keys, block
+ * quotes, an epigraph and thematic breaks, against the tokens in
+ * tests/block-colours.ts, and no overflow on a phone, where a table's text
+ * columns keep their minimum.
  */
 
 const STEPS = '/steps/';
@@ -55,14 +56,18 @@ async function open(page: Page, url: string, scheme: string) {
   await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${scheme}\\b`));
 }
 
-/** Each `--qm-*` token the blocks use, as a computed colour in the page's current mode. */
+/** The syntax colours, by the kind of token. */
+const CODE: Record<string, CodeToken> = CODE_TOKENS;
+
+/** Each `--qm-*` token the blocks and the syntax colours use, as a computed colour in the page's current mode. */
 function tokens(page: Page) {
   const names = [
-    ...new Set(
-      (Object.values(BLOCK_COLOURS) as BlockColours[]).flatMap((c) =>
+    ...new Set([
+      ...(Object.values(BLOCK_COLOURS) as BlockColours[]).flatMap((c) =>
         [c.text, c.background, c.border, c.tint?.colour].filter((n): n is string => !!n),
       ),
-    ),
+      ...Object.values(CODE).map((c) => c.text),
+    ]),
   ];
   return page.evaluate((names) => {
     const probe = document.createElement('span');
@@ -431,9 +436,7 @@ for (const { scheme, site } of SCHEMES) {
       await expect(dl.locator('dd').nth(2).locator('> p')).toHaveCount(2);
     });
 
-    test('a code block sits in the frame, in the mono face on the code background, with no syntax colours', async ({
-      page,
-    }) => {
+    test('a code block sits in the frame, in the mono face on the code background', async ({ page }) => {
       await open(page, `${site}${REFERENCE}`, scheme);
       const t = await tokens(page);
       const c = BLOCK_COLOURS.code;
@@ -455,18 +458,67 @@ for (const { scheme, site } of SCHEMES) {
         await expect(pre).toHaveCSS('color', t[c.text]);
         await expect(pre).toHaveCSS('font-size', px(0.9));
       }
-      // Once the highlighter has marked the tokens, each is in the code's
-      // own colour and weight.
-      const tokensInCode = page.locator('main .qm-code [class*="hljs-"]');
-      await expect(tokensInCode.first()).toBeAttached();
-      const looks = await tokensInCode.evaluateAll((spans) =>
-        spans.map((s) => {
+    });
+
+    test("a code block's tokens take the syntax colours, and a Python block is in more than one colour", async ({
+      page,
+    }) => {
+      const errors = watchErrors(page);
+      await open(page, `${site}${REFERENCE}`, scheme);
+      const t = await tokens(page);
+      const blocks = page.locator('main .qm-code');
+      await expect(blocks).toHaveCount(3);
+      // The highlighter marks the tokens once the page has loaded, loading
+      // each block's grammar as it goes.
+      for (const block of await blocks.all()) {
+        await expect(block.locator('[class*="hljs-"]').first()).toBeAttached();
+      }
+      const spans = await page.locator('main .qm-code [class*="hljs-"]').evaluateAll((els) =>
+        els.map((s) => {
           const style = getComputedStyle(s);
-          return [style.color, style.fontWeight, style.fontStyle];
+          return {
+            kinds: [...s.classList].filter((c) => c.startsWith('hljs-')).map((c) => c.slice('hljs-'.length)),
+            text: s.textContent,
+            look: [style.color, style.fontWeight, style.fontStyle],
+          };
         }),
       );
-      expect(looks.length).toBeGreaterThan(3);
-      for (const look of looks) expect(look).toEqual([t[c.text], '400', 'normal']);
+      // A span carries the classes of the kinds around it before its own: it
+      // takes the colour of the last one the palette colours, else the
+      // code's own, 500 where any of them is set in 500, and italic where
+      // any of them is italic.
+      for (const { kinds, text, look } of spans) {
+        const listed = kinds.filter((k) => k in CODE);
+        const own = listed.at(-1);
+        const weight = listed.some((k) => CODE[k].weight) ? '500' : '400';
+        const style = listed.some((k) => CODE[k].style) ? 'italic' : 'normal';
+        expect(look, `${kinds.join(' ')} "${text}"`).toEqual([
+          t[own ? CODE[own].text : BLOCK_COLOURS.code.text],
+          weight,
+          style,
+        ]);
+      }
+      // The kinds the fixture's Python and shell blocks show.
+      expect([...new Set(spans.flatMap((s) => s.kinds))].sort()).toEqual([
+        'built_in',
+        'comment',
+        'keyword',
+        'number',
+        'string',
+      ]);
+      // The first block, in Python: its keywords, comment, number and string
+      // are each in their own colour, none of them the code's.
+      const python = blocks.first();
+      await expect(python).toContainText('import numpy as np');
+      const colours = await python
+        .locator('[class*="hljs-"]')
+        .evaluateAll((els) => [...new Set(els.map((s) => getComputedStyle(s).color))]);
+      expect(colours.length).toBeGreaterThan(1);
+      expect(colours.sort()).toEqual(
+        ['keyword', 'comment', 'number', 'string'].map((kind) => t[CODE[kind].text]).sort(),
+      );
+      expect(colours).not.toContain(t[BLOCK_COLOURS.code.text]);
+      expect(errors).toEqual([]);
     });
 
     test("a code block's file name, line numbers and caption", async ({ page }) => {

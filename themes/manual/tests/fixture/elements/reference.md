@@ -65,7 +65,7 @@ import numpy as np
 
 # Generate 200 random numbers
 x = np.random.standard_normal(200)
-print(x.mean())
+print("Mean:", x.mean())
 ```
 
 You do not need Git to review. If you want to read a lecture's history on your own computer, these commands show every change to one lecture file:
