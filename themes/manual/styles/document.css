@@ -90,21 +90,23 @@
 .qm-doc-body > h3 + * {
   margin-top: 0.7rem;
 }
-/* A heading reached by its link lands 1.25rem below the sticky header: the
-   shared Document sets the header's height as the page's scroll padding
-   (`top` in app/root.tsx), and this margin adds the rest. */
+/* A heading reached by its link lands 1.25rem below the sticky header, and
+   below the page bar on a page that has one: the shared Document sets the
+   header's height as the page's scroll padding (`top` in app/root.tsx), and
+   this margin adds the rest, with the bar's height while the bar can show
+   (`--qm-page-bar-room`, styles/shell.css). */
 .qm-doc h2 {
   font-size: var(--qm-step-2);
   line-height: 1.25;
   font-weight: 740;
   letter-spacing: -0.012em;
-  scroll-margin-top: 1.25rem;
+  scroll-margin-top: calc(1.25rem + var(--qm-page-bar-room, 0px));
 }
 .qm-doc h3 {
   font-size: var(--qm-step-1);
   line-height: 1.3;
   font-weight: 720;
-  scroll-margin-top: 1.25rem;
+  scroll-margin-top: calc(1.25rem + var(--qm-page-bar-room, 0px));
 }
 /* The `#` after an h2 or h3, shown while the heading is hovered or the
    anchor has keyboard focus. */

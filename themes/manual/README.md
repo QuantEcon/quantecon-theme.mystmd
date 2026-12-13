@@ -75,6 +75,19 @@ Every page, the error pages included, sits in one shell:
 - **The page header**: the page's contents group as an eyebrow (none on the
   index), the title, the `subtitle` as a lede, and the `date` as "Last
   updated" ([Page frontmatter](#page-frontmatter)).
+- **The page bar**, once the page's title has scrolled up under the header:
+  a slim bar under the header that names the page as its header does, its
+  contents group in muted capitals and then its title ("REVIEWING A LECTURE
+  › How a review round works"), or the title alone on a page in no group. It
+  is one line high, in the header's background with a rule below, and as
+  wide as the text; below 900px, where the contents are a drawer, it runs
+  the width of the window, and the open drawer covers it. It goes when the
+  title is back in view. It takes no room in the page, so the text does not
+  move as it comes and goes, and it fades in and out, at once under reduced
+  motion. A heading, or anything else a link leads to, stops below it. The
+  home page has none: its title is most often the manual's own name, which
+  the header shows just above. It is not printed, and without scripts it
+  never shows.
 - **The text**, about 70 characters wide. Each `##` and `###` heading has a `#`
   link to itself, shown on hover or keyboard focus.
 - **Edit this page**, at the foot of the text, when the page has an edit URL
@@ -758,8 +771,8 @@ stack.
 | `--qm-surface` | tip, see-also and titled callouts, table headers, keys, the diagram frame, card headers and footers, a contents group's title row under the pointer | `#f1f4f7` | `#151d25` |
 | `--qm-surface-2` | a diagram's bands and quiet nodes | `#e5eaef` | `#1d2731` |
 | `--qm-fg` | text, headings, callout titles, a diagram's labels, interpolations in code (an f-string's `{x}`), the rail's and the outline's scrollbar under the pointer | `#16202a` | `#e3e9ef` |
-| `--qm-muted` | the lede, the page date, the outline, captions, table headers, quotes, line numbers, a card's text, comments and decorators in code, the rail's and the outline's scrollbar, the footer and its credit's wordmark | `#55616f` | `#9ba8b5` |
-| `--qm-rule` | borders and rules: the header, tables, code, cards, a diagram's nodes | `#d8dfe6` | `#28333e` |
+| `--qm-muted` | the lede, the page date, the outline, the page bar's group, captions, table headers, quotes, line numbers, a card's text, comments and decorators in code, the rail's and the outline's scrollbar, the footer and its credit's wordmark | `#55616f` | `#9ba8b5` |
+| `--qm-rule` | borders and rules: the header, the page bar, tables, code, cards, a diagram's nodes | `#d8dfe6` | `#28333e` |
 | `--qm-accent` | links, the focus ring, the eyebrow, a card's step label, a diagram's flows | `#0072bc` | `#5dabde` |
 | `--qm-accent-strong` | hovered links, the current page and outline entry, a note's label, step numbers, function and class names, tags and headings in code | `#004979` | `#8fc7ec` |
 | `--qm-accent-soft` | note and important callouts, the current page, step markers, selected text, a diagram's own nodes | `#ecf4f9` | `#0f2838` |
@@ -770,7 +783,7 @@ stack.
 | `--qm-code-bg` | code blocks and inline code | `#eef2f6` | `#17212b` |
 | `--qm-code-keyword` | keywords, literals and built-ins in code, and a diff's added lines | `#007020` | `#74c88c` |
 | `--qm-code-string` | strings, attributes and regular expressions in code | `#366687` | `#74a6c8` |
-| `--qm-header-bg` | the header, over the page as it scrolls | `rgb(251 252 253 / 0.9)` | `rgb(14 20 26 / 0.88)` |
+| `--qm-header-bg` | the header and the page bar, over the page as it scrolls | `rgb(251 252 253 / 0.9)` | `rgb(14 20 26 / 0.88)` |
 | `--qm-shadow` | a linked card under the pointer | `0 1px 2px rgb(16 32 42 / 0.06), 0 6px 20px rgb(16 32 42 / 0.07)` | `0 1px 2px rgb(0 0 0 / 0.4), 0 6px 20px rgb(0 0 0 / 0.35)` |
 
 The faces, type steps and measures are the same in both modes:
@@ -786,6 +799,7 @@ The faces, type steps and measures are the same in both modes:
 | `--qm-step-3` | the page title (34px) | `2.125rem` |
 | `--qm-measure` | the width of the text | `70ch` |
 | `--qm-header-h` | the header's height | `3.5rem` |
+| `--qm-page-bar-h` | the page bar's height, its rule included | `2.25rem` |
 | `--qm-radius` | the corners of callouts, tables, code, cards and diagram frames | `10px` |
 | `--qm-gutter` | the space at the sides of the header, the page and the footer | `16px` |
 
@@ -798,14 +812,19 @@ The faces, type steps and measures are the same in both modes:
   rail's and the outline's scrollbar) at 3:1 or more (WCAG 1.4.11). The pairs
   include each callout's label, title and links, each block's text, each
   syntax colour on the code background and on an emphasised line, each card's
-  text, each diagram class on everything it is drawn on, and the wordmark in
-  the footer's credit. Borders that only frame (`--qm-rule`,
+  text, each diagram class on everything it is drawn on, the wordmark in the
+  footer's credit, and the page bar's and the header's words on the header's
+  background, which lets the page show through: over the page, and over the
+  text colour, the furthest from the page of anything that can scroll under
+  it. Borders that only frame (`--qm-rule`,
   `--qm-accent-rule`, `--qm-caution-rule`) are decorative and not tested, nor
   are the bars of QuantEcon's mark, which are the brand's colours and name
   nothing that text does not.
 - **Keyboard.** A skip link to the text comes first. Focus shows the accent
   ring. The contents drawer closes on Escape and gives focus back to its
-  button. A table, code block or diagram that scrolls is a named region in the
+  button, without moving the page. A heading or callout reached by a link
+  stops below the header and the page bar, and a link in the text that takes
+  focus is scrolled out from under the bar. A table, code block or diagram that scrolls is a named region in the
   tab order.
 - **Screen readers.** A callout's label is real text. A step list and the
   start-here cards are lists, with each item's place in them, in WebKit too.
@@ -815,11 +834,17 @@ The faces, type steps and measures are the same in both modes:
   are hidden from assistive technology, as the links' names say "QuantEcon".
   A diagram keeps its SVG's own name (an `aria-label`, an `aria-labelledby`
   or a `<title>`), or takes the figure's `:alt:`. A formula keeps KaTeX's
-  MathML copy for screen readers, clipped rather than hidden.
+  MathML copy for screen readers, clipped rather than hidden. The page bar
+  repeats the page header's group and title, so it is hidden from assistive
+  technology (`aria-hidden`), and it holds nothing to click or focus.
 - **Without scripts**, diagrams are still drawn in the page's colours, the
   page date and the "In development" chip are in the page, the contents'
   groups still open and close from their titles, and below 900px the contents
-  follow the text.
+  follow the text. The page bar never shows, and a heading reached by a link
+  stops below the header alone.
+- **Motion.** The contents drawer slides, a group's chevron turns and the
+  page bar fades, each in 0.2s or less, and none of them moves under
+  `prefers-reduced-motion`.
 
 ## Fonts
 
@@ -862,9 +887,9 @@ npm run test:release -w themes/manual     # the release workflow's steps, untagg
 file a release will attach.
 
 - **Unit tests** (`tests/unit`, on Node 24, which `.nvmrc` pins): the
-  contents, the outline, the title, the colour-scheme option, callouts,
-  blocks, cards, dates, the edit URL, `noindex`, the diagram loader and the
-  SVG sanitiser, the font files, QuantEcon's logo, contrast, the syntax
+  contents, the outline, the page bar, the title, the colour-scheme option,
+  callouts, blocks, cards, dates, the edit URL, `noindex`, the diagram loader
+  and the SVG sanitiser, the font files, QuantEcon's logo, contrast, the syntax
   colours' rules and their order (`code-tokens.test.mjs`), the smoke check's
   own failure message, the release workflows' tag patterns, the jobs and
   steps of `release-manual.yml`, and this README.
@@ -882,12 +907,13 @@ file a release will attach.
 - **The Playwright tests** (`tests/e2e`, Chromium) serve the fixture seven
   ways (`tests/serve.sh`, `tests/e2e/sites.ts`): with `myst start`; as static
   exports with `default_color_scheme` set to `dark`, to `system` with
-  `noindex: [/]`, and to a misspelt value with no project `date` and one page
-  without its `subtitle`; as a static export for a base URL, served under it,
+  `noindex: [/]`, and to a misspelt value with no project `date`, one page
+  without its `subtitle` and one outside every toc group; as a static export
+  for a base URL, served under it,
   with a `noindex` path written with the base URL in front; and with
   `folders: true` and `noindex`, both with `myst start` and as a static
-  export. They check the shell at 390, 768 and 1280px and the header's brand
-  at 360 and 600px, each element in both modes, the colour scheme, page
+  export. They check the shell and the page bar at 390, 768 and 1280px and
+  the header's brand at 360 and 600px, each element in both modes, the colour scheme, page
   dates, the edit link, the requests a page makes, links and the icon under
   a base URL, and `noindex` and the chip.
 - **The release dry run** (`tests/release-dry-run.sh`, needs `myst` on
