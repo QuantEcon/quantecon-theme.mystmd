@@ -476,23 +476,29 @@
   font-weight: 650;
   color: var(--qm-fg);
 }
-/* While a page has the bar, whatever a link takes the reader to (a heading,
-   a labelled callout or figure, a footnote) stops below the bar as well as
-   the header; a heading keeps its own 1.25rem below that
-   (styles/document.css). The shared Document sets the header's height as
-   the page's scroll padding inline (`top` in app/root.tsx), which only an
-   !important rule overrides. */
-html:has(.qm-page-bar) {
-  scroll-padding-top: calc(var(--qm-header-h) + var(--qm-page-bar-h)) !important;
+/* While a page has the bar, whatever in the reading column is scrolled into
+   view stops below the bar as well as the header: a heading, callout,
+   figure or footnote a link leads to, and a link that takes focus. The
+   page's scroll padding is the header's height (`top` in app/root.tsx);
+   each element after the bar takes the bar's height as its scroll margin,
+   and a heading its own 1.25rem as well (styles/document.css). The page's
+   scroll padding is left as it is, so a control in the header is never
+   taken to be hidden under the bar and scrolled to. */
+.qm-page-bar ~ * {
+  --qm-page-bar-room: var(--qm-page-bar-h);
 }
-/* Without scripts nothing shows the bar: it leaves the page, and the
-   scroll padding is the header's alone. */
+.qm-page-bar ~ *,
+.qm-page-bar ~ * * {
+  scroll-margin-top: var(--qm-page-bar-room);
+}
+/* Without scripts nothing shows the bar: it leaves the page, and takes no
+   room from what a link leads to. */
 @media (scripting: none) {
   .qm-page-bar {
     display: none;
   }
-  html:has(.qm-page-bar) {
-    scroll-padding-top: var(--qm-header-h) !important;
+  .qm-page-bar ~ * {
+    --qm-page-bar-room: 0px;
   }
 }
 @media print {

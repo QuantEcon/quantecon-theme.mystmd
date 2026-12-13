@@ -85,8 +85,13 @@ async function expectShown(page: Page) {
 const topInPage = (locator: Locator) =>
   locator.evaluate((el) => Math.round((el.getBoundingClientRect().top + window.scrollY) * 100) / 100);
 
-/** The root element, whose scroll padding keeps what a link reaches clear of the header and the bar. */
+/** The root element, whose scroll padding keeps what a link reaches clear of the header. */
 const html = (page: Page) => page.locator('html');
+/** A level-2 heading in the text, and a paragraph, whose scroll margins add the bar's height. */
+const h2 = (page: Page) => page.locator('main article h2').first();
+const paragraph = (page: Page) => page.locator('main article .qm-doc-body p').first();
+/** Links in the text, but for the headings' own `#` links. */
+const textLinks = (page: Page) => page.locator('main article .qm-doc-body a[href]:not(.qm-heading-anchor)');
 
 /** A heading reached by its link stops below the bar, by its own margin. */
 async function expectBelowBar(page: Page, heading: Locator) {
@@ -230,9 +235,32 @@ for (const width of WIDTHS) {
       await open(page, '/callouts/#rule-no-ai');
       await expectShown(page);
       const box = (await bar(page).boundingBox())!;
+      // At the bar's foot, to within the page's scroll, a whole number of
+      // pixels, from a callout whose top need not be.
       await expect
         .poll(async () => (await page.locator('[id="rule-no-ai"]').boundingBox())!.y)
-        .toBeGreaterThanOrEqual(box.y + box.height);
+        .toBeGreaterThanOrEqual(box.y + box.height - 1);
+    });
+
+    test('a link in the text that takes focus is not left under the bar', async ({ page }) => {
+      await open(page, GROUPED.path);
+      // A link well below the title, put just under the header's foot, where
+      // the bar covers it.
+      const index = await textLinks(page).evaluateAll((links) => {
+        const foot = document.querySelector('main article header h1')!.getBoundingClientRect().bottom;
+        return links.findIndex((a) => a.getBoundingClientRect().top > foot + 200);
+      });
+      expect(index).toBeGreaterThanOrEqual(0);
+      const link = textLinks(page).nth(index);
+      await page.evaluate((y) => window.scrollTo(0, y), Math.round((await topInPage(link)) - HEADER - 4));
+      await expectShown(page);
+      const box = (await bar(page).boundingBox())!;
+      const foot = box.y + box.height;
+      expect((await link.boundingBox())!.y + (await link.boundingBox())!.height).toBeLessThanOrEqual(foot);
+      // Focus scrolls it clear of the bar.
+      await link.focus();
+      await expect(link).toBeFocused();
+      await expect.poll(async () => (await link.boundingBox())!.y).toBeGreaterThanOrEqual(foot - 1);
     });
 
     if (drawer) {
@@ -242,13 +270,20 @@ for (const width of WIDTHS) {
         await expectShown(page);
         const box = (await bar(page).boundingBox())!;
         const at = [box.x + box.width / 2, box.y + box.height / 2];
+        const scrolled = () => page.evaluate(() => window.scrollY);
+        const place = await scrolled();
         await menuButton(page).click();
         await expect(rail(page)).toBeVisible();
         await expect
           .poll(() => page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('#qm-contents'), at))
           .toBe(true);
+        expect(await scrolled()).toBe(place);
+        // Escape gives focus back to the menu button, in the header, without
+        // moving the page: the bar is still shown over the same place.
         await page.keyboard.press('Escape');
         await expect(rail(page)).toBeHidden();
+        await expect(menuButton(page)).toBeFocused();
+        expect(await scrolled()).toBe(place);
         await expectShown(page);
       });
     }
@@ -288,15 +323,25 @@ for (const width of WIDTHS) {
 test.describe('the page bar at 1280px', () => {
   test.use({ viewport: { width: 1280, height: 900 } });
 
-  test("the home page has none, and keeps the header's scroll padding", async ({ page }) => {
+  test('the home page has none, and its headings keep their own scroll margin', async ({ page }) => {
     await open(page, '/');
     await expect(page.locator('main article.qm-doc--home')).toHaveCount(1);
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await expect(bar(page)).toHaveCount(0);
     await expect(html(page)).toHaveCSS('scroll-padding-top', `${HEADER}px`);
-    // A page with the bar adds its height.
+    await expect(h2(page)).toHaveCSS('scroll-margin-top', `${HEADING_MARGIN}px`);
+    await expect(paragraph(page)).toHaveCSS('scroll-margin-top', '0px');
+    // A page with the bar adds its height to what is in the text, and leaves
+    // the page's scroll padding, which the header's controls fall under, as
+    // it is.
     await open(page, GROUPED.path);
-    await expect(html(page)).toHaveCSS('scroll-padding-top', `${HEADER + BAR}px`);
+    await expect(html(page)).toHaveCSS('scroll-padding-top', `${HEADER}px`);
+    await expect(h2(page)).toHaveCSS('scroll-margin-top', `${HEADING_MARGIN + BAR}px`);
+    await expect(paragraph(page)).toHaveCSS('scroll-margin-top', `${BAR}px`);
+    await expect(page.getByRole('banner').getByRole('button', { name: 'Search' })).toHaveCSS(
+      'scroll-margin-top',
+      '0px',
+    );
   });
 
   test('moving to another page, the bar names it once its title has scrolled away', async ({ page }) => {
@@ -366,6 +411,8 @@ for (const width of [390, 1280]) {
     await expect(bar(page)).toBeHidden();
     await expect(bar(page)).toHaveCSS('display', 'none');
     await expect(html(page)).toHaveCSS('scroll-padding-top', `${HEADER}px`);
+    await expect(h2(page)).toHaveCSS('scroll-margin-top', `${HEADING_MARGIN}px`);
+    await expect(paragraph(page)).toHaveCSS('scroll-margin-top', '0px');
     // A page opened at a heading: it stops its own margin below the header.
     await page.goto(`${SITE}${HEADINGS}`);
     const id = (await page.locator('main h2').nth(3).getAttribute('id'))!;

@@ -822,8 +822,9 @@ The faces, type steps and measures are the same in both modes:
   nothing that text does not.
 - **Keyboard.** A skip link to the text comes first. Focus shows the accent
   ring. The contents drawer closes on Escape and gives focus back to its
-  button. A heading or callout reached by a link stops below the header and
-  the page bar. A table, code block or diagram that scrolls is a named region in the
+  button, without moving the page. A heading or callout reached by a link
+  stops below the header and the page bar, and a link in the text that takes
+  focus is scrolled out from under the bar. A table, code block or diagram that scrolls is a named region in the
   tab order.
 - **Screen readers.** A callout's label is real text. A step list and the
   start-here cards are lists, with each item's place in them, in WebKit too.
