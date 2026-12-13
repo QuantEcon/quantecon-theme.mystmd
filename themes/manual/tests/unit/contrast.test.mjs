@@ -74,7 +74,7 @@ const TEXT = [
   ['fg', 'code-bg', 'code on the code background'],
   ['fg', 'caution-soft', 'body text in a rule callout'],
   ['muted', 'bg', 'muted text on the page (lede, page date, outline, captions)'],
-  ['muted', 'surface', 'muted text on a surface (table header, tip label)'],
+  ['muted', 'surface', "muted text on a surface (table header, tip label, a contents group's title row under the pointer)"],
   ['muted', 'surface-2', 'diagram band labels on surface-2'],
   ['muted', 'accent-soft', "a page's native name on the current page's tint"],
   ['accent', 'bg', 'a link on the page'],
@@ -157,6 +157,7 @@ const NON_TEXT = [
   ['accent', 'bg', 'the focus ring and diagram flow lines on the page'],
   ['accent', 'surface', 'the focus ring and diagram flow lines on a surface'],
   ['accent', 'surface-2', 'diagram flow lines over a band'],
+  ['muted', 'bg', "the rail's and the outline's scrollbar thumb on the page (styles/shell.css)"],
 ];
 
 for (const [mode, t] of Object.entries(MODES)) {

@@ -64,8 +64,13 @@ Every page, the error pages included, sits in one shell:
   deep: a `title:` inside a group starts a group of its own, and pages nested
   under a page are listed flat. A toc `url:` entry is listed where it stands,
   with an arrow, and opens in a new tab unless it sets `open_in_same_tab`.
-  Below 900px the contents are a drawer under the header; without scripts
-  they follow the text.
+  Each group opens and closes from its title, whose row ends with a chevron
+  and, while the group is closed, its number of entries. Every group starts
+  open, unless the `contents_open` site option names the ones that do; the
+  current page's group is always open, and a reader's choices hold as they
+  move between pages, kept in the browser tab's session storage. Below 900px
+  the contents are a drawer under the header; without scripts they follow
+  the text, and the groups still open and close.
 - **The page header**: the page's contents group as an eyebrow (none on the
   index), the title, the `subtitle` as a lede, and the `date` as "Last
   updated" ([Page frontmatter](#page-frontmatter)).
@@ -128,6 +133,7 @@ the theme's own.
 | ------ | ----- | ------- | ------------ |
 | `default_color_scheme` | `light`, `dark` or `system`, in any case | `light` | The colour scheme a reader sees until they choose one with the header's toggle, and any other value is read as `light`. With `system` the page follows the reader's operating system, and changes when it does: the toggle shows **Auto** until the reader chooses, and steps Light, Dark, Auto and round again. With `light` or `dark` it switches between the two ([Auto on a site with a fixed default](#what-the-theme-does-not-do)). A reader's choice of Light or Dark is saved in their browser, under the `myst:theme` key the lecture and book themes use too, and wins over the default; choosing Auto clears it ([#389]). |
 | `noindex` | a list of site paths, or one path | none | Keeps the pages at and below those paths out of search engines. With `/` listed, the header shows an "In development" chip too ([A section in development](#a-section-in-development)). |
+| `contents_open` | a list of toc group titles, or one title | none | The groups of the contents that start open, matched as the toc writes their titles, ignoring case; every other group starts closed, showing its number of entries. The current page's group is always open. Without it every group starts open. A reader opens and closes each group from its title either way. |
 | `site_url` | the manual's public URL, such as `https://manual.quantecon.org` | none | The origin `sitemap.xml` names its pages under, and `robots.txt` the sitemap. Both always add the base URL the site is built for, and give each page in the trailing-slash form; without `site_url` their origin is the host that rendered them, which for `myst build --html` is a placeholder, `http://pre.render`. The manual uses it for these two files only: unlike the lecture and book themes ([#341]), it emits no canonical link or `og:url`. |
 | `favicon` | a file, relative to `myst.yml` | MyST's favicon | Served as `favicon.ico` at the site's root, under its base URL if it has one, and linked from every page. |
 | `analytics_google` | a Google Analytics key | none | Adds Google Analytics to every page. |
@@ -725,10 +731,10 @@ stack.
 | Token | What it colours | Light | Dark |
 | ----- | --------------- | ----- | ---- |
 | `--qm-bg` | the page, cards, a diagram's nodes | `#fbfcfd` | `#0e141a` |
-| `--qm-surface` | tip, see-also and titled callouts, table headers, keys, the diagram frame, card headers and footers | `#f1f4f7` | `#151d25` |
+| `--qm-surface` | tip, see-also and titled callouts, table headers, keys, the diagram frame, card headers and footers, a contents group's title row under the pointer | `#f1f4f7` | `#151d25` |
 | `--qm-surface-2` | a diagram's bands and quiet nodes | `#e5eaef` | `#1d2731` |
-| `--qm-fg` | text, headings, callout titles, a diagram's labels, interpolations in code (an f-string's `{x}`) | `#16202a` | `#e3e9ef` |
-| `--qm-muted` | the lede, the page date, the outline, captions, table headers, quotes, line numbers, a card's text, comments and decorators in code | `#55616f` | `#9ba8b5` |
+| `--qm-fg` | text, headings, callout titles, a diagram's labels, interpolations in code (an f-string's `{x}`), the rail's and the outline's scrollbar under the pointer | `#16202a` | `#e3e9ef` |
+| `--qm-muted` | the lede, the page date, the outline, captions, table headers, quotes, line numbers, a card's text, comments and decorators in code, the rail's and the outline's scrollbar | `#55616f` | `#9ba8b5` |
 | `--qm-rule` | borders and rules: the header, tables, code, cards, a diagram's nodes | `#d8dfe6` | `#28333e` |
 | `--qm-accent` | links, the focus ring, the eyebrow, a card's step label, a diagram's flows | `#0072bc` | `#5dabde` |
 | `--qm-accent-strong` | hovered links, the current page and outline entry, a note's label, step numbers, function and class names, tags and headings in code | `#004979` | `#8fc7ec` |
@@ -764,12 +770,13 @@ The faces, type steps and measures are the same in both modes:
 - **Contrast.** `tests/unit/contrast.test.mjs` computes WCAG 2 contrast from
   `styles/tokens.css`, in both modes, for every pair the theme draws: text
   and links at 4.5:1 or more (WCAG 1.4.3), and the lines and marks a reader
-  must see (the focus ring, and a diagram's flows, arrowheads and points) at
-  3:1 or more (WCAG 1.4.11). The pairs include each callout's label, title and
-  links, each block's text, each syntax colour on the code background and on
-  an emphasised line, each card's text and each diagram class on everything
-  it is drawn on. Borders that only frame (`--qm-rule`, `--qm-accent-rule`,
-  `--qm-caution-rule`) are decorative and not tested.
+  must see (the focus ring, a diagram's flows, arrowheads and points, and the
+  rail's and the outline's scrollbar) at 3:1 or more (WCAG 1.4.11). The pairs
+  include each callout's label, title and links, each block's text, each
+  syntax colour on the code background and on an emphasised line, each card's
+  text and each diagram class on everything it is drawn on. Borders that only
+  frame (`--qm-rule`, `--qm-accent-rule`, `--qm-caution-rule`) are decorative
+  and not tested.
 - **Keyboard.** A skip link to the text comes first. Focus shows the accent
   ring. The contents drawer closes on Escape and gives focus back to its
   button. A table, code block or diagram that scrolls is a named region in the
@@ -780,8 +787,9 @@ The faces, type steps and measures are the same in both modes:
   edit link and a card. A diagram keeps its SVG's own name (an `aria-label`,
   an `aria-labelledby` or a `<title>`), or takes the figure's `:alt:`.
 - **Without scripts**, diagrams are still drawn in the page's colours, the
-  page date and the "In development" chip are in the page, and below 900px the
-  contents follow the text.
+  page date and the "In development" chip are in the page, the contents'
+  groups still open and close from their titles, and below 900px the contents
+  follow the text.
 
 ## Fonts
 
