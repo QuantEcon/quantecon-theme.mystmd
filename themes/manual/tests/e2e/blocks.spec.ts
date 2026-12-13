@@ -1,5 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
-import { BLOCK_COLOURS, type BlockColours } from '../block-colours';
+import { test, expect, type Locator, type Page } from '@playwright/test';
+import { BLOCK_COLOURS, CODE_TOKENS, type BlockColours, type CodeToken } from '../block-colours';
 import { DARK_SITE, SITE } from './sites';
 
 /**
@@ -7,9 +7,10 @@ import { DARK_SITE, SITE } from './sites';
  * and code renderers in app/renderers.tsx) on the fixture's element pages,
  * elements/steps.md and elements/reference.md, in light (the fixture under
  * `myst start`) and in dark (its dark-default static build): step lists,
- * tables, definition lists, code, keys, block quotes, an epigraph and
- * thematic breaks, against the tokens in tests/block-colours.ts, and no
- * overflow on a phone.
+ * tables, definition lists, code and its syntax colours, keys, block
+ * quotes, an epigraph and thematic breaks, against the tokens in
+ * tests/block-colours.ts, and no overflow on a phone, where a table's text
+ * columns keep their minimum.
  */
 
 const STEPS = '/steps/';
@@ -55,14 +56,18 @@ async function open(page: Page, url: string, scheme: string) {
   await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${scheme}\\b`));
 }
 
-/** Each `--qm-*` token the blocks use, as a computed colour in the page's current mode. */
+/** The syntax colours, by the kind of token. */
+const CODE: Record<string, CodeToken> = CODE_TOKENS;
+
+/** Each `--qm-*` token the blocks and the syntax colours use, as a computed colour in the page's current mode. */
 function tokens(page: Page) {
   const names = [
-    ...new Set(
-      (Object.values(BLOCK_COLOURS) as BlockColours[]).flatMap((c) =>
+    ...new Set([
+      ...(Object.values(BLOCK_COLOURS) as BlockColours[]).flatMap((c) =>
         [c.text, c.background, c.border, c.tint?.colour].filter((n): n is string => !!n),
       ),
-    ),
+      ...Object.values(CODE).map((c) => c.text),
+    ]),
   ];
   return page.evaluate((names) => {
     const probe = document.createElement('span');
@@ -75,6 +80,32 @@ function tokens(page: Page) {
     probe.remove();
     return out;
   }, names);
+}
+
+/** A text column's minimum on a phone (styles/blocks.css): 9em of the table's 15.2px (0.95rem) text. */
+const TEXT_COLUMN = 9 * 15.2;
+/** True when a computed `min-width` is the text column's minimum, to a tenth of a pixel. */
+const isTextColumnMin = (minWidth: string) => Math.abs(parseFloat(minWidth) - TEXT_COLUMN) < 0.05;
+
+/**
+ * Each column of a framed table: whether a body cell in it holds text
+ * (`qm-cell--text`, from app/blocks.ts), and the width and computed
+ * `min-width` of its text cell, else of its first body cell. A cell's width
+ * is its column's, as the fixture's tables span no columns.
+ */
+function columns(frame: Locator) {
+  return frame.evaluate((el) => {
+    const rows = [...el.querySelector('tbody')!.rows];
+    return [...rows[0].cells].map((_, i) => {
+      const cells = rows.map((row) => row.cells[i]);
+      const cell = cells.find((c) => c.classList.contains('qm-cell--text')) ?? cells[0];
+      return {
+        text: cell.classList.contains('qm-cell--text'),
+        width: cell.getBoundingClientRect().width,
+        minWidth: getComputedStyle(cell).minWidth,
+      };
+    });
+  });
 }
 
 /**
@@ -405,9 +436,7 @@ for (const { scheme, site } of SCHEMES) {
       await expect(dl.locator('dd').nth(2).locator('> p')).toHaveCount(2);
     });
 
-    test('a code block sits in the frame, in the mono face on the code background, with no syntax colours', async ({
-      page,
-    }) => {
+    test('a code block sits in the frame, in the mono face on the code background', async ({ page }) => {
       await open(page, `${site}${REFERENCE}`, scheme);
       const t = await tokens(page);
       const c = BLOCK_COLOURS.code;
@@ -429,18 +458,67 @@ for (const { scheme, site } of SCHEMES) {
         await expect(pre).toHaveCSS('color', t[c.text]);
         await expect(pre).toHaveCSS('font-size', px(0.9));
       }
-      // Once the highlighter has marked the tokens, each is in the code's
-      // own colour and weight.
-      const tokensInCode = page.locator('main .qm-code [class*="hljs-"]');
-      await expect(tokensInCode.first()).toBeAttached();
-      const looks = await tokensInCode.evaluateAll((spans) =>
-        spans.map((s) => {
+    });
+
+    test("a code block's tokens take the syntax colours, and a Python block is in more than one colour", async ({
+      page,
+    }) => {
+      const errors = watchErrors(page);
+      await open(page, `${site}${REFERENCE}`, scheme);
+      const t = await tokens(page);
+      const blocks = page.locator('main .qm-code');
+      await expect(blocks).toHaveCount(3);
+      // The highlighter marks the tokens once the page has loaded, loading
+      // each block's grammar as it goes.
+      for (const block of await blocks.all()) {
+        await expect(block.locator('[class*="hljs-"]').first()).toBeAttached();
+      }
+      const spans = await page.locator('main .qm-code [class*="hljs-"]').evaluateAll((els) =>
+        els.map((s) => {
           const style = getComputedStyle(s);
-          return [style.color, style.fontWeight, style.fontStyle];
+          return {
+            kinds: [...s.classList].filter((c) => c.startsWith('hljs-')).map((c) => c.slice('hljs-'.length)),
+            text: s.textContent,
+            look: [style.color, style.fontWeight, style.fontStyle],
+          };
         }),
       );
-      expect(looks.length).toBeGreaterThan(3);
-      for (const look of looks) expect(look).toEqual([t[c.text], '400', 'normal']);
+      // A span carries the classes of the kinds around it before its own: it
+      // takes the colour of the last one the palette colours, else the
+      // code's own, 500 where any of them is set in 500, and italic where
+      // any of them is italic.
+      for (const { kinds, text, look } of spans) {
+        const listed = kinds.filter((k) => k in CODE);
+        const own = listed.at(-1);
+        const weight = listed.some((k) => CODE[k].weight) ? '500' : '400';
+        const style = listed.some((k) => CODE[k].style) ? 'italic' : 'normal';
+        expect(look, `${kinds.join(' ')} "${text}"`).toEqual([
+          t[own ? CODE[own].text : BLOCK_COLOURS.code.text],
+          weight,
+          style,
+        ]);
+      }
+      // The kinds the fixture's Python and shell blocks show.
+      expect([...new Set(spans.flatMap((s) => s.kinds))].sort()).toEqual([
+        'built_in',
+        'comment',
+        'keyword',
+        'number',
+        'string',
+      ]);
+      // The first block, in Python: its keywords, comment, number and string
+      // are each in their own colour, none of them the code's.
+      const python = blocks.first();
+      await expect(python).toContainText('import numpy as np');
+      const colours = await python
+        .locator('[class*="hljs-"]')
+        .evaluateAll((els) => [...new Set(els.map((s) => getComputedStyle(s).color))]);
+      expect(colours.length).toBeGreaterThan(1);
+      expect(colours.sort()).toEqual(
+        ['keyword', 'comment', 'number', 'string'].map((kind) => t[CODE[kind].text]).sort(),
+      );
+      expect(colours).not.toContain(t[BLOCK_COLOURS.code.text]);
+      expect(errors).toEqual([]);
     });
 
     test("a code block's file name, line numbers and caption", async ({ page }) => {
@@ -556,6 +634,33 @@ for (const { scheme, site } of SCHEMES) {
       await expect(hr).toHaveCSS('border-bottom-width', '0px');
       await expect(hr).toHaveCSS('margin-top', px(2));
     });
+
+    test("a formula shows once: KaTeX's typeset copy, in KaTeX's faces and the text's colour, with its MathML copy hidden", async ({ page }) => {
+      await open(page, `${site}${REFERENCE}`, scheme);
+      await page.evaluate(() => document.fonts.ready);
+      const t = await tokens(page);
+      const formulas = page.locator('main .qm-doc-body .katex');
+      // The inline formula and the display one.
+      await expect(formulas).toHaveCount(2);
+      for (const formula of await formulas.all()) {
+        const typeset = formula.locator('> .katex-html');
+        await expect(typeset).toBeVisible();
+        expect((await typeset.boundingBox())!.width).toBeGreaterThan(20);
+        // The copy for screen readers is clipped to a pixel, as KaTeX's
+        // stylesheet does it; without that stylesheet it shows as a second,
+        // unstyled formula.
+        const mathml = formula.locator('> .katex-mathml');
+        await expect(mathml).toHaveCount(1);
+        await expect(mathml).toHaveCSS('position', 'absolute');
+        await expect(mathml).toHaveCSS('overflow', 'hidden');
+        const box = (await mathml.boundingBox())!;
+        expect(box.width).toBeLessThanOrEqual(1);
+        expect(box.height).toBeLessThanOrEqual(1);
+        expect(await formula.evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/KaTeX_/);
+        // It takes the text colour, --qm-fg, in both modes.
+        expect(await formula.evaluate((el) => getComputedStyle(el).color)).toEqual(t.fg);
+      }
+    });
   });
 }
 
@@ -608,6 +713,47 @@ test.describe('blocks at 390px', () => {
       }
     });
 
+    test(`in ${scheme} mode, each text column keeps its minimum: the list table scrolls, the page does not`, async ({
+      page,
+    }) => {
+      await open(page, `${site}${REFERENCE}`, scheme);
+      await page.evaluate(() => document.fonts.ready);
+      const frame = page.locator('main figure.fig-table .qm-table');
+      // Each of the list table's three columns holds text, and none is
+      // narrower than the minimum, its padding included.
+      const cols = await columns(frame);
+      expect(cols.map((c) => c.text)).toEqual([true, true, true]);
+      for (const [i, col] of cols.entries()) {
+        expect(isTextColumnMin(col.minWidth), `column ${i + 1}: min-width ${col.minWidth}`).toBe(true);
+        expect(col.width, `column ${i + 1}`).toBeGreaterThanOrEqual(TEXT_COLUMN - 0.5);
+      }
+      // So the table is wider than its frame, which scrolls, and the page
+      // does not.
+      expect(await frame.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+      await expect(frame).toHaveAttribute('role', 'region');
+      const [scrollWidth, innerWidth] = await page.evaluate(() => [
+        document.documentElement.scrollWidth,
+        window.innerWidth,
+      ]);
+      expect(scrollWidth).toBeLessThanOrEqual(innerWidth);
+    });
+
+    test(`in ${scheme} mode, a column of code or of short values takes no minimum`, async ({ page }) => {
+      // The pipe table's middle column holds only code.
+      await open(page, `${site}${REFERENCE}`, scheme);
+      const cols = await columns(page.locator('main .qm-table').first());
+      expect(cols.map((c) => c.text)).toEqual([true, false, true]);
+      expect(isTextColumnMin(cols[1].minWidth), `min-width ${cols[1].minWidth}`).toBe(false);
+      // The steps page's table, a language and its file, holds no text, and
+      // still fits inside its step.
+      await open(page, `${site}${STEPS}`, scheme);
+      await page.evaluate(() => document.fonts.ready);
+      const frame = page.locator('main .steps .qm-table');
+      await expect(frame).toHaveCount(1);
+      expect((await columns(frame)).map((c) => c.text)).toEqual([false, false]);
+      expect(await frame.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    });
+
     test(`in ${scheme} mode, a code block that scrolls shows its focus ring, around its frame`, async ({ page }) => {
       for (const path of [STEPS, REFERENCE]) {
         await open(page, `${site}${path}`, scheme);
@@ -647,6 +793,22 @@ test.describe('blocks at 390px', () => {
         expect(clipped, path).toEqual([]);
       }
     });
+  }
+});
+
+test('a text column takes its minimum below 600px only', async ({ page }) => {
+  for (const [width, applies] of [
+    [599, true],
+    [600, false],
+    [1280, false],
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page, `${SITE}${REFERENCE}`, 'light');
+    const mins = await page
+      .locator('main .qm-table tbody .qm-cell--text')
+      .evaluateAll((cells) => [...new Set(cells.map((cell) => getComputedStyle(cell).minWidth))]);
+    expect(mins.length, `${width}px`).toBeGreaterThan(0);
+    expect(mins.map(isTextColumnMin), `${width}px: ${mins.join(', ')}`).toEqual(mins.map(() => applies));
   }
 });
 

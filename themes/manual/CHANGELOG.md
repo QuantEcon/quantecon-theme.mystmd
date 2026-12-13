@@ -10,6 +10,17 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
 
 ### Added
 
+- Syntax colours. Code takes from the shared code palette
+  ([#330](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/330)) which
+  kinds of token are coloured and which are set bold, and draws them in the
+  manual's tokens: keywords, literals and built-ins in green, strings in a
+  blue of the accent's hue, numbers and types in the caution amber, function
+  and class names in `--qm-accent-strong`, and comments in `--qm-muted`. Two
+  tokens are new, `--qm-code-keyword` and `--qm-code-string`. Each colour is
+  4.5:1 or more on the code background and on an emphasised line, in both
+  modes. Keywords, literals and built-ins are in the 500 weight and comments
+  are italic, so they stand apart from numbers and strings without relying
+  on colour ([#409](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/409)).
 - Auto in the colour toggle. On a site whose `default_color_scheme` is
   `system`, the header's toggle steps Light, Dark and Auto, which follows the
   reader's operating system and changes when it does, and it shows Auto until
@@ -25,8 +36,22 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
   [#389](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/389) for
   [#373](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/373)).
 
+- Groups in the contents rail open and close from their titles. Each title
+  row ends with a chevron and, while the group is closed, its number of
+  entries. The new `contents_open` site option lists the groups that start
+  open; without it every group does, as before. The current page's group is
+  always open, a reader's choices hold as they move between pages (kept in
+  the tab's session storage), and the groups open and close without scripts
+  too.
+
 ### Changed
 
+- The contents rail and "On this page" no longer show the browser's own
+  scrollbar. When either is taller than the window, a thin scrollbar in the
+  muted colour, at 3:1 or more on the page, appears while the pointer is over
+  it or focus is in it, and takes the text colour under the pointer (in
+  Firefox it keeps the muted colour there); its space is kept, so nothing
+  moves when it appears.
 - QuantEcon's own logo, from QuantEcon's website, replaces the header's
   placeholder mark: its four-colour bars sit before the manual's name, 26px
   tall, or 16px below 600px wide. The footer keeps the manual's own text on
@@ -39,6 +64,13 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
 
 ### Fixed
 
+- A formula is shown once. The theme shipped no KaTeX stylesheet, so each
+  formula showed twice: typeset, and again as its unstyled copy for screen
+  readers. It now takes KaTeX's stylesheet and fonts from the shared package,
+  as the lecture and book themes do since
+  [#386](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/386), served
+  from the site itself
+  ([#387](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/387)).
 - A code block in the body of a page sat flush under the text before it: the
   frame's own `margin: 0` cancelled the space the body puts between blocks.
   A code block, captioned or not, now stands 1.5rem from the text above and
@@ -50,6 +82,14 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
   release's flag was cleared by hand. A release is now a pre-release only when
   its version in `package.json` has a pre-release part, such as `0.2.0-rc.1`
   ([#402](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/402)).
+- On a phone, a table wider than the column narrowed its text columns towards
+  their longest word, so their cells became tall stacks of single words and
+  the table barely scrolled. Below 600px wide a column of text now keeps at
+  least 9em, and such a table scrolls in its frame instead; a column of
+  numbers, dates, keys or code keeps its own width. From 600px wide, tables
+  are laid out as they were
+  ([#351](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/351),
+  [#410](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/410)).
 
 ## [0.1.0] - 2026-12-11
 

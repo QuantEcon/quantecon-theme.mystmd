@@ -1,7 +1,7 @@
 ---
 title: Reference blocks
-subtitle: "Tables, definitions, code, keys and quotations: the blocks a reference page is built from."
-description: "Tables, a definition list, code blocks, inline code, keys, a block quote and an epigraph, each written in stock MyST."
+subtitle: "Tables, definitions, code, keys, quotations and maths: the blocks a reference page is built from."
+description: "Tables, a definition list, code blocks, inline code, keys, a block quote, an epigraph and formulas, each written in stock MyST."
 ---
 
 ## Tables
@@ -65,7 +65,7 @@ import numpy as np
 
 # Generate 200 random numbers
 x = np.random.standard_normal(200)
-print(x.mean())
+print("Mean:", x.mean())
 ```
 
 You do not need Git to review. If you want to read a lecture's history on your own computer, these commands show every change to one lecture file:
@@ -109,6 +109,16 @@ QuantEcon writes its lecture series in English and publishes them in other langu
 
 -- From [Translating QuantEcon lectures](../index.md), this manual's first page
 :::
+
+## Maths
+
+A formula is set as it is in the lecture, inline, as in $\beta \in (0, 1)$, or on a line of its own:
+
+$$
+v(x) = \max_{c} \{ u(c) + \beta v(x - c) \}
+$$
+
+Check that a translated formula matches the English one symbol for symbol.
 
 ---
 

@@ -218,6 +218,54 @@
   font-size: var(--qm-step--1);
 }
 
+/* The rail's and the outline's scrollbar: thin, and drawn only while the
+   pointer is over the panel or focus is in it, in the muted colour, at 3:1
+   or more on the page (tests/unit/contrast.test.mjs), and in the text
+   colour under the pointer. Its space is kept, so the panel's text does
+   not move when it appears. Browsers with the ::-webkit-scrollbar
+   pseudo-elements (Chromium and Safari) draw it with them; the others
+   (Firefox) take the standard properties, which have no colour for the
+   thumb under the pointer. */
+.qm-rail,
+.qm-outline {
+  scrollbar-gutter: stable;
+}
+.qm-rail::-webkit-scrollbar,
+.qm-outline::-webkit-scrollbar {
+  width: 10px;
+}
+.qm-rail::-webkit-scrollbar-track,
+.qm-outline::-webkit-scrollbar-track {
+  background: transparent;
+}
+.qm-rail::-webkit-scrollbar-thumb,
+.qm-outline::-webkit-scrollbar-thumb {
+  /* A 6px thumb, inset in its 10px track. */
+  border: 2px solid transparent;
+  border-radius: 5px;
+  background-clip: padding-box;
+  background-color: transparent;
+}
+.qm-rail:is(:hover, :focus-within)::-webkit-scrollbar-thumb,
+.qm-outline:is(:hover, :focus-within)::-webkit-scrollbar-thumb {
+  background-color: var(--qm-muted);
+}
+.qm-rail::-webkit-scrollbar-thumb:hover,
+.qm-outline::-webkit-scrollbar-thumb:hover {
+  background-color: var(--qm-fg);
+}
+@supports not selector(::-webkit-scrollbar) {
+  .qm-rail,
+  .qm-outline {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+  .qm-rail:is(:hover, :focus-within),
+  .qm-outline:is(:hover, :focus-within) {
+    scrollbar-color: var(--qm-muted) transparent;
+  }
+}
+
 /* contents rail */
 .qm-nav-section + .qm-nav-section {
   margin-top: 1.4rem;
@@ -230,6 +278,55 @@
   letter-spacing: 0.09em;
   text-transform: uppercase;
   color: var(--qm-muted);
+}
+/* A titled group is a <details>: its title row opens and closes it. The row
+   ends with the number of entries, while the group is closed, and a chevron
+   that points right, and down while the group is open. A run of closed
+   groups sits close together, as a list of their titles. */
+.qm-nav-group__summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.35rem;
+  padding: 0.3rem 0.6rem;
+  border-radius: 6px;
+  cursor: pointer;
+  list-style: none;
+}
+.qm-nav-group__summary::-webkit-details-marker {
+  display: none;
+}
+.qm-nav-group__summary:hover {
+  background: var(--qm-surface);
+}
+.qm-nav-group__summary .qm-nav-section__title {
+  flex: 1;
+  margin: 0;
+  padding: 0;
+}
+.qm-nav-group__count {
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--qm-muted);
+}
+.qm-nav-group[open] > .qm-nav-group__summary .qm-nav-group__count {
+  display: none;
+}
+.qm-nav-group__chevron {
+  flex: none;
+  width: 0.9rem;
+  height: 0.9rem;
+  color: var(--qm-muted);
+  transition: transform 0.15s ease;
+}
+.qm-nav-group[open] > .qm-nav-group__summary .qm-nav-group__chevron {
+  transform: rotate(90deg);
+}
+.qm-nav-group:not([open]) > .qm-nav-group__summary {
+  margin-bottom: 0;
+}
+.qm-nav-group:not([open]) + .qm-nav-section {
+  margin-top: 0.2rem;
 }
 .qm-nav-list {
   list-style: none;
@@ -531,7 +628,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .qm-rail,
-  .qm-shell[data-nav-open] .qm-rail {
+  .qm-shell[data-nav-open] .qm-rail,
+  .qm-nav-group__chevron {
     transition: none;
   }
 }

@@ -7,7 +7,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { BLOCK_COLOURS } from '../block-colours.ts';
+import { BLOCK_COLOURS, CODE_TOKENS } from '../block-colours.ts';
 import { CALLOUT_COLOURS } from '../callout-colours.ts';
 import { CARD_COLOURS } from '../card-colours.ts';
 import { DIAGRAM_BACKGROUNDS, DIAGRAM_CLASSES, DIAGRAM_FRAME } from '../diagram-colours.ts';
@@ -79,7 +79,7 @@ const TEXT = [
   // mark's bars keep the brand's colours and are not tested: the link's
   // name is text.
   ['muted', 'bg', 'muted text on the page (lede, page date, outline, captions, footer, the credit and its wordmark)'],
-  ['muted', 'surface', 'muted text on a surface (table header, tip label)'],
+  ['muted', 'surface', "muted text on a surface (table header, tip label, a contents group's title row under the pointer)"],
   ['muted', 'surface-2', 'diagram band labels on surface-2'],
   ['muted', 'accent-soft', "a page's native name on the current page's tint"],
   ['accent', 'bg', 'a link on the page'],
@@ -124,6 +124,21 @@ const BLOCK_TEXT = [
     'blocks: a block quote inside a callout',
   ]),
 ];
+// The syntax colours (tests/block-colours.ts), on the code background and
+// on an emphasised line, under the accent's tint. Kinds drawn in the same
+// colour are tested once, and the test's name lists them.
+const CODE_TEXT = (() => {
+  const kinds = new Map();
+  for (const [kind, { text }] of Object.entries(CODE_TOKENS)) {
+    if (!kinds.has(text)) kinds.set(text, []);
+    kinds.get(text).push(kind);
+  }
+  const { background, tint } = BLOCK_COLOURS.emphasisedLine;
+  return [...kinds].flatMap(([text, list]) => [
+    [text, background, `code: ${list.join(', ')}`],
+    [text, background, `code on an emphasised line: ${list.join(', ')}`, tint],
+  ]);
+})();
 // Cards' text on the card: the title, a second name, the rest of the text,
 // a step's label and the arrow of a card that opens in a new tab, and a
 // header's or footer's on its band: the tokens tests/e2e/cards.spec.ts
@@ -147,6 +162,7 @@ const NON_TEXT = [
   ['accent', 'bg', 'the focus ring and diagram flow lines on the page'],
   ['accent', 'surface', 'the focus ring and diagram flow lines on a surface'],
   ['accent', 'surface-2', 'diagram flow lines over a band'],
+  ['muted', 'bg', "the rail's and the outline's scrollbar thumb on the page (styles/shell.css)"],
 ];
 
 for (const [mode, t] of Object.entries(MODES)) {
@@ -154,6 +170,7 @@ for (const [mode, t] of Object.entries(MODES)) {
     [TEXT, 4.5],
     [CALLOUT_TEXT, 4.5],
     [BLOCK_TEXT, 4.5],
+    [CODE_TEXT, 4.5],
     [CARD_TEXT, 4.5],
     [DIAGRAM_TEXT, 4.5],
     [NON_TEXT, 3],

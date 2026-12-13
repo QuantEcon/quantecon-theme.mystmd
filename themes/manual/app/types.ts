@@ -21,6 +21,12 @@ export interface ManualOptions {
    * sitemap.xml and robots.txt (siteRoot in @quantecon/theme-common).
    */
   site_url?: string;
+  /**
+   * The toc group titles whose contents start open in the rail (openGroups in
+   * app/nav.ts); without it every group is open. The CLI gives a list, also
+   * for a single title.
+   */
+  contents_open?: string[] | string;
 }
 
 /**
