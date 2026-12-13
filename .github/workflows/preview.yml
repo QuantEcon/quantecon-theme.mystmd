@@ -37,9 +37,16 @@
 # run ends: it can be downloaded only while the run is in progress, or for a
 # day, its retention, if the deletion fails.
 #
-# A run without the secret (Dependabot's, for one) skips the manual, and the
-# sticky comment says so. A manual that fails to fetch or build does not hold
-# back the other two previews, and the comment says so on every pull request;
+# Every run also builds the manual theme's own test manual
+# (themes/manual/tests/fixture), which has a page for each element the theme
+# styles, and stages it at manual-test/. It needs no secret, and a failure
+# fails the job, as the book's does.
+#
+# A run without the secret (Dependabot's, for one) skips the operations
+# manual, and the sticky comment says so. An operations manual that fails to
+# fetch, convert, build or stage does not hold back the other previews (a
+# manual theme that cannot build at all fails the test manual first), and
+# the comment says so on every pull request;
 # on one that changes what the manual preview is built from (the manual
 # theme, packages/common, patches/, this workflow, the pinned mystmd, the
 # Makefile or the root package files), a check after the deploy then fails
@@ -271,13 +278,35 @@ jobs:
         if: github.event.action != 'closed'
         run: cp -R preview-book/_build/html "preview-content/${CONTENT_DIR}/_build/html/book"
 
-      # The manual theme's preview, built from the book folder that the
-      # manual-source job fetched, when that job succeeded and found the
-      # token. This step builds the candidate manual theme into
-      # .deploy/quantecon-theme-manual.
+      # The manual theme's previews: its own test manual, on every run, and
+      # the operations manual, from the book folder that the manual-source
+      # job fetched, when that job succeeded and found the token. This step
+      # builds the candidate manual theme into .deploy/quantecon-theme-manual
+      # for both.
       - name: Build manual theme template
-        if: github.event.action != 'closed' && needs.manual-source.result == 'success' && needs.manual-source.outputs.enabled == 'true'
+        if: github.event.action != 'closed'
         run: make build-manual
+      # The manual theme's test manual (themes/manual/tests/fixture), which
+      # has a page for each element the theme styles, at manual-test/. The
+      # operations manual uses few of them. Like the book, it is this
+      # repository's to build, so a failure fails the job.
+      - name: Build the manual theme's test manual
+        if: github.event.action != 'closed'
+        env:
+          THEME_DIR: ${{ github.workspace }}/.deploy/quantecon-theme-manual
+          # Must match where this step stages it under the lecture site.
+          BASE_URL: /quantecon-theme.mystmd/pr-preview/pr-${{ github.event.number }}/manual-test
+          SITE: ${{ github.workspace }}/preview-content/${{ env.CONTENT_DIR }}/_build/html/manual-test
+        run: |
+          # A copy, as tests/serve.sh makes, with the theme in its template.
+          work="$RUNNER_TEMP/manual-test"
+          cp -R themes/manual/tests/fixture "$work"
+          # Escape sed's replacement specials, as tests/serve.sh does.
+          esc=$(printf '%s' "$THEME_DIR" | sed 's/[\\&|]/\\&/g')
+          sed "s|__THEME__|${esc}|" "$work/myst.yml.in" > "$work/myst.yml"
+          cd "$work"
+          myst build --html
+          cp -R _build/html "$SITE"
       # From the download to the staging, each manual step runs only if the
       # one before it succeeded, and none of them can fail the job: the
       # comment line below names the one that failed, and on a pull request
@@ -352,7 +381,7 @@ jobs:
             elif [ "$BUILD" != "success" ]; then failed="building it"
             else failed="staging it"
             fi
-            line=":blue_book: **Manual theme preview:** failed while ${failed}; the lecture and book previews are up. See the [run log](${RUN_URL})."
+            line=":blue_book: **Manual theme preview:** failed while ${failed}; the lecture, book and test manual previews are up. See the [run log](${RUN_URL})."
           fi
           echo "line=$line" >> "$GITHUB_OUTPUT"
           echo "$line"
@@ -384,6 +413,7 @@ jobs:
             :rocket: **PR preview:** https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/pr-preview/pr-${{ github.event.number }}/
             :books: **Book theme preview** (*Economic Networks*): https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/pr-preview/pr-${{ github.event.number }}/book/
             ${{ steps.manual-status.outputs.line }}
+            :test_tube: **Manual theme test manual** (every element the theme styles): https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/pr-preview/pr-${{ github.event.number }}/manual-test/
 
             Built from ${{ github.event.pull_request.head.sha }} to the [`gh-pages`](${{ github.server_url }}/${{ github.repository }}/tree/gh-pages) branch. It is live once the [GitHub Pages deployment](${{ github.server_url }}/${{ github.repository }}/deployments) completes.
       # The check below runs only on a pull request that changes what the
