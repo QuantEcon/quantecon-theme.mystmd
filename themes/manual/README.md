@@ -18,7 +18,7 @@ theme's style.
 ```yaml
 # myst.yml
 site:
-  template: https://github.com/QuantEcon/quantecon-theme.mystmd/releases/download/manual-v0.1.0/quantecon-theme-manual.zip
+  template: https://github.com/QuantEcon/quantecon-theme.mystmd/releases/download/manual-v0.2.0/quantecon-theme-manual.zip
 ```
 
 Pin a release: each is on the repository's
