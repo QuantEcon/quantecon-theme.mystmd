@@ -407,6 +407,13 @@ the book's public site (networks.quantecon.org) as the project thumbnail,
 which the cover draws on its book. A shared change that breaks either theme's
 static build fails the preview.
 
+*Economic Networks* uses few of the admonitions, margin notes, epigraphs,
+dropdowns and notebook outputs the book theme styles, so the run also builds
+the theme's own test book, `themes/book/tests/fixture`, which has every
+element, and publishes it at `pr-preview/pr-<n>/book-test/`. It is built with
+the released mystmd, as the theme's tests build it, and a failure fails the
+preview, as the book's does.
+
 The run also builds the manual theme on the operations manual
 (`QuantEcon/manual`) and publishes it at `pr-preview/pr-<n>/manual/`. The
 manual is a mystmd project (`manual/myst.yml`), with its own site options;
