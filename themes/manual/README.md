@@ -715,9 +715,9 @@ stack.
 | `--qm-bg` | the page, cards, a diagram's nodes | `#fbfcfd` | `#0e141a` |
 | `--qm-surface` | tip, see-also and titled callouts, table headers, keys, the diagram frame, card headers and footers, a contents group's title row under the pointer | `#f1f4f7` | `#151d25` |
 | `--qm-surface-2` | a diagram's bands and quiet nodes | `#e5eaef` | `#1d2731` |
-| `--qm-fg` | text, headings, callout titles, a diagram's labels | `#16202a` | `#e3e9ef` |
-| `--qm-muted` | the lede, the page date, the outline, captions, table headers, quotes, line numbers, a card's text, the rail's and the outline's scrollbar under the pointer | `#55616f` | `#9ba8b5` |
-| `--qm-rule` | borders and rules: the header, tables, code, cards, a diagram's nodes; the rail's and the outline's scrollbar | `#d8dfe6` | `#28333e` |
+| `--qm-fg` | text, headings, callout titles, a diagram's labels, the rail's and the outline's scrollbar under the pointer | `#16202a` | `#e3e9ef` |
+| `--qm-muted` | the lede, the page date, the outline, captions, table headers, quotes, line numbers, a card's text, the rail's and the outline's scrollbar | `#55616f` | `#9ba8b5` |
+| `--qm-rule` | borders and rules: the header, tables, code, cards, a diagram's nodes | `#d8dfe6` | `#28333e` |
 | `--qm-accent` | links, the focus ring, the eyebrow, a card's step label, a diagram's flows | `#0072bc` | `#5dabde` |
 | `--qm-accent-strong` | hovered links, the current page and outline entry, a note's label, step numbers | `#004979` | `#8fc7ec` |
 | `--qm-accent-soft` | note and important callouts, the current page, step markers, selected text, a diagram's own nodes | `#ecf4f9` | `#0f2838` |
@@ -750,8 +750,8 @@ The faces, type steps and measures are the same in both modes:
 - **Contrast.** `tests/unit/contrast.test.mjs` computes WCAG 2 contrast from
   `styles/tokens.css`, in both modes, for every pair the theme draws: text
   and links at 4.5:1 or more (WCAG 1.4.3), and the lines and marks a reader
-  must see (the focus ring, and a diagram's flows, arrowheads and points) at
-  3:1 or more (WCAG 1.4.11). The pairs include each callout's label, title and
+  must see (the focus ring, a diagram's flows, arrowheads and points, and the
+  rail's and the outline's scrollbar) at 3:1 or more (WCAG 1.4.11). The pairs include each callout's label, title and
   links, each block's text, each card's text and each diagram class on
   everything it is drawn on. Borders that only frame (`--qm-rule`,
   `--qm-accent-rule`, `--qm-caution-rule`) are decorative and not tested.

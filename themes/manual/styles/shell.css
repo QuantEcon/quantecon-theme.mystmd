@@ -203,12 +203,13 @@
 }
 
 /* The rail's and the outline's scrollbar: thin, and drawn only while the
-   pointer is over the panel or focus is in it, in the rule colour, and in
-   the muted colour under the pointer. Its space is kept, so the panel's
-   text does not move when it appears. Browsers with the ::-webkit-scrollbar
+   pointer is over the panel or focus is in it, in the muted colour, at 3:1
+   or more on the page (tests/unit/contrast.test.mjs), and in the text
+   colour under the pointer. Its space is kept, so the panel's text does
+   not move when it appears. Browsers with the ::-webkit-scrollbar
    pseudo-elements (Chromium and Safari) draw it with them; the others
-   (Firefox) take the standard properties, which have no hover state for
-   the thumb itself. */
+   (Firefox) take the standard properties, which have no colour for the
+   thumb under the pointer. */
 .qm-rail,
 .qm-outline {
   scrollbar-gutter: stable;
@@ -231,11 +232,11 @@
 }
 .qm-rail:is(:hover, :focus-within)::-webkit-scrollbar-thumb,
 .qm-outline:is(:hover, :focus-within)::-webkit-scrollbar-thumb {
-  background-color: var(--qm-rule);
+  background-color: var(--qm-muted);
 }
 .qm-rail::-webkit-scrollbar-thumb:hover,
 .qm-outline::-webkit-scrollbar-thumb:hover {
-  background-color: var(--qm-muted);
+  background-color: var(--qm-fg);
 }
 @supports not selector(::-webkit-scrollbar) {
   .qm-rail,
@@ -245,7 +246,7 @@
   }
   .qm-rail:is(:hover, :focus-within),
   .qm-outline:is(:hover, :focus-within) {
-    scrollbar-color: var(--qm-rule) transparent;
+    scrollbar-color: var(--qm-muted) transparent;
   }
 }
 

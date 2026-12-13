@@ -142,6 +142,7 @@ const NON_TEXT = [
   ['accent', 'bg', 'the focus ring and diagram flow lines on the page'],
   ['accent', 'surface', 'the focus ring and diagram flow lines on a surface'],
   ['accent', 'surface-2', 'diagram flow lines over a band'],
+  ['muted', 'bg', "the rail's and the outline's scrollbar thumb on the page (styles/shell.css)"],
 ];
 
 for (const [mode, t] of Object.entries(MODES)) {

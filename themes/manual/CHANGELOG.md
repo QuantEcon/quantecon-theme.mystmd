@@ -22,8 +22,9 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
 
 - The contents rail and "On this page" no longer show the browser's own
   scrollbar. When either is taller than the window, a thin scrollbar in the
-  rule colour appears while the pointer is over it or focus is in it, and
-  takes the muted colour under the pointer; its space is kept, so nothing
+  muted colour, at 3:1 or more on the page, appears while the pointer is over
+  it or focus is in it, and takes the text colour under the pointer (in
+  Firefox it keeps the muted colour there); its space is kept, so nothing
   moves when it appears.
 
 ### Fixed
