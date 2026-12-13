@@ -132,3 +132,38 @@ export function locate(nav: ManualNav, slug?: string) {
   if (at < 0) return {};
   return { page: nav.order[at], prev: nav.order[at - 1], next: nav.order[at + 1] };
 }
+
+/**
+ * Which groups of the contents start open, as one flag for each of
+ * `nav.groups`, from the `contents_open` site option and the current page.
+ *
+ * - `option` is the option's value: a list of toc group titles. The CLI
+ *   turns a single string into a list of one, and a bare string here counts
+ *   as one title too. A title matches a group's as written, after trimming
+ *   and ignoring case. Blank items and items that are not strings are
+ *   skipped.
+ * - With no title to match (no option, or none usable), every group is
+ *   open, as before the option existed.
+ * - Otherwise the listed groups are open, and so, always, is the group
+ *   holding the page with the slug `slug`, so a reader sees where they are.
+ * - A group without a title, such as the index's, cannot be closed, and is
+ *   always open.
+ */
+export function openGroups(nav: ManualNav, slug: string | undefined, option: unknown): boolean[] {
+  const items = typeof option === 'string' ? [option] : Array.isArray(option) ? option : [];
+  const listed = new Set(
+    items
+      .filter((item): item is string => typeof item === 'string' && item.trim() !== '')
+      .map((item) => item.trim().toLowerCase()),
+  );
+  const current = groupOf(nav, slug);
+  return nav.groups.map(
+    (group, i) => !group.title || listed.size === 0 || listed.has(group.title.trim().toLowerCase()) || i === current,
+  );
+}
+
+/** The index in `nav.groups` of the group holding the page with this slug, or -1. */
+export function groupOf(nav: ManualNav, slug: string | undefined): number {
+  if (slug === undefined) return -1;
+  return nav.groups.findIndex((group) => group.items.some((item) => !isLink(item) && item.slug === slug));
+}
