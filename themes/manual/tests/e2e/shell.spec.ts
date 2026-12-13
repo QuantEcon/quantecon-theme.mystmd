@@ -489,25 +489,31 @@ test("in dark mode the mark and the logo keep the brand's colours, and the wordm
   await expect.poll(() => wordmarkFills(svg)).toEqual([FG.dark]);
 });
 
-test.describe('at 360px', () => {
-  test.use({ viewport: { width: 360, height: 800 } });
+// The narrowest phone, and the width from which the mark is full size and
+// "QuantEcon" and the buttons' words are all shown.
+for (const width of [360, 600]) {
+  test.describe(`at ${width}px`, () => {
+    test.use({ viewport: { width, height: 800 } });
 
-  test("the header has room for QuantEcon's mark and the manual's whole name", async ({ page }) => {
-    await open(page, '/review-round/');
-    await page.evaluate(() => document.fonts.ready);
-    const brand = page.getByRole('banner').getByRole('link', { name: /Translation Manual/ });
-    await expect(brand.locator('svg.qm-brand__mark')).toBeVisible();
-    const name = brand.locator('.qm-brand__name');
-    const [needs, has] = await name.evaluate((el) => [el.scrollWidth, el.clientWidth]);
-    const row = await page
-      .locator('.qm-header__inner > *, .qm-brand > *')
-      .evaluateAll((els) => els.map((el) => `${el.classList[0]} ${el.getBoundingClientRect().width.toFixed(1)}`));
-    expect(needs, `the name needs ${needs}px and has ${has}px; the header: ${row.join(', ')}`).toBeLessThanOrEqual(has);
-    const search = (await page.getByRole('banner').getByRole('button', { name: 'Search' }).boundingBox())!;
-    const box = (await name.boundingBox())!;
-    expect(box.x + box.width).toBeLessThanOrEqual(search.x);
+    test("the header has room for QuantEcon's mark and the manual's whole name", async ({ page }) => {
+      await open(page, '/review-round/');
+      await page.evaluate(() => document.fonts.ready);
+      const brand = page.getByRole('banner').getByRole('link', { name: /Translation Manual/ });
+      await expect(brand.locator('svg.qm-brand__mark')).toBeVisible();
+      const name = brand.locator('.qm-brand__name');
+      const [needs, has] = await name.evaluate((el) => [el.scrollWidth, el.clientWidth]);
+      const row = await page
+        .locator('.qm-header__inner > *, .qm-brand > *')
+        .evaluateAll((els) => els.map((el) => `${el.classList[0]} ${el.getBoundingClientRect().width.toFixed(1)}`));
+      expect(needs, `the name needs ${needs}px and has ${has}px; the header: ${row.join(', ')}`).toBeLessThanOrEqual(
+        has,
+      );
+      const search = (await page.getByRole('banner').getByRole('button', { name: 'Search' }).boundingBox())!;
+      const box = (await name.boundingBox())!;
+      expect(box.x + box.width).toBeLessThanOrEqual(search.x);
+    });
   });
-});
+}
 
 test.describe('at 390px', () => {
   test.use({ viewport: { width: 390, height: 900 } });

@@ -90,7 +90,8 @@ manual's name, so "Operations Manual" and "QuantEcon Operations Manual" both
 read "QuantEcon Operations Manual". Below 480px wide the word "QuantEcon" is
 hidden on screen, and stays in the link's accessible name. Below 600px the
 mark is 16px tall rather than 26px, the size of the header's icons, which
-leaves room for the manual's name at 360px. The footer, with no `footer` part, shows the same title as written.
+leaves room for the manual's name at 360px. The footer, with no `footer`
+part, shows the same title as written.
 
 QuantEcon's logo is the menubar logo of QuantEcon's website
 (`assets/img/qe-menubar-logo.svg` in QuantEcon/website): the header draws its
@@ -842,9 +843,9 @@ file a release will attach.
   with a `noindex` path written with the base URL in front; and with
   `folders: true` and `noindex`, both with `myst start` and as a static
   export. They check the shell at 390, 768 and 1280px and the header's brand
-  at 360px, each element in both modes, the colour scheme, page dates, the
-  edit link, the requests a page makes, links and the icon under a base URL,
-  and `noindex` and the chip.
+  at 360 and 600px, each element in both modes, the colour scheme, page
+  dates, the edit link, the requests a page makes, links and the icon under
+  a base URL, and `noindex` and the chip.
 - **The release dry run** (`tests/release-dry-run.sh`, needs `myst` on
   `PATH`) runs the guard, build and zip steps of
   `.github/workflows/release-manual.yml` on the checkout, without a tag. It
