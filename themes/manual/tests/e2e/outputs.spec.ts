@@ -1,7 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { ANSI_COLOURS, OUTPUT_COLOURS, type OutputColours } from '../output-colours';
 import { hydrated, watchErrors } from './hydrated';
-import { DARK_SITE, SITE } from './sites';
+import { DARK_SITE, NOTEBOOK, SITE } from './sites';
 
 /**
  * A notebook cell's outputs (app/outputs.ts, app/components/Output.tsx,
@@ -25,7 +25,7 @@ import { DARK_SITE, SITE } from './sites';
  * anything.
  */
 
-const OUTPUTS = '/outputs/';
+const OUTPUTS = NOTEBOOK.path;
 
 const SCHEMES = [
   { scheme: 'light', site: SITE },
@@ -35,7 +35,29 @@ const SCHEMES = [
 const WIDTHS = [390, 1280] as const;
 
 /** The page's outputs, in page order, by the kind their frame names (`qm-output--` and the kind). */
-const KINDS = ['text', 'stream', 'stderr', 'stream', 'error', 'image', 'svg', 'html', 'plotly', 'plotly'] as const;
+const KINDS = [
+  'text',
+  'stream',
+  'stderr',
+  'stream',
+  'error',
+  'image',
+  'svg',
+  'html',
+  'plotly',
+  'plotly',
+  'plotly',
+] as const;
+
+/**
+ * The page's Plotly charts: one saved as Plotly's JSON, one as the HTML of
+ * `renderer="notebook_connected"`, and a map, with a title, saved as JSON.
+ */
+const CHARTS = [
+  { height: 450, points: 5 },
+  { height: 525, points: 5 },
+  { height: 450, title: 'Where the reviewers are' },
+];
 
 const COLOURS: Record<string, OutputColours> = OUTPUT_COLOURS;
 const MONO = /^"?IBM Plex Mono"?,/;
@@ -72,10 +94,10 @@ function tokens(page: Page) {
 
 const frames = (page: Page) => page.locator('main .qm-output');
 
-/** Waits until both Plotly charts are drawn: plotly.js puts its SVG in each. */
+/** Waits until every Plotly chart is drawn: plotly.js puts its SVG in each. */
 async function chartsDrawn(page: Page) {
   const charts = page.locator('main .qm-output--plotly .qm-output__chart');
-  await expect(charts).toHaveCount(2);
+  await expect(charts).toHaveCount(CHARTS.length);
   for (const chart of await charts.all()) {
     await expect(chart.locator('.main-svg').first()).toBeVisible({ timeout: 30_000 });
   }
@@ -221,6 +243,11 @@ for (const { scheme, site } of SCHEMES) {
           expect(await overflows(frame)).toBe(false);
         }
         await expect(page.locator('main .qm-output--svg img')).toHaveAttribute('src', /^data:image\/svg\+xml;/);
+        // Their plain text is matplotlib's repr (`<Figure size 800x300 with
+        // 1 Axes>`), which describes nothing: their alt text is empty.
+        for (const kind of ['image', 'svg']) {
+          await expect(page.locator(`main .qm-output--${kind} img`)).toHaveAttribute('alt', '');
+        }
       });
 
       test("a pandas table is drawn in the page's colours, and scrolls in its frame where it is wider", async ({
@@ -229,6 +256,8 @@ for (const { scheme, site } of SCHEMES) {
         await open(page, site, scheme);
         const t = await tokens(page);
         const frame = page.locator('main .qm-output--html');
+        // The frame contains its paint, so nothing in the HTML can be placed outside it.
+        await expect(frame).toHaveCSS('contain', 'paint');
         const table = frame.locator('table.dataframe');
         await expect(table.locator('tbody tr')).toHaveCount(3);
         await expect(table.locator('thead th')).toHaveText([
@@ -254,13 +283,21 @@ for (const { scheme, site } of SCHEMES) {
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       });
 
-      test('both Plotly charts are drawn the width of the column, with no script of their own', async ({ page }) => {
+      test('the Plotly charts are drawn the width of the column, with no script of their own', async ({ page }) => {
         const errors = await open(page, site, scheme);
         const charts = await chartsDrawn(page);
-        for (const [i, height] of [450, 525].entries()) {
+        for (const [i, { height, points, title }] of CHARTS.entries()) {
           const chart = charts.nth(i);
-          // Five points, drawn by the site's plotly.js.
-          await expect(chart.locator('.scatterlayer .point')).toHaveCount(5);
+          // Drawn by the site's plotly.js: a scatter's points, and a map's
+          // coasts, from the topojson files the site serves.
+          if (points) await expect(chart.locator('.scatterlayer .point')).toHaveCount(points);
+          else {
+            const drawnFromTopojson = () =>
+              chart
+                .locator('g.layer.land path, g.layer.coastlines path')
+                .evaluateAll((paths) => paths.filter((p) => (p.getAttribute('d') ?? '').length > 100).length);
+            await expect.poll(drawnFromTopojson, { timeout: 30_000 }).toBeGreaterThan(0);
+          }
           const box = await chart.evaluate((el) => {
             const frame = el.closest('.qm-output')!;
             const { width, height } = el.getBoundingClientRect();
@@ -269,10 +306,18 @@ for (const { scheme, site } of SCHEMES) {
           expect(Math.abs(box.width - box.frame), `chart ${i + 1} fills its frame`).toBeLessThanOrEqual(1);
           expect(box.height, `chart ${i + 1}'s height`).toBe(height);
           expect(await overflows(chart.locator('..'))).toBe(false);
+          // A chart with a title is an image named by it; one without is not an image.
+          if (title) {
+            await expect(chart).toHaveAttribute('role', 'img');
+            await expect(chart).toHaveAttribute('aria-label', title);
+          } else {
+            await expect(chart).not.toHaveAttribute('role', /./);
+            await expect(chart).not.toHaveAttribute('aria-label', /./);
+          }
         }
         // The output that loads Plotly's library from its site, before the
-        // second chart, shows nothing and is left out; no output's script
-        // ran or was put in the page.
+        // second chart, shows nothing and has no plain text, so it is left
+        // out; no output's script ran or was put in the page.
         await expect(page.locator('main .qm-output--html')).toHaveCount(1);
         expect(await page.locator('script[src*="cdn.plot.ly"], script[src*="mathjax" i]').count()).toBe(0);
         expect(await page.locator('main .qm-output script').count()).toBe(0);
@@ -306,5 +351,25 @@ test.describe('a notebook page', () => {
         return Math.round(next!.getBoundingClientRect().top - container.getBoundingClientRect().bottom);
       });
     expect(gap).toBe(24);
+    // A Markdown cell that ends in a heading: the next cell's first block, a
+    // code block or a paragraph, stands 0.7rem below it, as after any
+    // heading, past the anchor between them.
+    for (const [id, next] of [
+      ['a-table', 'qm-code'],
+      ['charts', 'P'],
+    ] as const) {
+      const below = await page.locator(`main h2#${id}`).evaluate((el) => {
+        const anchor = el.nextElementSibling!;
+        const block = anchor.nextElementSibling!;
+        return {
+          anchor: anchor.classList.contains('qm-cell-anchor'),
+          block: block.classList.contains('qm-code') ? 'qm-code' : block.tagName,
+          gap: block.getBoundingClientRect().top - el.getBoundingClientRect().bottom,
+        };
+      });
+      expect(below.anchor, `${id}: an anchor follows the heading`).toBe(true);
+      expect(below.block, id).toBe(next);
+      expect(Math.abs(below.gap - 11.2), `${id}: ${below.gap}px below the heading`).toBeLessThan(0.5);
+    }
   });
 });

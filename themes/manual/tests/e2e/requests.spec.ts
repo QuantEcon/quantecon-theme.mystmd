@@ -18,10 +18,11 @@ const KATEX_FONT_FILE = /\/KaTeX_[\w-]+\.woff2$/;
 /** The fixture's one page with maths (elements/reference.md). */
 const MATHS_PAGE = '/reference/';
 /**
- * The fixture's page of cell outputs (elements/outputs.ipynb), with two
+ * The fixture's page of cell outputs (elements/outputs.ipynb), with three
  * Plotly charts: one saved as the HTML of `renderer="notebook_connected"`,
  * whose scripts would load plotly.js from cdn.plot.ly and MathJax from
- * cdnjs.cloudflare.com.
+ * cdnjs.cloudflare.com, and a map, whose land and coasts plotly.js would
+ * fetch from cdn.plot.ly.
  */
 const OUTPUTS_PAGE = '/outputs/';
 /** Their licences, served from public/fonts/. */
@@ -106,13 +107,20 @@ for (const [name, site] of [
     test('the page of cell outputs, its charts drawn, asks no other site for anything', async ({ page }) => {
       const requests = await load(page, `${site}${OUTPUTS_PAGE}`);
       const charts = page.locator('main .qm-output--plotly .qm-output__chart');
-      await expect(charts).toHaveCount(2);
+      await expect(charts).toHaveCount(3);
       for (const chart of await charts.all()) {
         await expect(chart.locator('.main-svg').first()).toBeVisible({ timeout: 30_000 });
       }
+      // The map's land and coasts are drawn once its topojson has loaded.
+      await expect
+        .poll(() => requests.some((r) => r.url().endsWith('/plotly-topojson/world_110m.json')), { timeout: 30_000 })
+        .toBe(true);
       const urls = requests.map((r) => r.url()).filter((url) => !url.startsWith('data:'));
-      // plotly.js came from the site, as a script of the theme's own.
+      // plotly.js came from the site, as a script of the theme's own, and the
+      // map's topojson from the site's own folder, not from cdn.plot.ly.
       expect(urls.some((url) => /\/_assets\/plotly-[\w-]+\.js$/.test(new URL(url).pathname)), 'plotly.js').toBe(true);
+      const topojson = requests.filter((r) => /\/plotly-topojson\/world_110m\.json$/.test(r.url()));
+      expect((await topojson[0].response())?.status(), 'the topojson file is served').toBe(200);
       if (name === 'static build') {
         // A static build serves every file itself.
         const origin = new URL(site).origin;

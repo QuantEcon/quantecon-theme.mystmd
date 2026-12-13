@@ -142,6 +142,12 @@ export const NO_LOGO = 'logo logo_dark logo_alt logo_url';
  */
 export const FAVICON = 'logos/qe-logo-large.png';
 
+/**
+ * The fixture's one notebook, saved with its cells' outputs: its file and
+ * its path. Every other page is a Markdown file.
+ */
+export const NOTEBOOK = { file: 'elements/outputs.ipynb', path: '/outputs/' };
+
 /** The repository the fixture names as the project's `github` (tests/fixture/myst.yml.in). */
 export const GITHUB = 'https://github.com/QuantEcon/quantecon-theme.mystmd';
 /**

@@ -1,24 +1,20 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { GenericNode } from 'myst-common';
-import { useIsScrollable, type NodeRenderer } from '@myst-theme/providers';
+import { useBaseurl, useIsScrollable, useXRefState, type NodeRenderer } from '@myst-theme/providers';
 import { OUTPUT_RENDERERS } from '@myst-theme/jupyter';
+import { fromOtherSite } from '~/diagrams';
 import {
-  isPlotlyHtml,
+  chartConfig,
+  imageSrc,
   planOutput,
-  plotlyFigure,
-  plotlyFigureFromHtml,
-  plotlyHeight,
-  showsNothing,
-  storedContent,
-  svgDataUrl,
-  textOf,
-  withoutScripts,
+  plainText,
+  plotlyTitle,
+  preparedOutput,
   type MimeEntry,
-  type OutputPlan,
   type PlotlyFigure,
 } from '~/outputs';
 
-/** The shared renderer's output, for a stream, an error, plain text and a raster image. */
+/** The shared renderer's output, for a stream, an error and plain text. */
 const SharedOutput = OUTPUT_RENDERERS.output as NodeRenderer;
 
 /**
@@ -26,14 +22,20 @@ const SharedOutput = OUTPUT_RENDERERS.output as NodeRenderer;
  *
  *   <div class="qm-output qm-output--stream">…the output…</div>
  *
- * app/outputs.ts decides who draws it. A stream, an error, plain text and a
- * PNG, JPEG, GIF or BMP image are the shared renderer's, given only the MIME
- * types it draws as plain HTML, so it never loads thebe-core. HTML, SVG and
- * a Plotly chart are the manual's own, below. While the output is wider
- * than the frame, the frame scrolls sideways and is a named region in the
- * tab order, as a scrolling table's is, so a keyboard can scroll it.
+ * app/outputs.ts decides who draws it. A stream, an error and plain text
+ * are the shared renderer's, given only the MIME types it draws as plain
+ * HTML, so it never loads thebe-core. An image is an <img>. HTML and a
+ * Plotly chart are drawn from what the page loader prepared for the output
+ * (app/outputs.server.ts): HTML sanitised on the server, a chart's figure.
+ * Where it prepared nothing to draw, or the tree came from another site,
+ * the output's plain text is drawn instead, if it has any.
+ *
+ * While the output is wider than the frame, the frame scrolls sideways and
+ * is a named region in the tab order, as a scrolling table's is, so a
+ * keyboard can scroll it.
  */
 export const Output: NodeRenderer = ({ node, className }) => {
+  const xref = useXRefState();
   const plan = planOutput(node.jupyter_data);
   switch (plan.kind) {
     case 'stream':
@@ -45,18 +47,34 @@ export const Output: NodeRenderer = ({ node, className }) => {
         </OutputFrame>
       );
     case 'text':
+      return <TextOutput node={node} data={plan.data} />;
     case 'image':
+    case 'svg': {
+      const src = imageSrc(plan.entry, plan.kind === 'svg' ? 'image/svg+xml' : plan.type);
+      if (!src) return null;
       return (
         <OutputFrame kind={plan.kind}>
-          <SharedOutput node={narrowed(node, plan)} />
+          <img src={src} alt={plan.alt} />
         </OutputFrame>
       );
+    }
     case 'html':
-      return <HtmlOutput entry={plan.entry} />;
-    case 'svg':
-      return <SvgOutput entry={plan.entry} alt={plan.alt} />;
-    case 'plotly':
-      return <PlotlyOutput entry={plan.entry} />;
+    case 'plotly': {
+      const prepared = preparedOutput(node, fromOtherSite(xref));
+      if (prepared?.kind === 'html') {
+        return (
+          <OutputFrame kind="html">
+            <div className="qm-output__html" dangerouslySetInnerHTML={{ __html: prepared.html }} />
+          </OutputFrame>
+        );
+      }
+      if (prepared?.kind === 'plotly')
+        return <PlotlyChart figure={prepared.figure} height={prepared.height} />;
+      if (prepared?.kind === 'failed') return <Note kind="plotly">This chart could not be drawn.</Note>;
+      // Nothing prepared to draw: the output's plain text, if it has any.
+      const text = plainText(node.jupyter_data?.data);
+      return text ? <TextOutput node={node} data={text} /> : null;
+    }
     case 'invalid':
       // The shared renderer reports an output it cannot read.
       return <SharedOutput node={node} className={className} />;
@@ -65,9 +83,13 @@ export const Output: NodeRenderer = ({ node, className }) => {
   }
 };
 
-/** The output node with only the MIME types the shared renderer draws as plain HTML. */
-function narrowed(node: GenericNode, plan: Extract<OutputPlan, { data: unknown }>): GenericNode {
-  return { ...node, jupyter_data: { ...node.jupyter_data, data: plan.data } };
+/** The output's plain text, drawn by the shared renderer from only that MIME type. */
+function TextOutput({ node, data }: { node: GenericNode; data: Record<string, MimeEntry> }) {
+  return (
+    <OutputFrame kind="text">
+      <SharedOutput node={{ ...node, jupyter_data: { ...node.jupyter_data, data } }} />
+    </OutputFrame>
+  );
 }
 
 /** The frame every output is drawn in, which scrolls sideways when the output is wider. */
@@ -86,92 +108,13 @@ function OutputFrame({ kind, children }: { kind: string; children?: ReactNode })
   );
 }
 
-/**
- * An entry's content: inline, on the server and in the browser, or fetched
- * in the browser from its file, as the shared renderer fetches a long
- * stream.
- */
-function useContent(entry: MimeEntry): { content?: string; failed?: boolean } {
-  const inline = textOf(entry);
-  const [fetched, setFetched] = useState<{ content?: string; failed?: boolean }>({});
-  useEffect(() => {
-    if (inline !== undefined || !entry.path) return;
-    let live = true;
-    const path = entry.path;
-    fetch(path)
-      .then((res) => (res.ok ? res.text() : Promise.reject(new Error(`${res.status}`))))
-      .then((text) => live && setFetched({ content: storedContent(text, path) }))
-      .catch(() => live && setFetched({ failed: true }));
-    return () => {
-      live = false;
-    };
-  }, [inline, entry.path]);
-  return inline !== undefined ? { content: inline } : fetched;
-}
-
-/**
- * What an output whose content is still loading shows in its frame, or, with
- * `failed`, one that could not be loaded or drawn.
- */
-function Pending({ kind, failed }: { kind: string; failed?: boolean | string }) {
-  const note =
-    typeof failed === 'string' ? failed : failed ? 'This output could not be loaded.' : 'Loading the output…';
+/** A short note in an output's frame, where it could not be drawn. */
+function Note({ kind, children }: { kind: string; children: ReactNode }) {
   return (
     <OutputFrame kind={kind}>
-      <p className="qm-output__note">{note}</p>
+      <p className="qm-output__note">{children}</p>
     </OutputFrame>
   );
-}
-
-/**
- * HTML, such as a pandas table, drawn into the page on the server, without
- * its scripts (app/outputs.ts):
- *
- *   <div class="qm-output qm-output--html"><div class="qm-output__html">…</div></div>
- *
- * HTML that Plotly writes for a chart is drawn as a chart instead, and HTML
- * that shows nothing without its scripts, as the output that loads Plotly's
- * library, is left out.
- */
-function HtmlOutput({ entry }: { entry: MimeEntry }) {
-  const { content, failed } = useContent(entry);
-  const figure = useMemo(() => (content === undefined ? null : plotlyFigureFromHtml(content)), [content]);
-  const html = useMemo(() => (content === undefined ? '' : withoutScripts(content)), [content]);
-  if (content === undefined) return <Pending kind="html" failed={failed} />;
-  if (figure) return <PlotlyChart figure={figure} height={plotlyHeight(figure, content)} />;
-  // A chart whose figure cannot be read: without its scripts it would be an empty box.
-  if (isPlotlyHtml(content)) return <Pending kind="plotly" failed="This chart could not be drawn." />;
-  if (showsNothing(content)) return null;
-  return (
-    <OutputFrame kind="html">
-      <div className="qm-output__html" dangerouslySetInnerHTML={{ __html: html }} />
-    </OutputFrame>
-  );
-}
-
-/**
- * An SVG image, as JupyterLab draws one: an <img> of the SVG, so it can run
- * no script and load nothing, scaled to the column. Its alt text is the
- * output's plain text, as the shared renderer gives a PNG's.
- */
-function SvgOutput({ entry, alt }: { entry: MimeEntry; alt?: string }) {
-  const inline = textOf(entry);
-  const src = inline !== undefined ? svgDataUrl(inline) : entry.path;
-  if (!src) return null;
-  return (
-    <OutputFrame kind="svg">
-      <img src={src} alt={alt ?? 'Image produced in Jupyter'} />
-    </OutputFrame>
-  );
-}
-
-/** Plotly's own output, its figure as JSON. */
-function PlotlyOutput({ entry }: { entry: MimeEntry }) {
-  const { content, failed } = useContent(entry);
-  const figure = useMemo(() => (content === undefined ? null : plotlyFigure(content)), [content]);
-  if (content === undefined) return <Pending kind="plotly" failed={failed} />;
-  if (!figure) return <Pending kind="plotly" failed="This chart could not be drawn." />;
-  return <PlotlyChart figure={figure} height={plotlyHeight(figure)} />;
 }
 
 type PlotlyLibrary = {
@@ -182,14 +125,17 @@ type PlotlyLibrary = {
 /**
  * A Plotly chart, drawn in the browser with plotly.js from the site's own
  * files: the copy the shared renderer bundles, which loads only on a page
- * with a chart. It fills the column's width, resizing with the window, at
+ * with a chart, and, for a map, the topojson files the site serves
+ * (chartConfig). It fills the column's width, resizing with the window, at
  * the figure's own height. The server draws its frame at that height, so
- * the page does not move when the chart appears.
+ * the page does not move when the chart appears. A chart with a title is an
+ * image named by it.
  *
  *   <div class="qm-output qm-output--plotly"><div class="qm-output__chart">…</div></div>
  */
 function PlotlyChart({ figure, height }: { figure: PlotlyFigure; height: number }) {
   const ref = useRef<HTMLDivElement>(null);
+  const baseurl = useBaseurl() ?? '';
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     const el = ref.current;
@@ -201,18 +147,25 @@ function PlotlyChart({ figure, height }: { figure: PlotlyFigure; height: number 
         // plotly.js's dist bundle is CommonJS: Vite gives it as the default export.
         plotly = ((mod as { default?: PlotlyLibrary }).default ?? mod) as PlotlyLibrary;
         if (!live) return;
-        return plotly.newPlot(el, { ...figure, config: { ...figure.config, responsive: true } });
+        return plotly.newPlot(el, { ...figure, config: chartConfig(figure.config, baseurl) });
       })
       .catch(() => live && setFailed(true));
     return () => {
       live = false;
       plotly?.purge(el);
     };
-  }, [figure]);
-  if (failed) return <Pending kind="plotly" failed="This chart could not be drawn." />;
+  }, [figure, baseurl]);
+  const title = plotlyTitle(figure);
+  if (failed) return <Note kind="plotly">This chart could not be drawn.</Note>;
   return (
     <OutputFrame kind="plotly">
-      <div ref={ref} className="qm-output__chart" style={{ height }} />
+      <div
+        ref={ref}
+        className="qm-output__chart"
+        style={{ height }}
+        role={title ? 'img' : undefined}
+        aria-label={title}
+      />
     </OutputFrame>
   );
 }

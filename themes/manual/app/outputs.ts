@@ -1,19 +1,27 @@
 /**
  * A notebook cell's outputs: which renderer draws each one, and the parts of
- * an output the manual draws itself (app/components/Output.tsx).
+ * an output the manual prepares on the server and draws itself
+ * (app/components/Output.tsx).
  *
  * mystmd stores each output as the cell's Jupyter output, its `jupyter_data`,
  * with each MIME type's content inline, or, past 25,000 characters or for a
  * raster image, in a file the site serves, named by `path`.
  *
- * The shared renderer (`@myst-theme/jupyter`) draws a stream, an error, plain
- * text and a PNG, JPEG, GIF or BMP image as plain HTML, on the server. It
- * draws every other type (HTML, SVG, Plotly) in the browser with thebe-core,
- * JupyterLab's renderers, which run the output's scripts and load MathJax
- * from cdnjs.cloudflare.com for every HTML or SVG output. The manual draws
- * those three itself, with nothing from another site: HTML and SVG on the
- * server, without the HTML's scripts, and a Plotly chart with the plotly.js
- * the site serves. Any other type is drawn as its plain text, if it has one.
+ * The shared renderer (`@myst-theme/jupyter`) draws a stream, an error and
+ * plain text as plain HTML, on the server. It draws HTML, SVG and Plotly in
+ * the browser with thebe-core, JupyterLab's renderers, which run an output's
+ * scripts and load MathJax from cdnjs.cloudflare.com for every HTML or SVG
+ * output. The manual draws those, and raster images, itself:
+ *
+ *   - the page loaders (app/outputs.server.ts) call prepareOutputs, which
+ *     reads what mystmd stored in files, sanitises each HTML output
+ *     (app/outputHtml.server.ts) and reads each Plotly figure, and puts the
+ *     result on the output node, under OUTPUT_FIELD;
+ *   - the renderer draws only what the loader put there, never an output's
+ *     own HTML, and nothing from a tree another site sent;
+ *   - an image, raster or SVG, is an <img>, which runs no script.
+ *
+ * Any other type is drawn as its plain text, if it has one.
  *
  * Plain TypeScript with no imports, so tests/unit reads it under
  * `node --test`.
@@ -24,7 +32,7 @@ export type MimeEntry = {
   content_type?: string;
   /** The content, when it is inline: text, or a Plotly figure's JSON. */
   content?: unknown;
-  /** The file the content is in, from the site's root, when it is not inline. */
+  /** The file the content is in, when it is not inline. */
   path?: string;
   hash?: string;
 };
@@ -34,6 +42,12 @@ export type CellOutput = {
   output_type?: string;
   /** A stream's name: `stdout` or `stderr`. */
   name?: string;
+  /** A stream's text, inline. */
+  text?: unknown;
+  /** An error's traceback, inline. */
+  traceback?: unknown;
+  /** A stream's or an error's file, when its text is not inline. */
+  path?: string;
   data?: Record<string, MimeEntry>;
   [key: string]: unknown;
 };
@@ -54,17 +68,19 @@ const RASTER = SHARED_MIME_TYPES.filter((type) => type.startsWith('image/'));
  * How an output is drawn, and the class its frame takes (`qm-output--` and
  * the kind):
  *
- *   stream, stderr, error, text, image  the shared renderer, given only the
- *                                       MIME types it draws as plain HTML
- *   html, svg, plotly                   the manual's own (Output.tsx)
- *   invalid                             the shared renderer, which reports it
- *   none                                nothing: no type the manual draws
+ *   stream, stderr, error, text   the shared renderer, given only plain text
+ *   image, svg                    an <img>, with the output's plain text as
+ *                                 its alt text (altText)
+ *   html, plotly                  what the loader prepared (OUTPUT_FIELD)
+ *   invalid                       the shared renderer, which reports it
+ *   none                          nothing: no type the manual draws
  */
 export type OutputPlan =
   | { kind: 'stream' | 'stderr' | 'error' | 'invalid' }
-  | { kind: 'text' | 'image'; data: Record<string, MimeEntry> }
+  | { kind: 'text'; data: Record<string, MimeEntry> }
   | { kind: 'html' | 'plotly'; entry: MimeEntry }
-  | { kind: 'svg'; entry: MimeEntry; alt?: string }
+  | { kind: 'image'; entry: MimeEntry; type: string; alt: string }
+  | { kind: 'svg'; entry: MimeEntry; alt: string }
   | { kind: 'none' };
 
 /**
@@ -83,15 +99,12 @@ export function planOutput(output: unknown): OutputPlan {
   const bundle = data && typeof data === 'object' ? data : {};
   if (bundle[PLOTLY_MIME]) return { kind: 'plotly', entry: bundle[PLOTLY_MIME] };
   if (bundle['text/html']) return { kind: 'html', entry: bundle['text/html'] };
-  if (bundle['image/svg+xml']) {
-    return { kind: 'svg', entry: bundle['image/svg+xml'], alt: textOf(bundle['text/plain']) };
-  }
-  const shared = Object.fromEntries(
-    Object.entries(bundle).filter(([type]) => SHARED_MIME_TYPES.includes(type)),
-  );
-  if (RASTER.some((type) => shared[type])) return { kind: 'image', data: shared };
-  if (shared['text/plain']) return { kind: 'text', data: shared };
-  return { kind: 'none' };
+  const alt = altText(textOf(bundle['text/plain']));
+  if (bundle['image/svg+xml']) return { kind: 'svg', entry: bundle['image/svg+xml'], alt };
+  const raster = RASTER.find((type) => bundle[type]);
+  if (raster) return { kind: 'image', entry: bundle[raster], type: raster, alt };
+  const text = plainText(bundle);
+  return text ? { kind: 'text', data: text } : { kind: 'none' };
 }
 
 /** An entry's inline content as text: a string as it is, a JSON value as JSON. */
@@ -104,8 +117,41 @@ export function textOf(entry: MimeEntry | undefined): string | undefined {
 }
 
 /**
- * The content of an entry's file, as fetched from its `path`. An older
- * mystmd wrote a `.json` file of `{ content, content_type }`, as the shared
+ * True for Python's default repr of an object, one line in angle brackets
+ * (`<Figure size 800x300 with 1 Axes>`, `<IPython.core.display.HTML
+ * object>`), which says what the object is, not what it shows.
+ */
+export function isBareRepr(text: string): boolean {
+  return /^<[^<>\n]+>$/.test(text.trim());
+}
+
+/** An image's alt text: the output's plain text, unless it is a bare repr. */
+export function altText(text: string | undefined): string {
+  return text && !isBareRepr(text) ? text.trim() : '';
+}
+
+/**
+ * An output's plain text, as the data the shared renderer draws it from,
+ * or null when it has none, or only a bare repr (isBareRepr).
+ */
+export function plainText(bundle: Record<string, MimeEntry> | undefined): Record<string, MimeEntry> | null {
+  const entry = bundle?.['text/plain'];
+  const text = textOf(entry);
+  if (!entry || text === undefined || isBareRepr(text)) return null;
+  return { 'text/plain': entry };
+}
+
+/** An image's `src`: its file, else its inline content as a data URL. */
+export function imageSrc(entry: MimeEntry, type: string): string | undefined {
+  if (typeof entry.path === 'string' && entry.path) return entry.path;
+  const inline = textOf(entry);
+  if (inline === undefined) return undefined;
+  return type === 'image/svg+xml' ? svgDataUrl(inline) : `data:${type};base64,${inline.replace(/\s+/g, '')}`;
+}
+
+/**
+ * The content of an entry's file, as read from its `path`. An older mystmd
+ * wrote a `.json` file of `{ content, content_type }`, as the shared
  * renderer also reads; any other file is the content itself, a Plotly
  * figure's JSON included.
  */
@@ -129,26 +175,18 @@ export function storedContent(text: string, path: string): string {
 }
 
 /**
- * Output HTML without its scripts: the manual does not run an output's
- * scripts, as JupyterLab does not run an untrusted notebook's. A script left
- * open at the end is cut off with everything after it.
- */
-export function withoutScripts(html: string): string {
-  return html.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, '').replace(/<script\b[\s\S]*$/i, '');
-}
-
-/**
- * True when output HTML shows nothing once its scripts are gone: no text,
- * and no element but a style or a bare div, span, paragraph or line break.
+ * True when HTML shows nothing: no text, and no element but a bare div,
+ * span, paragraph, line break or canvas, once any script and style is gone.
  * Plotly's `notebook_connected` renderer writes one such output, which loads
- * plotly.js, before its chart.
+ * plotly.js, before its chart; a chart that a library's script draws
+ * (Altair, Bokeh) is another.
  */
 export function showsNothing(html: string): boolean {
   return (
-    withoutScripts(html)
+    html
+      .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '')
       .replace(/<!--[\s\S]*?-->/g, '')
-      .replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, '')
-      .replace(/<\/?(?:div|span|p|br)\b[^>]*>/gi, '')
+      .replace(/<\/?(?:div|span|p|br|canvas)\b[^>]*>/gi, '')
       .replace(/&nbsp;/g, '')
       .trim() === ''
   );
@@ -295,4 +333,217 @@ export function plotlyHeight(figure: PlotlyFigure, html?: string): number {
 /** An inline SVG as an image's `src`, a data URL. */
 export function svgDataUrl(svg: string): string {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.trim())}`;
+}
+
+/**
+ * The folder, under the site's base URL, that a geographic chart's maps
+ * (plotly.js's topojson files) are served from: the build copies them into
+ * the theme's public folder (scripts/topojson.mjs).
+ */
+export const TOPOJSON_DIR = 'plotly-topojson';
+
+/**
+ * A chart's config as the manual draws it: the figure's own, resizing with
+ * the window, and with its maps from the site (`topojsonURL`), where
+ * plotly.js would fetch them from https://cdn.plot.ly/.
+ */
+export function chartConfig(config: Record<string, unknown>, baseurl = ''): Record<string, unknown> {
+  return { ...config, responsive: true, topojsonURL: `${baseurl.replace(/\/+$/, '')}/${TOPOJSON_DIR}/` };
+}
+
+/** A chart's title, as text, for its accessible name: its layout's, else none. */
+export function plotlyTitle(figure: PlotlyFigure): string | undefined {
+  const { title } = figure.layout;
+  const text = typeof title === 'string' ? title : isRecord(title) ? title.text : undefined;
+  if (typeof text !== 'string') return undefined;
+  const plain = text
+    .replace(/<br\s*\/?>/gi, ' ')
+    .replace(/<[^>]*>/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return plain || undefined;
+}
+
+/** Where an output node carries what the page loader prepared for it (prepareOutputs). */
+export const OUTPUT_FIELD = 'qmOutput';
+
+/**
+ * What the page loader prepared for an HTML or Plotly output:
+ *
+ *   html    the output's HTML, sanitised
+ *   plotly  the chart's figure, read from Plotly's JSON or its HTML, and the
+ *           height it is drawn at
+ *   failed  a chart whose figure could not be read
+ *   empty   nothing to draw: HTML that shows nothing once sanitised, or
+ *           content that could not be read; the output's plain text is drawn
+ *           instead, if it has any
+ */
+export type PreparedOutput =
+  | { kind: 'html'; html: string }
+  | { kind: 'plotly'; figure: PlotlyFigure; height: number }
+  | { kind: 'failed' }
+  | { kind: 'empty' };
+
+/** The largest stored HTML output or Plotly figure the loader reads: 16 MiB. */
+export const OUTPUT_MAX_BYTES = 16 * 1024 * 1024;
+/**
+ * The largest stored stream, traceback or plain text the loader reads, and
+ * so puts in the page: 1 MiB. A longer one is left to the shared renderer,
+ * which fetches it in the browser.
+ */
+export const TEXT_MAX_BYTES = 1024 * 1024;
+
+/** The two places a page's files are named from (as app/diagrams.ts names them). */
+export type FileRoots = { content: string; public: string };
+
+type Read = { ok: true; text: string } | { ok: false; reason: string };
+
+export type OutputDeps = {
+  roots: FileRoots;
+  /** A file's text from the content server, read up to `maxBytes`. */
+  read: (url: string, maxBytes: number) => Promise<Read>;
+  /** Output HTML, sanitised (app/outputHtml.server.ts). */
+  sanitize: (html: string) => string;
+  warn: (message: string) => void;
+};
+
+type OutputNode = {
+  type?: string;
+  children?: OutputNode[];
+  jupyter_data?: unknown;
+  [field: string]: unknown;
+};
+
+/**
+ * The content server's URL for a stored output's file, or null when it is
+ * not one of the site's own. The page loader has pointed `path` at the
+ * content server (`myst start`) or at the static folder (`/_public/…`),
+ * which the content server serves from its root.
+ */
+export function storedUrl(path: unknown, roots: FileRoots): string | null {
+  if (typeof path !== 'string') return null;
+  if (path.startsWith(roots.content)) return path;
+  if (path.startsWith(roots.public)) return roots.content + path.slice(roots.public.length);
+  return null;
+}
+
+/**
+ * Reads into an output what mystmd stored in files, so that the page draws
+ * it on the server: a stream's text, an error's traceback, and every MIME
+ * type's content but a raster image's (which the page shows from its file)
+ * and an SVG's. HTML and Plotly's JSON are read up to OUTPUT_MAX_BYTES,
+ * anything else up to TEXT_MAX_BYTES.
+ */
+async function readStored(output: CellOutput, deps: OutputDeps) {
+  /** Reads a stored file into `set`, or warns that it was not read and what happens instead. */
+  const load = async (path: unknown, maxBytes: number, set: (text: string) => void, instead: string) => {
+    const url = storedUrl(path, deps.roots);
+    if (!url) return false;
+    const read = await deps.read(url, maxBytes);
+    if (!read.ok) {
+      deps.warn(`A cell output stored in ${String(path)} was not read (${read.reason}): ${instead}.`);
+      return false;
+    }
+    set(storedContent(read.text, String(path)));
+    return true;
+  };
+  if (output.output_type === 'stream' || output.output_type === 'error') {
+    const key = output.output_type === 'stream' ? 'text' : 'traceback';
+    const read = await load(
+      output.path,
+      TEXT_MAX_BYTES,
+      (text) => (output[key] = text),
+      'the browser fetches it',
+    );
+    if (read) delete output.path;
+    return;
+  }
+  const bundle = isRecord(output.data) ? output.data : {};
+  await Promise.all(
+    Object.entries(bundle).map(async ([type, entry]) => {
+      if (!isRecord(entry) || !entry.path || type.startsWith('image/')) return;
+      const rich = type === 'text/html' || type === PLOTLY_MIME;
+      const read = await load(
+        entry.path,
+        rich ? OUTPUT_MAX_BYTES : TEXT_MAX_BYTES,
+        (text) => (entry.content = text),
+        rich ? 'it is drawn as its plain text, if it has any' : 'the browser fetches it',
+      );
+      if (read) delete entry.path;
+    }),
+  );
+}
+
+/** What an HTML output is drawn as: a chart, its sanitised HTML, or nothing. */
+function prepareHtml(entry: MimeEntry, deps: OutputDeps): PreparedOutput {
+  const html = textOf(entry);
+  if (html === undefined) return { kind: 'empty' };
+  const figure = plotlyFigureFromHtml(html);
+  if (figure) return { kind: 'plotly', figure, height: plotlyHeight(figure, html) };
+  if (isPlotlyHtml(html)) return { kind: 'failed' };
+  let clean: string;
+  try {
+    clean = deps.sanitize(html);
+  } catch (error) {
+    deps.warn(
+      `An HTML output could not be sanitised (${error instanceof Error ? error.message : String(error)}).`,
+    );
+    return { kind: 'empty' };
+  }
+  return showsNothing(clean) ? { kind: 'empty' } : { kind: 'html', html: clean };
+}
+
+/** What Plotly's own output is drawn as: its chart, or a note that it could not be. */
+function preparePlotly(entry: MimeEntry): PreparedOutput {
+  const figure = plotlyFigure(entry.content);
+  return figure ? { kind: 'plotly', figure, height: plotlyHeight(figure) } : { kind: 'failed' };
+}
+
+function outputNodes(node: OutputNode, out: OutputNode[] = []): OutputNode[] {
+  // Whatever a node already carries was not made by this loader.
+  delete node[OUTPUT_FIELD];
+  if (node.type === 'output') out.push(node);
+  node.children?.forEach((child) => outputNodes(child, out));
+  return out;
+}
+
+/**
+ * Prepares every output of a page, in place (the page loaders,
+ * app/outputs.server.ts): reads what mystmd stored in files, and puts on
+ * each HTML or Plotly output, under OUTPUT_FIELD, what the renderer draws.
+ * The output's own HTML or JSON is then removed from its data, so the page
+ * carries only the sanitised HTML or the figure. A node that already
+ * carried OUTPUT_FIELD, as content embedded from another project might,
+ * loses it first.
+ */
+export async function prepareOutputs(tree: OutputNode, deps: OutputDeps): Promise<void> {
+  await Promise.all(
+    outputNodes(tree).map(async (node) => {
+      const output = node.jupyter_data;
+      if (!isRecord(output)) return;
+      await readStored(output as CellOutput, deps);
+      const plan = planOutput(output);
+      if (plan.kind !== 'html' && plan.kind !== 'plotly') return;
+      node[OUTPUT_FIELD] = plan.kind === 'html' ? prepareHtml(plan.entry, deps) : preparePlotly(plan.entry);
+      delete plan.entry.content;
+      delete plan.entry.path;
+    }),
+  );
+}
+
+const PREPARED_KINDS = ['html', 'plotly', 'failed', 'empty'];
+
+/**
+ * What the loader prepared for an output node, or undefined: none, or a
+ * tree from another site (`fromOtherSite`, app/diagrams.ts), whose output
+ * did not pass through this site's loader.
+ */
+export function preparedOutput(node: OutputNode, fromOtherSite = false): PreparedOutput | undefined {
+  if (fromOtherSite) return undefined;
+  const prepared = node[OUTPUT_FIELD];
+  if (!isRecord(prepared) || !PREPARED_KINDS.includes(prepared.kind as string)) return undefined;
+  if (prepared.kind === 'html' && typeof prepared.html !== 'string') return undefined;
+  if (prepared.kind === 'plotly' && !(isRecord(prepared.figure) && typeof prepared.height === 'number'))
+    return undefined;
+  return prepared as PreparedOutput;
 }

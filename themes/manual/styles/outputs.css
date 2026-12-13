@@ -33,6 +33,15 @@
 .qm-doc [data-name='outputs-container'] > * + * {
   margin-top: 0.5rem;
 }
+/* A notebook cell's id is on an empty anchor before its blocks
+   (app/renderers.tsx), whose margins collapse through it. A Markdown cell
+   that ends in a heading puts that anchor between the heading and the next
+   cell's first block, which then stands 0.7rem below the heading, as a
+   block after a heading does (styles/document.css), and not the 1.1rem or
+   1.5rem the rules for any block or for a code block would give it. */
+.qm-doc .qm-doc-body > :is(h2, h3) + .qm-cell-anchor + * {
+  margin-top: 0.7rem;
+}
 
 /* ---------- the frame ----------
    An output wider than its frame scrolls sideways inside it, so the page
@@ -125,12 +134,18 @@
 }
 
 /* ---------- HTML, such as a pandas table ----------
+   The HTML is sanitised on the server (app/outputHtml.server.ts), which
+   keeps an element's classes. The frame contains its paint, so an element
+   that a class makes `position: fixed` is placed and clipped inside the
+   frame, and cannot cover the page.
+
    In the text face, at the small size, in the page's colours. A table's
    rules are the page's, its header row and index cells bold on the
    surface colour, and its cells right-aligned, as JupyterLab sets them, so
    that numbers line up: @myst-theme/styles' own black text and rules, and
    its fixed layout, are replaced. */
 .qm-doc .qm-output--html {
+  contain: paint;
   padding: 0.75rem 1.1rem;
   font-size: var(--qm-step--1);
   line-height: 1.5;

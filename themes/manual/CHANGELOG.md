@@ -19,16 +19,31 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
   live compute, and draws each output in a frame under its code: plain text,
   what a cell printed and a traceback in the code face, with a warning and a
   traceback on the caution tint and their ANSI colours in the manual's
-  tokens; PNG, JPEG, GIF, BMP and SVG images scaled to the column; HTML, such
-  as a pandas table, in the page's colours; and Plotly charts. An output
-  wider than the column scrolls in its frame. The theme draws HTML, SVG and
-  Plotly charts itself, so that no output asks another site for anything: it
-  does not run an output's scripts, and a chart is drawn with plotly.js from
-  the site's own files, both from Plotly's own output and from the HTML of
-  `fig.show(renderer="notebook_connected")`, whose scripts would load
-  plotly.js from cdn.plot.ly. A notebook's cells are drawn into the page as a
-  Markdown page's blocks are, so a notebook is spaced as any other page. The
-  fixture has a notebook of outputs, `elements/outputs.ipynb`
+  tokens; PNG, JPEG, GIF, BMP and SVG images scaled to the column, with no
+  alt text where the output's text is only a repr such as matplotlib's
+  `<Figure size …>`; HTML, such as a pandas table, in the page's colours; and
+  Plotly charts, named by their title. An output wider than the column
+  scrolls in its frame
+  ([#415](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/415)).
+- A cell's outputs need no script to show, and none asks another site for
+  anything but what its author named. The page loader prepares them on the
+  server: it reads what mystmd stored in files, and sanitises
+  an output's HTML with sanitize-html, JupyterLab's sanitiser, to an
+  allowlist that removes every script, style sheet, `link`, `meta`, `base`,
+  `iframe`, `frame`, `object` and `embed`, every `on*` attribute and
+  `srcdoc`, every `javascript:` URL and `data:` URL but an image's, and
+  every style that loads anything, and writes it out well formed. HTML that
+  then shows nothing is drawn as its plain text, if it has any. A Plotly
+  chart is drawn with plotly.js from the site's own files, from Plotly's own
+  output or from the HTML of `fig.show(renderer="notebook_connected")`,
+  whose scripts would load plotly.js from cdn.plot.ly, and a geographic
+  chart's maps are plotly.js's topojson files, which the theme now serves
+  at `plotly-topojson/`. What an output still loads from another site is an
+  image, audio or video its HTML names by URL, and a tile map's tiles
+  ([#415](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/415)).
+- A notebook's cells are drawn into the page as a Markdown page's blocks
+  are, so a notebook is spaced as any other page. The fixture has a notebook
+  of outputs, `elements/outputs.ipynb`
   ([#415](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/415)).
 
 ## [0.2.0] - 2026-12-13

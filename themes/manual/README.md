@@ -545,10 +545,10 @@ in its frame, and the page does not.
   manual's tokens: red and yellow the caution amber, green the keyword green,
   blue and magenta `--qm-accent-strong`, cyan the string blue, and white and
   grey `--qm-muted`, each 4.5:1 or more on its frame.
-- **Images**: a PNG, JPEG, GIF or BMP image, and an SVG, scaled down to the
-  column, never up, in their own colours. An SVG is drawn as an image, so it
-  runs no script.
-- **HTML**, such as a pandas DataFrame, drawn into the page on the server, in
+- **Images**: a PNG, JPEG, GIF or BMP image, and an SVG, each as an `<img>`
+  scaled down to the column, never up, in its own colours. An SVG drawn as
+  an image runs no script and loads nothing.
+- **HTML**, such as a pandas DataFrame, sanitised on the server (below), in
   the text face at the small size. A table's cells are right-aligned, as
   JupyterLab sets them, its header row and index are bold, its header row is
   on the surface colour, and its rules are the page's.
@@ -559,23 +559,74 @@ in its frame, and the page does not.
   (`application/vnd.plotly.v1+json`), and `fig.show(renderer="notebook_connected")`
   saves HTML whose scripts would load plotly.js from cdn.plot.ly and MathJax
   from cdnjs.cloudflare.com. The theme reads the figure from that HTML and
-  draws it without them. A chart is drawn by script, so without scripts its
-  frame is empty.
+  draws it without them. A geographic chart's land, coasts and borders are
+  plotly.js's topojson files, which the theme serves at `plotly-topojson/`
+  under the site's base URL, where plotly.js would fetch them from
+  cdn.plot.ly. A chart is drawn by script, so without scripts its frame is
+  empty. A chart with a title is an image named by its title.
 - Any other kind of output, such as Markdown, LaTeX, JSON or a widget, is
   drawn as its plain text, when it has one.
 
-No output asks another site for anything. Streams, tracebacks, plain text and
-raster images are drawn by `@myst-theme/jupyter`'s renderers, as in the
-lecture and book themes; the theme draws HTML, SVG and Plotly charts itself,
-because the shared renderers draw them in the browser with thebe-core, which
-runs an output's scripts and loads MathJax from cdnjs.cloudflare.com for
-every HTML or SVG output. The theme does not run an output's scripts
+An image's alt text is the output's plain text. Python's default repr of an
+object, one line in angle brackets such as matplotlib's `<Figure size
+800x300 with 1 Axes>`, describes no image, so it gives none: the image's alt
+text is empty. HTML that shows nothing once sanitised, as a chart drawn by a
+library's own script (Altair, Bokeh) does, is drawn as its plain text
+instead, such as Altair's `alt.Chart(...)`, and is left out when it has none,
+or only such a repr, as Plotly's output that loads plotly.js has.
+
+The page loader prepares every output on the server, so a page draws its
+outputs without scripts:
+
+- **What mystmd stored in files.** mystmd moves an output's content over
+  25,000 characters into a file of the site. The loader reads it from the
+  content server and puts it in the page: an HTML output or a Plotly figure
+  up to 16 MiB, a stream, a traceback or plain text up to 1 MiB. An image
+  stays a file, which the page shows. A longer stream or traceback is left
+  to `@myst-theme/jupyter`, which fetches it in the browser and shows
+  "Fetching long content…" until then; a longer HTML output or figure, or
+  one the loader cannot read, is drawn as its plain text, if it has any.
+  Plotly's output that loads plotly.js, as `fig.show(renderer="notebook")`
+  writes, holds all of plotly.js, 4.6 MB: the loader reads and drops it, and
+  a reader never downloads it.
+- **HTML is sanitised** with sanitize-html, the library JupyterLab sanitises
+  an untrusted notebook's HTML with, to an allowlist of elements, attributes,
+  URL schemes and styles at least as strict as JupyterLab's
+  ([`app/outputHtml.server.ts`](./app/outputHtml.server.ts)), then written
+  out afresh, every element closed and every attribute quoted, so nothing in
+  an output reaches the page around it.
+  - **Removed:** every `script`, `style`, `link`, `meta`, `base`, `iframe`,
+    `frame`, `object`, `embed`, `svg` and `math` element, and every form
+    control; every `on*` attribute, `srcdoc`, `id`, and `name` but a map's;
+    every URL but an http, https, mailto or relative one, so every
+    `javascript:` URL, and a `data:` URL but an image's own `data:image/`;
+    and every style declaration that calls a function other than a colour,
+    gradient, transform or `calc()`-like one (so every `url()` and
+    `var()`), has an escape, a comment or an `@`, or makes an element
+    `position: fixed` or `sticky`. A link that opens a new tab has
+    `rel="noopener noreferrer"`.
+  - **What still loads:** an image, audio or video that an output's HTML
+    names by an http or https URL, such as `Image(url=…)` writes, loads from
+    that site, as an image named in a page's text does. An embedded page,
+    such as `YouTubeVideo`, `IFrame` or a folium map writes, is an `iframe`,
+    and is removed with its text kept.
+  - The HTML's frame contains its paint, so an element that one of the
+    page's own classes makes `position: fixed` stays inside the frame.
+
+`@myst-theme/jupyter`'s renderers, as in the lecture and book themes, draw
+streams, tracebacks and plain text. The theme draws images, HTML and Plotly
+charts itself, because the shared renderers draw HTML, SVG and Plotly in the
+browser with thebe-core, which runs an output's scripts and loads MathJax
+from cdnjs.cloudflare.com for every HTML or SVG output. So nothing an output
+draws asks another site for anything, but for the images, audio and video
+above, and a tile map's tiles
 ([What the theme does not do](#what-the-theme-does-not-do)).
 
 A notebook's cells are drawn into the page as a Markdown page's blocks are,
-so a notebook is spaced as any other page. A cell's id, which every cell of a
-notebook has and a labelled code cell does, is kept on an empty anchor before
-its blocks.
+so a notebook is spaced as any other page, and a block after a heading that
+ends one cell stands as close to it as on any page. A cell's id, which every
+cell of a notebook has and a labelled code cell does, is kept on an empty
+anchor before its blocks.
 
 ### Keys
 
@@ -850,12 +901,25 @@ named.
 - **Running code in the page.** There is no Thebe, Binder or JupyterLite: a
   manual shows its outputs as they were saved, or as `myst build --execute`
   made them, with no run buttons, whatever `project.thebe` says ([#415]).
-- **An output's scripts.** HTML in an output is drawn without its scripts,
-  as JupyterLab draws an untrusted notebook's, so a widget, or a chart drawn
-  by a library's own script (Bokeh, Altair), shows what its HTML shows
-  without them. A Plotly chart is drawn by the theme instead
+- **An output's scripts.** HTML in an output is sanitised, as JupyterLab
+  sanitises an untrusted notebook's, so no script in it runs: a widget, or a
+  chart drawn by a library's own script (Altair, Bokeh), is drawn as its
+  plain text, if it has any. A Plotly chart is drawn by the theme instead
   ([Cell outputs](#cell-outputs)). Markdown and LaTeX outputs are drawn as
   their plain text ([#415]).
+- **Embedded pages in an output.** An `iframe`, as `YouTubeVideo`, `IFrame`
+  and a folium map write, is removed ([#415]).
+- **A tile map without other sites.** A Plotly map drawn on tiles
+  (`scattermapbox`, `densitymapbox`, `choroplethmapbox` and the newer `map`
+  traces) loads its tiles from Carto, OpenStreetMap or Mapbox, which cannot
+  be served from the site. A geographic chart (`scattergeo`, `choropleth`)
+  needs nothing from another site ([#415]).
+- **Remote images in an output.** An image, audio or video an output's HTML
+  names by URL loads from the site that serves it, as an image named in a
+  page's text does ([#415]).
+- **Long stored text without scripts.** A stream or traceback over 1 MiB is
+  fetched in the browser, so it needs scripts; an HTML output or Plotly
+  figure over 16 MiB is drawn as its plain text ([#415]).
 - **One project per site.** The theme is for one manual per site, one
   `project:` in `myst.yml`. The contents, the previous and next links and the
   header's name come from the site's first project, so a `myst.yml` with
@@ -963,9 +1027,9 @@ The faces, type steps and measures are the same in both modes:
   decorative without it.
   A diagram keeps its SVG's own name (an `aria-label`, an `aria-labelledby`
   or a `<title>`), or takes the figure's `:alt:`. An image in a cell's
-  outputs has the output's plain text as its alt text, as the shared
-  renderer gives it: for a matplotlib figure, its size (`<Figure size 800x300
-  with 1 Axes>`). A formula keeps KaTeX's
+  outputs has the output's plain text as its alt text, or none when that is
+  only Python's repr of the object, as matplotlib's `<Figure size …>` is.
+  A Plotly chart with a title is an image named by it. A formula keeps KaTeX's
   MathML copy for screen readers, clipped rather than hidden. The page bar
   repeats the page header's group and title, so it is hidden from assistive
   technology (`aria-hidden`), and it holds nothing to click or focus.
@@ -975,7 +1039,7 @@ The faces, type steps and measures are the same in both modes:
   follow the text, with a site's logo at their foot. The page bar never
   shows, and a heading reached by a link stops below the header alone. A
   cell's outputs are in the page, all but a Plotly chart, whose frame is
-  empty.
+  empty, and a stream or traceback over 1 MiB, which the browser fetches.
 - **Motion.** The contents drawer slides, a group's chevron turns and the
   page bar fades, each in 0.2s or less, and none of them moves under
   `prefers-reduced-motion`.
@@ -1024,8 +1088,11 @@ file a release will attach.
   contents, the outline, the page bar, the title, the colour-scheme option,
   callouts, blocks, cards, dates, the edit URL, `noindex`, the diagram loader
   and the SVG sanitiser, cell outputs (`outputs.test.mjs`: which renderer
-  draws each output, a Plotly figure read from its HTML, the outputs' ANSI
-  colours, and the renderers and execution scope the theme registers), the
+  draws each output, the HTML sanitiser against each way HTML can run a
+  script or load another site, what the page loader reads and prepares, a
+  Plotly figure read from its HTML, a chart's config and name, alt text, the
+  outputs' ANSI colours, and the renderers, loaders and execution scope the
+  theme registers), the
   font files, QuantEcon's logo and the fixture's
   copies of it, the manual icon and the favicon, the logo options, contrast,
   the syntax
