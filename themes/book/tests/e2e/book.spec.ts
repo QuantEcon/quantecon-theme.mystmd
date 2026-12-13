@@ -43,18 +43,20 @@ test.describe('cover', () => {
     expect(errors).toEqual([]);
   });
 
-  test("the About text is a chapter's width, on a wide screen and a narrow one", async ({ page }) => {
+  test('the About text holds the measure, on a wide screen and a narrow one', async ({ page }) => {
     // From 1080px the chapter grid sets aside a margin column for notes. The
     // About section must make room for it, not take it out of the text, which
-    // then ran at half a chapter's width on a wide screen.
+    // then ran at half the measure. The measure is read from a chapter on a
+    // wide screen, where its text is exactly that wide; below 1080px the
+    // About section's own cap holds it there.
     const width = (p: Element) => p.getBoundingClientRect().width;
     await page.goto('/ch-one/');
-    const chapter = await page.locator('.qb-article > p').first().evaluate(width);
+    const measure = await page.locator('.qb-article > p').first().evaluate(width);
     for (const viewport of [1360, 1000]) {
       await page.setViewportSize({ width: viewport, height: 900 });
       await page.goto('/');
       const about = await page.locator('.qb-about .qb-article > p').first().evaluate(width);
-      expect(about, `at ${viewport}px`).toBeCloseTo(chapter, 0);
+      expect(about, `at ${viewport}px`).toBeCloseTo(measure, 0);
     }
   });
 });

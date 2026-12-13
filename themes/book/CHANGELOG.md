@@ -188,7 +188,7 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   (1.31 MB) fetched once by every article page, with outputs or without.
   Without JavaScript such an output still reads "Loading..."
   ([#376](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/376)).
-- The cover's About text takes a chapter's width on a wide screen, about 70
+- The cover's About text takes a chapter's width on a wide screen, about 80
   characters a line, with the margin column beside it for notes. From
   1080px the margin column came out of the measure, so the text ran at about
   half a chapter's width
