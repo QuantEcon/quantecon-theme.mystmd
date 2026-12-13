@@ -16,6 +16,8 @@
 #                         `noindex`, as YAML (`[elements/, /vocabulary]`)
 #   SITE_URL              if set, written into the fixture's site options as
 #                         `site_url`
+#   CONTENTS_OPEN         if set, written into the fixture's site options as
+#                         `contents_open`, as YAML (`[Start here]`)
 #   STATIC                if 1, build the site with `myst build --html` (the
 #                         theme's renderer) and serve the output as a static
 #                         host does; otherwise serve it with `myst start`
@@ -45,6 +47,7 @@ options=()
 [ "${FOLDERS:-}" = 1 ] && options+=("folders: true")
 [ -n "${NOINDEX:-}" ] && options+=("noindex: $NOINDEX")
 [ -n "${SITE_URL:-}" ] && options+=("site_url: $SITE_URL")
+[ -n "${CONTENTS_OPEN:-}" ] && options+=("contents_open: $CONTENTS_OPEN")
 if [ "${#options[@]}" -gt 0 ]; then
   printf '  options:\n' >> "$work/myst.yml"
   printf '    %s\n' "${options[@]}" >> "$work/myst.yml"
