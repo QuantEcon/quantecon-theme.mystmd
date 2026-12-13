@@ -29,19 +29,19 @@ To install Anaconda you can copy the download address for the **latest** install
 [archive](https://repo.anaconda.com/archive/)) and use `wget` to obtain it, such as:
 
 ```bash
-wget https://repo.anaconda.com/archive/Anaconda3-2025.12-2-Linux-x86_64.sh
+wget https://repo.anaconda.com/archive/Anaconda3-2026.07-1-Linux-x86_64.sh
 ```
 
 you can then use this installer to install your local copy of Anaconda
 
 ```bash
-bash Anaconda3-2025.12-2-Linux-x86_64.sh
+bash Anaconda3-2026.07-1-Linux-x86_64.sh
 ```
 
 ```{tip}
 The version above is only an example — always grab the current release. The shared
 {ref}`quantecon environment <quantecon-environment>` pins the `anaconda` package version
-(currently `2025.12`).
+(currently `2026.07`).
 ```
 
 and run through the necessary installer steps.

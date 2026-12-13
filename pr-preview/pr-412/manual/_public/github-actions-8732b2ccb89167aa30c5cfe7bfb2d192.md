@@ -201,8 +201,10 @@ version). [lecture-dp](https://github.com/QuantEcon/lecture-dp) is the reference
 The design rests on three pillars:
 
 1. **Containerised environment** — a pre-built Docker image
-   `ghcr.io/quantecon/quantecon-build:latest` (Ubuntu 24.04 + TexLive + Miniconda + Anaconda 2025.12 base +
-   Jupyter Book tooling), rebuilt weekly and published to the GitHub Container Registry. This removes the
+   `ghcr.io/quantecon/quantecon-build:latest` (Ubuntu 24.04, TeX Live, and a Conda environment pinned to the
+   Anaconda 2026.07 package versions, with the Jupyter Book tooling), published to the GitHub Container
+   Registry. It is rebuilt when its definition changes, and moves to `latest` only after it passes its smoke
+   test. This removes the
    2–3 minute LaTeX install from every run. The container is built from the
    [`containers/`](https://github.com/QuantEcon/actions/tree/main/containers) definitions in the same repo.
 2. **Modular actions** — small composable steps with clear responsibilities (see table below).
