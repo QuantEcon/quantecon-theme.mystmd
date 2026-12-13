@@ -1,8 +1,15 @@
 import { test, expect, type Page, type Request } from '@playwright/test';
 import { DARK_SITE, PAGES, SITE } from './sites';
 
-/** The only faces the theme ships (styles/fonts.css). */
+/** The text faces the theme ships (styles/fonts.css). */
 const FACES = ['Atkinson Hyperlegible Next', 'IBM Plex Mono'];
+/**
+ * KaTeX's faces, which ship with its stylesheet (packages/common/katex.ts):
+ * every family its stylesheet declares is named `KaTeX_…`.
+ */
+const KATEX_FACE = /^KaTeX_/;
+/** The font files a page may load: the text faces, and KaTeX's on a page with maths. */
+const FONT_FILE = /\/(atkinson-next|plex-mono)-latin|\/KaTeX_[\w-]+\.(woff2?|ttf)$/;
 /** Their licences, served from public/fonts/. */
 const LICENCES = {
   'fonts/OFL-atkinsonhyperlegiblenext.txt': 'The Atkinson Hyperlegible Next Project Authors',
@@ -36,13 +43,13 @@ for (const [name, site] of [
         // The text face loads on every page, so the check is not vacuous.
         const fonts = ofType(requests, 'font').map((r) => new URL(r.url()).pathname);
         expect(fonts.some((f) => /atkinson-next-latin-normal/.test(f)), `${path}: fonts ${fonts}`).toBe(true);
-        // Only the shipped files: no other face, and no Malayalam or KaTeX font.
-        for (const f of fonts) expect(f, path).toMatch(/\/(atkinson-next|plex-mono)-latin/);
+        // Only the shipped files: no other face, and no Malayalam font.
+        for (const f of fonts) expect(f, path).toMatch(FONT_FILE);
       }
       expect(offOrigin).toEqual([]);
     });
 
-    test('every stylesheet declares only the shipped faces, from the same origin', async ({ page, request }) => {
+    test('every stylesheet declares only the shipped faces and KaTeX\'s, from the same origin', async ({ page, request }) => {
       const requests = await load(page, `${site}/`);
       const sheets = ofType(requests, 'stylesheet').map((r) => r.url());
       expect(sheets.length).toBeGreaterThan(0);
@@ -57,7 +64,21 @@ for (const [name, site] of [
           if (family) families.add(family.trim());
         }
       }
-      expect([...families].sort()).toEqual([...FACES].sort());
+      const text = [...families].filter((family) => !KATEX_FACE.test(family));
+      expect(text.sort()).toEqual([...FACES].sort());
+      // KaTeX's stylesheet is in the page's CSS, with its faces.
+      expect([...families].filter((family) => KATEX_FACE.test(family)).length).toBeGreaterThan(5);
+    });
+
+    test("a page with maths loads KaTeX's fonts from the site", async ({ page }) => {
+      const origin = new URL(site).origin;
+      const requests = await load(page, `${site}/reference/`);
+      const katex = ofType(requests, 'font').filter((r) => /\/KaTeX_/.test(r.url()));
+      expect(katex.length).toBeGreaterThan(0);
+      for (const r of katex) {
+        expect(new URL(r.url()).origin, r.url()).toBe(origin);
+        expect((await r.response())?.status(), r.url()).toBe(200);
+      }
     });
 
     test('the font licences are served beside the site', async ({ request }) => {

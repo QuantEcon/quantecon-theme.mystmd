@@ -10,6 +10,14 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
 
 ### Fixed
 
+- A formula is shown once. The theme shipped no KaTeX stylesheet, so each
+  formula showed twice: typeset, and again as its unstyled copy for screen
+  readers. It now takes KaTeX's stylesheet and fonts from the shared package,
+  as the lecture and book themes do since
+  [#386](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/386), served
+  from the site itself
+  ([#387](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/387)).
+
 - The release workflow published `manual-v0.1.0` as a GitHub pre-release: it
   took the hyphen in the `manual-v` prefix for a pre-release part. That
   release's flag was cleared by hand. A release is now a pre-release only when

@@ -2,11 +2,13 @@ import type { MetaArgs } from 'react-router';
 // Stylesheets are imported for their side effect, not as URLs for `links()`:
 // Vite then lists them as this route's CSS, which the static renderer re-bases
 // onto the site's BASE_URL. Order is cascade order: the Tailwind bundle (with
-// the tokens and the page base), then the self-hosted faces. Vite resolves the
+// the tokens and the page base), then the self-hosted faces, then KaTeX's
+// stylesheet and fonts (packages/common/katex.ts), last. Vite resolves the
 // faces' `url()`s against styles/fonts.css and emits the woff2 files into
 // `_assets/`, as it would not for a file Tailwind had inlined.
 import '~/styles/app.css';
 import '../styles/fonts.css';
+import '@quantecon/theme-common/katex';
 import { getConfig, getPage } from '@quantecon/theme-common/backend/loaders.server';
 import { getProject } from '@myst-theme/common';
 import {
