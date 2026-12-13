@@ -327,10 +327,10 @@ jobs:
         env:
           THEME_DIR: ${{ github.workspace }}/.deploy/quantecon-theme-manual
         run: |
-          # The manual is a mystmd project (QuantEcon/manual#195), with its
-          # own settings in myst.yml: the colour scheme, the open contents
-          # group and the logo. The preview keeps them, and swaps only the
-          # theme it pins for the PR's.
+          # The manual is a mystmd project, with its own settings in
+          # myst.yml: the colour scheme, the open contents group and the
+          # logo. The preview keeps them, and swaps only the theme it pins
+          # for the PR's.
           test -f myst.yml
           yq -i '.site.template = env(THEME_DIR)' myst.yml
           # The repository is private: no page of the public preview may
