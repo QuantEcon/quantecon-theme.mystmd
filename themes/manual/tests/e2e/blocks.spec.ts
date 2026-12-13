@@ -523,6 +523,7 @@ for (const { scheme, site } of SCHEMES) {
     test("a formula shows once: KaTeX's typeset copy, in KaTeX's faces and the text's colour, with its MathML copy hidden", async ({ page }) => {
       await open(page, `${site}${REFERENCE}`, scheme);
       await page.evaluate(() => document.fonts.ready);
+      const t = await tokens(page);
       const formulas = page.locator('main .qm-doc-body .katex');
       // The inline formula and the display one.
       await expect(formulas).toHaveCount(2);
@@ -541,12 +542,8 @@ for (const { scheme, site } of SCHEMES) {
         expect(box.width).toBeLessThanOrEqual(1);
         expect(box.height).toBeLessThanOrEqual(1);
         expect(await formula.evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/KaTeX_/);
-        // It takes the colour of the text around it, in both modes.
-        const [colour, around] = await formula.evaluate((el) => [
-          getComputedStyle(el).color,
-          getComputedStyle(el.closest('p, div') ?? el.parentElement!).color,
-        ]);
-        expect(colour).toEqual(around);
+        // It takes the text colour, --qm-fg, in both modes.
+        expect(await formula.evaluate((el) => getComputedStyle(el).color)).toEqual(t.fg);
       }
     });
   });

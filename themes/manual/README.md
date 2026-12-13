@@ -753,7 +753,9 @@ The faces, type steps and measures are the same in both modes:
   start-here cards are lists, with each item's place in them, in WebKit too.
   A link that opens a new tab says so in its name: a toc `url:` entry, the
   edit link and a card. A diagram keeps its SVG's own name (an `aria-label`,
-  an `aria-labelledby` or a `<title>`), or takes the figure's `:alt:`.
+  an `aria-labelledby` or a `<title>`), or takes the figure's `:alt:`. A
+  formula keeps KaTeX's MathML copy for screen readers, clipped rather than
+  hidden.
 - **Without scripts**, diagrams are still drawn in the page's colours, the
   page date and the "In development" chip are in the page, and below 900px the
   contents follow the text.
@@ -776,7 +778,9 @@ under its base URL.
 Maths is set by KaTeX, in its own faces. The theme takes KaTeX's stylesheet
 and fonts from the shared package (`packages/common/katex.ts`, the same for
 every theme), and serves them from the site's own `_assets/`. A page loads
-only the KaTeX faces its formulas use, and a page without maths loads none.
+only the KaTeX faces its formulas use, and a page without maths loads no
+KaTeX font file. (One small face, under the build's 4 KiB limit for inlining,
+travels inside the stylesheet every page loads.)
 No other font ships, and no page requests a font or a stylesheet from another
 site.
 
