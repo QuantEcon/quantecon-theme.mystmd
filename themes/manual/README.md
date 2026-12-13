@@ -375,6 +375,19 @@ A table with a title has its caption above the frame:
 ```
 ````
 
+On a phone, below 600px wide, a column of text keeps at least 9em, its
+padding included, rather than narrowing to its longest word. A table with
+three such columns, as in the list table above, scrolls in its frame on any
+phone. Two still sit side by side in the text from a 308px window, and inside
+a step, a callout or a card from 354px. A column of numbers, dates, keys, code
+or a word or two keeps its own width, as the code column of the first table
+does. A cell counts as text when it has more than ten letters outside its
+code, keys and maths, a Chinese, Japanese or Korean character counting as
+two. From 600px wide there is no minimum: a column of code can take much of
+the width there, and a minimum would make a table that fits scroll. So from
+600px a wide table can again narrow its text columns towards their longest
+word.
+
 ### Definition lists
 
 Each term is bold, and its definition follows it with no indent:
@@ -672,8 +685,7 @@ out of search engines without showing the chip.
 ## What the theme does not do
 
 Each of these is settled for now, and recorded in the pull request or issue
-named. One is to come as a step of its own, once the shared change it needs
-is in: the maths fonts.
+named.
 
 - **Repository or issue buttons.** The only link into the manual's source is
   [Edit this page](#the-edit-this-page-link) ([#334]).
@@ -687,12 +699,6 @@ is in: the maths fonts.
   MyST's `{span}` takes no `lang` or `dir`, and the theme sets no fonts for
   other scripts, so text in them is drawn in the reader's system fonts
   ([#329], [#333]).
-- **Maths fonts.** The theme ships no KaTeX stylesheet or fonts yet, so each
-  formula is shown twice, as MathML and as KaTeX's HTML. It will take
-  self-hosted KaTeX from the shared helper ([#372]), as a step of its own once
-  that is in ([#329], [#338]).
-- **A minimum width for a table's columns.** In a table that scrolls on a
-  phone, the text columns narrow to their longest word ([#351]).
 - **Exercise, solution and proof blocks** in the callouts' style: they keep
   stock MyST's look, as decided ([#347]).
 - **A dark-mode file for a diagram** that cannot be drawn into the page: it is
@@ -717,12 +723,12 @@ text and headings and the measures in the second table below. No other
 stylesheet writes a colour or a font stack of its own. Smaller sizes (labels,
 the eyebrow, a diagram's text), the home page's title and the layout's widths
 (the 1440px page, the rail and outline columns, the home page's 46rem header,
-a diagram's 600px minimum) are set in the stylesheet that draws them. The
-light values are on `:root` and the dark ones on `:root.dark`, the
-class the shared `Document` puts on `<html>` before the first paint. With no
-class, as with scripts off, the light values apply. Stock MyST's
-`--myst-color-*` properties point at the tokens, so stock components and the
-shared search follow both modes.
+a diagram's 600px minimum, a table's 9em text columns) are set in the
+stylesheet that draws them. The light values are on `:root` and the dark ones
+on `:root.dark`, the class the shared `Document` puts on `<html>` before the
+first paint. With no class, as with scripts off, the light values apply.
+Stock MyST's `--myst-color-*` properties point at the tokens, so stock
+components and the shared search follow both modes.
 
 `tests/unit/readme.test.mjs` checks every value below against
 `styles/tokens.css`, and that no other stylesheet writes a colour or a font
@@ -785,7 +791,9 @@ The faces, type steps and measures are the same in both modes:
   start-here cards are lists, with each item's place in them, in WebKit too.
   A link that opens a new tab says so in its name: a toc `url:` entry, the
   edit link and a card. A diagram keeps its SVG's own name (an `aria-label`,
-  an `aria-labelledby` or a `<title>`), or takes the figure's `:alt:`.
+  an `aria-labelledby` or a `<title>`), or takes the figure's `:alt:`. A
+  formula keeps KaTeX's MathML copy for screen readers, clipped rather than
+  hidden.
 - **Without scripts**, diagrams are still drawn in the page's colours, the
   page date and the "In development" chip are in the page, the contents'
   groups still open and close from their titles, and below 900px the contents
@@ -793,7 +801,7 @@ The faces, type steps and measures are the same in both modes:
 
 ## Fonts
 
-Two faces ship with the theme, self-hosted, Latin and Latin Extended only:
+Two text faces ship with the theme, self-hosted, Latin and Latin Extended only:
 
 - **Atkinson Hyperlegible Next**, variable from weight 200 to 800, upright and
   italic, for text;
@@ -804,8 +812,16 @@ The `woff2` files are in [`styles/fonts`](./styles/fonts) and their
 the SIL Open Font License. The licences are in [`public/fonts`](./public/fonts)
 and ship in the bundle; a site serves them at
 `fonts/OFL-atkinsonhyperlegiblenext.txt` and `fonts/OFL-ibmplexmono.txt`,
-under its base URL. No other font ships, and no page requests a font or a
-stylesheet from another site.
+under its base URL.
+
+Maths is set by KaTeX, in its own faces. The theme takes KaTeX's stylesheet
+and fonts from the shared package (`packages/common/katex.ts`, the same for
+every theme), and serves them from the site's own `_assets/`. A page loads
+only the KaTeX faces its formulas use, and a page without maths loads no
+KaTeX font file. (One small face, under the build's 4 KiB limit for inlining,
+travels inside the stylesheet every page loads.)
+No other font ships, and no page requests a font or a stylesheet from another
+site.
 
 ## Development
 
@@ -874,10 +890,8 @@ element the theme styles, at `pr-preview/pr-<n>/manual-test/`.
 [#334]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/334
 [#338]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/338
 [#347]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/347
-[#351]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/351
 [#354]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/354
 [#356]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/356
 [#330]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/330
 [#341]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/341
-[#372]: https://github.com/QuantEcon/quantecon-theme.mystmd/issues/372
 [#389]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/389

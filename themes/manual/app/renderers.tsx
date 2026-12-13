@@ -8,7 +8,7 @@ import {
   type NodeRenderers,
 } from '@myst-theme/providers';
 import { CodeBlock, DEFAULT_RENDERERS, Details, MyST } from 'myst-to-react';
-import { listStart, opensWithStrong, tableSections } from './blocks';
+import { holdsText, listStart, opensWithStrong, tableSections } from './blocks';
 import { calloutOf } from './callouts';
 import { cardParts, gridColumnClasses, isBoldLine, isPathGrid, opensInNewTab } from './cards';
 import { ExternalArrow } from './components/ExternalArrow';
@@ -22,6 +22,7 @@ function stock(type: string): NodeRenderer {
 const StockContainer = stock('container');
 const StockImage = stock('image');
 const StockGrid = stock('grid');
+const StockTableCell = stock('tableCell');
 
 /**
  * Headings with the manual's section anchor: a `#` after the text of each
@@ -200,6 +201,18 @@ const Table: NodeRenderer = ({ node, className }) => {
       </table>
     </div>
   );
+};
+
+/**
+ * A table cell as the stock renderer draws it, with the class
+ * `qm-cell--text` when it holds text rather than a short value
+ * (app/blocks.ts). On a phone a text cell's column keeps a minimum width
+ * (styles/blocks.css); the stock markup cannot tell a sentence from a
+ * number, a key or a code token.
+ */
+const TableCell: NodeRenderer = ({ node, className }) => {
+  const cls = [holdsText(node) && 'qm-cell--text', className].filter(Boolean).join(' ');
+  return <StockTableCell node={node} className={cls || undefined} />;
 };
 
 /**
@@ -426,6 +439,7 @@ export const MANUAL_RENDERERS: NodeRenderers = {
   list: List,
   listItem: ListItem,
   table: Table,
+  tableCell: TableCell,
   code: Code,
   container: Figure,
   image: Image,

@@ -55,6 +55,13 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
 
 ### Fixed
 
+- A formula is shown once. The theme shipped no KaTeX stylesheet, so each
+  formula showed twice: typeset, and again as its unstyled copy for screen
+  readers. It now takes KaTeX's stylesheet and fonts from the shared package,
+  as the lecture and book themes do since
+  [#386](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/386), served
+  from the site itself
+  ([#387](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/387)).
 - A code block in the body of a page sat flush under the text before it: the
   frame's own `margin: 0` cancelled the space the body puts between blocks.
   A code block, captioned or not, now stands 1.5rem from the text above and
@@ -66,6 +73,14 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
   release's flag was cleared by hand. A release is now a pre-release only when
   its version in `package.json` has a pre-release part, such as `0.2.0-rc.1`
   ([#402](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/402)).
+- On a phone, a table wider than the column narrowed its text columns towards
+  their longest word, so their cells became tall stacks of single words and
+  the table barely scrolled. Below 600px wide a column of text now keeps at
+  least 9em, and such a table scrolls in its frame instead; a column of
+  numbers, dates, keys or code keeps its own width. From 600px wide, tables
+  are laid out as they were
+  ([#351](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/351),
+  [#410](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/410)).
 
 ## [0.1.0] - 2026-12-11
 

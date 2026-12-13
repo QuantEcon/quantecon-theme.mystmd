@@ -140,6 +140,30 @@
 .qm-doc .qm-table :where(th, td) > p + p {
   margin-top: 0.5rem;
 }
+/* On a phone, a column of text keeps a readable width. Below 600px the
+   column is too narrow for the browser's table layout to give a text column
+   room: with three or more, it narrows each one towards its longest word, a
+   tall stack of single words, and the table barely scrolls. Here a cell
+   that holds text (`qm-cell--text`, from the cell renderer in
+   app/renderers.tsx) is at least 9em wide (136.8px at the table's text
+   size), its padding included, so such a table scrolls in its frame
+   instead. 9em lets two text columns sit side by side in the text from a
+   308px window, and inside a step, a callout or a card from 354px; three
+   scroll on any phone. A column of numbers, keys or code has no such cell
+   and keeps its own width. The minimum is on the body's cells, where a
+   table of header rows alone keeps its rows (app/blocks.ts); the cells of
+   a header row in <thead> do not wrap, so they need none.
+   From 600px the minimum is off: there it would make a table that fits the
+   column scroll when a column of code takes most of the width. So from
+   600px a wide table can again narrow its text columns towards their
+   longest word, where the column is at its narrowest: just above 600px,
+   and from 900 and 1200px, where the contents rail and the outline take
+   their share of the window. */
+@media (max-width: 599px) {
+  .qm-doc .qm-table tbody .qm-cell--text {
+    min-width: 9em;
+  }
+}
 
 /* A table's caption (`{table}` or `{list-table}` with a title) stands above
    its frame; a code block's (`:caption:`) below the block. */
