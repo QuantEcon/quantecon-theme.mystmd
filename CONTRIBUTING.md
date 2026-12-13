@@ -427,7 +427,8 @@ fetched: re-run all jobs instead.
 
 A run without the secret, such as Dependabot's, skips the manual with a
 notice, and the sticky comment says so. A manual that fails to fetch or build
-does not hold back the other two previews, and the comment says whether it
+does not hold back the other previews (a manual theme that cannot build at all
+fails the test manual first, below), and the comment says whether it
 failed while fetching, converting, building or staging the manual. On a pull
 request that changes what the manual preview is built from (`themes/manual`,
 `packages/common`, `patches/`, `preview.yml`, the mystmd pin in

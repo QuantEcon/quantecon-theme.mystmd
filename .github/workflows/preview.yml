@@ -37,9 +37,16 @@
 # run ends: it can be downloaded only while the run is in progress, or for a
 # day, its retention, if the deletion fails.
 #
-# A run without the secret (Dependabot's, for one) skips the manual, and the
-# sticky comment says so. A manual that fails to fetch or build does not hold
-# back the other two previews, and the comment says so on every pull request;
+# Every run also builds the manual theme's own test manual
+# (themes/manual/tests/fixture), which has a page for each element the theme
+# styles, and stages it at manual-test/. It needs no secret, and a failure
+# fails the job, as the book's does.
+#
+# A run without the secret (Dependabot's, for one) skips the operations
+# manual, and the sticky comment says so. An operations manual that fails to
+# fetch, convert, build or stage does not hold back the other previews (a
+# manual theme that cannot build at all fails the test manual first), and
+# the comment says so on every pull request;
 # on one that changes what the manual preview is built from (the manual
 # theme, packages/common, patches/, this workflow, the pinned mystmd, the
 # Makefile or the root package files), a check after the deploy then fails
@@ -271,12 +278,11 @@ jobs:
         if: github.event.action != 'closed'
         run: cp -R preview-book/_build/html "preview-content/${CONTENT_DIR}/_build/html/book"
 
-      # The manual theme's preview, built from the book folder that the
-      # manual-source job fetched, when that job succeeded and found the
-      # token. This step builds the candidate manual theme into
-      # .deploy/quantecon-theme-manual.
-      # Every run builds it: the manual theme's own test manual, below, needs
-      # no secret.
+      # The manual theme's previews: its own test manual, on every run, and
+      # the operations manual, from the book folder that the manual-source
+      # job fetched, when that job succeeded and found the token. This step
+      # builds the candidate manual theme into .deploy/quantecon-theme-manual
+      # for both.
       - name: Build manual theme template
         if: github.event.action != 'closed'
         run: make build-manual
@@ -295,7 +301,9 @@ jobs:
           # A copy, as tests/serve.sh makes, with the theme in its template.
           work="$RUNNER_TEMP/manual-test"
           cp -R themes/manual/tests/fixture "$work"
-          sed "s|__THEME__|${THEME_DIR}|" "$work/myst.yml.in" > "$work/myst.yml"
+          # Escape sed's replacement specials, as tests/serve.sh does.
+          esc=$(printf '%s' "$THEME_DIR" | sed 's/[\\&|]/\\&/g')
+          sed "s|__THEME__|${esc}|" "$work/myst.yml.in" > "$work/myst.yml"
           cd "$work"
           myst build --html
           cp -R _build/html "$SITE"
@@ -373,7 +381,7 @@ jobs:
             elif [ "$BUILD" != "success" ]; then failed="building it"
             else failed="staging it"
             fi
-            line=":blue_book: **Manual theme preview:** failed while ${failed}; the lecture and book previews are up. See the [run log](${RUN_URL})."
+            line=":blue_book: **Manual theme preview:** failed while ${failed}; the lecture, book and test manual previews are up. See the [run log](${RUN_URL})."
           fi
           echo "line=$line" >> "$GITHUB_OUTPUT"
           echo "$line"
