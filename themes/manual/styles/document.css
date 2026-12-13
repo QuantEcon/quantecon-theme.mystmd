@@ -90,9 +90,11 @@
 .qm-doc-body > h3 + * {
   margin-top: 0.7rem;
 }
-/* A heading reached by its link lands 1.25rem below the sticky header: the
-   shared Document sets the header's height as the page's scroll padding
-   (`top` in app/root.tsx), and this margin adds the rest. */
+/* A heading reached by its link lands 1.25rem below the sticky header, and
+   below the page bar on a page that has one: the shared Document sets the
+   header's height as the page's scroll padding (`top` in app/root.tsx),
+   styles/shell.css adds the bar's height while the bar can show, and this
+   margin adds the rest. */
 .qm-doc h2 {
   font-size: var(--qm-step-2);
   line-height: 1.25;

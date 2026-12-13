@@ -10,8 +10,9 @@
  *                        every page out of search engines and shows the
  *                        "In development" chip
  *   MISSPELT_SITE        the same, with a misspelt `default_color_scheme`,
- *                        and with no project `date` and NO_LEDE's page
- *                        without its `subtitle`
+ *                        and with no project `date`, NO_LEDE's page
+ *                        without its `subtitle`, and UNGROUPED's page in no
+ *                        toc group
  *   BASE_SITE            the fixture built by `myst build --html` for the
  *                        base URL BASE_PATH, as the preview is, and served
  *                        under it, with one `noindex` prefix written with the
@@ -64,6 +65,12 @@ export const MISSPELT_SCHEME = 'ligth';
  * `date` of its own whose header has no lede.
  */
 export const NO_LEDE = { file: 'vocabulary.md', path: '/vocabulary/' };
+/**
+ * The page MISSPELT_SITE lists outside every toc group, after the index page
+ * at the top of the contents: a page in no group, whose header has no
+ * eyebrow, by its file, its path and its title.
+ */
+export const UNGROUPED = { file: 'changes.md', path: '/changes/', title: "What's changed" };
 
 /**
  * The noindex sites' `noindex` option, as YAML. With `folders: true` the

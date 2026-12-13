@@ -28,6 +28,9 @@
 #                         a page that sets no `date` has none in its JSON
 #   NO_LEDE               a fixture page (`vocabulary.md`) whose frontmatter
 #                         `subtitle` is dropped, so its header has no lede
+#   UNGROUPED             a fixture page in a toc group (`changes.md`), moved
+#                         to the top level of the toc, after the index page,
+#                         so it is in no group
 #
 # The fixture is copied into tests/.fixture-build-<port> first, so the build
 # output stays out of the fixture itself and two servers can run at once.
@@ -63,6 +66,20 @@ if [ "${NO_PROJECT_DATE:-}" = 1 ]; then
 fi
 if [ -n "${NO_LEDE:-}" ]; then
   drop '/^subtitle: /d' "$work/$NO_LEDE"
+fi
+if [ -n "${UNGROUPED:-}" ]; then
+  # A group's pages are indented under its `children:`; the index page is the
+  # toc's first entry, at the top level.
+  awk -v page="$UNGROUPED" '
+    $0 == "        - file: " page { found = 1; next }
+    { print }
+    $0 == "    - file: index.md" { print "    - file: " page }
+    END { exit !found }
+  ' "$work/myst.yml" > "$work/myst.yml.new" || {
+    echo "serve.sh: UNGROUPED=$UNGROUPED is not a page in a toc group of myst.yml.in" >&2
+    exit 1
+  }
+  mv "$work/myst.yml.new" "$work/myst.yml"
 fi
 cd "$work"
 if [ "${STATIC:-}" = 1 ]; then

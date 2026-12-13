@@ -10,6 +10,22 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
 
 ### Added
 
+- A page bar. Once a page's title has scrolled up under the header, a slim
+  bar under the header names the page as its header does: its contents group
+  in muted capitals, then its title ("REVIEWING A LECTURE › How a review
+  round works"), or the title alone on a page in no group. It hides again
+  when the title is back in view. It is one line high, in the header's
+  background with a rule below, as wide as the text, and below 900px the
+  width of the window, where the open contents drawer covers it. It takes no
+  room in the page, so the text does not move, and it fades in and out, at
+  once under reduced motion. A heading or anything else a link leads to
+  stops below it: while a page has the bar, the page's scroll padding adds
+  its height, in a new token, `--qm-page-bar-h`. The home page has none, as
+  its title is most often the manual's own name, which the header shows just
+  above. It repeats the page header, so it is hidden from assistive
+  technology, and it is not printed and never shows without scripts. The
+  header's background is now tested for contrast with the words drawn on it,
+  over the page and over text.
 - Syntax colours. Code takes from the shared code palette
   ([#330](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/330)) which
   kinds of token are coloured and which are set bold, and draws them in the

@@ -24,6 +24,7 @@ import {
   SYSTEM_NOINDEX,
   SYSTEM_PORT,
   SYSTEM_SITE,
+  UNGROUPED,
 } from './tests/e2e/sites';
 
 /**
@@ -37,7 +38,8 @@ import {
  * request checks on what a static host serves, the `system` one also with
  * every page under `noindex`, for the "In development" chip, the misspelt
  * one also with no project date and a dated page with no lede, for the
- * page-date tests; a static build for a base URL, served under it, for the
+ * page-date tests, and with a page in no toc group, for the page bar; a
+ * static build for a base URL, served under it, for the
  * link checks, and with a `noindex` prefix that starts with the base URL;
  * the fixture with folder URLs and `noindex` prefixes, under `myst start`
  * and as a static build, for the noindex tests; and the fixture with
@@ -69,7 +71,12 @@ export default defineConfig({
       [
         [DARK_PORT, 'dark', DARK_SITE, ''],
         [SYSTEM_PORT, 'system', SYSTEM_SITE, `NOINDEX='${SYSTEM_NOINDEX}' `],
-        [MISSPELT_PORT, MISSPELT_SCHEME, MISSPELT_SITE, `NO_PROJECT_DATE=1 NO_LEDE=${NO_LEDE.file} `],
+        [
+          MISSPELT_PORT,
+          MISSPELT_SCHEME,
+          MISSPELT_SITE,
+          `NO_PROJECT_DATE=1 NO_LEDE=${NO_LEDE.file} UNGROUPED=${UNGROUPED.file} `,
+        ],
       ] as const
     ).map(([port, scheme, site, env]) => ({
       command: `${env}PORT=${port} DEFAULT_COLOR_SCHEME=${scheme} STATIC=1 bash tests/serve.sh`,

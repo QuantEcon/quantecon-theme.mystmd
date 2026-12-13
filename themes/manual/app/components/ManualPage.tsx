@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { useLoaderData, type MetaArgs } from 'react-router';
 import type { PageLoader } from '@myst-theme/common';
 import type { SiteManifest } from 'myst-config';
@@ -10,9 +10,11 @@ import { lastUpdated } from '~/date';
 import { locate } from '~/nav';
 import { NOINDEX_META, noindexMatcher } from '~/noindex';
 import { outlineOf } from '~/outline';
+import { pageBarOf } from '~/pageBar';
 import { documentTitle } from '~/title';
 import type { ManualOptions, ManualSiteLoader } from '~/types';
 import { EditLink } from './EditLink';
+import { PageBar } from './PageBar';
 import { Pager } from './Pager';
 import { ManualShell } from './Shell';
 import { useManualNav } from './useManualNav';
@@ -64,11 +66,13 @@ export function pageMeta(data: PageData | undefined, pathname: string, matches: 
 }
 
 /**
- * A page of the manual in the page shell: the page header (the toc group's
- * title as an eyebrow, the title, the frontmatter `subtitle` as the lede,
- * and the frontmatter `date` as "Last updated"), the body in the reading
- * column, the page's edit link when it has an edit URL, then the previous
- * and next links.
+ * A page of the manual in the page shell: the page bar, which names the
+ * page under the header once its title has scrolled away (./PageBar.tsx;
+ * none on the home page), the page header (the toc group's title as an
+ * eyebrow, the title, the frontmatter `subtitle` as the lede, and the
+ * frontmatter `date` as "Last updated"), the body in the reading column, the
+ * page's edit link when it has an edit URL, then the previous and next
+ * links.
  */
 export function ManualPage() {
   const { page, project } = useLoaderData() as PageData;
@@ -80,8 +84,11 @@ export function ManualPage() {
   const updated = lastUpdated(page.frontmatter.date, project?.date);
   // The home page's header is narrower and its title larger (styles/document.css).
   const home = !!project?.index && page.slug === project.index;
+  const bar = pageBarOf({ title, group: here?.group, home });
+  const titleRef = useRef<HTMLHeadingElement>(null);
   return (
     <ManualShell slug={page.slug} outline={outline}>
+      {bar && <PageBar {...bar} watch={titleRef} />}
       <ProjectProvider project={project}>
         <ArticleProvider
           references={{ ...page.references, article: page.mdast }}
@@ -91,7 +98,7 @@ export function ManualPage() {
           <article className={home ? 'qm-doc qm-doc--home prose' : 'qm-doc prose'}>
             <header className="qm-doc-header">
               {here?.group && <p className="qm-eyebrow">{here.group}</p>}
-              <h1>{title}</h1>
+              <h1 ref={titleRef}>{title}</h1>
               {subtitle && <p className="qm-lede">{subtitle}</p>}
               {updated && (
                 <p className="qm-page-meta">

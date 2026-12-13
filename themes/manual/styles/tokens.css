@@ -79,6 +79,9 @@
   /* The reading column, about 70 characters of body text. */
   --qm-measure: 70ch;
   --qm-header-h: 3.5rem;
+  /* The page bar under the header (styles/shell.css), its rule included:
+     one line of the header's small text. */
+  --qm-page-bar-h: 2.25rem;
   --qm-radius: 10px;
   --qm-gutter: 16px;
 
