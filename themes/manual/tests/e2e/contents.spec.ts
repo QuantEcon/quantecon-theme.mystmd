@@ -6,7 +6,8 @@ import { CONTENTS, CONTENTS_SITE, SITE } from './sites';
  * The contents rail's groups (app/components/ContentsRail.tsx): each titled
  * toc group opens and closes from its title row. CONTENTS_SITE sets
  * `contents_open` to two groups (CONTENTS_OPEN), so only they, and the
- * current page's group, start open; SITE sets none, so every group does.
+ * current page's group, start open; SITE sets none, so every group does. A
+ * reader's choices are kept in the tab's session storage, for each site.
  */
 
 const rail = (page: Page) => page.getByRole('navigation', { name: 'Manual contents', includeHidden: true });
@@ -82,27 +83,32 @@ test("clicking a group's title row opens and closes it", async ({ page }) => {
 test("the reader's choices hold as they move between pages", async ({ page }) => {
   const errors = watchErrors(page);
   await open(page, '/how-it-works/');
-  // A mark on the window shows that the moves below are the router's, not
-  // new page loads.
-  await page.evaluate(() => ((window as any).__stayed = true));
   await summary(page, 'Getting started').click();
   await summary(page, 'Reference').click();
   await expectOpen(page, ['Start here', 'Getting started']);
 
   // To a page in a closed group: it opens, and the reader's choices hold.
+  // Each move may be the router's or a new page load; either way the page
+  // is hydrated before the next click.
   await list(page, 'Getting started').getByRole('link', { name: 'Access and set-up' }).click();
   await expect(page).toHaveURL(/\/getting-started\/?$/);
+  await hydrated(page);
   await summary(page, 'Elements').click();
   await list(page, 'Elements').getByRole('link', { name: 'Cards', exact: true }).click();
   await expect(page).toHaveURL(/\/cards\/?$/);
+  await hydrated(page);
   await expectOpen(page, ['Start here', 'Getting started', 'Elements']);
 
   // To the index, which has a route of its own.
   await rail(page).getByRole('link', { name: 'Welcome', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`^${CONTENTS_SITE}/?$`));
+  await hydrated(page);
   await expectOpen(page, ['Start here', 'Getting started', 'Elements']);
 
-  expect(await page.evaluate(() => (window as any).__stayed)).toBe(true);
+  // They are kept for the tab, so a reload keeps them too.
+  await page.reload();
+  await hydrated(page);
+  await expectOpen(page, ['Start here', 'Getting started', 'Elements']);
   expect(errors).toEqual([]);
 });
 

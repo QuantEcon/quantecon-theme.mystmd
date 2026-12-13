@@ -1,5 +1,5 @@
-import { useEffect, useState, type SyntheticEvent } from 'react';
-import { useLinkProvider, useSiteManifest } from '@myst-theme/providers';
+import { useEffect, useState, type MouseEvent, type SyntheticEvent } from 'react';
+import { useBaseurl, useLinkProvider, useSiteManifest } from '@myst-theme/providers';
 import { groupOf, isLink, openGroups, type ManualNav, type NavLink } from '~/nav';
 import type { ManualOptions } from '~/types';
 import { ExternalArrow } from './ExternalArrow';
@@ -45,14 +45,34 @@ function Chevron() {
 }
 
 /**
- * The groups the reader has opened or closed, by `groupKey`, kept while the
- * page is open in the tab so that their choices hold as they move between
- * pages, also where the router mounts a new rail (the index page has a
- * route of its own). Only a toggle in the browser writes it, so the server,
- * which renders every reader's pages, never does, and a page's first render
- * in the browser matches the server's.
+ * The groups the reader has opened or closed, kept in the tab's session
+ * storage under one key for each site (its base URL), so that their choices
+ * hold as they move between pages, whether the router moves them or the
+ * browser loads the page anew. Only a toggle in the browser writes it, and
+ * it is read only after the page has hydrated, so a page's first render in
+ * the browser matches the server's. Storage that cannot be read or written,
+ * as in some private windows, holds nothing.
  */
-const readerChoice = new Map<string, boolean>();
+const storeKey = (baseurl: string | undefined) => `qm-contents-open:${baseurl ?? ''}`;
+
+function readChoices(baseurl: string | undefined): Record<string, boolean> {
+  try {
+    const value = JSON.parse(window.sessionStorage.getItem(storeKey(baseurl)) ?? '{}');
+    return value && typeof value === 'object' ? value : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeChoice(baseurl: string | undefined, key: string, open: boolean) {
+  try {
+    const choices = readChoices(baseurl);
+    choices[key] = open;
+    window.sessionStorage.setItem(storeKey(baseurl), JSON.stringify(choices));
+  } catch {
+    // Nothing is kept; the groups start as the site sets them.
+  }
+}
 
 const groupKey = (i: number, title: string) => `${i}:${title.trim().toLowerCase()}`;
 
@@ -70,7 +90,7 @@ const groupKey = (i: number, title: string) => `${i}:${title.trim().toLowerCase(
  * the current page's. The server renders that, so it holds without
  * scripts, where the browser opens and closes the groups itself. In the
  * browser, the reader's own choices hold as they move between pages
- * (`readerChoice`), and moving to a page in a closed group opens it.
+ * (`readChoices`), and moving to a page in a closed group opens it.
  */
 export function ContentsRail({
   nav,
@@ -88,15 +108,24 @@ export function ContentsRail({
   const options: ManualOptions = (config as any)?.options ?? {};
   const option = options.contents_open;
 
-  const [open, setOpen] = useState<boolean[]>(() => {
-    const start = openGroups(nav, slug, option);
-    const current = groupOf(nav, slug);
-    return nav.groups.map((group, i) => {
-      const chosen = group.title ? readerChoice.get(groupKey(i, group.title)) : undefined;
-      // The reader's choice, except that the current page's group is open.
-      return chosen === undefined ? start[i] : chosen || i === current;
+  const baseurl = useBaseurl();
+
+  // As the server renders it: the site's choice and the current page's group.
+  const [open, setOpen] = useState<boolean[]>(() => openGroups(nav, slug, option));
+
+  // Once hydrated, the reader's own choices, kept from earlier pages.
+  useEffect(() => {
+    const choices = readChoices(baseurl);
+    setOpen((prev) => {
+      const next = nav.groups.map((group, i) => {
+        const chosen = group.title ? choices[groupKey(i, group.title)] : undefined;
+        return typeof chosen === 'boolean' ? chosen : prev[i];
+      });
+      return next.some((isOpen, i) => isOpen !== prev[i]) ? next : prev;
     });
-  });
+    // Read once, when the rail first appears; the effect below then opens
+    // the current page's group, whatever the reader chose for it.
+  }, []);
 
   // A page in a closed group opens it; a group the reader opened stays open.
   useEffect(() => {
@@ -104,14 +133,20 @@ export function ContentsRail({
     setOpen((prev) => (current < 0 || prev[current] ? prev : prev.map((isOpen, i) => isOpen || i === current)));
   }, [nav, slug]);
 
-  // The browser has already opened or closed the group; React follows it,
-  // and does not set `open` back. A toggle that React's own change of `open`
-  // fired finds the state already equal, and is not the reader's.
-  const onToggle = (i: number, title: string) => (event: SyntheticEvent<HTMLDetailsElement>) => {
+  // A click on a title row, or Enter or Space on it, is the reader's choice:
+  // the browser is about to open or close the group, so it is kept as the
+  // opposite of what the group is now.
+  const onChoose = (title: string, i: number) => (event: MouseEvent<HTMLElement>) => {
+    const details = event.currentTarget.parentElement as HTMLDetailsElement | null;
+    if (details) writeChoice(baseurl, groupKey(i, title), !details.open);
+  };
+
+  // The browser has opened or closed the group, for the reader or because
+  // React changed `open`; React's state follows it, and does not set `open`
+  // back.
+  const onToggle = (i: number) => (event: SyntheticEvent<HTMLDetailsElement>) => {
     const now = event.currentTarget.open;
-    if (now === open[i]) return;
-    readerChoice.set(groupKey(i, title), now);
-    setOpen((prev) => prev.map((isOpen, j) => (j === i ? now : isOpen)));
+    setOpen((prev) => (prev[i] === now ? prev : prev.map((isOpen, j) => (j === i ? now : isOpen))));
   };
 
   const list = (items: ManualNav['groups'][number]['items'], titleId?: string) => (
@@ -153,9 +188,9 @@ export function ContentsRail({
             className="qm-nav-section qm-nav-group"
             key={titleId}
             open={open[i] ?? true}
-            onToggle={onToggle(i, group.title)}
+            onToggle={onToggle(i)}
           >
-            <summary className="qm-nav-group__summary">
+            <summary className="qm-nav-group__summary" onClick={onChoose(group.title, i)}>
               <span className="qm-nav-section__title" id={titleId}>
                 {group.title}
               </span>

@@ -67,9 +67,9 @@ Every page, the error pages included, sits in one shell:
   and, while the group is closed, its number of entries. Every group starts
   open, unless the `contents_open` site option names the ones that do; the
   current page's group is always open, and a reader's choices hold as they
-  move between pages. Below 900px the contents are a drawer under the
-  header; without scripts they follow the text, and the groups still open
-  and close.
+  move between pages, kept in the browser tab's session storage. Below 900px
+  the contents are a drawer under the header; without scripts they follow
+  the text, and the groups still open and close.
 - **The page header**: the page's contents group as an eyebrow (none on the
   index), the title, the `subtitle` as a lede, and the `date` as "Last
   updated" ([Page frontmatter](#page-frontmatter)).
