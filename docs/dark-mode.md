@@ -43,9 +43,9 @@ variant, and the footer's licence badge. It is a style, not an option.
 
 What follows applies wherever a default colour scheme is set, through the
 shared code in `packages/common` (`colorSchemeCore.ts`, `colorScheme.tsx`):
-always in the book theme, and in the lecture theme on a site that sets
-`default_color_scheme`. A lecture site that sets none still runs upstream's
-colour-scheme code, as described above.
+always in the book and manual themes, and in the lecture theme on a site that
+sets `default_color_scheme`. A lecture site that sets none still runs
+upstream's colour-scheme code, as described above.
 
 **How a choice is stored.** A reader's choice with the toggle is stored in the
 browser under `myst:theme`, as `light` or `dark`, the key and values
@@ -98,4 +98,5 @@ new state, with a site default or without. Its `labels` prop
 (`{ light, dark, auto }`) replaces any of the English labels, for a
 translated edition; a label left out or empty keeps the English one. The
 lecture and book themes keep their own two-way buttons and do not turn Auto
-on.
+on. The manual theme's header toggle is this one, with `auto` on
+(`themes/manual/app/components/ThemeToggle.tsx`).

@@ -56,8 +56,9 @@ Every page, the error pages included, sits in one shell:
 - **The header**, which stays at the top: QuantEcon's mark (the four-colour
   bars of QuantEcon's logo), the word "QuantEcon" and the manual's name, the
   "In development" chip on a manual still being written
-  ([A section in development](#a-section-in-development)), search, the
-  light/dark toggle and, below 900px, a **Contents** button.
+  ([A section in development](#a-section-in-development)), search, the colour
+  toggle, which names the scheme in use, and, below 900px, a **Contents**
+  button.
 - **The contents**, from the `toc` in `myst.yml`: the index page first, named
   by its `short_title` (else its `title`), then each `title:` group as a
   heading over its pages, with the current page marked. They are one level
@@ -136,7 +137,7 @@ the theme's own.
 
 | Option | Value | Default | What it does |
 | ------ | ----- | ------- | ------------ |
-| `default_color_scheme` | `light`, `dark` or `system`, in any case | `light` | The colour scheme a reader sees until they choose one with the toggle. `system` follows the reader's operating system, and any other value is read as `light`. A reader's own choice is saved in their browser and wins. |
+| `default_color_scheme` | `light`, `dark` or `system`, in any case | `light` | The colour scheme a reader sees until they choose one with the header's toggle, and any other value is read as `light`. With `system` the page follows the reader's operating system, and changes when it does: the toggle shows **Auto** until the reader chooses, and steps Light, Dark, Auto and round again. With `light` or `dark` it switches between the two ([Auto on a site with a fixed default](#what-the-theme-does-not-do)). A reader's choice of Light or Dark is saved in their browser, under the `myst:theme` key the lecture and book themes use too, and wins over the default; choosing Auto clears it ([#389]). |
 | `noindex` | a list of site paths, or one path | none | Keeps the pages at and below those paths out of search engines. With `/` listed, the header shows an "In development" chip too ([A section in development](#a-section-in-development)). |
 | `site_url` | the manual's public URL, such as `https://manual.quantecon.org` | none | The origin `sitemap.xml` names its pages under, and `robots.txt` the sitemap. Both always add the base URL the site is built for, and give each page in the trailing-slash form; without `site_url` their origin is the host that rendered them, which for `myst build --html` is a placeholder, `http://pre.render`. The manual uses it for these two files only: unlike the lecture and book themes ([#341]), it emits no canonical link or `og:url`. |
 | `favicon` | a file, relative to `myst.yml` | MyST's favicon | Served as `favicon.ico` at the site's root, under its base URL if it has one, and linked from every page. |
@@ -397,7 +398,9 @@ A fenced code block or a `{code-block}` sits in a frame on the code
 background, in IBM Plex Mono, with no syntax colours. `:filename:` adds a bar
 with the file's name, `:linenos:` numbers the lines, `:emphasize-lines:` tints
 those lines, and `:caption:` adds a caption under the block. The copy button,
-and `:visibility:` `hide` and `remove`, work as in stock MyST.
+and `:visibility:` `hide` and `remove`, work as in stock MyST. In the body of
+a page a code block stands 1.5rem from the text above and below it, a little
+more than the space between other blocks.
 
 ````markdown
 ```{code-block} python
@@ -657,15 +660,16 @@ out of search engines without showing the chip.
 ## What the theme does not do
 
 Each of these is settled for now, and recorded in the pull request or issue
-named. Three are to come as steps of their own, each once the shared change
-it needs is in: "Auto" in the toggle, the maths fonts and syntax colours.
+named. Two are to come as steps of their own, each once the shared change it
+needs is in: the maths fonts and syntax colours.
 
 - **Repository or issue buttons.** The only link into the manual's source is
   [Edit this page](#the-edit-this-page-link) ([#334]).
-- **"Auto" in the toggle.** The toggle switches between light and dark;
-  `default_color_scheme: system` follows the operating system until the reader
-  chooses. An Auto setting comes with the shared toggle's opt-in ([#373]), as
-  a step of its own once that is in ([#333]).
+- **Auto on a site with a fixed default.** Unless `default_color_scheme` is
+  `system`, the toggle switches between Light and Dark only: Auto is saved as
+  no choice, so the next page would open in the site's light or dark default
+  rather than follow the operating system. A manual that wants Auto sets
+  `system` ([#389]).
 - **Marking text in another language.** The theme does not mark a second
   language within a page, and waits for native support in mystmd: stock
   MyST's `{span}` takes no `lang` or `dir`, and the theme sets no fonts for
@@ -870,4 +874,4 @@ element the theme styles, at `pr-preview/pr-<n>/manual-test/`.
 [#330]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/330
 [#341]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/341
 [#372]: https://github.com/QuantEcon/quantecon-theme.mystmd/issues/372
-[#373]: https://github.com/QuantEcon/quantecon-theme.mystmd/issues/373
+[#389]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/389
