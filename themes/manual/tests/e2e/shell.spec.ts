@@ -277,6 +277,14 @@ for (const width of WIDTHS) {
         expect(end.y + end.height).toBeLessThanOrEqual(320);
       });
 
+      test("the rail and the outline keep their scrollbar's space", async ({ page }) => {
+        // So their text does not move when the scrollbar, drawn only while
+        // the pointer is over the panel or focus is in it, appears.
+        await open(page, '/reviewing-on-github/');
+        await expect(rail(page)).toHaveCSS('scrollbar-gutter', 'stable');
+        await expect(outline(page)).toHaveCSS('scrollbar-gutter', 'stable');
+      });
+
       test('a page without two h2s has no outline', async ({ page }) => {
         // A missing page has no h2s; its shell has the rail beside it.
         const response = await page.goto('/no-such-page/');

@@ -345,6 +345,10 @@ jobs:
           # the colour toggle: its owner's choice on 2026-12-13, for when it
           # moves to this theme.
           yq -i '.site.options.default_color_scheme = "system"' myst.yml
+          # Only the Style Guide's contents start open in the rail: the
+          # choice the operations manual's owner made on 2026-12-13, for when
+          # the manual moves to this theme.
+          yq -i '.site.options.contents_open = ["Style Guide"]' myst.yml
       - name: Build manual site
         id: manual-build
         if: github.event.action != 'closed' && steps.manual-config.outcome == 'success'

@@ -4,7 +4,7 @@
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildNav, isLink, locate } from '../../app/nav.ts';
+import { buildNav, groupOf, isLink, locate, openGroups } from '../../app/nav.ts';
 
 // The fixture manual's manifest (tests/fixture/myst.yml.in), as mystmd 1.15
 // writes it, trimmed to the fields the module reads.
@@ -226,4 +226,91 @@ test('locate: a page and its neighbours; the first and last have one', () => {
 
 test('an empty project has no contents', () => {
   assert.deepEqual(buildNav(undefined), { groups: [], order: [] });
+});
+
+// openGroups: which groups start open (the `contents_open` site option).
+const titled = (nav, flags) => nav.groups.map((g, i) => [g.title, flags[i]]);
+
+test('without the contents_open option, every group is open', () => {
+  const nav = buildNav(project, 'Welcome');
+  for (const option of [undefined, null, [], [''], ['  '], [3, null], {}]) {
+    assert.ok(
+      openGroups(nav, 'vocabulary', option).every(Boolean),
+      `every group is open with ${JSON.stringify(option)}`,
+    );
+  }
+});
+
+test('with contents_open, only the listed groups, the current page\'s and the untitled one are open', () => {
+  const nav = buildNav(project, 'Welcome');
+  assert.deepEqual(titled(nav, openGroups(nav, 'index', ['Start here'])), [
+    [undefined, true],
+    ['Start here', true],
+    ['Getting started', false],
+    ['Reviewing a lecture', false],
+    ['Reference', false],
+    ['Elements', false],
+  ]);
+  // The current page's group opens though it is not listed.
+  assert.deepEqual(titled(nav, openGroups(nav, 'steps', ['Start here'])), [
+    [undefined, true],
+    ['Start here', true],
+    ['Getting started', false],
+    ['Reviewing a lecture', false],
+    ['Reference', false],
+    ['Elements', true],
+  ]);
+});
+
+test('contents_open matches titles after trimming and ignoring case, and takes a bare string', () => {
+  const nav = buildNav(project, 'Welcome');
+  const open = (option) =>
+    nav.groups.filter((g, i) => g.title && openGroups(nav, undefined, option)[i]).map((g) => g.title);
+  assert.deepEqual(open(['  reviewing A LECTURE ', 'reference']), ['Reviewing a lecture', 'Reference']);
+  assert.deepEqual(open('Elements'), ['Elements']);
+  // A title that names no group leaves the titled groups closed, without error.
+  assert.deepEqual(open(['No such group']), []);
+  // A title must match whole: "Reference" is not "Reference blocks", nor the reverse.
+  assert.deepEqual(open(['Ref']), []);
+});
+
+test('groupOf finds the group holding a page, by its slug', () => {
+  const nav = buildNav(project, 'Welcome');
+  const titleOf = (slug) => nav.groups[groupOf(nav, slug)]?.title;
+  // The index leads, in the group without a title.
+  assert.equal(groupOf(nav, 'index'), 0);
+  assert.equal(titleOf('how-it-works'), 'Start here');
+  assert.equal(titleOf('reviewing-on-github'), 'Reviewing a lecture');
+  assert.equal(titleOf('diagrams'), 'Elements');
+  // No page, or none with that slug: no group.
+  assert.equal(groupOf(nav, undefined), -1);
+  assert.equal(groupOf(nav, 'no-such-page'), -1);
+  // A slug is matched whole: "review" is no page's slug.
+  assert.equal(groupOf(nav, 'review'), -1);
+});
+
+test('a group of only toc url entries holds no page, and is open only if listed', () => {
+  const nav = buildNav(
+    {
+      index: 'index',
+      pages: [
+        { level: 1, title: 'Out' },
+        { url: 'https://example.org/', title: 'Example', level: 2 },
+        { level: 1, title: 'In' },
+        { slug: 'page', title: 'Page', level: 2 },
+      ],
+    },
+    'Home',
+  );
+  assert.equal(groupOf(nav, 'page'), 2);
+  assert.deepEqual(titled(nav, openGroups(nav, 'page', ['nothing'])), [
+    [undefined, true],
+    ['Out', false],
+    ['In', true],
+  ]);
+  assert.deepEqual(titled(nav, openGroups(nav, 'page', ['out'])), [
+    [undefined, true],
+    ['Out', true],
+    ['In', true],
+  ]);
 });

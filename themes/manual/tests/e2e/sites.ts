@@ -21,8 +21,13 @@
  *                        prefixes NOINDEX, served by `myst start`
  *   NOINDEX_STATIC_SITE  the same, built by `myst build --html` and served as
  *                        a static host serves it
+ *   CONTENTS_SITE        the fixture with the `contents_open` groups
+ *                        CONTENTS_OPEN, served by `myst start`, where the
+ *                        router moves the reader between pages (a static
+ *                        build's moves are new page loads)
  *
- * SITE, DARK_SITE and MISSPELT_SITE set no `noindex`.
+ * SITE, DARK_SITE and MISSPELT_SITE set no `noindex`. Only CONTENTS_SITE sets
+ * `contents_open`, so every other site's groups all start open.
  */
 export const PORT = process.env.PORT || '3131';
 export const DARK_PORT = process.env.DARK_PORT || '3132';
@@ -31,6 +36,7 @@ export const MISSPELT_PORT = process.env.MISSPELT_PORT || '3134';
 export const BASE_PORT = process.env.BASE_PORT || '3135';
 export const NOINDEX_PORT = process.env.NOINDEX_PORT || '3136';
 export const NOINDEX_STATIC_PORT = process.env.NOINDEX_STATIC_PORT || '3137';
+export const CONTENTS_PORT = process.env.CONTENTS_PORT || '3138';
 export const SITE = `http://localhost:${PORT}`;
 export const DARK_SITE = `http://localhost:${DARK_PORT}`;
 export const SYSTEM_SITE = `http://localhost:${SYSTEM_PORT}`;
@@ -38,6 +44,7 @@ export const MISSPELT_SITE = `http://localhost:${MISSPELT_PORT}`;
 export const BASE_SITE = `http://localhost:${BASE_PORT}`;
 export const NOINDEX_SITE = `http://localhost:${NOINDEX_PORT}`;
 export const NOINDEX_STATIC_SITE = `http://localhost:${NOINDEX_STATIC_PORT}`;
+export const CONTENTS_SITE = `http://localhost:${CONTENTS_PORT}`;
 /** The base URL BASE_SITE is built for: every page is under it. */
 export const BASE_PATH = '/some/base';
 /** BASE_SITE's `site_url`: sitemap.xml and robots.txt name its pages under it. */
@@ -85,6 +92,12 @@ export const NOINDEX_UNLISTED = [
   '/reviewing-on-github/',
   '/changes/',
 ];
+
+/**
+ * CONTENTS_SITE's `contents_open` option, as YAML: one group as its title is
+ * written, one in another case.
+ */
+export const CONTENTS_OPEN = '[Start here, reference]';
 
 /** The repository the fixture names as the project's `github` (tests/fixture/myst.yml.in). */
 export const GITHUB = 'https://github.com/QuantEcon/quantecon-theme.mystmd';
