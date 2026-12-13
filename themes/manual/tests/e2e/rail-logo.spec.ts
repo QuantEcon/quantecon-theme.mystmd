@@ -68,7 +68,7 @@ test.describe('the logo at the foot of the contents', () => {
       await open(page, `${SITE}/`);
       const link = logoLink(page);
       await expect(link).toBeVisible();
-      await expect(link).toHaveAttribute('href', LOGO.url);
+      await expect(link).toHaveAttribute('href', LOGO.href);
       await expect(link).toHaveAttribute('target', '_blank');
       await expect(link).toHaveAttribute('rel', 'noreferrer');
       // The words about the new tab are not shown.
@@ -174,7 +174,7 @@ test.describe('the logo at the foot of the contents', () => {
     await open(page, `${BASE_SITE}${BASE_PATH}/review-round/`);
     const link = rail(page).getByRole('link', { name: `${LOGO.host} (opens in a new tab)`, exact: true });
     await expect(link).toBeVisible();
-    await expect(link).toHaveAttribute('href', LOGO.url);
+    await expect(link).toHaveAttribute('href', LOGO.href);
     const img = link.locator('img').filter({ visible: true });
     await expect(img).toHaveAttribute('alt', '');
     await expect(foot(page).getByRole('img')).toHaveCount(0);

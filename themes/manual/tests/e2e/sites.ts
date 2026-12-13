@@ -116,6 +116,8 @@ export const LOGO = {
   dark: /\/qe-logo-large[^/]*\.png$/,
   alt: 'QuantEcon',
   url: 'https://quantecon.org',
+  /** The link's href: the URL as the parser reads it (app/railLogo.ts). */
+  href: 'https://quantecon.org/',
   /** The link's host, which names it when the logo has no alt text. */
   host: 'quantecon.org',
 };

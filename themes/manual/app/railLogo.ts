@@ -29,7 +29,12 @@ export interface RailLogo {
    * QuantEcon's manuals show QuantEcon's logo.
    */
   alt: string;
-  /** Where the logo links: `logo_url` as written, when it is an http or https URL. */
+  /**
+   * Where the logo links: `logo_url` as the URL parser reads it, when it is
+   * an http or https URL. Not as written: a browser reads `https:quantecon.org`
+   * on an https page as a path on the site, while the parser, and `host`, read
+   * it as quantecon.org. The parsed URL goes where the link's name says.
+   */
   href?: string;
   /**
    * The link's name when the image has no alt text: the host it leads to,
@@ -60,6 +65,6 @@ export function railLogo(options: LogoOptions | undefined): RailLogo | null {
     src,
     ...(dark ? { dark } : {}),
     alt: text(options?.logo_alt),
-    ...(url ? { href: text(options?.logo_url), host: url.hostname.replace(/^www\./, '') } : {}),
+    ...(url ? { href: url.href, host: url.hostname.replace(/^www\./, '') } : {}),
   };
 }
