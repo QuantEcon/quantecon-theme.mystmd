@@ -27,19 +27,21 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
   ([#415](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/415)).
 - A cell's outputs need no script to show, and none asks another site for
   anything but what its author named. The page loader prepares them on the
-  server: it reads what mystmd stored in files, and sanitises
-  an output's HTML with sanitize-html, JupyterLab's sanitiser, to an
-  allowlist that removes every script, style sheet, `link`, `meta`, `base`,
-  `iframe`, `frame`, `object` and `embed`, every `on*` attribute and
-  `srcdoc`, every `javascript:` URL and `data:` URL but an image's, and
-  every style that loads anything, and writes it out well formed. HTML that
-  then shows nothing is drawn as its plain text, if it has any. A Plotly
-  chart is drawn with plotly.js from the site's own files, from Plotly's own
-  output or from the HTML of `fig.show(renderer="notebook_connected")`,
-  whose scripts would load plotly.js from cdn.plot.ly, and a geographic
-  chart's maps are plotly.js's topojson files, which the theme now serves
-  at `plotly-topojson/`. What an output still loads from another site is an
-  image, audio or video its HTML names by URL, and a tile map's tiles
+  server: it reads what mystmd stored in files that the page draws, keeps in
+  the page only what is drawn, and sanitises an output's HTML with
+  sanitize-html, JupyterLab's sanitiser, to an allowlist that removes every
+  script, style sheet, `link`, `meta`, `base`, `iframe`, `frame`, `object` and
+  `embed`, every `on*` attribute and `srcdoc`, every `javascript:` URL and
+  `data:` URL but an image's, and every style that loads anything, and writes
+  it out well formed. HTML that then shows nothing is drawn as its plain text,
+  if it has any. A Plotly chart is drawn with plotly.js from the site's own
+  files, from Plotly's own output or from the HTML of
+  `fig.show(renderer="notebook_connected")`, whose scripts would load
+  plotly.js from cdn.plot.ly, and a geographic chart's maps are plotly.js's
+  topojson files, which the theme now serves at `plotly-topojson/`. What an
+  output still loads from another site is an image, audio or video its HTML
+  names by URL, an image or GeoJSON a Plotly figure names by URL, and a tile
+  map's tiles
   ([#415](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/415)).
 - A notebook's cells are drawn into the page as a Markdown page's blocks
   are, so a notebook is spaced as any other page. The fixture has a notebook

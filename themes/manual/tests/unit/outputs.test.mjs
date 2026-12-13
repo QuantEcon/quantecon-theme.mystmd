@@ -86,6 +86,7 @@ const CELLS = NOTEBOOK.cells
 const cellWith = (fragment) => CELLS.find((cell) => cell.source.includes(fragment));
 const TABLE = cellWith('pd.DataFrame').outputs[0].data['text/html'].content;
 const [LOADER, CHART] = cellWith('notebook_connected').outputs.map((o) => o.data['text/html'].content);
+const FIGURE = cellWith('fig.show()').outputs[0].data[PLOTLY_MIME].content;
 
 // ---------- who draws what ----------
 
@@ -647,6 +648,115 @@ test('the loader reads stored outputs from the content server, each up to its li
   assert.match(d.warnings.join('\n'), /gone\.html was not read .*: it is drawn as its plain text, if it has any/);
 });
 
+test('a Plotly output that also has HTML, as plotly_mimetype+notebook writes, keeps neither the HTML nor its file', async () => {
+  const files = {
+    'http://localhost:3100/fig.json': FIGURE,
+    'http://localhost:3100/fig.html': CHART,
+  };
+  // Stored in files: only the figure, which is drawn, is read.
+  const stored = outputNode({
+    output_type: 'display_data',
+    data: {
+      [PLOTLY_MIME]: { content_type: PLOTLY_MIME, path: '/base/_public/fig.json' },
+      'text/html': { content_type: 'text/html', path: '/base/_public/fig.html' },
+    },
+  });
+  // Inline: the HTML, with its scripts and a second copy of the figure, is dropped.
+  const inline = outputNode(display({ [PLOTLY_MIME]: FIGURE, 'text/html': CHART }));
+  const d = deps(files);
+  await prepareOutputs(tree(stored, inline), d);
+  assert.deepEqual(
+    d.reads.map(([url]) => url),
+    ['http://localhost:3100/fig.json'],
+    'the HTML is never read',
+  );
+  for (const node of [stored, inline]) {
+    assert.equal(node[OUTPUT_FIELD].kind, 'plotly');
+    assert.deepEqual(node.jupyter_data.data['text/html'], { content_type: 'text/html' });
+    assert.deepEqual(node.jupyter_data.data[PLOTLY_MIME], { content_type: PLOTLY_MIME });
+    assert.doesNotMatch(JSON.stringify(node.jupyter_data), /<script|Plotly\.newPlot|cdn\.plot\.ly/);
+    // The renderer plans the output as the loader did.
+    assert.equal(planOutput(node.jupyter_data).kind, 'plotly');
+  }
+  assert.deepEqual(d.warnings, []);
+});
+
+test('an entry nothing draws, such as LaTeX or Markdown beside plain text, is neither read nor kept', async () => {
+  const files = {
+    'http://localhost:3100/eq.tex': '$$' + 'x'.repeat(900_000) + '$$',
+    'http://localhost:3100/eq.md': '**x**',
+    'http://localhost:3100/eq.txt': 'Eq(x, 1)',
+  };
+  const stored = outputNode({
+    output_type: 'execute_result',
+    data: {
+      'text/latex': { content_type: 'text/latex', path: '/base/_public/eq.tex' },
+      'text/markdown': { content_type: 'text/markdown', path: '/base/_public/eq.md' },
+      'text/plain': { content_type: 'text/plain', path: '/base/_public/eq.txt' },
+    },
+  });
+  const inline = outputNode(
+    display({ 'text/latex': '$x = 1$', 'application/vnd.jupyter.widget-view+json': '{}', 'text/plain': 'x' }),
+  );
+  const script = outputNode(display({ 'application/javascript': 'alert(1)' }));
+  const unknown = outputNode({
+    output_type: 'unknown',
+    data: { 'text/html': { content_type: 'text/html', content: '<b>x</b>' } },
+  });
+  const png = outputNode({
+    output_type: 'display_data',
+    data: {
+      'image/png': { content_type: 'image/png', path: '/base/_public/a.png' },
+      'text/html': { content_type: 'text/html', content: '<b>unused</b>' },
+    },
+  });
+  const d = deps(files);
+  await prepareOutputs(tree(stored, inline, script, unknown, png), d);
+  // Only the plain text, which is drawn, is read.
+  assert.deepEqual(
+    d.reads.map(([url, max]) => [url, max]),
+    [['http://localhost:3100/eq.txt', TEXT_MAX_BYTES]],
+  );
+  assert.deepEqual(stored.jupyter_data.data, {
+    'text/latex': { content_type: 'text/latex' },
+    'text/markdown': { content_type: 'text/markdown' },
+    'text/plain': { content_type: 'text/plain', content: 'Eq(x, 1)' },
+  });
+  assert.deepEqual(inline.jupyter_data.data['text/latex'], { content_type: 'text/latex' });
+  assert.deepEqual(inline.jupyter_data.data['application/vnd.jupyter.widget-view+json'], {
+    content_type: 'application/vnd.jupyter.widget-view+json',
+  });
+  assert.equal(inline.jupyter_data.data['text/plain'].content, 'x');
+  assert.deepEqual(script.jupyter_data.data['application/javascript'], { content_type: 'application/javascript' });
+  assert.deepEqual(unknown.jupyter_data.data['text/html'], { content_type: 'text/html' });
+  // An image is kept as it is, a file the page names; here the HTML is what is drawn.
+  assert.deepEqual(png.jupyter_data.data['image/png'], { content_type: 'image/png', path: '/base/_public/a.png' });
+  assert.deepEqual(png[OUTPUT_FIELD], { kind: 'html', html: '<b>unused</b>' });
+  for (const node of [stored, inline]) assert.equal(planOutput(node.jupyter_data).kind, 'text');
+  assert.equal(planOutput(script.jupyter_data).kind, 'none');
+});
+
+test("an image's stored plain text is read for its alt text, and its stored SVG is not read", async () => {
+  const files = { 'http://localhost:3100/alt.txt': 'Lectures reviewed by week' };
+  const node = outputNode({
+    output_type: 'display_data',
+    data: {
+      'image/svg+xml': { content_type: 'image/svg+xml', path: '/base/_public/fig.svg' },
+      'text/plain': { content_type: 'text/plain', path: '/base/_public/alt.txt' },
+    },
+  });
+  const d = deps(files);
+  await prepareOutputs(tree(node), d);
+  assert.deepEqual(
+    d.reads.map(([url]) => url),
+    ['http://localhost:3100/alt.txt'],
+  );
+  const plan = planOutput(node.jupyter_data);
+  assert.equal(plan.kind, 'svg');
+  assert.equal(plan.alt, 'Lectures reviewed by week');
+  assert.equal(imageSrc(plan.entry, 'image/svg+xml'), '/base/_public/fig.svg');
+});
+
 test("storedUrl: a stored file's URL on the content server, or none", () => {
   assert.equal(storedUrl('http://localhost:3100/a.html', ROOTS), 'http://localhost:3100/a.html');
   assert.equal(storedUrl('/base/_public/a.html', ROOTS), 'http://localhost:3100/a.html');
@@ -682,6 +792,15 @@ test("the renderer draws only what this site's loader prepared", async () => {
 });
 
 // ---------- styles and registration ----------
+
+test("an HTML output's frame contains its paint wherever it is drawn, a cross-reference preview included", () => {
+  const css = read('styles/outputs.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const rules = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].filter(([, , body]) => /\bcontain\s*:\s*paint\b/.test(body));
+  assert.deepEqual(
+    rules.map(([, selector]) => selector.trim()),
+    ['.qm-output--html'],
+  );
+});
 
 test("styles/outputs.css's ANSI palette is ANSI_COLOURS, each colour a token", () => {
   const css = read('styles/outputs.css').replace(/\/\*[\s\S]*?\*\//g, '');

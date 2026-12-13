@@ -562,8 +562,11 @@ in its frame, and the page does not.
   draws it without them. A geographic chart's land, coasts and borders are
   plotly.js's topojson files, which the theme serves at `plotly-topojson/`
   under the site's base URL, where plotly.js would fetch them from
-  cdn.plot.ly. A chart is drawn by script, so without scripts its frame is
-  empty. A chart with a title is an image named by its title.
+  cdn.plot.ly. What a figure names by URL loads from that site: an image in
+  its layout (`layout.images[].source`), a geographic chart's GeoJSON given
+  as a URL (the `geojson` of a `choropleth` or `scattergeo` trace), and a
+  tile map's tiles. A chart is drawn by script, so without scripts its frame
+  is empty. A chart with a title is an image named by its title.
 - Any other kind of output, such as Markdown, LaTeX, JSON or a widget, is
   drawn as its plain text, when it has one.
 
@@ -579,16 +582,22 @@ The page loader prepares every output on the server, so a page draws its
 outputs without scripts:
 
 - **What mystmd stored in files.** mystmd moves an output's content over
-  25,000 characters into a file of the site. The loader reads it from the
-  content server and puts it in the page: an HTML output or a Plotly figure
-  up to 16 MiB, a stream, a traceback or plain text up to 1 MiB. An image
-  stays a file, which the page shows. A longer stream or traceback is left
+  25,000 characters into a file of the site. The loader reads what the page
+  draws from the content server and puts it in the page: an HTML output or a
+  Plotly figure up to 16 MiB, a stream, a traceback or plain text up to
+  1 MiB. An image stays a file, which the page shows. A longer stream or traceback is left
   to `@myst-theme/jupyter`, which fetches it in the browser and shows
   "Fetching long content…" until then; a longer HTML output or figure, or
   one the loader cannot read, is drawn as its plain text, if it has any.
   Plotly's output that loads plotly.js, as `fig.show(renderer="notebook")`
   writes, holds all of plotly.js, 4.6 MB: the loader reads and drops it, and
   a reader never downloads it.
+- **Only what is drawn is kept.** An output's other content, stored in a
+  file or not, is neither read nor put in the page: its Markdown or LaTeX
+  beside its plain text, say, or the HTML, with its scripts and a second
+  copy of the figure, that Plotly's default renderer in a notebook
+  (`plotly_mimetype+notebook`) writes beside its own output. An HTML output or a Plotly figure is put in the page only
+  as what the loader prepares from it: the sanitised HTML, or the figure.
 - **HTML is sanitised** with sanitize-html, the library JupyterLab sanitises
   an untrusted notebook's HTML with, to an allowlist of elements, attributes,
   URL schemes and styles at least as strict as JupyterLab's
@@ -607,11 +616,15 @@ outputs without scripts:
     `rel="noopener noreferrer"`.
   - **What still loads:** an image, audio or video that an output's HTML
     names by an http or https URL, such as `Image(url=…)` writes, loads from
-    that site, as an image named in a page's text does. An embedded page,
+    that site, as an image named in a page's text does; so does what a
+    Plotly figure names by URL (above): an image in its layout, a
+    geographic chart's GeoJSON, and a tile map's tiles. An embedded page,
     such as `YouTubeVideo`, `IFrame` or a folium map writes, is an `iframe`,
     and is removed with its text kept.
   - The HTML's frame contains its paint, so an element that one of the
-    page's own classes makes `position: fixed` stays inside the frame.
+    page's own classes makes `position: fixed`, or a style makes
+    `position: absolute`, stays inside the frame, on the page and in a
+    cross-reference's preview alike.
 
 `@myst-theme/jupyter`'s renderers, as in the lecture and book themes, draw
 streams, tracebacks and plain text. The theme draws images, HTML and Plotly
@@ -619,7 +632,8 @@ charts itself, because the shared renderers draw HTML, SVG and Plotly in the
 browser with thebe-core, which runs an output's scripts and loads MathJax
 from cdnjs.cloudflare.com for every HTML or SVG output. So nothing an output
 draws asks another site for anything, but for the images, audio and video
-above, and a tile map's tiles
+an output's HTML names by URL, the images and GeoJSON a Plotly figure names
+by URL, and a tile map's tiles
 ([What the theme does not do](#what-the-theme-does-not-do)).
 
 A notebook's cells are drawn into the page as a Markdown page's blocks are,
@@ -913,10 +927,11 @@ named.
   (`scattermapbox`, `densitymapbox`, `choroplethmapbox` and the newer `map`
   traces) loads its tiles from Carto, OpenStreetMap or Mapbox, which cannot
   be served from the site. A geographic chart (`scattergeo`, `choropleth`)
-  needs nothing from another site ([#415]).
+  needs nothing from another site, unless its `geojson` is a URL ([#415]).
 - **Remote images in an output.** An image, audio or video an output's HTML
-  names by URL loads from the site that serves it, as an image named in a
-  page's text does ([#415]).
+  names by URL, or an image a Plotly figure's layout names by URL
+  (`layout.images[].source`), loads from the site that serves it, as an
+  image named in a page's text does ([#415]).
 - **Long stored text without scripts.** A stream or traceback over 1 MiB is
   fetched in the browser, so it needs scripts; an HTML output or Plotly
   figure over 16 MiB is drawn as its plain text ([#415]).

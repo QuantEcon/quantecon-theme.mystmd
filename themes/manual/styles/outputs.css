@@ -135,17 +135,23 @@
 
 /* ---------- HTML, such as a pandas table ----------
    The HTML is sanitised on the server (app/outputHtml.server.ts), which
-   keeps an element's classes. The frame contains its paint, so an element
-   that a class makes `position: fixed` is placed and clipped inside the
-   frame, and cannot cover the page.
+   keeps an element's classes, and a style's `position: absolute` and
+   z-index. The frame contains its paint, so an element that a class makes
+   `position: fixed`, or a style `absolute`, is placed and clipped inside
+   the frame, and cannot cover the page. The rule is not scoped to
+   .qm-doc: an output also draws in a cross-reference's hover preview,
+   which is outside it. tests/unit/outputs.test.mjs checks that this is
+   the only such rule. */
+.qm-output--html {
+  contain: paint;
+}
 
-   In the text face, at the small size, in the page's colours. A table's
+/* In the text face, at the small size, in the page's colours. A table's
    rules are the page's, its header row and index cells bold on the
    surface colour, and its cells right-aligned, as JupyterLab sets them, so
    that numbers line up: @myst-theme/styles' own black text and rules, and
    its fixed layout, are replaced. */
 .qm-doc .qm-output--html {
-  contain: paint;
   padding: 0.75rem 1.1rem;
   font-size: var(--qm-step--1);
   line-height: 1.5;

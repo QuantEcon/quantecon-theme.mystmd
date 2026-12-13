@@ -428,50 +428,70 @@ export function storedUrl(path: unknown, roots: FileRoots): string | null {
 }
 
 /**
- * Reads into an output what mystmd stored in files, so that the page draws
- * it on the server: a stream's text, an error's traceback, and every MIME
- * type's content but a raster image's (which the page shows from its file)
- * and an SVG's. HTML and Plotly's JSON are read up to OUTPUT_MAX_BYTES,
- * anything else up to TEXT_MAX_BYTES.
+ * Reads a stored file's text from the content server into `set`, and
+ * returns true; or warns that it was not read, and what happens instead.
+ * A file that is not one of the site's own is not read.
  */
-async function readStored(output: CellOutput, deps: OutputDeps) {
-  /** Reads a stored file into `set`, or warns that it was not read and what happens instead. */
-  const load = async (path: unknown, maxBytes: number, set: (text: string) => void, instead: string) => {
-    const url = storedUrl(path, deps.roots);
-    if (!url) return false;
-    const read = await deps.read(url, maxBytes);
-    if (!read.ok) {
-      deps.warn(`A cell output stored in ${String(path)} was not read (${read.reason}): ${instead}.`);
-      return false;
-    }
-    set(storedContent(read.text, String(path)));
-    return true;
-  };
+async function readFile(
+  path: unknown,
+  maxBytes: number,
+  set: (text: string) => void,
+  instead: string,
+  deps: OutputDeps,
+): Promise<boolean> {
+  const url = storedUrl(path, deps.roots);
+  if (!url) return false;
+  const read = await deps.read(url, maxBytes);
+  if (!read.ok) {
+    deps.warn(`A cell output stored in ${String(path)} was not read (${read.reason}): ${instead}.`);
+    return false;
+  }
+  set(storedContent(read.text, String(path)));
+  return true;
+}
+
+/** Reads a MIME entry's stored file into its `content`, as readFile does. */
+async function readEntry(entry: MimeEntry, maxBytes: number, instead: string, deps: OutputDeps) {
+  if (entry.path && (await readFile(entry.path, maxBytes, (text) => (entry.content = text), instead, deps))) {
+    delete entry.path;
+  }
+}
+
+/**
+ * Prepares one output, in place. A stream's text or an error's traceback
+ * is read from its file, up to TEXT_MAX_BYTES. Of any other output, only
+ * what is drawn is read: its plain text first, up to TEXT_MAX_BYTES, which
+ * a text output draws, an image takes as its alt text and an HTML output
+ * falls back to; then, for an HTML or Plotly output, that entry, up to
+ * OUTPUT_MAX_BYTES, from which the loader prepares what the renderer draws.
+ * An image is not read: the page shows it from its file. Every entry but
+ * the plain text and the images, the HTML or JSON just prepared included,
+ * then loses its content and its file, so the page carries only the plain
+ * text, the images, and the sanitised HTML or the figure. The entries
+ * themselves stay, so the renderer plans the output as the loader did.
+ */
+async function prepareOutput(node: OutputNode, output: CellOutput, deps: OutputDeps) {
   if (output.output_type === 'stream' || output.output_type === 'error') {
     const key = output.output_type === 'stream' ? 'text' : 'traceback';
-    const read = await load(
-      output.path,
-      TEXT_MAX_BYTES,
-      (text) => (output[key] = text),
-      'the browser fetches it',
-    );
-    if (read) delete output.path;
+    const set = (text: string) => (output[key] = text);
+    if (await readFile(output.path, TEXT_MAX_BYTES, set, 'the browser fetches it', deps)) delete output.path;
     return;
   }
-  const bundle = isRecord(output.data) ? output.data : {};
-  await Promise.all(
-    Object.entries(bundle).map(async ([type, entry]) => {
-      if (!isRecord(entry) || !entry.path || type.startsWith('image/')) return;
-      const rich = type === 'text/html' || type === PLOTLY_MIME;
-      const read = await load(
-        entry.path,
-        rich ? OUTPUT_MAX_BYTES : TEXT_MAX_BYTES,
-        (text) => (entry.content = text),
-        rich ? 'it is drawn as its plain text, if it has any' : 'the browser fetches it',
-      );
-      if (read) delete entry.path;
-    }),
-  );
+  const bundle = isRecord(output.data) ? (output.data as Record<string, MimeEntry>) : undefined;
+  if (!bundle) return;
+  const plain = bundle['text/plain'];
+  if (isRecord(plain)) await readEntry(plain, TEXT_MAX_BYTES, 'the page shows none of it', deps);
+  const plan = planOutput(output);
+  if (plan.kind === 'html' || plan.kind === 'plotly') {
+    const instead = 'it is drawn as its plain text, if it has any';
+    await readEntry(plan.entry, OUTPUT_MAX_BYTES, instead, deps);
+    node[OUTPUT_FIELD] = plan.kind === 'html' ? prepareHtml(plan.entry, deps) : preparePlotly(plan.entry);
+  }
+  for (const [type, entry] of Object.entries(bundle)) {
+    if (type === 'text/plain' || type.startsWith('image/') || !isRecord(entry)) continue;
+    delete entry.content;
+    delete entry.path;
+  }
 }
 
 /** What an HTML output is drawn as: a chart, its sanitised HTML, or nothing. */
@@ -509,24 +529,17 @@ function outputNodes(node: OutputNode, out: OutputNode[] = []): OutputNode[] {
 
 /**
  * Prepares every output of a page, in place (the page loaders,
- * app/outputs.server.ts): reads what mystmd stored in files, and puts on
- * each HTML or Plotly output, under OUTPUT_FIELD, what the renderer draws.
- * The output's own HTML or JSON is then removed from its data, so the page
- * carries only the sanitised HTML or the figure. A node that already
- * carried OUTPUT_FIELD, as content embedded from another project might,
- * loses it first.
+ * app/outputs.server.ts): reads what mystmd stored in files that the page
+ * draws, and puts on each HTML or Plotly output, under OUTPUT_FIELD, what
+ * the renderer draws (prepareOutput). A node that already carried
+ * OUTPUT_FIELD, as content embedded from another project might, loses it
+ * first.
  */
 export async function prepareOutputs(tree: OutputNode, deps: OutputDeps): Promise<void> {
   await Promise.all(
     outputNodes(tree).map(async (node) => {
       const output = node.jupyter_data;
-      if (!isRecord(output)) return;
-      await readStored(output as CellOutput, deps);
-      const plan = planOutput(output);
-      if (plan.kind !== 'html' && plan.kind !== 'plotly') return;
-      node[OUTPUT_FIELD] = plan.kind === 'html' ? prepareHtml(plan.entry, deps) : preparePlotly(plan.entry);
-      delete plan.entry.content;
-      delete plan.entry.path;
+      if (isRecord(output)) await prepareOutput(node, output as CellOutput, deps);
     }),
   );
 }
