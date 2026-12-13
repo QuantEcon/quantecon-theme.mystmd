@@ -82,7 +82,7 @@ export const UNGROUPED = { file: 'changes.md', path: '/changes/', title: "What's
 /**
  * The noindex sites' `noindex` option, as YAML. With `folders: true` the
  * element pages are served under /elements/, so `elements/` is a folder of
- * five pages; `/vocabulary` is one page; `/review` starts the string
+ * six pages; `/vocabulary` is one page; `/review` starts the string
  * `/review-round/` but is not one of its path segments, so it lists nothing.
  */
 export const NOINDEX = '[elements/, /vocabulary, /review]';
@@ -94,6 +94,7 @@ export const NOINDEX_LISTED = [
   '/elements/reference/',
   '/elements/diagrams/',
   '/elements/cards/',
+  '/elements/outputs/',
   '/vocabulary/',
 ];
 
@@ -141,6 +142,12 @@ export const NO_LOGO = 'logo logo_dark logo_alt logo_url';
  */
 export const FAVICON = 'logos/qe-logo-large.png';
 
+/**
+ * The fixture's one notebook, saved with its cells' outputs: its file and
+ * its path. Every other page is a Markdown file.
+ */
+export const NOTEBOOK = { file: 'elements/outputs.ipynb', path: '/outputs/' };
+
 /** The repository the fixture names as the project's `github` (tests/fixture/myst.yml.in). */
 export const GITHUB = 'https://github.com/QuantEcon/quantecon-theme.mystmd';
 /**
@@ -181,7 +188,8 @@ export const CONTENTS: { group?: string; pages: (ContentsPage | ContentsLink)[] 
       { path: '/changes/', name: "What's changed" },
     ],
   },
-  // mystmd serves elements/callouts.md at /callouts/, and so on.
+  // mystmd serves elements/callouts.md at /callouts/, and so on, and the
+  // notebook elements/outputs.ipynb at /outputs/.
   {
     group: 'Elements',
     pages: [
@@ -190,6 +198,7 @@ export const CONTENTS: { group?: string; pages: (ContentsPage | ContentsLink)[] 
       { path: '/reference/', name: 'Reference blocks' },
       { path: '/diagrams/', name: 'Diagrams' },
       { path: '/cards/', name: 'Cards' },
+      { path: '/outputs/', name: 'Cell outputs' },
     ],
   },
 ];

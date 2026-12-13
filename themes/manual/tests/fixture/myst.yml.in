@@ -47,6 +47,9 @@ project:
         - file: elements/reference.md
         - file: elements/diagrams.md
         - file: elements/cards.md
+        # A notebook saved with its outputs, so that it shows them without
+        # being run.
+        - file: elements/outputs.ipynb
 # Keep `site` the last block, and `options` its last key: tests/serve.sh
 # appends site options to it, and drops some of these for some test sites.
 site:

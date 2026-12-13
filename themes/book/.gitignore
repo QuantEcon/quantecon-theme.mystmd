@@ -16,6 +16,8 @@
 /test-results
 /tests/.fixture-build-base
 /tests/.fixture-build
+# The pull-request preview builds the fixture here (.github/workflows/preview.yml)
+/tests/.preview-build
 # tests/harness/serve.mjs builds the colour-scheme harness here
 /tests/harness/.build
 # Pixel baselines: only CI's set is committed (tests/e2e/snapshots.spec.ts).

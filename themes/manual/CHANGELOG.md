@@ -8,6 +8,66 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-13
+
+> A fix release: 0.2.0 drew no notebook cell outputs. 0.2.1 draws them,
+> prepared on the server with nothing loaded from another site but what an
+> output names itself. The bundle grows from about 12 MB to about 20 MB,
+> mostly plotly.js and its map files, which a reader fetches only on a page
+> with a chart.
+
+### Fixed
+
+- A code cell's outputs are drawn. 0.2.0 registered no renderer for them, so
+  a manual built with `myst build --execute`, or written as notebooks saved
+  with their outputs, showed each cell's code and nothing it printed: the
+  operations manual, moving to mystmd, lost a solution's result, a Plotly
+  chart and a demo's `!ls`. The theme now registers the output renderers of
+  `@myst-theme/jupyter`, as the lecture and book themes do, without their
+  live compute, and draws each output in a frame under its code: plain text,
+  what a cell printed and a traceback in the code face, with a warning and a
+  traceback on the caution tint and their ANSI colours in the manual's
+  tokens; PNG, JPEG, GIF, BMP and SVG images scaled to the column, with no
+  alt text where the output's text is only a repr such as matplotlib's
+  `<Figure size …>`; HTML, such as a pandas table, in the page's colours; and
+  Plotly charts, named by their title. An output wider than the column
+  scrolls in its frame
+  ([#415](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/415)).
+- A cell's outputs need no script to show, and none asks another site for
+  anything but what its author named. The page loader prepares them on the
+  server: it reads what mystmd stored in files that the page draws, keeps in
+  the page only what is drawn, and sanitises an output's HTML with
+  sanitize-html, JupyterLab's sanitiser, to an allowlist that removes every
+  script, style sheet, `link`, `meta`, `base`, `iframe`, `frame`, `object` and
+  `embed`, every `on*` attribute and `srcdoc`, every `javascript:` URL and
+  `data:` URL but an image's, and every style that loads anything, and writes
+  it out well formed. HTML that then shows nothing is drawn as its plain text,
+  if it has any. A Plotly chart is drawn with plotly.js from the site's own
+  files, from Plotly's own output or from the HTML of
+  `fig.show(renderer="notebook_connected")`, whose scripts would load
+  plotly.js from cdn.plot.ly, and a geographic chart's maps are plotly.js's
+  topojson files, which the theme now serves at `plotly-topojson/`. What an
+  output still loads from another site is an image, audio or video its HTML
+  names by URL, an image or GeoJSON a Plotly figure names by URL, and a tile
+  map's tiles
+  ([#415](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/415)).
+- A notebook's cells are drawn into the page as a Markdown page's blocks
+  are, so a notebook is spaced as any other page. The fixture has a notebook
+  of outputs, `elements/outputs.ipynb`
+  ([#415](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/415)).
+
+## [0.2.0] - 2026-12-13
+
+> The manual theme's second release, from the maintainer's design review of
+> 0.1.0. A formula is shown once and code is coloured, both through the
+> shared packages the lecture and book themes use; the colour toggle offers
+> Auto on a site that follows the system; the contents rail's groups open and
+> close, and its scrollbar is quiet; a bar names the page once its title has
+> scrolled away; a manual icon marks the header, a site can show its own logo
+> at the foot of the contents, and the footer credits the theme to QuantEcon.
+> It still needs **mystmd 1.11.0 or later** for `myst build --html`, and
+> **Node 22.22 or later**.
+
 ### Added
 
 - A page bar. Once a page's title has scrolled up under the header, a slim
@@ -55,14 +115,13 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
   the shared opt-in of
   [#389](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/389) for
   [#373](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/373)).
-
 - Groups in the contents rail open and close from their titles. Each title
   row ends with a chevron and, while the group is closed, its number of
   entries. The new `contents_open` site option lists the groups that start
   open; without it every group does, as before. The current page's group is
   always open, a reader's choices hold as they move between pages (kept in
   the tab's session storage), and the groups open and close without scripts
-  too.
+  too ([#405](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/405)).
 - A site's logo at the foot of the contents. The new `logo`, `logo_dark`,
   `logo_alt` and `logo_url` site options, MyST's own names for a site's logo,
   put an image at the foot of the contents rail, centred under a rule, 28px
@@ -90,21 +149,19 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
   muted colour, at 3:1 or more on the page, appears while the pointer is over
   it or focus is in it, and takes the text colour under the pointer (in
   Firefox it keeps the muted colour there); its space is kept, so nothing
-  moves when it appears.
-- QuantEcon's own logo, from QuantEcon's website, replaces the header's
-  placeholder mark: its four-colour bars sit before the manual's name, 26px
-  tall, or 16px below 600px wide. The footer keeps the manual's own text on
-  the left and gains the theme's credit on the right: "A theme by" and the
-  whole logo, small and muted, one link to quantecon.org that opens in a new
-  tab. Below 600px the credit goes under the text. The logo is drawn into
-  the page, its bars in the brand's own colours in both modes and its
+  moves when it appears ([#405](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/405)).
+- The footer keeps the manual's own text on the left and gains the theme's
+  credit on the right: "A theme by" and QuantEcon's whole logo, from
+  QuantEcon's website, small and muted, one link to quantecon.org that opens
+  in a new tab. Below 600px the credit goes under the text. The logo is drawn
+  into the page, its bars in the brand's own colours in both modes and its
   wordmark in the footer's text colour
   ([#411](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/411)).
-- A manual icon replaces QuantEcon's bars in the header. The bars sat
-  beside the word "QuantEcon", so the header said it twice, and they named
-  QuantEcon on every manual built on the theme. The icon, a bound book with a bookmark ribbon,
-  marks the site as a manual and names no one; the footer's credit keeps
-  QuantEcon's whole logo. It is drawn into the page on a 24-unit grid in
+- A manual icon replaces the header's placeholder mark. The icon, a bound
+  book with a bookmark ribbon, marks the site as a manual and names no one;
+  the footer's credit carries QuantEcon's logo. (QuantEcon's bars stood there
+  for a while before this release, beside the word "QuantEcon", so the
+  header said it twice.) It is drawn into the page on a 24-unit grid in
   2-unit strokes, in the accent, `--qm-accent`, in both modes, 24px square,
   or 20px below 600px wide, and is hidden from assistive technology
   ([#413](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/413)).
@@ -127,7 +184,6 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
   A code block, captioned or not, now stands 1.5rem from the text above and
   below it, a little more than the 1.1rem between other blocks
   ([#407](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/407)).
-
 - The release workflow published `manual-v0.1.0` as a GitHub pre-release: it
   took the hyphen in the `manual-v` prefix for a pre-release part. That
   release's flag was cleared by hand. A release is now a pre-release only when
@@ -209,5 +265,7 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
   element, its design tokens, and its accessibility
   ([#360](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/360)).
 
-[Unreleased]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/manual-v0.1.0...HEAD
+[Unreleased]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/manual-v0.2.1...HEAD
+[0.2.1]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/manual-v0.2.0...manual-v0.2.1
+[0.2.0]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/manual-v0.1.0...manual-v0.2.0
 [0.1.0]: https://github.com/QuantEcon/quantecon-theme.mystmd/releases/tag/manual-v0.1.0

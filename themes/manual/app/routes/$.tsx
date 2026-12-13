@@ -2,6 +2,7 @@ import { redirect, type LoaderFunctionArgs, type MetaArgs } from 'react-router';
 import { getProject, isFlatSite } from '@myst-theme/common';
 import { getConfig, getPage, getStaticFileUrl } from '@quantecon/theme-common/backend/loaders.server';
 import { withDiagrams } from '~/diagrams.server';
+import { withOutputs } from '~/outputs.server';
 import { ErrorPage } from '~/components/ErrorPage';
 import { ManualPage, pageMeta } from '~/components/ManualPage';
 
@@ -31,7 +32,9 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
       // The renderer writes every page at its own path, so a redirect to the
       // canonical one would only write a redirect stub there.
       redirect: !import.meta.env.VITE_BUILD_HTML,
-    }).then(withDiagrams);
+    })
+      .then(withDiagrams)
+      .then(withOutputs);
     return { config, page, project };
   } catch (error) {
     // Not a page: under `myst start`, a project's `static_files` are served

@@ -17,10 +17,13 @@
 # lecture site, so one deploy publishes both under pr-preview/pr-<n>/ and the
 # teardown removes both. The book is built with the renderer its edition
 # deploys with, the QuantEcon mystmd fork, for book-mode numbering and the
-# (i)/(a) list parser.
+# (i)/(a) list parser. It also builds the book theme's own test book
+# (themes/book/tests/fixture), which has every element the theme styles, and
+# stages it at book-test/, built with the released mystmd as the theme's
+# tests build it. Like the book, a failure fails the job.
 #
 # It also builds the manual theme (themes/manual) on the operations manual,
-# QuantEcon/manual, a legacy Jupyter Book like the lectures, with the released
+# QuantEcon/manual, a mystmd project (manual/myst.yml), with the released
 # mystmd, and stages it at manual/. That repository is private, so a job of
 # its own, manual-source, checks it out with MANUAL_READ_TOKEN, a token that
 # can only read that repository, without persisting the token, and hands the
@@ -277,6 +280,29 @@ jobs:
       - name: Stage the book inside the lecture site
         if: github.event.action != 'closed'
         run: cp -R preview-book/_build/html "preview-content/${CONTENT_DIR}/_build/html/book"
+      # The book theme's test book (themes/book/tests/fixture), which has
+      # every element the theme styles, at book-test/. Economic Networks uses
+      # few of the admonitions, margin notes, epigraphs, dropdowns and
+      # notebook outputs. It is built with the released mystmd, as the
+      # theme's tests build it (tests/serve.sh), from a copy beside the
+      # fixture, so the relative path of its fancy-lists plugin resolves.
+      - name: Build the book theme's test book
+        if: github.event.action != 'closed'
+        env:
+          THEME_DIR: ${{ github.workspace }}/.deploy/quantecon-theme-book
+          # Must match where this step stages it under the lecture site.
+          BASE_URL: /quantecon-theme.mystmd/pr-preview/pr-${{ github.event.number }}/book-test
+          SITE: ${{ github.workspace }}/preview-content/${{ env.CONTENT_DIR }}/_build/html/book-test
+        run: |
+          work=themes/book/tests/.preview-build
+          rm -rf "$work"
+          cp -R themes/book/tests/fixture "$work"
+          # Escape sed's replacement specials, as tests/serve.sh does.
+          esc=$(printf '%s' "$THEME_DIR" | sed 's/[\\&|]/\\&/g')
+          sed "s|__THEME__|${esc}|" "$work/myst.yml.in" > "$work/myst.yml"
+          cd "$work"
+          myst build --html
+          cp -R _build/html "$SITE"
 
       # The manual theme's previews: its own test manual, on every run, and
       # the operations manual, from the book folder that the manual-source
@@ -319,7 +345,7 @@ jobs:
         with:
           name: manual-source
           path: preview-manual/${{ env.MANUAL_DIR }}
-      - name: Convert the manual to MyST and point it at the PR's manual theme
+      - name: Point the manual at the PR's manual theme
         id: manual-config
         if: github.event.action != 'closed' && steps.manual-download.outcome == 'success'
         continue-on-error: true
@@ -327,39 +353,21 @@ jobs:
         env:
           THEME_DIR: ${{ github.workspace }}/.deploy/quantecon-theme-manual
         run: |
-          # The check after the deploy reads the contents from this copy:
-          # `myst init` renames _toc.yml, and the download has no git history
-          # to read it back from.
-          cp _toc.yml "$RUNNER_TEMP/manual-toc.yml"
-          # As for the lectures: `myst init` writes myst.yml from _config.yml
-          # and _toc.yml (renaming those two to hidden .bak files), then exits
-          # non-zero on its "run myst start now?" prompt.
-          printf 'y\nn\n' | myst init || true
+          # The manual is a mystmd project, with its own settings in
+          # myst.yml: the colour scheme, the open contents group and the
+          # logo. The preview keeps them, and swaps only the theme it pins
+          # for the PR's.
           test -f myst.yml
           yq -i '.site.template = env(THEME_DIR)' myst.yml
-          # `myst init` sets project.github from the manual's repository,
-          # which is private. Without it, the public preview's pages carry no
-          # source or edit URLs into that repository.
+          # The repository is private: no page of the public preview may
+          # link into it. The manual sets no project.github; this keeps it so.
           yq -i 'del(.project.github)' myst.yml
-          # The operations manual follows the reader's system, with Auto in
-          # the colour toggle: its owner's choice on 2026-12-13, for when it
-          # moves to this theme.
-          yq -i '.site.options.default_color_scheme = "system"' myst.yml
-          # Only the Style Guide's contents start open in the rail: the
-          # choice the operations manual's owner made on 2026-12-13, for when
-          # the manual moves to this theme.
-          yq -i '.site.options.contents_open = ["Style Guide"]' myst.yml
-          # QuantEcon's logo at the foot of the contents, linking to
-          # quantecon.org: its owner's choice on 2026-12-13, for when it
-          # moves to this theme. The files are the test manual's copies of
-          # QuantEcon/website's, put beside myst.yml, which names them.
-          mkdir -p theme-preview-logos
-          cp "$GITHUB_WORKSPACE/themes/manual/tests/fixture/logos/qe-menubar-logo.svg" \
-            "$GITHUB_WORKSPACE/themes/manual/tests/fixture/logos/qe-logo-large.png" theme-preview-logos/
-          yq -i '.site.options.logo = "theme-preview-logos/qe-menubar-logo.svg"' myst.yml
-          yq -i '.site.options.logo_dark = "theme-preview-logos/qe-logo-large.png"' myst.yml
-          yq -i '.site.options.logo_alt = "QuantEcon"' myst.yml
-          yq -i '.site.options.logo_url = "https://quantecon.org"' myst.yml
+          # "group|file" lines for the check after the deploy: the home page,
+          # then each contents group's first page.
+          {
+            echo "Home page|$(yq '[.project.toc[] | select(has("file"))][0].file' myst.yml)"
+            yq '.project.toc[] | select(has("children")) | .title + "|" + ([.children[] | select(has("file"))] | .[0].file)' myst.yml
+          } > "$RUNNER_TEMP/manual-pages.txt"
       - name: Build manual site
         id: manual-build
         if: github.event.action != 'closed' && steps.manual-config.outcome == 'success'
@@ -396,7 +404,7 @@ jobs:
             # A failed manual-source job, or a download that found no
             # artifact because the checkout there failed.
             if [ "$SOURCE" != "success" ] || [ "$DOWNLOAD" != "success" ]; then failed="fetching ${MANUAL_REPO}"
-            elif [ "$CONFIG" != "success" ]; then failed="converting it to MyST"
+            elif [ "$CONFIG" != "success" ]; then failed="pointing it at the PR's theme"
             elif [ "$BUILD" != "success" ]; then failed="building it"
             else failed="staging it"
             fi
@@ -431,6 +439,7 @@ jobs:
           message: |
             :rocket: **PR preview:** https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/pr-preview/pr-${{ github.event.number }}/
             :books: **Book theme preview** (*Economic Networks*): https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/pr-preview/pr-${{ github.event.number }}/book/
+            :test_tube: **Book theme test book** (every element the theme styles): https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/pr-preview/pr-${{ github.event.number }}/book-test/
             ${{ steps.manual-status.outputs.line }}
             :test_tube: **Manual theme test manual** (every element the theme styles): https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/pr-preview/pr-${{ github.event.number }}/manual-test/
 
@@ -482,8 +491,8 @@ jobs:
           echo "check=$check" >> "$GITHUB_OUTPUT"
       # After the deploy and the comment, so a broken manual fails the job
       # without holding back the other previews. The pages to check come from
-      # the manual's _toc.yml (the copy the conversion step saved):
-      # the root page and the first page of each caption group. Each must be
+      # the manual's myst.yml (the list the configuration step wrote):
+      # the home page and the first page of each contents group. Each must be
       # staged as a page of the manual theme, with a heading, or the job
       # fails. Then GitHub Pages should serve the same bytes once it has
       # deployed the push. That is not the theme's to settle: a deployment
@@ -502,12 +511,8 @@ jobs:
             echo "::error::The manual preview was not built: see the manual's steps above, and the \"Fetch the operations manual\" job."
             exit 1
           fi
-          toc="$RUNNER_TEMP/manual-toc.yml"
-          # "group|file" lines: the root page, then each group's first page.
-          {
-            echo "Home page|$(yq '.root' "$toc")"
-            yq '.parts[] | .caption + "|" + ([.chapters[] | select(has("file"))] | .[0].file)' "$toc"
-          } > "$RUNNER_TEMP/manual-pages.txt"
+          # "group|file" lines, which the manual's configuration step wrote
+          # from its myst.yml.
           paths=()
           failed=0
           while IFS='|' read -r group file; do
