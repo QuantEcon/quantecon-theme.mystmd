@@ -28,7 +28,8 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
   `fig.show(renderer="notebook_connected")`, whose scripts would load
   plotly.js from cdn.plot.ly. A notebook's cells are drawn into the page as a
   Markdown page's blocks are, so a notebook is spaced as any other page. The
-  fixture has a notebook of outputs, `elements/outputs.ipynb`.
+  fixture has a notebook of outputs, `elements/outputs.ipynb`
+  ([#415](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/415)).
 
 ## [0.2.0] - 2026-12-13
 

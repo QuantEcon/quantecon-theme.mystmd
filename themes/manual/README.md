@@ -849,13 +849,13 @@ named.
   [#413]).
 - **Running code in the page.** There is no Thebe, Binder or JupyterLite: a
   manual shows its outputs as they were saved, or as `myst build --execute`
-  made them, with no run buttons, whatever `project.thebe` says.
+  made them, with no run buttons, whatever `project.thebe` says ([#415]).
 - **An output's scripts.** HTML in an output is drawn without its scripts,
   as JupyterLab draws an untrusted notebook's, so a widget, or a chart drawn
   by a library's own script (Bokeh, Altair), shows what its HTML shows
   without them. A Plotly chart is drawn by the theme instead
   ([Cell outputs](#cell-outputs)). Markdown and LaTeX outputs are drawn as
-  their plain text.
+  their plain text ([#415]).
 - **One project per site.** The theme is for one manual per site, one
   `project:` in `myst.yml`. The contents, the previous and next links and the
   header's name come from the site's first project, so a `myst.yml` with
@@ -1090,3 +1090,4 @@ element the theme styles, at `pr-preview/pr-<n>/manual-test/`.
 [#389]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/389
 [#411]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/411
 [#413]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/413
+[#415]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/415
