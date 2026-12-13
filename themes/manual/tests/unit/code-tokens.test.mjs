@@ -72,7 +72,18 @@ test('no other rule in styles/ names a token class, so the order of the rules ab
   assert.ok(css.includes(`${RESET} {`), 'blocks.css gives every token class the code\'s own look first');
   const first = Math.min(...RULES.flatMap((r) => r.kinds).map((k) => css.indexOf(`.hljs-${k}`)));
   assert.ok(css.indexOf(RESET) < first, 'and does so before the first token rule');
+  // The reset is what drawn() starts from: the code's colour, weight and style.
+  const reset = new RegExp(`${RESET.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? '';
+  for (const property of ['color', 'font-weight', 'font-style']) {
+    assert.match(reset, new RegExp(`(?:^|;)\\s*${property}:\\s*inherit\\s*(?:;|$)`), `the reset sets ${property}: inherit`);
+  }
+  // The rule matcher below cannot see a rule inside @media or a nested
+  // block, so count instead: `hljs-` appears in blocks.css only in the
+  // reset's selector and once for each kind of the token rules, and in no
+  // other stylesheet.
+  assert.equal(css.match(/hljs-/g).length, 1 + RULES.flatMap((r) => r.kinds).length, 'blocks.css names token classes only in the reset and the token rules');
   for (const name of readdirSync(styles).filter((n) => n.endsWith('.css'))) {
+    if (name !== 'blocks.css') assert.doesNotMatch(plain(name), /hljs-/, `styles/${name} names no token class`);
     for (const [, selector] of plain(name).matchAll(/([^{}]+)\{[^}]*\}/g)) {
       for (const s of selector.split(',').map((x) => x.trim())) {
         if (!/hljs-/.test(s) || s === RESET) continue;
