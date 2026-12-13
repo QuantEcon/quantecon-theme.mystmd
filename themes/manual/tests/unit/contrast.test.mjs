@@ -77,6 +77,11 @@ const TEXT = [
   ['muted', 'surface', 'muted text on a surface (table header, tip label)'],
   ['muted', 'surface-2', 'diagram band labels on surface-2'],
   ['muted', 'accent-soft', "a page's native name on the current page's tint"],
+  // A logotype is exempt from 1.4.3, but the wordmark is the theme's colour,
+  // so it is held to the same floor as the footer's text beside it. Under
+  // the pointer it is --qm-fg, body text's pair. The mark's bars keep the
+  // brand's colours and are not tested: the link's name is text.
+  ['muted', 'bg', "the footer's text, and the wordmark of QuantEcon's logo in it"],
   ['accent', 'bg', 'a link on the page'],
   ['accent', 'surface', 'a link on a surface (tip callout)'],
   ['accent', 'accent-soft', 'a link in a note callout'],

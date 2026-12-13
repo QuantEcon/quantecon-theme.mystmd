@@ -12,7 +12,9 @@
      below 900px    one column; the rail is a drawer under the header,
                     opened by the menu button; the "In development" chip
                     moves from the header to the top of the main column
-     below 600px    the previous and next links stack
+     below 600px    QuantEcon's mark in the header is smaller, the previous
+                    and next links stack, and the footer's logo stands above
+                    its text
      below 480px    the brand hides "QuantEcon", and the menu button and
                     the toggle their words, on screen only, which leaves
                     room for the manual's name beside the search button at
@@ -62,8 +64,10 @@
   margin-inline: auto;
   padding-inline: var(--qm-gutter);
 }
-.qm-header__spacer {
-  flex: 1;
+/* Search and the toggle at the far end: an automatic margin rather than a
+   spacer, which would add a second gap beside the brand. */
+.qm-search {
+  margin-inline-start: auto;
 }
 
 .qm-brand {
@@ -74,11 +78,14 @@
   color: var(--qm-fg);
   text-decoration: none;
 }
+/* QuantEcon's mark (app/components/QuantEconLogo.tsx), as tall as the
+   placeholder it replaced; its bars make it about twice as wide as it is
+   high. It is drawn in the brand's own colours, in both modes. Below 600px
+   it is 18px tall, which leaves the manual's name its room at 360px. */
 .qm-brand__mark {
-  width: 26px;
+  width: 51px;
   height: 26px;
   flex: none;
-  color: var(--qm-accent);
 }
 .qm-brand__text {
   display: flex;
@@ -420,6 +427,10 @@
   text-align: right;
 }
 @media (max-width: 599px) {
+  .qm-brand__mark {
+    width: 35px;
+    height: 18px;
+  }
   .qm-pager {
     grid-template-columns: 1fr;
   }
@@ -434,16 +445,26 @@
   color: var(--qm-muted);
   font-size: var(--qm-step--1);
 }
+/* QuantEcon's logo, then the footer's text, side by side; below 600px the
+   logo stands above the text. */
 .qm-footer__inner {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.5rem 2rem;
+  align-items: flex-start;
+  gap: 0.75rem 2rem;
   max-width: 1440px;
   margin-inline: auto;
   padding: 1.4rem var(--qm-gutter) 2.5rem;
 }
-.qm-footer__inner p {
+/* The `footer` part's paragraphs, side by side while they fit. */
+.qm-footer__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 2rem;
+}
+.qm-footer__text p {
   margin: 0;
 }
 .qm-footer a {
@@ -455,6 +476,32 @@
 .qm-footer a:hover {
   color: var(--qm-accent-strong);
   text-decoration-thickness: 2px;
+}
+/* QuantEcon's logo (app/components/Footer.tsx), 22px tall and level with
+   the text's first line. The bars keep the brand's colours; the wordmark
+   is drawn in the footer's own muted text colour, so that the logo sits
+   quietly beside the text and the bars are what catch the eye. It takes
+   the text colour under the pointer. */
+.qm-footer .qm-footer__logo {
+  display: block;
+  flex: none;
+  align-self: flex-start;
+  color: var(--qm-muted);
+  text-decoration: none;
+}
+.qm-footer .qm-footer__logo:hover {
+  color: var(--qm-fg);
+}
+.qm-footer__logo svg {
+  display: block;
+  width: 123px;
+  height: 22px;
+}
+@media (max-width: 599px) {
+  .qm-footer__inner {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

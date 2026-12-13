@@ -1,4 +1,4 @@
-import { test, expect, type Page, type Request } from '@playwright/test';
+import { test, expect, type Locator, type Page, type Request } from '@playwright/test';
 import { hydrated, watchErrors } from './hydrated';
 import { CONTENTS, DARK_SITE, ORDER, PAGES, SITE } from './sites';
 
@@ -14,6 +14,35 @@ const WIDTHS = [390, 768, 1280];
 const DRAWER_BELOW = 900;
 /** From this width the outline is shown. */
 const OUTLINE_FROM = 1200;
+/**
+ * Below this width the header's mark is smaller, and the footer's logo
+ * stands above its text rather than beside it.
+ */
+const SMALL_BELOW = 600;
+
+/**
+ * The four colours of QuantEcon's mark, left to right: red, yellow, green
+ * and blue, as QuantEcon/website's logo has them (app/logo.ts).
+ */
+const BRAND = ['rgb(210, 86, 100)', 'rgb(255, 200, 54)', 'rgb(109, 174, 92)', 'rgb(22, 101, 173)'];
+/** --qm-muted and --qm-fg in each mode (styles/tokens.css). */
+const MUTED = { light: 'rgb(85, 97, 111)', dark: 'rgb(155, 168, 181)' };
+const FG = { light: 'rgb(22, 32, 42)', dark: 'rgb(227, 233, 239)' };
+
+/** The fills a mark's sixteen bars are drawn in, each once, left to right. */
+async function barFills(svg: Locator) {
+  const bars = svg.locator('rect');
+  await expect(bars).toHaveCount(16);
+  return bars.evaluateAll((rs) => [...new Set(rs.map((r) => getComputedStyle(r).fill))]);
+}
+
+/** The fills of a logo's wordmark, each once. */
+const wordmarkFills = (svg: Locator) =>
+  svg.locator('path').evaluateAll((ps) => [...new Set(ps.map((p) => getComputedStyle(p).fill))]);
+
+/** The footer's link to quantecon.org, by its accessible name. */
+const footerLogo = (page: Page) =>
+  page.getByRole('contentinfo').getByRole('link', { name: 'QuantEcon (opens in a new tab)', exact: true });
 
 /**
  * Opens a page and waits for React to hydrate it (tests/e2e/hydrated.ts), so
@@ -93,6 +122,16 @@ for (const width of WIDTHS) {
       const org = brand.locator('.qm-brand__org');
       if (width < 480) expect((await org.boundingBox())!.width).toBeLessThanOrEqual(1);
       else await expect(org).toBeVisible();
+      // QuantEcon's mark before the words, in the brand's four colours, and
+      // hidden from assistive technology, as the words name QuantEcon. It is
+      // as tall as the placeholder it replaced, and smaller on a phone.
+      const mark = brand.locator('svg.qm-brand__mark');
+      await expect(mark).toBeVisible();
+      await expect(mark).toHaveAttribute('aria-hidden', 'true');
+      expect(await barFills(mark)).toEqual(BRAND);
+      const markBox = (await mark.boundingBox())!;
+      expect(markBox.height).toBe(width < SMALL_BELOW ? 18 : 26);
+      expect(markBox.x + markBox.width).toBeLessThan((await brand.locator('.qm-brand__text').boundingBox())!.x);
       await expect(header.getByRole('button', { name: 'Search' })).toBeVisible();
       await expect(header.getByRole('button', { name: 'Colour theme: Light' })).toBeVisible();
       if (drawer) await expect(menuButton(page)).toBeVisible();
@@ -347,6 +386,35 @@ for (const width of WIDTHS) {
       expect(pathOf(await footer.getByRole('link', { name: /What.s changed/ }).getAttribute('href'))).toBe('/changes/');
       await expect(footer.getByRole('link', { name: '@mmcky' })).toHaveAttribute('href', 'https://github.com/mmcky');
     });
+
+    test("the footer starts with QuantEcon's logo, a link to quantecon.org that opens in a new tab", async ({
+      page,
+    }) => {
+      await open(page, '/review-round/');
+      const logo = footerLogo(page);
+      await expect(logo).toHaveAttribute('href', 'https://quantecon.org');
+      await expect(logo).toHaveAttribute('target', '_blank');
+      await expect(logo).toHaveAttribute('rel', 'noreferrer');
+      // The whole logo, 22px tall: the mark's bars in the brand's colours,
+      // the wordmark in the footer's muted text colour, darker under the
+      // pointer. The words about the new tab are not shown.
+      const svg = logo.locator('svg');
+      await expect(svg).toBeVisible();
+      await expect(svg).toHaveAttribute('aria-hidden', 'true');
+      expect((await svg.boundingBox())!.height).toBe(22);
+      expect(await barFills(svg)).toEqual(BRAND);
+      expect(await wordmarkFills(svg)).toEqual([MUTED.light]);
+      expect((await logo.locator('.qm-visually-hidden').boundingBox())!.width).toBeLessThanOrEqual(1);
+      await logo.hover();
+      await expect.poll(() => wordmarkFills(svg)).toEqual([FG.light]);
+      // Before the footer's text: beside it, or above it on a phone.
+      const [l, t] = [(await svg.boundingBox())!, (await page.locator('.qm-footer__text').boundingBox())!];
+      if (width < SMALL_BELOW) expect(t.y).toBeGreaterThanOrEqual(l.y + l.height);
+      else {
+        expect(t.x).toBeGreaterThanOrEqual(l.x + l.width);
+        expect(t.y).toBe(l.y);
+      }
+    });
   });
 }
 
@@ -406,6 +474,34 @@ test.describe('the page header and headings', () => {
       await heading.hover();
       await expect(anchor).toHaveCSS('opacity', '1');
     }
+  });
+});
+
+test("in dark mode the mark and the logo keep the brand's colours, and the wordmark is the dark muted grey", async ({
+  page,
+}) => {
+  await open(page, `${DARK_SITE}/review-round/`);
+  expect(await barFills(page.getByRole('banner').locator('svg.qm-brand__mark'))).toEqual(BRAND);
+  const svg = footerLogo(page).locator('svg');
+  expect(await barFills(svg)).toEqual(BRAND);
+  expect(await wordmarkFills(svg)).toEqual([MUTED.dark]);
+  await footerLogo(page).hover();
+  await expect.poll(() => wordmarkFills(svg)).toEqual([FG.dark]);
+});
+
+test.describe('at 360px', () => {
+  test.use({ viewport: { width: 360, height: 800 } });
+
+  test("the header has room for QuantEcon's mark and the manual's whole name", async ({ page }) => {
+    await open(page, '/review-round/');
+    await page.evaluate(() => document.fonts.ready);
+    const brand = page.getByRole('banner').getByRole('link', { name: /Translation Manual/ });
+    await expect(brand.locator('svg.qm-brand__mark')).toBeVisible();
+    const name = brand.locator('.qm-brand__name');
+    expect(await name.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    const search = (await page.getByRole('banner').getByRole('button', { name: 'Search' }).boundingBox())!;
+    const box = (await name.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(search.x);
   });
 });
 
