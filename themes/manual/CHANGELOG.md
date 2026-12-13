@@ -8,6 +8,14 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-13
+
+> A fix release: 0.2.0 drew no notebook cell outputs. 0.2.1 draws them,
+> prepared on the server with nothing loaded from another site but what an
+> output names itself. The bundle grows from about 12 MB to about 20 MB,
+> mostly plotly.js and its map files, which a reader fetches only on a page
+> with a chart.
+
 ### Fixed
 
 - A code cell's outputs are drawn. 0.2.0 registered no renderer for them, so
@@ -257,6 +265,7 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
   element, its design tokens, and its accessibility
   ([#360](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/360)).
 
-[Unreleased]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/manual-v0.2.0...HEAD
+[Unreleased]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/manual-v0.2.1...HEAD
+[0.2.1]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/manual-v0.2.0...manual-v0.2.1
 [0.2.0]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/manual-v0.1.0...manual-v0.2.0
 [0.1.0]: https://github.com/QuantEcon/quantecon-theme.mystmd/releases/tag/manual-v0.1.0
