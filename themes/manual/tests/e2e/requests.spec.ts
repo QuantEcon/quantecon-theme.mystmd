@@ -51,9 +51,13 @@ for (const [name, site] of [
         const fonts = ofType(requests, 'font').map((r) => new URL(r.url()).pathname);
         expect(fonts.some((f) => /atkinson-next-latin-normal/.test(f)), `${path}: fonts ${fonts}`).toBe(true);
         // Only the shipped files: no other face, and no Malayalam font.
-        // KaTeX's only where there is maths.
+        // KaTeX's only where there is maths, in the static build a reader
+        // gets. Under `myst start` the page after the maths page
+        // (/diagrams/) can load a KaTeX face too, so there KaTeX's woff2
+        // files are allowed on any page.
+        const katexHere = path === MATHS_PAGE || name === 'myst start';
         for (const f of fonts) {
-          const allowed = TEXT_FONT_FILE.test(f) || (path === MATHS_PAGE && KATEX_FONT_FILE.test(f));
+          const allowed = TEXT_FONT_FILE.test(f) || (katexHere && KATEX_FONT_FILE.test(f));
           expect(allowed, `${path}: ${f}`).toBe(true);
         }
       }
