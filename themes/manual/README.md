@@ -668,8 +668,8 @@ out of search engines without showing the chip.
 ## What the theme does not do
 
 Each of these is settled for now, and recorded in the pull request or issue
-named. Two are to come as steps of their own, each once the shared change it
-needs is in: the maths fonts and syntax colours.
+named. One is to come as a step of its own, once the shared change it needs
+is in: syntax colours.
 
 - **Repository or issue buttons.** The only link into the manual's source is
   [Edit this page](#the-edit-this-page-link) ([#334]).
@@ -683,10 +683,6 @@ needs is in: the maths fonts and syntax colours.
   MyST's `{span}` takes no `lang` or `dir`, and the theme sets no fonts for
   other scripts, so text in them is drawn in the reader's system fonts
   ([#329], [#333]).
-- **Maths fonts.** The theme ships no KaTeX stylesheet or fonts yet, so each
-  formula is shown twice, as MathML and as KaTeX's HTML. It will take
-  self-hosted KaTeX from the shared helper ([#372]), as a step of its own once
-  that is in ([#329], [#338]).
 - **Syntax colours.** Code is drawn in one colour. The shared code palette
   ([#330]) is in the shared package; the theme takes it in a step of its own
   ([#351]).
@@ -778,7 +774,9 @@ The faces, type steps and measures are the same in both modes:
   start-here cards are lists, with each item's place in them, in WebKit too.
   A link that opens a new tab says so in its name: a toc `url:` entry, the
   edit link and a card. A diagram keeps its SVG's own name (an `aria-label`,
-  an `aria-labelledby` or a `<title>`), or takes the figure's `:alt:`.
+  an `aria-labelledby` or a `<title>`), or takes the figure's `:alt:`. A
+  formula keeps KaTeX's MathML copy for screen readers, clipped rather than
+  hidden.
 - **Without scripts**, diagrams are still drawn in the page's colours, the
   page date and the "In development" chip are in the page, the contents'
   groups still open and close from their titles, and below 900px the contents
@@ -786,7 +784,7 @@ The faces, type steps and measures are the same in both modes:
 
 ## Fonts
 
-Two faces ship with the theme, self-hosted, Latin and Latin Extended only:
+Two text faces ship with the theme, self-hosted, Latin and Latin Extended only:
 
 - **Atkinson Hyperlegible Next**, variable from weight 200 to 800, upright and
   italic, for text;
@@ -797,8 +795,16 @@ The `woff2` files are in [`styles/fonts`](./styles/fonts) and their
 the SIL Open Font License. The licences are in [`public/fonts`](./public/fonts)
 and ship in the bundle; a site serves them at
 `fonts/OFL-atkinsonhyperlegiblenext.txt` and `fonts/OFL-ibmplexmono.txt`,
-under its base URL. No other font ships, and no page requests a font or a
-stylesheet from another site.
+under its base URL.
+
+Maths is set by KaTeX, in its own faces. The theme takes KaTeX's stylesheet
+and fonts from the shared package (`packages/common/katex.ts`, the same for
+every theme), and serves them from the site's own `_assets/`. A page loads
+only the KaTeX faces its formulas use, and a page without maths loads no
+KaTeX font file. (One small face, under the build's 4 KiB limit for inlining,
+travels inside the stylesheet every page loads.)
+No other font ships, and no page requests a font or a stylesheet from another
+site.
 
 ## Development
 
@@ -871,5 +877,4 @@ element the theme styles, at `pr-preview/pr-<n>/manual-test/`.
 [#356]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/356
 [#330]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/330
 [#341]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/341
-[#372]: https://github.com/QuantEcon/quantecon-theme.mystmd/issues/372
 [#389]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/389

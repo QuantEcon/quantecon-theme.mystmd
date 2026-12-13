@@ -582,6 +582,33 @@ for (const { scheme, site } of SCHEMES) {
       await expect(hr).toHaveCSS('border-bottom-width', '0px');
       await expect(hr).toHaveCSS('margin-top', px(2));
     });
+
+    test("a formula shows once: KaTeX's typeset copy, in KaTeX's faces and the text's colour, with its MathML copy hidden", async ({ page }) => {
+      await open(page, `${site}${REFERENCE}`, scheme);
+      await page.evaluate(() => document.fonts.ready);
+      const t = await tokens(page);
+      const formulas = page.locator('main .qm-doc-body .katex');
+      // The inline formula and the display one.
+      await expect(formulas).toHaveCount(2);
+      for (const formula of await formulas.all()) {
+        const typeset = formula.locator('> .katex-html');
+        await expect(typeset).toBeVisible();
+        expect((await typeset.boundingBox())!.width).toBeGreaterThan(20);
+        // The copy for screen readers is clipped to a pixel, as KaTeX's
+        // stylesheet does it; without that stylesheet it shows as a second,
+        // unstyled formula.
+        const mathml = formula.locator('> .katex-mathml');
+        await expect(mathml).toHaveCount(1);
+        await expect(mathml).toHaveCSS('position', 'absolute');
+        await expect(mathml).toHaveCSS('overflow', 'hidden');
+        const box = (await mathml.boundingBox())!;
+        expect(box.width).toBeLessThanOrEqual(1);
+        expect(box.height).toBeLessThanOrEqual(1);
+        expect(await formula.evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/KaTeX_/);
+        // It takes the text colour, --qm-fg, in both modes.
+        expect(await formula.evaluate((el) => getComputedStyle(el).color)).toEqual(t.fg);
+      }
+    });
   });
 }
 

@@ -44,6 +44,13 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
 
 ### Fixed
 
+- A formula is shown once. The theme shipped no KaTeX stylesheet, so each
+  formula showed twice: typeset, and again as its unstyled copy for screen
+  readers. It now takes KaTeX's stylesheet and fonts from the shared package,
+  as the lecture and book themes do since
+  [#386](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/386), served
+  from the site itself
+  ([#387](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/387)).
 - A code block in the body of a page sat flush under the text before it: the
   frame's own `margin: 0` cancelled the space the body puts between blocks.
   A code block, captioned or not, now stands 1.5rem from the text above and

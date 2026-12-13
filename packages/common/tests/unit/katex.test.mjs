@@ -56,9 +56,19 @@ test('katex is a dependency of this package and of no theme', () => {
   }
 });
 
+const KATEX_IMPORT = /^import\s+['"]@quantecon\/theme-common\/katex['"];?\s*$/m;
+
 test('the lecture and book themes import the module in app/links.ts', () => {
   for (const theme of ['lecture', 'book']) {
     const source = fs.readFileSync(path.join(repo, 'themes', theme, 'app', 'links.ts'), 'utf8');
-    assert.match(source, /^import\s+['"]@quantecon\/theme-common\/katex['"];?\s*$/m, `themes/${theme}`);
+    assert.match(source, KATEX_IMPORT, `themes/${theme}`);
   }
+});
+
+test('the manual theme, which has no links module, imports it in app/root.tsx after its own faces', () => {
+  const source = fs.readFileSync(path.join(repo, 'themes', 'manual', 'app', 'root.tsx'), 'utf8');
+  const katex = source.search(KATEX_IMPORT);
+  const faces = source.search(/^import\s+['"]\.\.\/styles\/fonts\.css['"];?\s*$/m);
+  assert.ok(katex >= 0, 'themes/manual/app/root.tsx does not import @quantecon/theme-common/katex');
+  assert.ok(faces >= 0 && faces < katex, 'the KaTeX import comes after ../styles/fonts.css');
 });
