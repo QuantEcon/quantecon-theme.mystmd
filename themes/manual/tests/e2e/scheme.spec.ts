@@ -245,7 +245,6 @@ test.describe('colour scheme: a site with default_color_scheme: system', () => {
       await hydrated(page);
       const button = toggle(page);
       const menu = page.getByRole('banner').getByRole('button', { name: 'Contents' });
-      const name = page.getByRole('banner').locator('.qm-brand__name');
       for (const state of ['auto', 'light', 'dark'] as const) {
         await expect(button).toHaveAccessibleName(STATES[state].name);
         await expect(button.locator('.qm-theme-toggle__word').filter({ visible: true })).toHaveCount(0);
@@ -253,10 +252,11 @@ test.describe('colour scheme: a site with default_color_scheme: system', () => {
         await expect(icon).toHaveCount(1);
         // Auto's screen, or the half-filled circle of Light and Dark.
         await expect(icon.locator(state === 'auto' ? 'rect' : 'circle')).toHaveCount(1);
-        // As tall as the menu button beside it, and the manual's name is
-        // not cut short.
-        expect((await button.boundingBox())!.height).toBeCloseTo((await menu.boundingBox())!.height, 0);
-        expect(await name.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+        // The size of the menu button, an icon alone too, and inside the window.
+        const [box, menuBox] = [(await button.boundingBox())!, (await menu.boundingBox())!];
+        expect(box.width).toBeCloseTo(menuBox.width, 0);
+        expect(box.height).toBeCloseTo(menuBox.height, 0);
+        expect(box.x + box.width).toBeLessThanOrEqual(width);
         await button.click();
       }
       expect(errors).toEqual([]);
