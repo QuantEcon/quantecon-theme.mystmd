@@ -10,6 +10,12 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
 
 ### Fixed
 
+- A code block in the body of a page sat flush under the text before it: the
+  frame's own `margin: 0` cancelled the space the body puts between blocks.
+  A code block, captioned or not, now stands 1.5rem from the text above and
+  below it, a little more than the 1.1rem between other blocks
+  ([#407](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/407)).
+
 - The release workflow published `manual-v0.1.0` as a GitHub pre-release: it
   took the hyphen in the `manual-v` prefix for a pre-release part. That
   release's flag was cleared by hand. A release is now a pre-release only when

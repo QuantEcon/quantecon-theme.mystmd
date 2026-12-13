@@ -386,7 +386,9 @@ A fenced code block or a `{code-block}` sits in a frame on the code
 background, in IBM Plex Mono, with no syntax colours. `:filename:` adds a bar
 with the file's name, `:linenos:` numbers the lines, `:emphasize-lines:` tints
 those lines, and `:caption:` adds a caption under the block. The copy button,
-and `:visibility:` `hide` and `remove`, work as in stock MyST.
+and `:visibility:` `hide` and `remove`, work as in stock MyST. In the body of
+a page a code block stands 1.5rem from the text above and below it, a little
+more than the space between other blocks.
 
 ````markdown
 ```{code-block} python
