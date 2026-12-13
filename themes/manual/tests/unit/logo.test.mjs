@@ -1,16 +1,36 @@
-// QuantEcon's logo (app/logo.ts), as the header and footer draw it
+// QuantEcon's logo (app/logo.ts), as the footer's credit draws it
 // (app/components/QuantEconLogo.tsx), against its source:
-// fixtures/qe-menubar-logo.svg, a byte-for-byte copy of QuantEcon/website's
-// assets/img/qe-menubar-logo.svg (blob b1c80eb, last changed in 1928770,
-// 2019-09-23). Every bar, colour and letter is the source's, the header's
-// box is cropped to the bars, and the whole logo's box is the source's.
+// tests/fixture/logos/qe-menubar-logo.svg, a byte-for-byte copy of
+// QuantEcon/website's assets/img/qe-menubar-logo.svg (blob b1c80eb, last
+// changed in 1928770, 2019-09-23), which the fixture manual also shows at
+// the foot of its contents (its `logo` option). Every bar, colour and letter
+// is the source's, and the whole logo's box is the source's.
+//
+// The fixture's dark-scheme logo (`logo_dark`), logos/qe-logo-large.png, is
+// a byte-for-byte copy of the same repository's assets/img/qe-logo-large.png
+// (blob 19ffce3, last changed in 1928770): QuantEcon's bars alone, which
+// read on the dark page. QuantEcon/website has no light-on-dark logo with
+// the wordmark, whose paths have no fill and draw black.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { LOGO_VIEWBOX, MARK, MARK_VIEWBOX, WORDMARK, WORDMARK_TRANSFORM } from '../../app/logo.ts';
+import { LOGO_VIEWBOX, MARK, WORDMARK, WORDMARK_TRANSFORM } from '../../app/logo.ts';
 import { parseSvg } from '../../app/svg.ts';
 
-const SOURCE = parseSvg(readFileSync(new URL('./fixtures/qe-menubar-logo.svg', import.meta.url), 'utf8'));
+const LOGOS = new URL('../fixture/logos/', import.meta.url);
+const SOURCE = parseSvg(readFileSync(new URL('qe-menubar-logo.svg', LOGOS), 'utf8'));
+
+/** A file's git blob id, as `git hash-object` gives it. */
+function blob(file) {
+  const bytes = readFileSync(new URL(file, LOGOS));
+  return createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
+}
+
+test("the fixture's logos are byte-for-byte copies of QuantEcon/website's", () => {
+  assert.equal(blob('qe-menubar-logo.svg'), 'b1c80eb2802a0568734638f0d437872c2f1d0a4e');
+  assert.equal(blob('qe-logo-large.png'), '19ffce3165ce72e93d86cdc6d8dfb2a749fa3379');
+});
 
 /** An element's attributes, as an object. */
 const attrs = (el) => Object.fromEntries(el.attrs);
@@ -22,8 +42,6 @@ const STYLE = children('defs')[0].children[0].children.join('');
 const FILLS = Object.fromEntries(
   [...STYLE.matchAll(/\.(cls-\d+)\{fill:(#[0-9a-f]{6});\}/g)].map(([, cls, fill]) => [cls, fill]),
 );
-/** A viewBox as four numbers. */
-const box = (viewBox) => viewBox.split(' ').map(Number);
 
 test("the mark's bars are the source's sixteen rects: each one's place, size and colour, in order", () => {
   const source = children('rect').map((rect) => {
@@ -56,15 +74,4 @@ test("the wordmark is the source's nine paths, each outline as written, under th
 
 test("the whole logo's box is the source's", () => {
   assert.equal(LOGO_VIEWBOX, attrs(SOURCE).viewBox);
-});
-
-test("the header's box is cropped to the bars, with no margin", () => {
-  const bars = MARK.flatMap((group) => group.bars);
-  const round = (n) => Math.round(n * 100) / 100;
-  assert.deepEqual(box(MARK_VIEWBOX), [
-    Math.min(...bars.map(([x]) => x)),
-    Math.min(...bars.map(([, y]) => y)),
-    round(Math.max(...bars.map(([x, , w]) => x + w))),
-    round(Math.max(...bars.map(([, y, , h]) => y + h))),
-  ]);
 });

@@ -53,9 +53,9 @@ that repository.
 
 Every page, the error pages included, sits in one shell:
 
-- **The header**, which stays at the top: QuantEcon's mark (the four-colour
-  bars of QuantEcon's logo), the word "QuantEcon" and the manual's name, the
-  "In development" chip on a manual still being written
+- **The header**, which stays at the top: the manual icon (a bound book with
+  a bookmark ribbon, in the accent), the word "QuantEcon" and the manual's
+  name, the "In development" chip on a manual still being written
   ([A section in development](#a-section-in-development)), search, the colour
   toggle, which names the scheme in use, and, below 900px, a **Contents**
   button.
@@ -71,7 +71,8 @@ Every page, the error pages included, sits in one shell:
   current page's group is always open, and a reader's choices hold as they
   move between pages, kept in the browser tab's session storage. Below 900px
   the contents are a drawer under the header; without scripts they follow
-  the text, and the groups still open and close.
+  the text, and the groups still open and close. A site can put its logo at
+  the foot of the contents ([A logo at the foot of the contents](#a-logo-at-the-foot-of-the-contents)).
 - **The page header**: the page's contents group as an eyebrow (none on the
   index), the title, the `subtitle` as a lede, and the `date` as "Last
   updated" ([Page frontmatter](#page-frontmatter)).
@@ -107,18 +108,22 @@ The header's name is the project's `title`, else the site's (`site.title`),
 less a leading "QuantEcon": the header shows "QuantEcon" before every
 manual's name, so "Operations Manual" and "QuantEcon Operations Manual" both
 read "QuantEcon Operations Manual". Below 480px wide the word "QuantEcon" is
-hidden on screen, and stays in the link's accessible name. Below 600px the
-mark is 16px tall rather than 26px, the size of the header's icons, which
-leaves room for the manual's name at 360px. The footer, with no `footer`
-part, shows the same title as written.
+hidden on screen, and stays in the link's accessible name. The footer, with
+no `footer` part, shows the same title as written.
 
-QuantEcon's logo is the menubar logo of QuantEcon's website
-(`assets/img/qe-menubar-logo.svg` in QuantEcon/website): the header draws its
-bars alone, the footer's credit the bars and the wordmark "QuantEcon", 22px
-tall. Both are drawn into the page, so no page requests them. The bars keep
-the brand's four colours in both modes; the credit's words and wordmark are
-drawn in the footer's text colour, `--qm-muted`, and in `--qm-fg` under the
-pointer.
+The manual icon marks every site built on the theme as a manual; it names no
+one, as the footer's credit says whose theme it is. It is drawn into the page
+([`app/icon.ts`](./app/icon.ts)) on a 24-unit grid in 2-unit strokes, in one
+colour, `--qm-accent`, in both modes. It is 24px square, about the height of
+the bars of QuantEcon's logo that it replaced ([#411]), and 20px below 600px,
+which leaves room for the manual's name at 360px.
+
+The footer's credit is QuantEcon's logo, the menubar logo of QuantEcon's
+website (`assets/img/qe-menubar-logo.svg` in QuantEcon/website): its bars and
+the wordmark "QuantEcon", 22px tall, drawn into the page, so no page requests
+it. The bars keep the brand's four colours in both modes; the credit's words
+and wordmark are drawn in the footer's text colour, `--qm-muted`, and in
+`--qm-fg` under the pointer.
 
 The browser tab shows the page's `short_title` (else its `title`), then the
 site's `title`, else the project's: "Reviewing on GitHub · QuantEcon
@@ -161,8 +166,12 @@ the theme's own.
 | `default_color_scheme` | `light`, `dark` or `system`, in any case | `light` | The colour scheme a reader sees until they choose one with the header's toggle, and any other value is read as `light`. With `system` the page follows the reader's operating system, and changes when it does: the toggle shows **Auto** until the reader chooses, and steps Light, Dark, Auto and round again. With `light` or `dark` it switches between the two ([Auto on a site with a fixed default](#what-the-theme-does-not-do)). A reader's choice of Light or Dark is saved in their browser, under the `myst:theme` key the lecture and book themes use too, and wins over the default; choosing Auto clears it ([#389]). |
 | `noindex` | a list of site paths, or one path | none | Keeps the pages at and below those paths out of search engines. With `/` listed, the header shows an "In development" chip too ([A section in development](#a-section-in-development)). |
 | `contents_open` | a list of toc group titles, or one title | none | The groups of the contents that start open, matched as the toc writes their titles, ignoring case; every other group starts closed, showing its number of entries. The current page's group is always open. Without it every group starts open. A reader opens and closes each group from its title either way. |
+| `logo` | a file, relative to `myst.yml` | none | An image at the foot of the contents, centred, such as the logo of the organisation the manual is for ([A logo at the foot of the contents](#a-logo-at-the-foot-of-the-contents)). Without it the contents end with their last entry. |
+| `logo_dark` | a file, relative to `myst.yml` | `logo` | The logo in the dark scheme. |
+| `logo_alt` | text | empty | The logo's alt text. Without it the logo is decorative. |
+| `logo_url` | an `http` or `https` URL, such as `https://quantecon.org` | none | Makes the logo a link to that URL, which opens in a new tab. |
 | `site_url` | the manual's public URL, such as `https://manual.quantecon.org` | none | The origin `sitemap.xml` names its pages under, and `robots.txt` the sitemap. Both always add the base URL the site is built for, and give each page in the trailing-slash form; without `site_url` their origin is the host that rendered them, which for `myst build --html` is a placeholder, `http://pre.render`. The manual uses it for these two files only: unlike the lecture and book themes ([#341]), it emits no canonical link or `og:url`. |
-| `favicon` | a file, relative to `myst.yml` | MyST's favicon | Served as `favicon.ico` at the site's root, under its base URL if it has one, and linked from every page. |
+| `favicon` | a file, relative to `myst.yml` | the manual icon | Served as `favicon.ico` at the site's root, under its base URL if it has one, and linked from every page. Without it the theme serves its own, the manual icon in white on a tile of the accent, at 16 and 32px, from its build ([`app/favicon.svg`](./app/favicon.svg)). |
 | `analytics_google` | a Google Analytics key | none | Adds Google Analytics to every page. |
 | `analytics_plausible` | a Plausible domain | none | Adds Plausible Analytics to every page. |
 
@@ -170,6 +179,50 @@ the theme's own.
 With `folders: true` a page's URL follows its folder (`elements/callouts.md` is
 served at `/elements/callouts/`); without it every page is served at the top
 (`/callouts/`).
+
+### A logo at the foot of the contents
+
+```yaml
+# myst.yml
+site:
+  options:
+    logo: logos/qe-menubar-logo.svg
+    logo_dark: logos/qe-logo-large.png
+    logo_alt: QuantEcon
+    logo_url: https://quantecon.org
+```
+
+`logo` puts an image at the foot of the contents, centred under a rule, 28px
+tall and no wider than the contents. The options are MyST's own names for a
+site's logo, which the stock book theme reads too, and `logo` and `logo_dark`
+are files: mystmd copies each into the build, so the page loads it from the
+site itself. The theme sets none, so a manual for any organisation can show
+its own; QuantEcon's manuals set QuantEcon's, as the fixture manual does with
+the settings above.
+
+- **Where.** The logo is pinned to the foot of the contents. From 900px wide
+  the contents are as tall as the window below the header, and the logo sits
+  at their foot on every page, so it is in sight without scrolling; when the
+  list is longer than the window it scrolls above the logo, behind it, and an
+  entry the keyboard moves to is scrolled clear of the logo, focus ring and
+  all. Below 900px the logo is at the foot of the drawer, and without scripts
+  it follows the contents, under the text.
+- **Dark scheme.** With `logo_dark` the dark scheme shows that file and the
+  light scheme `logo`; without it, `logo` is shown in both, so choose one that
+  reads on both backgrounds or set `logo_dark`. Without scripts the light
+  scheme's is shown, as the page is drawn light.
+- **Alt text and link.** With `logo_alt` the image has that alt text;
+  without it the image is decorative, with empty alt text: the header link
+  already names the manual, and the site's name need not be what the logo
+  shows. `logo_url` makes the logo a link that opens in a new tab, as the
+  footer's credit does, named by the alt text, or without it by the host the
+  link leads to, then "(opens in a new tab)". A `logo_url` that is not an
+  `http` or `https` URL is ignored.
+
+The fixture's files are QuantEcon/website's own, byte for byte: its menubar
+logo, and for the dark scheme `assets/img/qe-logo-large.png`, its bars alone.
+The menubar logo's wordmark has no fill of its own, so it draws black, and the
+website has no light-on-dark logo with the wordmark.
 
 ### Template part
 
@@ -735,9 +788,11 @@ named.
   that writes each page's `date` ([#356]).
 - **Margin notes.** There is no margin column, so `{margin}` content sits in
   the text ([#338]).
-- **A `logo` option.** A manual cannot set a logo of its own. Every manual
-  shows QuantEcon's: its mark in the header, beside the manual's name, and
-  the whole logo in the footer's credit ([#338]).
+- **A logo in the header.** The header shows the manual icon and the
+  manual's name on every manual; a site's `logo` goes at the foot of the
+  contents instead ([A logo at the foot of the contents](#a-logo-at-the-foot-of-the-contents)).
+  The footer's credit always shows QuantEcon's logo ([#338], [#411],
+  [#413]).
 - **One project per site.** The theme is for one manual per site, one
   `project:` in `myst.yml`. The contents, the previous and next links and the
   header's name come from the site's first project, so a `myst.yml` with
@@ -756,10 +811,13 @@ stylesheet that draws them. The light values are on `:root` and the dark ones
 on `:root.dark`, the class the shared `Document` puts on `<html>` before the
 first paint. With no class, as with scripts off, the light values apply.
 Stock MyST's `--myst-color-*` properties point at the tokens, so stock
-components and the shared search follow both modes. QuantEcon's logo is the
-one exception: its four colours are the brand's, the same in both modes, so
-they are the SVG's own fills, in [`app/logo.ts`](./app/logo.ts), rather than
-tokens.
+components and the shared search follow both modes. QuantEcon's logo in the
+footer's credit is the one exception: its four colours are the brand's, the
+same in both modes, so they are the SVG's own fills, in
+[`app/logo.ts`](./app/logo.ts), rather than tokens. A site's own logo, at the
+foot of the contents, is an image in its own colours, and so is the theme's
+favicon, whose tile is the light `--qm-accent` in both modes, as a browser's
+tab bar is light or dark whatever the page's scheme.
 
 `tests/unit/readme.test.mjs` checks every value below against
 `styles/tokens.css`, and that no other stylesheet writes a colour or a font
@@ -767,13 +825,13 @@ stack.
 
 | Token | What it colours | Light | Dark |
 | ----- | --------------- | ----- | ---- |
-| `--qm-bg` | the page, cards, a diagram's nodes | `#fbfcfd` | `#0e141a` |
+| `--qm-bg` | the page, cards, a diagram's nodes, the contents drawer and the band behind a site's logo at their foot | `#fbfcfd` | `#0e141a` |
 | `--qm-surface` | tip, see-also and titled callouts, table headers, keys, the diagram frame, card headers and footers, a contents group's title row under the pointer | `#f1f4f7` | `#151d25` |
 | `--qm-surface-2` | a diagram's bands and quiet nodes | `#e5eaef` | `#1d2731` |
 | `--qm-fg` | text, headings, callout titles, a diagram's labels, interpolations in code (an f-string's `{x}`), the rail's and the outline's scrollbar under the pointer | `#16202a` | `#e3e9ef` |
 | `--qm-muted` | the lede, the page date, the outline, the page bar's group, captions, table headers, quotes, line numbers, a card's text, comments and decorators in code, the rail's and the outline's scrollbar, the footer and its credit's wordmark | `#55616f` | `#9ba8b5` |
-| `--qm-rule` | borders and rules: the header, the page bar, tables, code, cards, a diagram's nodes | `#d8dfe6` | `#28333e` |
-| `--qm-accent` | links, the focus ring, the eyebrow, a card's step label, a diagram's flows | `#0072bc` | `#5dabde` |
+| `--qm-rule` | borders and rules: the header, the page bar, tables, code, cards, a diagram's nodes, the rule above a site's logo in the contents | `#d8dfe6` | `#28333e` |
+| `--qm-accent` | links, the focus ring, the eyebrow, a card's step label, a diagram's flows, the header's manual icon | `#0072bc` | `#5dabde` |
 | `--qm-accent-strong` | hovered links, the current page and outline entry, a note's label, step numbers, function and class names, tags and headings in code | `#004979` | `#8fc7ec` |
 | `--qm-accent-soft` | note and important callouts, the current page, step markers, selected text, a diagram's own nodes | `#ecf4f9` | `#0f2838` |
 | `--qm-accent-rule` | the border of a note callout and of a step marker | `#97bed9` | `#38576e` |
@@ -808,8 +866,9 @@ The faces, type steps and measures are the same in both modes:
 - **Contrast.** `tests/unit/contrast.test.mjs` computes WCAG 2 contrast from
   `styles/tokens.css`, in both modes, for every pair the theme draws: text
   and links at 4.5:1 or more (WCAG 1.4.3), and the lines and marks a reader
-  must see (the focus ring, a diagram's flows, arrowheads and points, and the
-  rail's and the outline's scrollbar) at 3:1 or more (WCAG 1.4.11). The pairs
+  must see (the focus ring, a diagram's flows, arrowheads and points, the
+  rail's and the outline's scrollbar, and the header's manual icon) at 3:1
+  or more (WCAG 1.4.11). The pairs
   include each callout's label, title and links, each block's text, each
   syntax colour on the code background and on an emphasised line, each card's
   text, each diagram class on everything it is drawn on, the wordmark in the
@@ -818,20 +877,26 @@ The faces, type steps and measures are the same in both modes:
   text colour, the furthest from the page of anything that can scroll under
   it. Borders that only frame (`--qm-rule`,
   `--qm-accent-rule`, `--qm-caution-rule`) are decorative and not tested, nor
-  are the bars of QuantEcon's mark, which are the brand's colours and name
-  nothing that text does not.
+  are the bars of QuantEcon's logo in the footer's credit, which are the
+  brand's colours and name nothing that text does not, nor a site's own logo,
+  an image in its own colours.
 - **Keyboard.** A skip link to the text comes first. Focus shows the accent
   ring. The contents drawer closes on Escape and gives focus back to its
   button, without moving the page. A heading or callout reached by a link
   stops below the header and the page bar, and a link in the text that takes
-  focus is scrolled out from under the bar. A table, code block or diagram that scrolls is a named region in the
-  tab order.
+  focus is scrolled out from under the bar. A table, code block or diagram
+  that scrolls is a named region in the tab order. A site's logo at the foot
+  of the contents never hides the entry with focus (WCAG 2.4.11): the
+  contents scroll it clear of the logo.
 - **Screen readers.** A callout's label is real text. A step list and the
   start-here cards are lists, with each item's place in them, in WebKit too.
   A link that opens a new tab says so in its name: a toc `url:` entry, the
-  edit link, a card and the footer's credit, whose name is "A theme by
-  QuantEcon (opens in a new tab)". The header's mark and the credit's logo
-  are hidden from assistive technology, as the links' names say "QuantEcon".
+  edit link, a card, the footer's credit, whose name is "A theme by
+  QuantEcon (opens in a new tab)", and a site's logo with a `logo_url`. The
+  header's manual icon is hidden from assistive technology, as the link's
+  text names the manual, and so is the credit's logo, as its link's name
+  says "QuantEcon". A site's logo has its `logo_alt` as alt text, or is
+  decorative without it.
   A diagram keeps its SVG's own name (an `aria-label`, an `aria-labelledby`
   or a `<title>`), or takes the figure's `:alt:`. A formula keeps KaTeX's
   MathML copy for screen readers, clipped rather than hidden. The page bar
@@ -840,8 +905,8 @@ The faces, type steps and measures are the same in both modes:
 - **Without scripts**, diagrams are still drawn in the page's colours, the
   page date and the "In development" chip are in the page, the contents'
   groups still open and close from their titles, and below 900px the contents
-  follow the text. The page bar never shows, and a heading reached by a link
-  stops below the header alone.
+  follow the text, with a site's logo at their foot. The page bar never
+  shows, and a heading reached by a link stops below the header alone.
 - **Motion.** The contents drawer slides, a group's chevron turns and the
   page bar fades, each in 0.2s or less, and none of them moves under
   `prefers-reduced-motion`.
@@ -889,7 +954,9 @@ file a release will attach.
 - **Unit tests** (`tests/unit`, on Node 24, which `.nvmrc` pins): the
   contents, the outline, the page bar, the title, the colour-scheme option,
   callouts, blocks, cards, dates, the edit URL, `noindex`, the diagram loader
-  and the SVG sanitiser, the font files, QuantEcon's logo, contrast, the syntax
+  and the SVG sanitiser, the font files, QuantEcon's logo and the fixture's
+  copies of it, the manual icon and the favicon, the logo options, contrast,
+  the syntax
   colours' rules and their order (`code-tokens.test.mjs`), the smoke check's
   own failure message, the release workflows' tag patterns, the jobs and
   steps of `release-manual.yml`, and this README.
@@ -912,10 +979,14 @@ file a release will attach.
   for a base URL, served under it,
   with a `noindex` path written with the base URL in front; and with
   `folders: true` and `noindex`, both with `myst start` and as a static
-  export. They check the shell and the page bar at 390, 768 and 1280px and
-  the header's brand at 360 and 600px, each element in both modes, the colour scheme, page
-  dates, the edit link, the requests a page makes, links and the icon under
-  a base URL, and `noindex` and the chip.
+  export. The fixture sets a logo, a dark logo, alt text and a link; the
+  `system` export drops the dark logo and the link, the base URL's the alt
+  text, and the misspelt one all four. They check the shell and the page bar
+  at 390, 768 and 1280px and the header's brand at 360 and 600px, each
+  element in both modes, the colour scheme, page dates, the edit link, the
+  logo at the foot of the contents, the requests a page makes, links and the
+  icon under a base URL, the favicon, and `noindex` and the chip. The
+  `noindex` static export sets a `favicon` of its own, and the others none.
 - **The release dry run** (`tests/release-dry-run.sh`, needs `myst` on
   `PATH`) runs the guard, build and zip steps of
   `.github/workflows/release-manual.yml` on the checkout, without a tag. It
@@ -944,3 +1015,5 @@ element the theme styles, at `pr-preview/pr-<n>/manual-test/`.
 [#330]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/330
 [#341]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/341
 [#389]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/389
+[#411]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/411
+[#413]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/413

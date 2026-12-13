@@ -1,4 +1,4 @@
-import { LOGO_VIEWBOX, MARK, MARK_VIEWBOX, WORDMARK, WORDMARK_TRANSFORM } from '~/logo';
+import { LOGO_VIEWBOX, MARK, WORDMARK, WORDMARK_TRANSFORM } from '~/logo';
 
 /** The mark's sixteen bars, each colour's four in a group that fills them. */
 function Bars() {
@@ -16,23 +16,10 @@ function Bars() {
 }
 
 /**
- * QuantEcon's mark alone, cropped to its bars (app/logo.ts): the header's
- * brand. It is hidden from assistive technology, as the link around it
- * names QuantEcon in its text.
- */
-export function QuantEconMark({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox={MARK_VIEWBOX} aria-hidden="true" focusable="false">
-      <Bars />
-    </svg>
-  );
-}
-
-/**
- * QuantEcon's logo, the mark and the wordmark (app/logo.ts): the footer's.
- * The wordmark is drawn in `currentColor`, so the stylesheet sets its colour
- * in each mode. Hidden from assistive technology: the link around it says
- * "QuantEcon" in text.
+ * QuantEcon's logo, the mark and the wordmark (app/logo.ts): the footer's
+ * credit. The wordmark is drawn in `currentColor`, so the stylesheet sets
+ * its colour in each mode. Hidden from assistive technology: the link
+ * around it says "QuantEcon" in text.
  */
 export function QuantEconLogo({ className }: { className?: string }) {
   return (

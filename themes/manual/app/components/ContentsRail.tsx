@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type MouseEvent, type SyntheticEvent } from 'react';
 import { useBaseurl, useLinkProvider, useSiteManifest } from '@myst-theme/providers';
 import { groupOf, isLink, openGroups, type ManualNav, type NavLink } from '~/nav';
+import { railLogo } from '~/railLogo';
 import type { ManualOptions } from '~/types';
 import { ExternalArrow } from './ExternalArrow';
 import { CONTENTS_ID } from './Header';
+import { RailLogo } from './RailLogo';
 
 /**
  * A toc `url:` entry: a plain link out of the site, which opens in a new tab
@@ -106,6 +108,9 @@ function withChoices(nav: ManualNav, start: boolean[], choices: Record<string, b
  * browser, the reader's own choices hold as they move between pages
  * (`readChoices`), and moving to a page in a closed group opens it and keeps
  * it open.
+ *
+ * When the site sets a `logo`, it ends the rail, centred (./RailLogo.tsx),
+ * and stays in sight at the rail's foot while the contents scroll above it.
  */
 export function ContentsRail({
   nav,
@@ -122,6 +127,7 @@ export function ContentsRail({
   const config = useSiteManifest();
   const options: ManualOptions = (config as any)?.options ?? {};
   const option = options.contents_open;
+  const logo = railLogo(options);
 
   const baseurl = useBaseurl();
 
@@ -205,7 +211,7 @@ export function ContentsRail({
   );
 
   return (
-    <nav id={CONTENTS_ID} className="qm-rail" aria-label="Manual contents">
+    <nav id={CONTENTS_ID} className={logo ? 'qm-rail qm-rail--logo' : 'qm-rail'} aria-label="Manual contents">
       {nav.groups.map((group, i) => {
         if (!group.title) {
           return (
@@ -240,6 +246,7 @@ export function ContentsRail({
           </details>
         );
       })}
+      {logo && <RailLogo logo={logo} />}
     </nav>
   );
 }

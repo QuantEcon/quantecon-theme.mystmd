@@ -18,6 +18,11 @@
 #                         `site_url`
 #   CONTENTS_OPEN         if set, written into the fixture's site options as
 #                         `contents_open`, as YAML (`[Start here]`)
+#   FAVICON               if set, written into the fixture's site options as
+#                         `favicon`, a file relative to myst.yml
+#   DROP_OPTIONS          site options of the fixture's own to leave out, by
+#                         name, separated by spaces (`logo_dark logo_url`):
+#                         its `logo`, `logo_dark`, `logo_alt` and `logo_url`
 #   STATIC                if 1, build the site with `myst build --html` (the
 #                         theme's renderer) and serve the output as a static
 #                         host does; otherwise serve it with `myst start`
@@ -44,23 +49,27 @@ cp -R "$here/fixture/." "$work/"
 # Escape sed's replacement specials: backslash, ampersand and the `|` delimiter.
 esc=$(printf '%s' "$THEME_TEMPLATE" | sed 's/[\\&|]/\\&/g')
 sed "s|__THEME__|${esc}|" "$work/myst.yml.in" > "$work/myst.yml"
-# `site` is the last block of myst.yml.in, so its options can be appended.
-options=()
-[ -n "${DEFAULT_COLOR_SCHEME:-}" ] && options+=("default_color_scheme: $DEFAULT_COLOR_SCHEME")
-[ "${FOLDERS:-}" = 1 ] && options+=("folders: true")
-[ -n "${NOINDEX:-}" ] && options+=("noindex: $NOINDEX")
-[ -n "${SITE_URL:-}" ] && options+=("site_url: $SITE_URL")
-[ -n "${CONTENTS_OPEN:-}" ] && options+=("contents_open: $CONTENTS_OPEN")
-if [ "${#options[@]}" -gt 0 ]; then
-  printf '  options:\n' >> "$work/myst.yml"
-  printf '    %s\n' "${options[@]}" >> "$work/myst.yml"
-fi
 # Runs a sed script that deletes lines over a file and writes the file back,
 # without `sed -i`, whose flags differ between GNU and BSD sed.
 drop() {
   sed "$1" "$2" > "$2.new"
   mv "$2.new" "$2"
 }
+for name in ${DROP_OPTIONS:-}; do
+  drop "/^    ${name}: /d" "$work/myst.yml"
+done
+# `site` is the last block of myst.yml.in and `options` its last key, so
+# options can be appended under it.
+options=()
+[ -n "${DEFAULT_COLOR_SCHEME:-}" ] && options+=("default_color_scheme: $DEFAULT_COLOR_SCHEME")
+[ "${FOLDERS:-}" = 1 ] && options+=("folders: true")
+[ -n "${NOINDEX:-}" ] && options+=("noindex: $NOINDEX")
+[ -n "${SITE_URL:-}" ] && options+=("site_url: $SITE_URL")
+[ -n "${CONTENTS_OPEN:-}" ] && options+=("contents_open: $CONTENTS_OPEN")
+[ -n "${FAVICON:-}" ] && options+=("favicon: $FAVICON")
+if [ "${#options[@]}" -gt 0 ]; then
+  printf '    %s\n' "${options[@]}" >> "$work/myst.yml"
+fi
 if [ "${NO_PROJECT_DATE:-}" = 1 ]; then
   drop '/^  date: /d' "$work/myst.yml"
 fi
