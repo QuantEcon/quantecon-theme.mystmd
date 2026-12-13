@@ -244,11 +244,11 @@ for (const width of WIDTHS) {
 
     test('a link in the text that takes focus is not left under the bar', async ({ page }) => {
       await open(page, GROUPED.path);
-      // A link well below the title, put just under the header's foot, where
-      // the bar covers it.
+      // A link on one line, well below the title, put just under the
+      // header's foot, where the bar covers it.
       const index = await textLinks(page).evaluateAll((links) => {
         const foot = document.querySelector('main article header h1')!.getBoundingClientRect().bottom;
-        return links.findIndex((a) => a.getBoundingClientRect().top > foot + 200);
+        return links.findIndex((a) => a.getClientRects().length === 1 && a.getBoundingClientRect().top > foot + 200);
       });
       expect(index).toBeGreaterThanOrEqual(0);
       const link = textLinks(page).nth(index);
@@ -256,7 +256,9 @@ for (const width of WIDTHS) {
       await expectShown(page);
       const box = (await bar(page).boundingBox())!;
       const foot = box.y + box.height;
-      expect((await link.boundingBox())!.y + (await link.boundingBox())!.height).toBeLessThanOrEqual(foot);
+      const under = (await link.boundingBox())!;
+      expect(under.y).toBeGreaterThanOrEqual(box.y);
+      expect(under.y + under.height).toBeLessThanOrEqual(foot);
       // Focus scrolls it clear of the bar.
       await link.focus();
       await expect(link).toBeFocused();
