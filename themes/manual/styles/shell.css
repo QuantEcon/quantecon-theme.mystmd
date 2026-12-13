@@ -12,11 +12,16 @@
      below 900px    one column; the rail is a drawer under the header,
                     opened by the menu button; the "In development" chip
                     moves from the header to the top of the main column
-     below 600px    the previous and next links stack
+     below 600px    QuantEcon's mark in the header is smaller, the previous
+                    and next links stack, and the footer's credit goes under
+                    its text
      below 480px    the brand hides "QuantEcon", and the menu button and
                     the toggle their words, on screen only, which leaves
                     room for the manual's name beside the search button at
-                    390px (tests/e2e/shell.spec.ts)
+                    360px
+
+   tests/e2e/shell.spec.ts checks that the header shows the manual's whole
+   name at 360, 390, 600, 768 and 1280px.
    ============================================================ */
 
 /* ---------- skip link ---------- */
@@ -62,8 +67,10 @@
   margin-inline: auto;
   padding-inline: var(--qm-gutter);
 }
-.qm-header__spacer {
-  flex: 1;
+/* Search and the toggle at the far end: an automatic margin rather than a
+   spacer, which would add a second gap beside the brand. */
+.qm-search {
+  margin-inline-start: auto;
 }
 
 .qm-brand {
@@ -74,11 +81,15 @@
   color: var(--qm-fg);
   text-decoration: none;
 }
+/* QuantEcon's mark (app/components/QuantEconLogo.tsx), as tall as the
+   placeholder it replaced; its bars make it about twice as wide as it is
+   high. It is drawn in the brand's own colours, in both modes. Below 600px
+   it is 16px tall, the header's icons' size, and below 480px it sits
+   closer to the name, which leaves the name its room at 360px. */
 .qm-brand__mark {
-  width: 26px;
+  width: 51px;
   height: 26px;
   flex: none;
-  color: var(--qm-accent);
 }
 .qm-brand__text {
   display: flex;
@@ -467,6 +478,9 @@
   .qm-header__inner {
     gap: 0.5rem;
   }
+  .qm-brand {
+    gap: 0.4rem;
+  }
   /* "QuantEcon" and the buttons' words are hidden on screen but stay in
      the brand link's and the buttons' accessible names. */
   .qm-brand__org,
@@ -526,6 +540,10 @@
   text-align: right;
 }
 @media (max-width: 599px) {
+  .qm-brand__mark {
+    width: 31px;
+    height: 16px;
+  }
   .qm-pager {
     grid-template-columns: 1fr;
   }
@@ -540,16 +558,26 @@
   color: var(--qm-muted);
   font-size: var(--qm-step--1);
 }
+/* The footer's text on the left and the theme's credit on the right, the
+   credit's words on the text's first line; below 600px the credit goes
+   under the text. */
 .qm-footer__inner {
   display: flex;
-  flex-wrap: wrap;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 0.5rem 2rem;
+  gap: 0.75rem 2rem;
   max-width: 1440px;
   margin-inline: auto;
   padding: 1.4rem var(--qm-gutter) 2.5rem;
 }
-.qm-footer__inner p {
+/* The `footer` part's paragraphs, one under another. */
+.qm-footer__text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.qm-footer__text p {
   margin: 0;
 }
 .qm-footer a {
@@ -561,6 +589,41 @@
 .qm-footer a:hover {
   color: var(--qm-accent-strong);
   text-decoration-thickness: 2px;
+}
+/* The theme's credit (app/components/Footer.tsx): "A theme by" and
+   QuantEcon's logo, 22px tall, one link. The bars keep the brand's
+   colours; the words and the wordmark are in the footer's own muted text
+   colour, so the credit sits quietly beside the manual's own text and the
+   bars are what catch the eye, and in the text colour under the pointer.
+   The 1px above and below makes the link 24px tall or more, a pointer
+   target's minimum (WCAG 2.5.8), without moving anything. */
+.qm-footer .qm-footer__credit {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4rem;
+  padding-block: 1px;
+  color: var(--qm-muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.qm-footer .qm-footer__credit:hover {
+  color: var(--qm-fg);
+}
+.qm-footer__credit svg {
+  display: block;
+  flex: none;
+  width: 123px;
+  height: 22px;
+}
+@media (max-width: 599px) {
+  .qm-footer__inner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .qm-footer__text {
+    align-self: stretch;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

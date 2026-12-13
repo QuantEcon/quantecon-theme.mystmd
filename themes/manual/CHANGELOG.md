@@ -52,6 +52,15 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
   it or focus is in it, and takes the text colour under the pointer (in
   Firefox it keeps the muted colour there); its space is kept, so nothing
   moves when it appears.
+- QuantEcon's own logo, from QuantEcon's website, replaces the header's
+  placeholder mark: its four-colour bars sit before the manual's name, 26px
+  tall, or 16px below 600px wide. The footer keeps the manual's own text on
+  the left and gains the theme's credit on the right: "A theme by" and the
+  whole logo, small and muted, one link to quantecon.org that opens in a new
+  tab. Below 600px the credit goes under the text. The logo is drawn into
+  the page, its bars in the brand's own colours in both modes and its
+  wordmark in the footer's text colour
+  ([#411](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/411)).
 
 ### Fixed
 

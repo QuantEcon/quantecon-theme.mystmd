@@ -73,7 +73,12 @@ const TEXT = [
   ['fg', 'accent-soft', 'body text in a note callout, selected text'],
   ['fg', 'code-bg', 'code on the code background'],
   ['fg', 'caution-soft', 'body text in a rule callout'],
-  ['muted', 'bg', 'muted text on the page (lede, page date, outline, captions)'],
+  // The footer's credit: a logotype is exempt from 1.4.3, but the wordmark
+  // is drawn in the theme's colour, so it is held to the floor of the words
+  // beside it. Under the pointer both are --qm-fg, body text's pair. The
+  // mark's bars keep the brand's colours and are not tested: the link's
+  // name is text.
+  ['muted', 'bg', 'muted text on the page (lede, page date, outline, captions, footer, the credit and its wordmark)'],
   ['muted', 'surface', "muted text on a surface (table header, tip label, a contents group's title row under the pointer)"],
   ['muted', 'surface-2', 'diagram band labels on surface-2'],
   ['muted', 'accent-soft', "a page's native name on the current page's tint"],
