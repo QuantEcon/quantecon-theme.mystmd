@@ -375,6 +375,19 @@ A table with a title has its caption above the frame:
 ```
 ````
 
+On a phone, below 600px wide, a column of text keeps at least 9em, its
+padding included, rather than narrowing to its longest word. A table with
+three such columns, as in the list table above, scrolls in its frame on any
+phone. Two still sit side by side in the text from a 308px window, and inside
+a step, a callout or a card from 354px. A column of numbers, dates, keys, code
+or a word or two keeps its own width, as the code column of the first table
+does. A cell counts as text when it has more than ten letters outside its
+code, keys and maths, a Chinese, Japanese or Korean character counting as
+two. From 600px wide there is no minimum: a column of code can take much of
+the width there, and a minimum would make a table that fits scroll. So from
+600px a wide table can again narrow its text columns towards their longest
+word.
+
 ### Definition lists
 
 Each term is bold, and its definition follows it with no indent:
@@ -677,8 +690,6 @@ needs is in: the maths fonts and syntax colours.
 - **Syntax colours.** Code is drawn in one colour. The shared code palette
   ([#330]) is in the shared package; the theme takes it in a step of its own
   ([#351]).
-- **A minimum width for a table's columns.** In a table that scrolls on a
-  phone, the text columns narrow to their longest word ([#351]).
 - **Exercise, solution and proof blocks** in the callouts' style: they keep
   stock MyST's look, as decided ([#347]).
 - **A dark-mode file for a diagram** that cannot be drawn into the page: it is
@@ -703,12 +714,12 @@ text and headings and the measures in the second table below. No other
 stylesheet writes a colour or a font stack of its own. Smaller sizes (labels,
 the eyebrow, a diagram's text), the home page's title and the layout's widths
 (the 1440px page, the rail and outline columns, the home page's 46rem header,
-a diagram's 600px minimum) are set in the stylesheet that draws them. The
-light values are on `:root` and the dark ones on `:root.dark`, the
-class the shared `Document` puts on `<html>` before the first paint. With no
-class, as with scripts off, the light values apply. Stock MyST's
-`--myst-color-*` properties point at the tokens, so stock components and the
-shared search follow both modes.
+a diagram's 600px minimum, a table's 9em text columns) are set in the
+stylesheet that draws them. The light values are on `:root` and the dark ones
+on `:root.dark`, the class the shared `Document` puts on `<html>` before the
+first paint. With no class, as with scripts off, the light values apply.
+Stock MyST's `--myst-color-*` properties point at the tokens, so stock
+components and the shared search follow both modes.
 
 `tests/unit/readme.test.mjs` checks every value below against
 `styles/tokens.css`, and that no other stylesheet writes a colour or a font

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import { BLOCK_COLOURS, type BlockColours } from '../block-colours';
 import { DARK_SITE, SITE } from './sites';
 
@@ -9,7 +9,7 @@ import { DARK_SITE, SITE } from './sites';
  * `myst start`) and in dark (its dark-default static build): step lists,
  * tables, definition lists, code, keys, block quotes, an epigraph and
  * thematic breaks, against the tokens in tests/block-colours.ts, and no
- * overflow on a phone.
+ * overflow on a phone, where a table's text columns keep their minimum.
  */
 
 const STEPS = '/steps/';
@@ -75,6 +75,32 @@ function tokens(page: Page) {
     probe.remove();
     return out;
   }, names);
+}
+
+/** A text column's minimum on a phone (styles/blocks.css): 9em of the table's 15.2px (0.95rem) text. */
+const TEXT_COLUMN = 9 * 15.2;
+/** True when a computed `min-width` is the text column's minimum, to a tenth of a pixel. */
+const isTextColumnMin = (minWidth: string) => Math.abs(parseFloat(minWidth) - TEXT_COLUMN) < 0.05;
+
+/**
+ * Each column of a framed table: whether a body cell in it holds text
+ * (`qm-cell--text`, from app/blocks.ts), and the width and computed
+ * `min-width` of its text cell, else of its first body cell. A cell's width
+ * is its column's, as the fixture's tables span no columns.
+ */
+function columns(frame: Locator) {
+  return frame.evaluate((el) => {
+    const rows = [...el.querySelector('tbody')!.rows];
+    return [...rows[0].cells].map((_, i) => {
+      const cells = rows.map((row) => row.cells[i]);
+      const cell = cells.find((c) => c.classList.contains('qm-cell--text')) ?? cells[0];
+      return {
+        text: cell.classList.contains('qm-cell--text'),
+        width: cell.getBoundingClientRect().width,
+        minWidth: getComputedStyle(cell).minWidth,
+      };
+    });
+  });
 }
 
 /**
@@ -608,6 +634,47 @@ test.describe('blocks at 390px', () => {
       }
     });
 
+    test(`in ${scheme} mode, each text column keeps its minimum: the list table scrolls, the page does not`, async ({
+      page,
+    }) => {
+      await open(page, `${site}${REFERENCE}`, scheme);
+      await page.evaluate(() => document.fonts.ready);
+      const frame = page.locator('main figure.fig-table .qm-table');
+      // Each of the list table's three columns holds text, and none is
+      // narrower than the minimum, its padding included.
+      const cols = await columns(frame);
+      expect(cols.map((c) => c.text)).toEqual([true, true, true]);
+      for (const [i, col] of cols.entries()) {
+        expect(isTextColumnMin(col.minWidth), `column ${i + 1}: min-width ${col.minWidth}`).toBe(true);
+        expect(col.width, `column ${i + 1}`).toBeGreaterThanOrEqual(TEXT_COLUMN - 0.5);
+      }
+      // So the table is wider than its frame, which scrolls, and the page
+      // does not.
+      expect(await frame.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+      await expect(frame).toHaveAttribute('role', 'region');
+      const [scrollWidth, innerWidth] = await page.evaluate(() => [
+        document.documentElement.scrollWidth,
+        window.innerWidth,
+      ]);
+      expect(scrollWidth).toBeLessThanOrEqual(innerWidth);
+    });
+
+    test(`in ${scheme} mode, a column of code or of short values takes no minimum`, async ({ page }) => {
+      // The pipe table's middle column holds only code.
+      await open(page, `${site}${REFERENCE}`, scheme);
+      const cols = await columns(page.locator('main .qm-table').first());
+      expect(cols.map((c) => c.text)).toEqual([true, false, true]);
+      expect(isTextColumnMin(cols[1].minWidth), `min-width ${cols[1].minWidth}`).toBe(false);
+      // The steps page's table, a language and its file, holds no text, and
+      // still fits inside its step.
+      await open(page, `${site}${STEPS}`, scheme);
+      await page.evaluate(() => document.fonts.ready);
+      const frame = page.locator('main .steps .qm-table');
+      await expect(frame).toHaveCount(1);
+      expect((await columns(frame)).map((c) => c.text)).toEqual([false, false]);
+      expect(await frame.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    });
+
     test(`in ${scheme} mode, a code block that scrolls shows its focus ring, around its frame`, async ({ page }) => {
       for (const path of [STEPS, REFERENCE]) {
         await open(page, `${site}${path}`, scheme);
@@ -647,6 +714,22 @@ test.describe('blocks at 390px', () => {
         expect(clipped, path).toEqual([]);
       }
     });
+  }
+});
+
+test('a text column takes its minimum below 600px only', async ({ page }) => {
+  for (const [width, applies] of [
+    [599, true],
+    [600, false],
+    [1280, false],
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page, `${SITE}${REFERENCE}`, 'light');
+    const mins = await page
+      .locator('main .qm-table tbody .qm-cell--text')
+      .evaluateAll((cells) => [...new Set(cells.map((cell) => getComputedStyle(cell).minWidth))]);
+    expect(mins.length, `${width}px`).toBeGreaterThan(0);
+    expect(mins.map(isTextColumnMin), `${width}px: ${mins.join(', ')}`).toEqual(mins.map(() => applies));
   }
 });
 
