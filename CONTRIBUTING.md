@@ -409,8 +409,9 @@ static build fails the preview.
 
 The run also builds the manual theme on the operations manual
 (`QuantEcon/manual`) and publishes it at `pr-preview/pr-<n>/manual/`. The
-manual is a Jupyter Book too, converted by `myst init`, and is built with the
-pinned mystmd. It is built from the manual's default branch, so every theme
+manual is a mystmd project (`manual/myst.yml`), with its own site options;
+the preview swaps only its pinned theme for the pull request's, and builds it
+with the pinned mystmd, without running its code cells. It is built from the manual's default branch, so every theme
 pull request previews that branch publicly, as the manual's owner has decided.
 
 The manual's repository is private, so a job of its own, "Fetch the operations
