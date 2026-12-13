@@ -299,6 +299,19 @@ test("in a page's body, a code block stands 1.5rem from the text above and below
     ['P', 24, 'P', 24],
     ['P', 24, 'P', 24],
   ]);
+  // A thematic break straight after a code block keeps its own 2rem. The
+  // fixture has none, so the pair is added to the page's body and removed.
+  const breakTop = await page.locator('main .qm-doc-body').evaluate((body) => {
+    const code = document.createElement('div');
+    code.className = 'qm-code';
+    const hr = document.createElement('hr');
+    body.append(code, hr);
+    const top = getComputedStyle(hr).marginTop;
+    code.remove();
+    hr.remove();
+    return top;
+  });
+  expect(breakTop).toBe('32px');
 });
 
 for (const { scheme, site } of SCHEMES) {

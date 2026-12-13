@@ -200,10 +200,11 @@
 /* In the body of a page, a code block, captioned or not, stands a little
    further from the blocks around it than the 1.1rem between the others
    (styles/document.css): 1.5rem above and below. The frame's `margin: 0`
-   above would otherwise cancel the space over it. A heading keeps its own
-   spacing; a list item's and a callout's blocks keep theirs. */
-.qm-doc-body > :not(h2, h3) + :is(.qm-code, figure.fig-code),
-.qm-doc-body > :is(.qm-code, figure.fig-code) + :not(h2, h3) {
+   above would otherwise cancel the space over it. A heading and a thematic
+   break keep their own spacing; a list item's and a callout's blocks keep
+   theirs. */
+.qm-doc-body > :not(h2, h3, hr) + :is(.qm-code, figure.fig-code),
+.qm-doc-body > :is(.qm-code, figure.fig-code) + :not(h2, h3, hr) {
   margin-top: 1.5rem;
 }
 /* While the code is wider than the frame, the stock CodeBlock makes its
