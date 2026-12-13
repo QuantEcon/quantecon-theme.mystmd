@@ -86,9 +86,11 @@ export type CodeToken = {
  * own, so it takes the colour of the last of its classes listed here, and
  * the weight of any of them that sets one.
  *
- * tests/unit/contrast.test.mjs checks every colour here on the code
- * background and under an emphasised line's tint; tests/e2e/blocks.spec.ts
- * checks the fixture's tokens against the same map, in both colour modes.
+ * tests/unit/code-tokens.test.mjs checks styles/blocks.css against this
+ * map, the order of its rules included; tests/unit/contrast.test.mjs checks
+ * every colour here on the code background and under an emphasised line's
+ * tint; tests/e2e/blocks.spec.ts checks the fixture's tokens against the
+ * same map, in both colour modes.
  */
 export const CODE_TOKENS = {
   comment: { text: 'muted' },

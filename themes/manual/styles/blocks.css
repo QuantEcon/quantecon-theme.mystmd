@@ -242,9 +242,10 @@
    carries the classes of the kinds around it before its own, each once
    (`hljs-function hljs-title`, `hljs-string hljs-subst`). At equal
    specificity the later rule wins, so the kinds that enclose others come
-   first, and a token takes its own kind's colour. A class name is coloured
-   as a function name is: the palette's own rule for it matches a title
-   inside a class's span, which the flattened tree never has. */
+   first, and a token takes its own kind's colour (checked by
+   tests/unit/code-tokens.test.mjs). A class name is coloured as a function
+   name is: the palette's own rule for it matches a title inside a class's
+   span, which the flattened tree never has. */
 .qm-code .myst-code-body [class*='hljs-'] {
   color: inherit;
   background: none;
@@ -275,7 +276,10 @@
 .qm-code .myst-code-body .hljs-regexp {
   color: var(--qm-code-string);
 }
-/* An interpolation inside a string, as an f-string's `{x}`, reads as code. */
+/* An interpolation inside a string, as an f-string's `{x}`, reads as code.
+   So does a string inside one: the `'k'` in `f"{d['k']}"` is in --qm-fg,
+   not the string blue, since the flattened class list keeps each class once
+   and its span's classes are the interpolation's. */
 .qm-code .myst-code-body .hljs-subst {
   color: var(--qm-fg);
 }

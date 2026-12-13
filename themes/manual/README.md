@@ -716,7 +716,7 @@ stack.
 | `--qm-bg` | the page, cards, a diagram's nodes | `#fbfcfd` | `#0e141a` |
 | `--qm-surface` | tip, see-also and titled callouts, table headers, keys, the diagram frame, card headers and footers | `#f1f4f7` | `#151d25` |
 | `--qm-surface-2` | a diagram's bands and quiet nodes | `#e5eaef` | `#1d2731` |
-| `--qm-fg` | text, headings, callout titles, a diagram's labels | `#16202a` | `#e3e9ef` |
+| `--qm-fg` | text, headings, callout titles, a diagram's labels, interpolations in code (an f-string's `{x}`) | `#16202a` | `#e3e9ef` |
 | `--qm-muted` | the lede, the page date, the outline, captions, table headers, quotes, line numbers, a card's text, comments and decorators in code | `#55616f` | `#9ba8b5` |
 | `--qm-rule` | borders and rules: the header, tables, code, cards, a diagram's nodes | `#d8dfe6` | `#28333e` |
 | `--qm-accent` | links, the focus ring, the eyebrow, a card's step label, a diagram's flows | `#0072bc` | `#5dabde` |
@@ -807,7 +807,8 @@ file a release will attach.
 - **Unit tests** (`tests/unit`, on Node 24, which `.nvmrc` pins): the
   contents, the outline, the title, the colour-scheme option, callouts,
   blocks, cards, dates, the edit URL, `noindex`, the diagram loader and the
-  SVG sanitiser, the font files, contrast, the smoke check's own failure
+  SVG sanitiser, the font files, contrast, the syntax colours' rules and
+  their order (`code-tokens.test.mjs`), the smoke check's own failure
   message, the release workflows' tag patterns, the jobs and steps of
   `release-manual.yml`, and this README.
   `readme.test.mjs` fails unless every option and part in `template.yml` has
