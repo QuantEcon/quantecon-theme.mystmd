@@ -713,7 +713,7 @@ stack.
 | Token | What it colours | Light | Dark |
 | ----- | --------------- | ----- | ---- |
 | `--qm-bg` | the page, cards, a diagram's nodes | `#fbfcfd` | `#0e141a` |
-| `--qm-surface` | tip, see-also and titled callouts, table headers, keys, the diagram frame, card headers and footers | `#f1f4f7` | `#151d25` |
+| `--qm-surface` | tip, see-also and titled callouts, table headers, keys, the diagram frame, card headers and footers, a contents group's title row under the pointer | `#f1f4f7` | `#151d25` |
 | `--qm-surface-2` | a diagram's bands and quiet nodes | `#e5eaef` | `#1d2731` |
 | `--qm-fg` | text, headings, callout titles, a diagram's labels | `#16202a` | `#e3e9ef` |
 | `--qm-muted` | the lede, the page date, the outline, captions, table headers, quotes, line numbers, a card's text, the rail's and the outline's scrollbar under the pointer | `#55616f` | `#9ba8b5` |
@@ -765,8 +765,9 @@ The faces, type steps and measures are the same in both modes:
   edit link and a card. A diagram keeps its SVG's own name (an `aria-label`,
   an `aria-labelledby` or a `<title>`), or takes the figure's `:alt:`.
 - **Without scripts**, diagrams are still drawn in the page's colours, the
-  page date and the "In development" chip are in the page, and below 900px the
-  contents follow the text.
+  page date and the "In development" chip are in the page, the contents'
+  groups still open and close from their titles, and below 900px the contents
+  follow the text.
 
 ## Fonts
 

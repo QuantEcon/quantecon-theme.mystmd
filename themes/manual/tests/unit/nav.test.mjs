@@ -4,7 +4,7 @@
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildNav, isLink, locate, openGroups } from '../../app/nav.ts';
+import { buildNav, groupOf, isLink, locate, openGroups } from '../../app/nav.ts';
 
 // The fixture manual's manifest (tests/fixture/myst.yml.in), as mystmd 1.15
 // writes it, trimmed to the fields the module reads.
@@ -274,7 +274,22 @@ test('contents_open matches titles after trimming and ignoring case, and takes a
   assert.deepEqual(open(['Ref']), []);
 });
 
-test('a toc url entry does not count as the current page', () => {
+test('groupOf finds the group holding a page, by its slug', () => {
+  const nav = buildNav(project, 'Welcome');
+  const titleOf = (slug) => nav.groups[groupOf(nav, slug)]?.title;
+  // The index leads, in the group without a title.
+  assert.equal(groupOf(nav, 'index'), 0);
+  assert.equal(titleOf('how-it-works'), 'Start here');
+  assert.equal(titleOf('reviewing-on-github'), 'Reviewing a lecture');
+  assert.equal(titleOf('diagrams'), 'Elements');
+  // No page, or none with that slug: no group.
+  assert.equal(groupOf(nav, undefined), -1);
+  assert.equal(groupOf(nav, 'no-such-page'), -1);
+  // A slug is matched whole: "review" is no page's slug.
+  assert.equal(groupOf(nav, 'review'), -1);
+});
+
+test('a group of only toc url entries holds no page, and is open only if listed', () => {
   const nav = buildNav(
     {
       index: 'index',
@@ -287,9 +302,15 @@ test('a toc url entry does not count as the current page', () => {
     },
     'Home',
   );
+  assert.equal(groupOf(nav, 'page'), 2);
   assert.deepEqual(titled(nav, openGroups(nav, 'page', ['nothing'])), [
     [undefined, true],
     ['Out', false],
+    ['In', true],
+  ]);
+  assert.deepEqual(titled(nav, openGroups(nav, 'page', ['out'])), [
+    [undefined, true],
+    ['Out', true],
     ['In', true],
   ]);
 });

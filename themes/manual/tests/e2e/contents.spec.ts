@@ -8,11 +8,17 @@ import { CONTENTS, CONTENTS_SITE, SITE } from './sites';
  * `contents_open` to two groups (CONTENTS_OPEN), so only they, and the
  * current page's group, start open; SITE sets none, so every group does. A
  * reader's choices are kept in the tab's session storage, for each site.
+ * Both sites run under `myst start`, so the router moves the reader between
+ * pages: the rail stays mounted between two pages of the page route, and is
+ * mounted anew between the index page's route and that one.
  */
 
 const rail = (page: Page) => page.getByRole('navigation', { name: 'Manual contents', includeHidden: true });
 /** A group's title row, by the group's title as the toc writes it. */
 const summary = (page: Page, group: string) => rail(page).locator('summary', { hasText: group });
+/** The pager's link to the next page. */
+const next = (page: Page) =>
+  page.getByRole('navigation', { name: 'Previous and next pages' }).getByRole('link', { name: /^Next/ });
 /** A group's list of entries, named by its title. */
 const list = (page: Page, group: string) =>
   rail(page).getByRole('list', { name: group, exact: true, includeHidden: true });
@@ -88,8 +94,6 @@ test("the reader's choices hold as they move between pages", async ({ page }) =>
   await expectOpen(page, ['Start here', 'Getting started']);
 
   // To a page in a closed group: it opens, and the reader's choices hold.
-  // Each move may be the router's or a new page load; either way the page
-  // is hydrated before the next click.
   await list(page, 'Getting started').getByRole('link', { name: 'Access and set-up' }).click();
   await expect(page).toHaveURL(/\/getting-started\/?$/);
   await hydrated(page);
@@ -109,6 +113,39 @@ test("the reader's choices hold as they move between pages", async ({ page }) =>
   await page.reload();
   await hydrated(page);
   await expectOpen(page, ['Start here', 'Getting started', 'Elements']);
+  expect(errors).toEqual([]);
+});
+
+test("moving on within a group the reader closed opens it again", async ({ page }) => {
+  const errors = watchErrors(page);
+  await open(page, '/callouts/');
+  await summary(page, 'Elements').click();
+  await expect(list(page, 'Elements')).toBeHidden();
+  // The router moves the reader within the page route: the same rail, now
+  // at a page of the closed group.
+  await next(page).click();
+  await expect(page).toHaveURL(/\/steps\/?$/);
+  await expect(list(page, 'Elements')).toBeVisible();
+  await expect(rail(page).locator('[aria-current="page"]')).toHaveText('Step lists');
+  expect(errors).toEqual([]);
+});
+
+test('from the index, the pager leads into groups that open', async ({ page }) => {
+  const errors = watchErrors(page);
+  await open(page, '/');
+  // The reader closes Start here, which the site opens, and the index's next
+  // page is in. A new rail, for the page route, opens it as the current
+  // page's group.
+  await summary(page, 'Start here').click();
+  await expect(list(page, 'Start here')).toBeHidden();
+  await next(page).click();
+  await expect(page).toHaveURL(/\/how-it-works\/?$/);
+  await expect(list(page, 'Start here')).toBeVisible();
+  // On, within the page route, into Getting started, which the site does
+  // not list; Start here stays open.
+  await next(page).click();
+  await expect(page).toHaveURL(/\/getting-started\/?$/);
+  await expectOpen(page, ['Start here', 'Getting started', 'Reference']);
   expect(errors).toEqual([]);
 });
 

@@ -1,4 +1,4 @@
-import { useEffect, useState, type MouseEvent, type SyntheticEvent } from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type SyntheticEvent } from 'react';
 import { useBaseurl, useLinkProvider, useSiteManifest } from '@myst-theme/providers';
 import { groupOf, isLink, openGroups, type ManualNav, type NavLink } from '~/nav';
 import type { ManualOptions } from '~/types';
@@ -48,9 +48,12 @@ function Chevron() {
  * The groups the reader has opened or closed, kept in the tab's session
  * storage under one key for each site (its base URL), so that their choices
  * hold as they move between pages, whether the router moves them or the
- * browser loads the page anew. Only a toggle in the browser writes it, and
- * it is read only after the page has hydrated, so a page's first render in
- * the browser matches the server's. Storage that cannot be read or written,
+ * browser loads the page anew. A click on a group's title row writes it, and
+ * so does the rail when it opens the current page's group. The first rail in
+ * a page load reads it only once it has hydrated, so its first render
+ * matches the server's; a rail mounted after that (the router mounts a new
+ * one when it moves to or from the index page, which has a route of its
+ * own) starts from it (`hydrated`). Storage that cannot be read or written,
  * as in some private windows, holds nothing.
  */
 const storeKey = (baseurl: string | undefined) => `qm-contents-open:${baseurl ?? ''}`;
@@ -76,6 +79,17 @@ function writeChoice(baseurl: string | undefined, key: string, open: boolean) {
 
 const groupKey = (i: number, title: string) => `${i}:${title.trim().toLowerCase()}`;
 
+/** Whether a rail has hydrated in this page load (see the storage above). */
+let hydrated = false;
+
+/** `start`, with the reader's stored choices over it, and the current page's group open. */
+function withChoices(nav: ManualNav, start: boolean[], choices: Record<string, boolean>, current: number) {
+  return nav.groups.map((group, i) => {
+    const chosen = group.title ? choices[groupKey(i, group.title)] : undefined;
+    return i === current || (typeof chosen === 'boolean' ? chosen : start[i]);
+  });
+}
+
 /**
  * The contents rail: every page of the manual in toc order, under its toc
  * group's title, with the current page marked (`aria-current="page"`), and
@@ -90,7 +104,8 @@ const groupKey = (i: number, title: string) => `${i}:${title.trim().toLowerCase(
  * the current page's. The server renders that, so it holds without
  * scripts, where the browser opens and closes the groups itself. In the
  * browser, the reader's own choices hold as they move between pages
- * (`readChoices`), and moving to a page in a closed group opens it.
+ * (`readChoices`), and moving to a page in a closed group opens it and keeps
+ * it open.
  */
 export function ContentsRail({
   nav,
@@ -110,35 +125,52 @@ export function ContentsRail({
 
   const baseurl = useBaseurl();
 
-  // As the server renders it: the site's choice and the current page's group.
-  const [open, setOpen] = useState<boolean[]>(() => openGroups(nav, slug, option));
+  // The first rail of a page load starts as the server renders it: the
+  // site's choice and the current page's group. A later one starts from the
+  // reader's choices too.
+  const [open, setOpen] = useState<boolean[]>(() => {
+    const start = openGroups(nav, slug, option);
+    return hydrated ? withChoices(nav, start, readChoices(baseurl), groupOf(nav, slug)) : start;
+  });
+  const details = useRef<(HTMLDetailsElement | null)[]>([]);
 
-  // Once hydrated, the reader's own choices, kept from earlier pages.
+  // Once the first rail has hydrated: a group the reader opened or closed
+  // before then, which the browser changed and React did not, is their
+  // choice and is kept; then the choices kept from earlier pages.
   useEffect(() => {
-    const choices = readChoices(baseurl);
-    setOpen((prev) => {
-      const next = nav.groups.map((group, i) => {
-        const chosen = group.title ? choices[groupKey(i, group.title)] : undefined;
-        return typeof chosen === 'boolean' ? chosen : prev[i];
-      });
-      return next.some((isOpen, i) => isOpen !== prev[i]) ? next : prev;
+    const first = !hydrated;
+    hydrated = true;
+    if (!first) return;
+    const next = withChoices(nav, open, readChoices(baseurl), groupOf(nav, slug));
+    nav.groups.forEach((group, i) => {
+      const element = details.current[i];
+      if (group.title && element && element.open !== open[i]) {
+        writeChoice(baseurl, groupKey(i, group.title), element.open);
+        next[i] = element.open;
+      }
     });
-    // Read once, when the rail first appears; the effect below then opens
-    // the current page's group, whatever the reader chose for it.
+    if (next.some((isOpen, i) => isOpen !== open[i])) setOpen(next);
+    // Once, when the rail first appears: `open` is then the state it
+    // rendered. The effect below then opens the current page's group, as
+    // always.
   }, []);
 
-  // A page in a closed group opens it; a group the reader opened stays open.
+  // Moving to a page in a closed group opens it, and keeps it open for the
+  // pages that follow; a group the reader opened stays open.
   useEffect(() => {
     const current = groupOf(nav, slug);
-    setOpen((prev) => (current < 0 || prev[current] ? prev : prev.map((isOpen, i) => isOpen || i === current)));
-  }, [nav, slug]);
+    const title = nav.groups[current]?.title;
+    if (current < 0 || !title) return;
+    writeChoice(baseurl, groupKey(current, title), true);
+    setOpen((prev) => (prev[current] ? prev : prev.map((isOpen, i) => isOpen || i === current)));
+  }, [nav, slug, baseurl]);
 
   // A click on a title row, or Enter or Space on it, is the reader's choice:
   // the browser is about to open or close the group, so it is kept as the
   // opposite of what the group is now.
   const onChoose = (title: string, i: number) => (event: MouseEvent<HTMLElement>) => {
-    const details = event.currentTarget.parentElement as HTMLDetailsElement | null;
-    if (details) writeChoice(baseurl, groupKey(i, title), !details.open);
+    const group = event.currentTarget.parentElement as HTMLDetailsElement | null;
+    if (group) writeChoice(baseurl, groupKey(i, title), !group.open);
   };
 
   // The browser has opened or closed the group, for the reader or because
@@ -187,6 +219,9 @@ export function ContentsRail({
           <details
             className="qm-nav-section qm-nav-group"
             key={titleId}
+            ref={(element) => {
+              details.current[i] = element;
+            }}
             open={open[i] ?? true}
             onToggle={onToggle(i)}
           >

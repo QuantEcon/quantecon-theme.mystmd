@@ -22,8 +22,9 @@
  *   NOINDEX_STATIC_SITE  the same, built by `myst build --html` and served as
  *                        a static host serves it
  *   CONTENTS_SITE        the fixture with the `contents_open` groups
- *                        CONTENTS_OPEN, built by `myst build --html` and
- *                        served as a static host serves it
+ *                        CONTENTS_OPEN, served by `myst start`, where the
+ *                        router moves the reader between pages (a static
+ *                        build's moves are new page loads)
  *
  * SITE, DARK_SITE and MISSPELT_SITE set no `noindex`. Only CONTENTS_SITE sets
  * `contents_open`, so every other site's groups all start open.

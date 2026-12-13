@@ -40,8 +40,8 @@ import {
  * page-date tests; a static build for a base URL, served under it, for the
  * link checks, and with a `noindex` prefix that starts with the base URL;
  * the fixture with folder URLs and `noindex` prefixes, under `myst start`
- * and as a static build, for the noindex tests; and a static build with
- * `contents_open`, for the contents rail's groups.
+ * and as a static build, for the noindex tests; and the fixture with
+ * `contents_open` under `myst start`, for the contents rail's groups.
  */
 const timeout = 300 * 1000;
 
@@ -98,7 +98,7 @@ export default defineConfig({
       timeout,
     },
     {
-      command: `PORT=${CONTENTS_PORT} CONTENTS_OPEN='${CONTENTS_OPEN}' STATIC=1 bash tests/serve.sh`,
+      command: `PORT=${CONTENTS_PORT} CONTENTS_OPEN='${CONTENTS_OPEN}' bash tests/serve.sh`,
       url: `${CONTENTS_SITE}/`,
       reuseExistingServer: !process.env.CI,
       timeout,
