@@ -7,7 +7,9 @@
  *     there;
  *   - whether a list item opens with bold text, which a step list sets on a
  *     line of its own as the step's title;
- *   - which of a table's rows are its header, which go in a <thead>.
+ *   - which of a table's rows are its header, which go in a <thead>;
+ *   - whether a table cell holds text, whose column keeps a minimum width
+ *     on a phone, or a short value, whose column keeps its own.
  *
  * Plain TypeScript with no imports, so tests/unit runs it under `node --test`.
  */
@@ -54,4 +56,36 @@ export function tableSections(table: BlockNode): { head: BlockNode[]; body: Bloc
 function isHeaderRow(row: BlockNode): boolean {
   const cells = row.children ?? [];
   return row.type === 'tableRow' && cells.length > 0 && cells.every((cell) => cell.header === true);
+}
+
+/**
+ * True when a table cell holds text rather than a short value: more than
+ * ten letters outside its inline code, keys and maths. On a phone a text
+ * cell's column keeps a minimum width (styles/blocks.css), and a column of
+ * numbers, dates, keys, code or a word or two keeps its own: digits and
+ * punctuation are not letters, and ten letters make a word or two, which
+ * the minimum would leave mostly empty. A Chinese, Japanese or Korean
+ * character counts as two, as it is about twice as wide as a Latin letter.
+ */
+export function holdsText(cell: BlockNode): boolean {
+  return letters(cell) > 10;
+}
+
+// By Script_Extensions, so the long-vowel mark ー, which hiragana and
+// katakana share, counts as wide.
+const WIDE = /[\p{scx=Han}\p{scx=Hiragana}\p{scx=Katakana}\p{scx=Hangul}]/u;
+
+/**
+ * The letters in a node's text, a wide character counting as two. Inline
+ * code and maths carry their text in `value`, not in text nodes, so they
+ * count for nothing; a key's text is in a text node, so it is skipped.
+ */
+function letters(node: BlockNode): number {
+  if (node.type === 'keyboard') return 0;
+  if (node.type === 'text' && typeof node.value === 'string') {
+    let n = 0;
+    for (const letter of node.value.match(/\p{L}/gu) ?? []) n += WIDE.test(letter) ? 2 : 1;
+    return n;
+  }
+  return (node.children ?? []).reduce((sum, child) => sum + letters(child), 0);
 }

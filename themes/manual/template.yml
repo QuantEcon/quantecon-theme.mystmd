@@ -27,7 +27,8 @@ options:
     description: >
       The colour scheme a reader sees until they choose one with the toggle:
       `light` (the default), `dark`, or `system` to follow the reader's
-      operating system. Any other value is `light`.
+      operating system, where the toggle also offers Auto. Any other value
+      is `light`.
   - id: favicon
     type: file
     description: Favicon file, relative to myst.yml.
@@ -53,6 +54,16 @@ options:
       an "In development" chip too. One path may be given without a list. A page's URL is under its
       folder only when the site sets `folders: true`, as `myst init` does
       for a Jupyter Book.
+  - id: contents_open
+    type: string
+    multiple: true
+    description: >
+      The groups of the contents that start open: a list of toc group titles,
+      such as `Style Guide`, matched as written, ignoring case. Every other
+      group starts closed, with its number of entries beside its title, and
+      the group holding the page being read is always open. Without the
+      option every group starts open. Either way a reader opens and closes
+      each group from its title. One title may be given without a list.
   - id: site_url
     type: string
     description: >

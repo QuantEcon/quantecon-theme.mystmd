@@ -1,7 +1,8 @@
 /**
  * The tokens the procedure and reference blocks are drawn with
  * (styles/blocks.css): each block's text, the background it sits on, and
- * its border or line, where it has one.
+ * its border or line, where it has one; and the syntax colours of code
+ * (CODE_TOKENS, at the end).
  *
  * tests/unit/contrast.test.mjs checks every text colour against its
  * background, both mixed with the block's tint where it has one;
@@ -65,3 +66,59 @@ export const BLOCK_COLOURS = {
   /** A thematic break. */
   break: { background: 'bg', border: 'rule' },
 } satisfies Record<string, BlockColours>;
+
+export type CodeToken = {
+  /** What the token is drawn in. */
+  text: string;
+  /**
+   * The weight of the kind's span, and of every token inside it: set where
+   * the shared code palette sets the kind bold, and for built-ins, so that
+   * keyword green stands apart from amber numbers by weight too.
+   */
+  weight?: 500;
+  /** The style of the kind's span, and of every token inside it: comments are italic. */
+  style?: 'italic';
+};
+
+/**
+ * The syntax colours (styles/blocks.css): each kind of token the
+ * highlighter marks, by its class without `hljs-`, that the shared code
+ * palette (packages/common/styles/code-palette.css) colours, with the token
+ * it is drawn in. Any other kind is drawn as the code is, in `code.text`.
+ * Every token's span carries the classes of the kinds around it before its
+ * own, so it takes the colour of the last of its classes listed here, and
+ * the weight and style of any of them that sets one.
+ *
+ * tests/unit/code-tokens.test.mjs checks styles/blocks.css against this
+ * map, the order of its rules included; tests/unit/contrast.test.mjs checks
+ * every colour here on the code background and under an emphasised line's
+ * tint; tests/e2e/blocks.spec.ts checks the fixture's tokens against the
+ * same map, in both colour modes.
+ */
+export const CODE_TOKENS = {
+  comment: { text: 'muted', style: 'italic' },
+  quote: { text: 'muted', style: 'italic' },
+  /** Decorators, the `>>>` prompt, a shebang. */
+  meta: { text: 'muted', weight: 500 },
+  tag: { text: 'accent-strong', weight: 500 },
+  name: { text: 'accent-strong', weight: 500 },
+  section: { text: 'accent-strong', weight: 500 },
+  string: { text: 'code-string' },
+  attr: { text: 'code-string' },
+  attribute: { text: 'code-string' },
+  regexp: { text: 'code-string' },
+  /** An interpolation inside a string, as an f-string's `{x}`. */
+  subst: { text: 'fg' },
+  keyword: { text: 'code-keyword', weight: 500 },
+  literal: { text: 'code-keyword', weight: 500 },
+  built_in: { text: 'code-keyword', weight: 500 },
+  addition: { text: 'code-keyword' },
+  number: { text: 'caution' },
+  symbol: { text: 'caution' },
+  type: { text: 'caution' },
+  variable: { text: 'caution' },
+  'template-variable': { text: 'caution' },
+  deletion: { text: 'caution' },
+  /** A function's or a class's name where it is defined. */
+  title: { text: 'accent-strong' },
+} satisfies Record<string, CodeToken>;

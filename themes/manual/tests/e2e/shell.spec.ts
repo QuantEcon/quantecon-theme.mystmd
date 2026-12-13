@@ -1,4 +1,4 @@
-import { test, expect, type Page, type Request } from '@playwright/test';
+import { test, expect, type Locator, type Page, type Request } from '@playwright/test';
 import { hydrated, watchErrors } from './hydrated';
 import { CONTENTS, DARK_SITE, ORDER, PAGES, SITE } from './sites';
 
@@ -14,6 +14,35 @@ const WIDTHS = [390, 768, 1280];
 const DRAWER_BELOW = 900;
 /** From this width the outline is shown. */
 const OUTLINE_FROM = 1200;
+/**
+ * Below this width the header's mark is smaller, and the footer's credit
+ * goes under its text rather than at its right.
+ */
+const SMALL_BELOW = 600;
+
+/**
+ * The four colours of QuantEcon's mark, left to right: red, yellow, green
+ * and blue, as QuantEcon/website's logo has them (app/logo.ts).
+ */
+const BRAND = ['rgb(210, 86, 100)', 'rgb(255, 200, 54)', 'rgb(109, 174, 92)', 'rgb(22, 101, 173)'];
+/** --qm-muted and --qm-fg in each mode (styles/tokens.css). */
+const MUTED = { light: 'rgb(85, 97, 111)', dark: 'rgb(155, 168, 181)' };
+const FG = { light: 'rgb(22, 32, 42)', dark: 'rgb(227, 233, 239)' };
+
+/** The fills a mark's sixteen bars are drawn in, each once, left to right. */
+async function barFills(svg: Locator) {
+  const bars = svg.locator('rect');
+  await expect(bars).toHaveCount(16);
+  return bars.evaluateAll((rs) => [...new Set(rs.map((r) => getComputedStyle(r).fill))]);
+}
+
+/** The fills of a logo's wordmark, each once. */
+const wordmarkFills = (svg: Locator) =>
+  svg.locator('path').evaluateAll((ps) => [...new Set(ps.map((p) => getComputedStyle(p).fill))]);
+
+/** The footer's credit, "A theme by" and QuantEcon's logo: a link to quantecon.org, by its accessible name. */
+const credit = (page: Page) =>
+  page.getByRole('contentinfo').getByRole('link', { name: 'A theme by QuantEcon (opens in a new tab)', exact: true });
 
 /**
  * Opens a page and waits for React to hydrate it (tests/e2e/hydrated.ts), so
@@ -93,6 +122,16 @@ for (const width of WIDTHS) {
       const org = brand.locator('.qm-brand__org');
       if (width < 480) expect((await org.boundingBox())!.width).toBeLessThanOrEqual(1);
       else await expect(org).toBeVisible();
+      // QuantEcon's mark before the words, in the brand's four colours, and
+      // hidden from assistive technology, as the words name QuantEcon. It is
+      // as tall as the placeholder it replaced, and smaller on a phone.
+      const mark = brand.locator('svg.qm-brand__mark');
+      await expect(mark).toBeVisible();
+      await expect(mark).toHaveAttribute('aria-hidden', 'true');
+      expect(await barFills(mark)).toEqual(BRAND);
+      const markBox = (await mark.boundingBox())!;
+      expect(markBox.height).toBe(width < SMALL_BELOW ? 16 : 26);
+      expect(markBox.x + markBox.width).toBeLessThan((await brand.locator('.qm-brand__text').boundingBox())!.x);
       await expect(header.getByRole('button', { name: 'Search' })).toBeVisible();
       await expect(header.getByRole('button', { name: 'Colour theme: Light' })).toBeVisible();
       if (drawer) await expect(menuButton(page)).toBeVisible();
@@ -277,6 +316,14 @@ for (const width of WIDTHS) {
         expect(end.y + end.height).toBeLessThanOrEqual(320);
       });
 
+      test("the rail and the outline keep their scrollbar's space", async ({ page }) => {
+        // So their text does not move when the scrollbar, drawn only while
+        // the pointer is over the panel or focus is in it, appears.
+        await open(page, '/reviewing-on-github/');
+        await expect(rail(page)).toHaveCSS('scrollbar-gutter', 'stable');
+        await expect(outline(page)).toHaveCSS('scrollbar-gutter', 'stable');
+      });
+
       test('a page without two h2s has no outline', async ({ page }) => {
         // A missing page has no h2s; its shell has the rail beside it.
         const response = await page.goto('/no-such-page/');
@@ -347,6 +394,54 @@ for (const width of WIDTHS) {
       expect(pathOf(await footer.getByRole('link', { name: /What.s changed/ }).getAttribute('href'))).toBe('/changes/');
       await expect(footer.getByRole('link', { name: '@mmcky' })).toHaveAttribute('href', 'https://github.com/mmcky');
     });
+
+    test("the footer's credit, A theme by and QuantEcon's logo, links to quantecon.org in a new tab", async ({
+      page,
+    }) => {
+      await open(page, '/review-round/');
+      const link = credit(page);
+      await expect(link).toHaveAttribute('href', 'https://quantecon.org');
+      await expect(link).toHaveAttribute('target', '_blank');
+      await expect(link).toHaveAttribute('rel', 'noreferrer');
+      // "A theme by" and the whole logo, 22px tall: the mark's bars in the
+      // brand's colours, the words and the wordmark in the footer's muted
+      // text colour, darker under the pointer. The rest of the name is not
+      // shown. The link is a pointer target of 24px or more (WCAG 2.5.8).
+      const words = link.locator('.qm-footer__credit-words');
+      await expect(words).toHaveText('A theme by');
+      await expect(words).toHaveCSS('color', MUTED.light);
+      const svg = link.locator('svg');
+      await expect(svg).toBeVisible();
+      await expect(svg).toHaveAttribute('aria-hidden', 'true');
+      expect((await svg.boundingBox())!.height).toBe(22);
+      expect(await barFills(svg)).toEqual(BRAND);
+      expect(await wordmarkFills(svg)).toEqual([MUTED.light]);
+      expect((await link.locator('.qm-visually-hidden').boundingBox())!.width).toBeLessThanOrEqual(1);
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(24);
+      await link.hover();
+      await expect.poll(() => wordmarkFills(svg)).toEqual([FG.light]);
+      await expect(words).toHaveCSS('color', FG.light);
+      // The manual's own text leads, on the left. The credit is at the
+      // right, its words' top edge level with the text's first line (the
+      // same font and line height, so the same baseline); on a phone it is
+      // under the text, at its left edge.
+      const inner = page.locator('.qm-footer__inner');
+      const padding = await inner.evaluate((el) => parseFloat(getComputedStyle(el).paddingRight));
+      const [box, text, w, frame] = [
+        (await link.boundingBox())!,
+        (await page.locator('.qm-footer__text').boundingBox())!,
+        (await words.boundingBox())!,
+        (await inner.boundingBox())!,
+      ];
+      if (width < SMALL_BELOW) {
+        expect(box.y).toBeGreaterThanOrEqual(text.y + text.height);
+        expect(box.x).toBeCloseTo(text.x, 0);
+      } else {
+        expect(box.x).toBeGreaterThanOrEqual(text.x + text.width);
+        expect(box.x + box.width).toBeCloseTo(frame.x + frame.width - padding, 0);
+        expect(w.y).toBeCloseTo(text.y, 0);
+      }
+    });
   });
 }
 
@@ -408,6 +503,44 @@ test.describe('the page header and headings', () => {
     }
   });
 });
+
+test("in dark mode the mark and the credit's logo keep the brand's colours, and the wordmark is the dark muted grey", async ({
+  page,
+}) => {
+  await open(page, `${DARK_SITE}/review-round/`);
+  expect(await barFills(page.getByRole('banner').locator('svg.qm-brand__mark'))).toEqual(BRAND);
+  const svg = credit(page).locator('svg');
+  expect(await barFills(svg)).toEqual(BRAND);
+  expect(await wordmarkFills(svg)).toEqual([MUTED.dark]);
+  await credit(page).hover();
+  await expect.poll(() => wordmarkFills(svg)).toEqual([FG.dark]);
+});
+
+// The narrowest phone, and the width from which the mark is full size and
+// "QuantEcon" and the buttons' words are all shown.
+for (const width of [360, 600]) {
+  test.describe(`at ${width}px`, () => {
+    test.use({ viewport: { width, height: 800 } });
+
+    test("the header has room for QuantEcon's mark and the manual's whole name", async ({ page }) => {
+      await open(page, '/review-round/');
+      await page.evaluate(() => document.fonts.ready);
+      const brand = page.getByRole('banner').getByRole('link', { name: /Translation Manual/ });
+      await expect(brand.locator('svg.qm-brand__mark')).toBeVisible();
+      const name = brand.locator('.qm-brand__name');
+      const [needs, has] = await name.evaluate((el) => [el.scrollWidth, el.clientWidth]);
+      const row = await page
+        .locator('.qm-header__inner > *, .qm-brand > *')
+        .evaluateAll((els) => els.map((el) => `${el.classList[0]} ${el.getBoundingClientRect().width.toFixed(1)}`));
+      expect(needs, `the name needs ${needs}px and has ${has}px; the header: ${row.join(', ')}`).toBeLessThanOrEqual(
+        has,
+      );
+      const search = (await page.getByRole('banner').getByRole('button', { name: 'Search' }).boundingBox())!;
+      const box = (await name.boundingBox())!;
+      expect(box.x + box.width).toBeLessThanOrEqual(search.x);
+    });
+  });
+}
 
 test.describe('at 390px', () => {
   test.use({ viewport: { width: 390, height: 900 } });

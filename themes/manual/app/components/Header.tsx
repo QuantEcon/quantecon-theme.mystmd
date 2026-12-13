@@ -3,6 +3,7 @@ import { getProject } from '@myst-theme/common';
 import { useLinkProvider, useSiteManifest } from '@myst-theme/providers';
 import { Search } from '@quantecon/theme-common/components/Search';
 import { brandOf } from '~/title';
+import { QuantEconMark } from './QuantEconLogo';
 import { StatusChip } from './StatusChip';
 import { ThemeToggle } from './ThemeToggle';
 
@@ -17,21 +18,11 @@ export const HEADER_HEIGHT = 56;
 /** The id of the contents rail, which the menu button controls. */
 export const CONTENTS_ID = 'qm-contents';
 
-/** The brand's mark: two overlapping rounded squares, in the accent. */
-function Mark() {
-  return (
-    <svg className="qm-brand__mark" viewBox="0 0 26 26" aria-hidden="true" focusable="false">
-      <rect x="2" y="2" width="14" height="14" rx="3.5" fill="none" stroke="currentColor" strokeWidth="2.2" />
-      <rect x="10" y="10" width="14" height="14" rx="3.5" fill="currentColor" />
-    </svg>
-  );
-}
-
 /**
  * The header: the menu button (shown when the contents rail is a drawer),
- * the brand linking to the index, the "In development" chip when the
- * site's `noindex` option covers every page, then search and the colour
- * toggle.
+ * the brand linking to the index (QuantEcon's mark, "QuantEcon" and the
+ * manual's name), the "In development" chip when the site's `noindex`
+ * option covers every page, then search and the colour toggle.
  */
 export function Header({
   menuOpen,
@@ -69,14 +60,13 @@ export function Header({
         </button>
         {/* A router link: the router adds the base URL. */}
         <Link to="/" className="qm-brand">
-          <Mark />
+          <QuantEconMark className="qm-brand__mark" />
           <span className="qm-brand__text">
             {org && <span className="qm-brand__org">{org}</span>}{' '}
             <span className="qm-brand__name">{name}</span>
           </span>
         </Link>
         <StatusChip place="header" />
-        <span className="qm-header__spacer" />
         <div className="qm-search">
           <Search />
         </div>

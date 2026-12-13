@@ -4,6 +4,9 @@ import {
   BASE_PATH,
   BASE_PORT,
   BASE_SITE,
+  CONTENTS_OPEN,
+  CONTENTS_PORT,
+  CONTENTS_SITE,
   DARK_PORT,
   DARK_SITE,
   MISSPELT_PORT,
@@ -28,7 +31,7 @@ import {
  * served through tests/serve.sh, with the theme under test chosen by
  * THEME_TEMPLATE. Assertions only, no pixel snapshots.
  *
- * Seven servers (tests/e2e/sites.ts): the fixture under `myst start`;
+ * Eight servers (tests/e2e/sites.ts): the fixture under `myst start`;
  * three static builds of it whose site default is dark, `system` and a
  * misspelt value, for the colour-scheme tests, the dark one also for the
  * request checks on what a static host serves, the `system` one also with
@@ -36,8 +39,9 @@ import {
  * one also with no project date and a dated page with no lede, for the
  * page-date tests; a static build for a base URL, served under it, for the
  * link checks, and with a `noindex` prefix that starts with the base URL;
- * and the fixture with folder URLs and `noindex` prefixes, under `myst
- * start` and as a static build, for the noindex tests.
+ * the fixture with folder URLs and `noindex` prefixes, under `myst start`
+ * and as a static build, for the noindex tests; and the fixture with
+ * `contents_open` under `myst start`, for the contents rail's groups.
  */
 const timeout = 300 * 1000;
 
@@ -47,7 +51,9 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   workers: 1,
-  reporter: [['list'], ['html', { open: 'never' }]],
+  // In CI the `github` reporter also turns each failing test into an
+  // annotation on the check run, which names the test and its error.
+  reporter: [['list'], ['html', { open: 'never' }], ...(process.env.CI ? [['github'] as const] : [])],
   use: { baseURL: SITE, trace: 'on-first-retry' },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 900 } } }],
   webServer: [
@@ -86,6 +92,12 @@ export default defineConfig({
     {
       command: `PORT=${NOINDEX_STATIC_PORT} FOLDERS=1 NOINDEX='${NOINDEX}' STATIC=1 bash tests/serve.sh`,
       url: `${NOINDEX_STATIC_SITE}/`,
+      reuseExistingServer: !process.env.CI,
+      timeout,
+    },
+    {
+      command: `PORT=${CONTENTS_PORT} CONTENTS_OPEN='${CONTENTS_OPEN}' bash tests/serve.sh`,
+      url: `${CONTENTS_SITE}/`,
       reuseExistingServer: !process.env.CI,
       timeout,
     },
