@@ -274,7 +274,11 @@ for (const width of WIDTHS) {
         const at = [box.x + box.width / 2, box.y + box.height / 2];
         const scrolled = () => page.evaluate(() => window.scrollY);
         const place = await scrolled();
-        await menuButton(page).click();
+        // A reader's click. Playwright's click() first scrolls its target into
+        // view, and the header sits inside the page's scroll padding, so that
+        // scroll would take the page to its top before the drawer opened.
+        const button = (await menuButton(page).boundingBox())!;
+        await page.mouse.click(button.x + button.width / 2, button.y + button.height / 2);
         await expect(rail(page)).toBeVisible();
         await expect
           .poll(() => page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('#qm-contents'), at))
@@ -369,6 +373,26 @@ test.describe('the page bar at 1280px', () => {
     await expect(page.locator('main article.qm-doc--home')).toHaveCount(1);
     await expect(bar(page)).toHaveCount(0);
     expect(errors).toEqual([]);
+  });
+
+  test('with a larger default font the header is taller, and the bar waits for the title to pass under all of it', async ({
+    page,
+  }) => {
+    await open(page, GROUPED.path);
+    // A reader whose browser's default font is 20px: --qm-header-h, 3.5rem,
+    // is then 70px, not 56.
+    await page.addStyleTag({ content: 'html { font-size: 125% !important; }' });
+    const banner = page.getByRole('banner');
+    await expect.poll(() => banner.evaluate((h) => h.getBoundingClientRect().bottom)).toBeGreaterThan(HEADER + NEAR);
+    const foot = await banner.evaluate((h) => h.getBoundingClientRect().bottom);
+    const titleFoot = () => title(page).evaluate((h) => h.getBoundingClientRect().bottom + window.scrollY);
+    // The title's foot just below the header's foot: in view, so no bar.
+    await page.evaluate((y) => window.scrollTo(0, y), Math.round((await titleFoot()) - foot - NEAR));
+    await expectHidden(page);
+    // Its foot under the header, though lower than 56px: the bar shows.
+    await page.evaluate((y) => window.scrollTo(0, y), Math.round((await titleFoot()) - foot + 4));
+    expect(await title(page).evaluate((h) => h.getBoundingClientRect().bottom)).toBeGreaterThan(HEADER);
+    await expectShown(page);
   });
 
   test('under reduced motion it shows and hides at once; otherwise it fades, briefly', async ({ page }) => {
