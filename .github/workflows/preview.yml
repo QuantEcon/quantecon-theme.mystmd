@@ -349,6 +349,17 @@ jobs:
           # choice the operations manual's owner made on 2026-12-13, for when
           # the manual moves to this theme.
           yq -i '.site.options.contents_open = ["Style Guide"]' myst.yml
+          # QuantEcon's logo at the foot of the contents, linking to
+          # quantecon.org: its owner's choice on 2026-12-13, for when it
+          # moves to this theme. The files are the test manual's copies of
+          # QuantEcon/website's, put beside myst.yml, which names them.
+          mkdir -p theme-preview-logos
+          cp "$GITHUB_WORKSPACE/themes/manual/tests/fixture/logos/qe-menubar-logo.svg" \
+            "$GITHUB_WORKSPACE/themes/manual/tests/fixture/logos/qe-logo-large.png" theme-preview-logos/
+          yq -i '.site.options.logo = "theme-preview-logos/qe-menubar-logo.svg"' myst.yml
+          yq -i '.site.options.logo_dark = "theme-preview-logos/qe-logo-large.png"' myst.yml
+          yq -i '.site.options.logo_alt = "QuantEcon"' myst.yml
+          yq -i '.site.options.logo_url = "https://quantecon.org"' myst.yml
       - name: Build manual site
         id: manual-build
         if: github.event.action != 'closed' && steps.manual-config.outcome == 'success'

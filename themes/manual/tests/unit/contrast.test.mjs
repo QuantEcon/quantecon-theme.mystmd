@@ -163,6 +163,9 @@ const NON_TEXT = [
   ['accent', 'surface', 'the focus ring and diagram flow lines on a surface'],
   ['accent', 'surface-2', 'diagram flow lines over a band'],
   ['muted', 'bg', "the rail's and the outline's scrollbar thumb on the page (styles/shell.css)"],
+  // Hidden from assistive technology, as the header link's text names the
+  // manual, but held to a mark's 3:1 so that it reads.
+  ['accent', 'bg', "the header's manual icon on the header (styles/shell.css)"],
 ];
 
 for (const [mode, t] of Object.entries(MODES)) {

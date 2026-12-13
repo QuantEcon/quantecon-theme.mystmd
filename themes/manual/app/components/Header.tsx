@@ -3,7 +3,7 @@ import { getProject } from '@myst-theme/common';
 import { useLinkProvider, useSiteManifest } from '@myst-theme/providers';
 import { Search } from '@quantecon/theme-common/components/Search';
 import { brandOf } from '~/title';
-import { QuantEconMark } from './QuantEconLogo';
+import { ManualIcon } from './ManualIcon';
 import { StatusChip } from './StatusChip';
 import { ThemeToggle } from './ThemeToggle';
 
@@ -20,7 +20,7 @@ export const CONTENTS_ID = 'qm-contents';
 
 /**
  * The header: the menu button (shown when the contents rail is a drawer),
- * the brand linking to the index (QuantEcon's mark, "QuantEcon" and the
+ * the brand linking to the index (the manual icon, "QuantEcon" and the
  * manual's name), the "In development" chip when the site's `noindex`
  * option covers every page, then search and the colour toggle.
  */
@@ -60,7 +60,7 @@ export function Header({
         </button>
         {/* A router link: the router adds the base URL. */}
         <Link to="/" className="qm-brand">
-          <QuantEconMark className="qm-brand__mark" />
+          <ManualIcon className="qm-brand__mark" />
           <span className="qm-brand__text">
             {org && <span className="qm-brand__org">{org}</span>}{' '}
             <span className="qm-brand__name">{name}</span>

@@ -27,6 +27,16 @@ export interface ManualOptions {
    * for a single title.
    */
   contents_open?: string[] | string;
+  /**
+   * The site's logo at the foot of the contents rail (app/railLogo.ts): a
+   * file, which the CLI copies into the build, and one for the dark scheme.
+   */
+  logo?: string;
+  logo_dark?: string;
+  /** The logo's alt text; without it the logo is decorative. */
+  logo_alt?: string;
+  /** An http or https URL the logo links to, in a new tab. */
+  logo_url?: string;
 }
 
 /**

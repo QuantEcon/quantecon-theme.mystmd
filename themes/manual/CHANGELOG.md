@@ -43,6 +43,19 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
   always open, a reader's choices hold as they move between pages (kept in
   the tab's session storage), and the groups open and close without scripts
   too.
+- A site's logo at the foot of the contents. The new `logo`, `logo_dark`,
+  `logo_alt` and `logo_url` site options, MyST's own names for a site's logo,
+  put an image at the foot of the contents rail, centred under a rule, 28px
+  tall. It is pinned there: from 900px wide the rail is as tall as the window
+  below the header, so the logo is in sight without scrolling on every page,
+  and a longer list scrolls above it. Below 900px it is at the foot of the
+  drawer, and without scripts it follows the contents. `logo_dark` is shown
+  in the dark scheme, and without it `logo` in both. Without `logo_alt` the
+  logo is decorative. With `logo_url`, an http or https URL, it is a link
+  that opens in a new tab and says so in its name. Without `logo` the rail is
+  as it was. The files are copied into the build, so the page loads them
+  from the site
+  ([#413](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/413)).
 
 ### Changed
 
@@ -61,6 +74,14 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
   the page, its bars in the brand's own colours in both modes and its
   wordmark in the footer's text colour
   ([#411](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/411)).
+- A manual icon replaces QuantEcon's bars in the header. The bars sat
+  beside the word "QuantEcon", so the header said it twice, and they named
+  QuantEcon on every manual built on the theme. The icon, a bound book with a bookmark ribbon,
+  marks the site as a manual and names no one; the footer's credit keeps
+  QuantEcon's whole logo. It is drawn into the page on a 24-unit grid in
+  2-unit strokes, in the accent, `--qm-accent`, in both modes, 24px square,
+  or 20px below 600px wide, and is hidden from assistive technology
+  ([#413](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/413)).
 
 ### Fixed
 

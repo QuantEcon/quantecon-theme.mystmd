@@ -47,7 +47,8 @@ project:
         - file: elements/reference.md
         - file: elements/diagrams.md
         - file: elements/cards.md
-# Keep `site` the last block: tests/serve.sh appends site options to it.
+# Keep `site` the last block, and `options` its last key: tests/serve.sh
+# appends site options to it, and drops some of these for some test sites.
 site:
   template: __THEME__
   parts:
@@ -57,3 +58,13 @@ site:
       QuantEcon Translation Manual. In development: pages change as the process settles. See [What's changed](changes.md).
 
       Maintained by [\@mmcky](https://github.com/mmcky) for [QuantEcon](https://quantecon.org).
+  options:
+    # QuantEcon's logo at the foot of the contents, linking to quantecon.org.
+    # Both files are QuantEcon/website's, byte for byte
+    # (tests/unit/logo.test.mjs): its menubar logo, whose wordmark draws
+    # black, and for the dark scheme its bars alone, as it has no
+    # light-on-dark logo with the wordmark.
+    logo: logos/qe-menubar-logo.svg
+    logo_dark: logos/qe-logo-large.png
+    logo_alt: QuantEcon
+    logo_url: https://quantecon.org

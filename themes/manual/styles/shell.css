@@ -12,7 +12,7 @@
      below 900px    one column; the rail is a drawer under the header,
                     opened by the menu button; the "In development" chip
                     moves from the header to the top of the main column
-     below 600px    QuantEcon's mark in the header is smaller, the previous
+     below 600px    the manual icon in the header is smaller, the previous
                     and next links stack, and the footer's credit goes under
                     its text
      below 480px    the brand hides "QuantEcon", and the menu button and
@@ -81,15 +81,16 @@
   color: var(--qm-fg);
   text-decoration: none;
 }
-/* QuantEcon's mark (app/components/QuantEconLogo.tsx), as tall as the
-   placeholder it replaced; its bars make it about twice as wide as it is
-   high. It is drawn in the brand's own colours, in both modes. Below 600px
-   it is 16px tall, the header's icons' size, and below 480px it sits
-   closer to the name, which leaves the name its room at 360px. */
+/* The manual icon (app/components/ManualIcon.tsx): 24px, one pixel to a
+   unit of its grid, so its 2-unit strokes are 2px. It is stroked in
+   `currentColor`, which is the accent, in both modes. Below 600px it is
+   20px, and below 480px it sits closer to the name, which leaves the name
+   its room at 360px. */
 .qm-brand__mark {
-  width: 51px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   flex: none;
+  color: var(--qm-accent);
 }
 .qm-brand__text {
   display: flex;
@@ -364,6 +365,64 @@
   color: var(--qm-muted);
 }
 
+/* The site's logo at the foot of the contents (app/components/RailLogo.tsx),
+   when the site sets one: centred under a rule, pinned to the foot of the
+   rail. From 900px the rail is then as tall as the window below the header,
+   and the logo sits at its foot on every page, under a short list or with a
+   long one scrolling above it, on the page's colour so that the entries
+   pass behind it: in sight without scrolling. Below 900px it sits at the
+   foot of the drawer, and without scripts after the contents, under the
+   text. The rail's own space below the list becomes the space above the
+   logo's rule. The logo is 28px tall, a little more than the footer's
+   credit, and no wider than the rail. */
+.qm-rail.qm-rail--logo {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+.qm-rail--logo > * {
+  flex: none;
+}
+.qm-rail--logo > :nth-last-child(2) {
+  margin-bottom: 1.75rem;
+}
+.qm-rail__logo {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  margin-top: auto;
+  padding: 1rem 0 calc(1.5rem + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--qm-rule);
+  background: var(--qm-bg);
+}
+.qm-rail__logo-link {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+.qm-rail__logo-img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: 28px;
+  object-fit: contain;
+}
+/* With `logo_dark`, the image for the scheme on <html>: the light one with
+   no class, as without scripts. */
+.qm-rail__logo-img--dark,
+.dark .qm-rail__logo-img--light {
+  display: none;
+}
+.dark .qm-rail__logo-img--dark {
+  display: block;
+}
+@media (min-width: 900px) {
+  .qm-rail.qm-rail--logo {
+    height: calc(100vh - var(--qm-header-h));
+  }
+}
+
 /* on-page outline */
 .qm-outline__title {
   margin: 0 0 0.6rem;
@@ -541,8 +600,8 @@
 }
 @media (max-width: 599px) {
   .qm-brand__mark {
-    width: 31px;
-    height: 16px;
+    width: 20px;
+    height: 20px;
   }
   .qm-pager {
     grid-template-columns: 1fr;
