@@ -15,6 +15,13 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
   release's flag was cleared by hand. A release is now a pre-release only when
   its version in `package.json` has a pre-release part, such as `0.2.0-rc.1`
   ([#402](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/402)).
+- On a phone, a table wider than the column narrowed its text columns towards
+  their longest word, so their cells became tall stacks of single words and
+  the table barely scrolled. Below 600px wide a column of text now keeps at
+  least 10em, and such a table scrolls in its frame instead; a column of
+  numbers, dates, keys or code keeps its own width. From 600px wide, tables
+  are laid out as they were
+  ([#351](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/351)).
 
 ## [0.1.0] - 2026-12-11
 
