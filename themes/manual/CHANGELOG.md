@@ -25,7 +25,8 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
   above. It repeats the page header, so it is hidden from assistive
   technology, and it is not printed and never shows without scripts. The
   header's background is now tested for contrast with the words drawn on it,
-  over the page and over text.
+  over the page and over text
+  ([#412](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/412)).
 - Syntax colours. Code takes from the shared code palette
   ([#330](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/330)) which
   kinds of token are coloured and which are set bold, and draws them in the
