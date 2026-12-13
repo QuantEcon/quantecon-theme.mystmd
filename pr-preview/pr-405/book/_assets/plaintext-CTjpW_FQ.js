@@ -1,1 +1,0 @@
-import{t as e}from"./rolldown-runtime-DoHqwKmD.js";var t=e(((e,t)=>{t.exports=function(e){return{name:`Plain text`,aliases:[`text`,`txt`],disableAutodetect:!0}}}));export{t};
