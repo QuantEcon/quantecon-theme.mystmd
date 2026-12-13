@@ -21,7 +21,8 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
   least 10em, and such a table scrolls in its frame instead; a column of
   numbers, dates, keys or code keeps its own width. From 600px wide, tables
   are laid out as they were
-  ([#351](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/351)).
+  ([#351](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/351),
+  [#410](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/410)).
 
 ## [0.1.0] - 2026-12-11
 
