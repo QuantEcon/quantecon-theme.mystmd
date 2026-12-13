@@ -1,0 +1,121 @@
+import { test, expect, type Page } from '@playwright/test';
+import { hydrated, watchErrors } from './hydrated';
+import { CONTENTS, CONTENTS_SITE, SITE } from './sites';
+
+/**
+ * The contents rail's groups (app/components/ContentsRail.tsx): each titled
+ * toc group opens and closes from its title row. CONTENTS_SITE sets
+ * `contents_open` to two groups (CONTENTS_OPEN), so only they, and the
+ * current page's group, start open; SITE sets none, so every group does.
+ */
+
+const rail = (page: Page) => page.getByRole('navigation', { name: 'Manual contents', includeHidden: true });
+/** A group's title row, by the group's title as the toc writes it. */
+const summary = (page: Page, group: string) => rail(page).locator('summary', { hasText: group });
+/** A group's list of entries, named by its title. */
+const list = (page: Page, group: string) =>
+  rail(page).getByRole('list', { name: group, exact: true, includeHidden: true });
+
+const TITLED = CONTENTS.filter((g) => g.group).map((g) => ({ group: g.group!, count: g.pages.length }));
+
+async function open(page: Page, path: string) {
+  await page.goto(`${CONTENTS_SITE}${path}`);
+  await hydrated(page);
+}
+
+/** Checks which groups are open: an open group lists its entries; a closed one shows only its count. */
+async function expectOpen(page: Page, openGroups: string[]) {
+  for (const { group, count } of TITLED) {
+    const row = summary(page, group);
+    await expect(row.locator('.qm-nav-section__title')).toHaveText(group);
+    if (openGroups.includes(group)) {
+      await expect(list(page, group), `${group} is open`).toBeVisible();
+      await expect(row.locator('.qm-nav-group__count')).toBeHidden();
+    } else {
+      await expect(list(page, group), `${group} is closed`).toBeHidden();
+      await expect(row.locator('.qm-nav-group__count')).toHaveText(String(count));
+    }
+  }
+}
+
+test('without contents_open, every group starts open', async ({ page }) => {
+  await page.goto(`${SITE}/`);
+  await hydrated(page);
+  await expectOpen(
+    page,
+    TITLED.map((g) => g.group),
+  );
+});
+
+test('with contents_open, only the listed groups start open, matched ignoring case', async ({ page }) => {
+  const errors = watchErrors(page);
+  await open(page, '/');
+  await expectOpen(page, ['Start here', 'Reference']);
+  // A closed group's row ends with its count and a chevron, which turns
+  // down when the group opens.
+  const row = summary(page, 'Elements');
+  await expect(row.locator('.qm-nav-group__chevron')).toBeVisible();
+  await expect(row.locator('.qm-nav-group__chevron')).toHaveCSS('transform', 'none');
+  await expect(summary(page, 'Reference').locator('.qm-nav-group__chevron')).not.toHaveCSS('transform', 'none');
+  expect(errors).toEqual([]);
+});
+
+test("the current page's group is open, though it is not listed", async ({ page }) => {
+  await open(page, '/callouts/');
+  await expectOpen(page, ['Start here', 'Reference', 'Elements']);
+  await expect(rail(page).locator('[aria-current="page"]')).toHaveText('Callouts');
+});
+
+test("clicking a group's title row opens and closes it", async ({ page }) => {
+  await open(page, '/');
+  await summary(page, 'Getting started').click();
+  await expect(list(page, 'Getting started')).toBeVisible();
+  await expect(list(page, 'Getting started').getByRole('link')).toHaveText(['Access and set-up']);
+  await summary(page, 'Start here').click();
+  await expect(list(page, 'Start here')).toBeHidden();
+  // From the keyboard too: the row takes focus and Enter toggles it.
+  await summary(page, 'Elements').focus();
+  await page.keyboard.press('Enter');
+  await expect(list(page, 'Elements')).toBeVisible();
+});
+
+test("the reader's choices hold as they move between pages", async ({ page }) => {
+  const errors = watchErrors(page);
+  await open(page, '/how-it-works/');
+  // A mark on the window shows that the moves below are the router's, not
+  // new page loads.
+  await page.evaluate(() => ((window as any).__stayed = true));
+  await summary(page, 'Getting started').click();
+  await summary(page, 'Reference').click();
+  await expectOpen(page, ['Start here', 'Getting started']);
+
+  // To a page in a closed group: it opens, and the reader's choices hold.
+  await list(page, 'Getting started').getByRole('link', { name: 'Access and set-up' }).click();
+  await expect(page).toHaveURL(/\/getting-started\/?$/);
+  await summary(page, 'Elements').click();
+  await list(page, 'Elements').getByRole('link', { name: 'Cards', exact: true }).click();
+  await expect(page).toHaveURL(/\/cards\/?$/);
+  await expectOpen(page, ['Start here', 'Getting started', 'Elements']);
+
+  // To the index, which has a route of its own.
+  await rail(page).getByRole('link', { name: 'Welcome', exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`^${CONTENTS_SITE}/?$`));
+  await expectOpen(page, ['Start here', 'Getting started', 'Elements']);
+
+  expect(await page.evaluate(() => (window as any).__stayed)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('without scripts, the groups start as the server renders them and still open and close', async ({
+  browser,
+}) => {
+  const ctx = await browser.newContext({ javaScriptEnabled: false });
+  const page = await ctx.newPage();
+  await page.goto(`${CONTENTS_SITE}/steps/`);
+  await expectOpen(page, ['Start here', 'Reference', 'Elements']);
+  await summary(page, 'Reviewing a lecture').click();
+  await expect(list(page, 'Reviewing a lecture')).toBeVisible();
+  await summary(page, 'Elements').click();
+  await expect(list(page, 'Elements')).toBeHidden();
+  await ctx.close();
+});

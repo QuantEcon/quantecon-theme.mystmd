@@ -8,6 +8,15 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
 
 ## [Unreleased]
 
+### Added
+
+- Groups in the contents rail open and close from their titles. Each title
+  row ends with a chevron and, while the group is closed, its number of
+  entries. The new `contents_open` site option lists the groups that start
+  open; without it every group does, as before. The current page's group is
+  always open, a reader's choices hold as they move between pages, and the
+  groups open and close without scripts too.
+
 ### Changed
 
 - The contents rail and "On this page" no longer show the browser's own

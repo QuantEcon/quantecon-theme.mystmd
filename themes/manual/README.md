@@ -63,8 +63,13 @@ Every page, the error pages included, sits in one shell:
   deep: a `title:` inside a group starts a group of its own, and pages nested
   under a page are listed flat. A toc `url:` entry is listed where it stands,
   with an arrow, and opens in a new tab unless it sets `open_in_same_tab`.
-  Below 900px the contents are a drawer under the header; without scripts
-  they follow the text.
+  Each group opens and closes from its title, whose row ends with a chevron
+  and, while the group is closed, its number of entries. Every group starts
+  open, unless the `contents_open` site option names the ones that do; the
+  current page's group is always open, and a reader's choices hold as they
+  move between pages. Below 900px the contents are a drawer under the
+  header; without scripts they follow the text, and the groups still open
+  and close.
 - **The page header**: the page's contents group as an eyebrow (none on the
   index), the title, the `subtitle` as a lede, and the `date` as "Last
   updated" ([Page frontmatter](#page-frontmatter)).
@@ -127,6 +132,7 @@ the theme's own.
 | ------ | ----- | ------- | ------------ |
 | `default_color_scheme` | `light`, `dark` or `system`, in any case | `light` | The colour scheme a reader sees until they choose one with the toggle. `system` follows the reader's operating system, and any other value is read as `light`. A reader's own choice is saved in their browser and wins. |
 | `noindex` | a list of site paths, or one path | none | Keeps the pages at and below those paths out of search engines. With `/` listed, the header shows an "In development" chip too ([A section in development](#a-section-in-development)). |
+| `contents_open` | a list of toc group titles, or one title | none | The groups of the contents that start open, matched as the toc writes their titles, ignoring case; every other group starts closed, showing its number of entries. The current page's group is always open. Without it every group starts open. A reader opens and closes each group from its title either way. |
 | `site_url` | the manual's public URL, such as `https://manual.quantecon.org` | none | The origin `sitemap.xml` names its pages under, and `robots.txt` the sitemap. Both always add the base URL the site is built for, and give each page in the trailing-slash form; without `site_url` their origin is the host that rendered them, which for `myst build --html` is a placeholder, `http://pre.render`. The manual uses it for these two files only: unlike the lecture and book themes ([#341]), it emits no canonical link or `og:url`. |
 | `favicon` | a file, relative to `myst.yml` | MyST's favicon | Served as `favicon.ico` at the site's root, under its base URL if it has one, and linked from every page. |
 | `analytics_google` | a Google Analytics key | none | Adds Google Analytics to every page. |

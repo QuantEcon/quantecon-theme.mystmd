@@ -1,5 +1,7 @@
-import { useLinkProvider } from '@myst-theme/providers';
-import { isLink, type ManualNav, type NavLink } from '~/nav';
+import { useEffect, useState, type SyntheticEvent } from 'react';
+import { useLinkProvider, useSiteManifest } from '@myst-theme/providers';
+import { groupOf, isLink, openGroups, type ManualNav, type NavLink } from '~/nav';
+import type { ManualOptions } from '~/types';
 import { ExternalArrow } from './ExternalArrow';
 import { CONTENTS_ID } from './Header';
 
@@ -26,12 +28,49 @@ function ExternalLink({ link, onNavigate }: { link: NavLink; onNavigate: () => v
   );
 }
 
+/** The chevron at the end of a group's title row: it points right, and down while the group is open. */
+function Chevron() {
+  return (
+    <svg className="qm-nav-group__chevron" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+      <path
+        d="M6 3.5 10.5 8 6 12.5"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+      />
+    </svg>
+  );
+}
+
+/**
+ * The groups the reader has opened or closed, by `groupKey`, kept while the
+ * page is open in the tab so that their choices hold as they move between
+ * pages, also where the router mounts a new rail (the index page has a
+ * route of its own). Only a toggle in the browser writes it, so the server,
+ * which renders every reader's pages, never does, and a page's first render
+ * in the browser matches the server's.
+ */
+const readerChoice = new Map<string, boolean>();
+
+const groupKey = (i: number, title: string) => `${i}:${title.trim().toLowerCase()}`;
+
 /**
  * The contents rail: every page of the manual in toc order, under its toc
  * group's title, with the current page marked (`aria-current="page"`), and
  * any toc `url:` entry where it stands. The index leads, in a group without
  * a title. Below 900px wide it is a drawer that the header's menu button
  * opens (styles/shell.css).
+ *
+ * Each titled group is a `<details>`, opened and closed by its title row,
+ * which ends with a chevron and, while the group is closed, its number of
+ * entries. Which groups start open is `openGroups` in app/nav.ts: every
+ * group, unless the site's `contents_open` option lists some, and always
+ * the current page's. The server renders that, so it holds without
+ * scripts, where the browser opens and closes the groups itself. In the
+ * browser, the reader's own choices hold as they move between pages
+ * (`readerChoice`), and moving to a page in a closed group opens it.
  */
 export function ContentsRail({
   nav,
@@ -45,38 +84,90 @@ export function ContentsRail({
   onNavigate: () => void;
 }) {
   const Link = useLinkProvider();
+  const config = useSiteManifest();
+  const options: ManualOptions = (config as any)?.options ?? {};
+  const option = options.contents_open;
+
+  const [open, setOpen] = useState<boolean[]>(() => {
+    const start = openGroups(nav, slug, option);
+    const current = groupOf(nav, slug);
+    return nav.groups.map((group, i) => {
+      const chosen = group.title ? readerChoice.get(groupKey(i, group.title)) : undefined;
+      // The reader's choice, except that the current page's group is open.
+      return chosen === undefined ? start[i] : chosen || i === current;
+    });
+  });
+
+  // A page in a closed group opens it; a group the reader opened stays open.
+  useEffect(() => {
+    const current = groupOf(nav, slug);
+    setOpen((prev) => (current < 0 || prev[current] ? prev : prev.map((isOpen, i) => isOpen || i === current)));
+  }, [nav, slug]);
+
+  // The browser has already opened or closed the group; React follows it,
+  // and does not set `open` back. A toggle that React's own change of `open`
+  // fired finds the state already equal, and is not the reader's.
+  const onToggle = (i: number, title: string) => (event: SyntheticEvent<HTMLDetailsElement>) => {
+    const now = event.currentTarget.open;
+    if (now === open[i]) return;
+    readerChoice.set(groupKey(i, title), now);
+    setOpen((prev) => prev.map((isOpen, j) => (j === i ? now : isOpen)));
+  };
+
+  const list = (items: ManualNav['groups'][number]['items'], titleId?: string) => (
+    <ul className="qm-nav-list" aria-labelledby={titleId}>
+      {items.map((item, j) =>
+        isLink(item) ? (
+          <li key={`link-${j}`}>
+            <ExternalLink link={item} onNavigate={onNavigate} />
+          </li>
+        ) : (
+          <li key={item.slug}>
+            {/* A router link: the router adds the base URL. */}
+            <Link
+              to={item.path}
+              onClick={onNavigate}
+              {...({ 'aria-current': item.slug === slug ? 'page' : undefined } as object)}
+            >
+              {item.title}
+            </Link>
+          </li>
+        ),
+      )}
+    </ul>
+  );
+
   return (
     <nav id={CONTENTS_ID} className="qm-rail" aria-label="Manual contents">
       {nav.groups.map((group, i) => {
-        const titleId = group.title ? `${CONTENTS_ID}-${i}` : undefined;
+        if (!group.title) {
+          return (
+            <div className="qm-nav-section" key={`lead-${i}`}>
+              {list(group.items)}
+            </div>
+          );
+        }
+        const titleId = `${CONTENTS_ID}-${i}`;
         return (
-          <div className="qm-nav-section" key={titleId ?? `lead-${i}`}>
-            {group.title && (
-              <p className="qm-nav-section__title" id={titleId}>
+          <details
+            className="qm-nav-section qm-nav-group"
+            key={titleId}
+            open={open[i] ?? true}
+            onToggle={onToggle(i, group.title)}
+          >
+            <summary className="qm-nav-group__summary">
+              <span className="qm-nav-section__title" id={titleId}>
                 {group.title}
-              </p>
-            )}
-            <ul className="qm-nav-list" aria-labelledby={titleId}>
-              {group.items.map((item, j) =>
-                isLink(item) ? (
-                  <li key={`link-${j}`}>
-                    <ExternalLink link={item} onNavigate={onNavigate} />
-                  </li>
-                ) : (
-                  <li key={item.slug}>
-                    {/* A router link: the router adds the base URL. */}
-                    <Link
-                      to={item.path}
-                      onClick={onNavigate}
-                      {...({ 'aria-current': item.slug === slug ? 'page' : undefined } as object)}
-                    >
-                      {item.title}
-                    </Link>
-                  </li>
-                ),
-              )}
-            </ul>
-          </div>
+              </span>
+              {/* Shown only while the group is closed; the summary says
+                  whether it is open to assistive technology. */}
+              <span className="qm-nav-group__count" aria-hidden="true">
+                {group.items.length}
+              </span>
+              <Chevron />
+            </summary>
+            {list(group.items, titleId)}
+          </details>
         );
       })}
     </nav>
