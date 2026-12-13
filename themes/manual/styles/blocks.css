@@ -197,6 +197,15 @@
   padding: 0.95rem 1.1rem;
   color: var(--qm-fg);
 }
+/* In the body of a page, a code block, captioned or not, stands a little
+   further from the blocks around it than the 1.1rem between the others
+   (styles/document.css): 1.5rem above and below. The frame's `margin: 0`
+   above would otherwise cancel the space over it. A heading keeps its own
+   spacing; a list item's and a callout's blocks keep theirs. */
+.qm-doc-body > :not(h2, h3) + :is(.qm-code, figure.fig-code),
+.qm-doc-body > :is(.qm-code, figure.fig-code) + :not(h2, h3) {
+  margin-top: 1.5rem;
+}
 /* While the code is wider than the frame, the stock CodeBlock makes its
    body a region in the tab order. The body fills the frame, whose
    `overflow: hidden` would clip away the body's own focus ring, so the
