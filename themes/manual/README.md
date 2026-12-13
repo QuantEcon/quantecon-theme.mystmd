@@ -79,10 +79,11 @@ Every page, the error pages included, sits in one shell:
   of the header and 40% of the way down the window, or, while none is there,
   the last one marked. A long outline scrolls on its own.
 - **Previous and Next**, in contents order, past any toc `url:` entry.
-- **The footer**: QuantEcon's logo, small, linking to
-  [quantecon.org](https://quantecon.org) in a new tab, then the manual's
-  `footer` part, or its name ([Template part](#template-part)). Below 600px
-  the logo stands above the text.
+- **The footer**: the manual's `footer` part, or its name
+  ([Template part](#template-part)), on the left, and the theme's credit on
+  the right: "A theme by" and QuantEcon's logo, small and muted, one link to
+  [quantecon.org](https://quantecon.org) that opens in a new tab. Below 600px
+  the credit goes under the text.
 
 The header's name is the project's `title`, else the site's (`site.title`),
 less a leading "QuantEcon": the header shows "QuantEcon" before every
@@ -95,10 +96,11 @@ part, shows the same title as written.
 
 QuantEcon's logo is the menubar logo of QuantEcon's website
 (`assets/img/qe-menubar-logo.svg` in QuantEcon/website): the header draws its
-bars alone, the footer the bars and the wordmark "QuantEcon". Both are drawn
-into the page, so no page requests them. The bars keep the brand's four
-colours in both modes; the footer's wordmark is drawn in the footer's text
-colour, `--qm-muted`, and in `--qm-fg` under the pointer.
+bars alone, the footer's credit the bars and the wordmark "QuantEcon", 22px
+tall. Both are drawn into the page, so no page requests them. The bars keep
+the brand's four colours in both modes; the credit's words and wordmark are
+drawn in the footer's text colour, `--qm-muted`, and in `--qm-fg` under the
+pointer.
 
 The browser tab shows the page's `short_title` (else its `title`), then the
 site's `title`, else the project's: "Reviewing on GitHub · QuantEcon
@@ -696,7 +698,7 @@ needs is in: the maths fonts and syntax colours.
   the text ([#338]).
 - **A `logo` option.** A manual cannot set a logo of its own. Every manual
   shows QuantEcon's: its mark in the header, beside the manual's name, and
-  the whole logo in the footer ([#338]).
+  the whole logo in the footer's credit ([#338]).
 - **One project per site.** The theme is for one manual per site, one
   `project:` in `myst.yml`. The contents, the previous and next links and the
   header's name come from the site's first project, so a `myst.yml` with
@@ -729,7 +731,7 @@ stack.
 | `--qm-surface` | tip, see-also and titled callouts, table headers, keys, the diagram frame, card headers and footers | `#f1f4f7` | `#151d25` |
 | `--qm-surface-2` | a diagram's bands and quiet nodes | `#e5eaef` | `#1d2731` |
 | `--qm-fg` | text, headings, callout titles, a diagram's labels | `#16202a` | `#e3e9ef` |
-| `--qm-muted` | the lede, the page date, the outline, captions, table headers, quotes, line numbers, a card's text, the footer and its logo's wordmark | `#55616f` | `#9ba8b5` |
+| `--qm-muted` | the lede, the page date, the outline, captions, table headers, quotes, line numbers, a card's text, the footer and its credit's wordmark | `#55616f` | `#9ba8b5` |
 | `--qm-rule` | borders and rules: the header, tables, code, cards, a diagram's nodes | `#d8dfe6` | `#28333e` |
 | `--qm-accent` | links, the focus ring, the eyebrow, a card's step label, a diagram's flows | `#0072bc` | `#5dabde` |
 | `--qm-accent-strong` | hovered links, the current page and outline entry, a note's label, step numbers | `#004979` | `#8fc7ec` |
@@ -766,7 +768,7 @@ The faces, type steps and measures are the same in both modes:
   must see (the focus ring, and a diagram's flows, arrowheads and points) at
   3:1 or more (WCAG 1.4.11). The pairs include each callout's label, title and
   links, each block's text, each card's text and each diagram class on
-  everything it is drawn on, and the wordmark of the footer's logo. Borders
+  everything it is drawn on, and the wordmark in the footer's credit. Borders
   that only frame (`--qm-rule`, `--qm-accent-rule`, `--qm-caution-rule`) are
   decorative and not tested, nor are the bars of QuantEcon's mark, which are
   the brand's colours and name nothing that text does not.
@@ -777,11 +779,11 @@ The faces, type steps and measures are the same in both modes:
 - **Screen readers.** A callout's label is real text. A step list and the
   start-here cards are lists, with each item's place in them, in WebKit too.
   A link that opens a new tab says so in its name: a toc `url:` entry, the
-  edit link, a card and the footer's logo, whose name is "QuantEcon (opens in
-  a new tab)". The header's mark and the footer's logo are hidden from
-  assistive technology, as the links' names say "QuantEcon". A diagram keeps
-  its SVG's own name (an `aria-label`, an `aria-labelledby` or a `<title>`),
-  or takes the figure's `:alt:`.
+  edit link, a card and the footer's credit, whose name is "A theme by
+  QuantEcon (opens in a new tab)". The header's mark and the credit's logo
+  are hidden from assistive technology, as the links' names say "QuantEcon".
+  A diagram keeps its SVG's own name (an `aria-label`, an `aria-labelledby`
+  or a `<title>`), or takes the figure's `:alt:`.
 - **Without scripts**, diagrams are still drawn in the page's colours, the
   page date and the "In development" chip are in the page, and below 900px the
   contents follow the text.

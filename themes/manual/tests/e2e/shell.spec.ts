@@ -15,8 +15,8 @@ const DRAWER_BELOW = 900;
 /** From this width the outline is shown. */
 const OUTLINE_FROM = 1200;
 /**
- * Below this width the header's mark is smaller, and the footer's logo
- * stands above its text rather than beside it.
+ * Below this width the header's mark is smaller, and the footer's credit
+ * goes under its text rather than at its right.
  */
 const SMALL_BELOW = 600;
 
@@ -40,9 +40,9 @@ async function barFills(svg: Locator) {
 const wordmarkFills = (svg: Locator) =>
   svg.locator('path').evaluateAll((ps) => [...new Set(ps.map((p) => getComputedStyle(p).fill))]);
 
-/** The footer's link to quantecon.org, by its accessible name. */
-const footerLogo = (page: Page) =>
-  page.getByRole('contentinfo').getByRole('link', { name: 'QuantEcon (opens in a new tab)', exact: true });
+/** The footer's credit, "A theme by" and QuantEcon's logo: a link to quantecon.org, by its accessible name. */
+const credit = (page: Page) =>
+  page.getByRole('contentinfo').getByRole('link', { name: 'A theme by QuantEcon (opens in a new tab)', exact: true });
 
 /**
  * Opens a page and waits for React to hydrate it (tests/e2e/hydrated.ts), so
@@ -387,32 +387,51 @@ for (const width of WIDTHS) {
       await expect(footer.getByRole('link', { name: '@mmcky' })).toHaveAttribute('href', 'https://github.com/mmcky');
     });
 
-    test("the footer starts with QuantEcon's logo, a link to quantecon.org that opens in a new tab", async ({
+    test("the footer's credit, A theme by and QuantEcon's logo, links to quantecon.org in a new tab", async ({
       page,
     }) => {
       await open(page, '/review-round/');
-      const logo = footerLogo(page);
-      await expect(logo).toHaveAttribute('href', 'https://quantecon.org');
-      await expect(logo).toHaveAttribute('target', '_blank');
-      await expect(logo).toHaveAttribute('rel', 'noreferrer');
-      // The whole logo, 22px tall: the mark's bars in the brand's colours,
-      // the wordmark in the footer's muted text colour, darker under the
-      // pointer. The words about the new tab are not shown.
-      const svg = logo.locator('svg');
+      const link = credit(page);
+      await expect(link).toHaveAttribute('href', 'https://quantecon.org');
+      await expect(link).toHaveAttribute('target', '_blank');
+      await expect(link).toHaveAttribute('rel', 'noreferrer');
+      // "A theme by" and the whole logo, 22px tall: the mark's bars in the
+      // brand's colours, the words and the wordmark in the footer's muted
+      // text colour, darker under the pointer. The rest of the name is not
+      // shown. The link is a pointer target of 24px or more (WCAG 2.5.8).
+      const words = link.locator('.qm-footer__credit-words');
+      await expect(words).toHaveText('A theme by');
+      await expect(words).toHaveCSS('color', MUTED.light);
+      const svg = link.locator('svg');
       await expect(svg).toBeVisible();
       await expect(svg).toHaveAttribute('aria-hidden', 'true');
       expect((await svg.boundingBox())!.height).toBe(22);
       expect(await barFills(svg)).toEqual(BRAND);
       expect(await wordmarkFills(svg)).toEqual([MUTED.light]);
-      expect((await logo.locator('.qm-visually-hidden').boundingBox())!.width).toBeLessThanOrEqual(1);
-      await logo.hover();
+      expect((await link.locator('.qm-visually-hidden').boundingBox())!.width).toBeLessThanOrEqual(1);
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(24);
+      await link.hover();
       await expect.poll(() => wordmarkFills(svg)).toEqual([FG.light]);
-      // Before the footer's text: beside it, or above it on a phone.
-      const [l, t] = [(await svg.boundingBox())!, (await page.locator('.qm-footer__text').boundingBox())!];
-      if (width < SMALL_BELOW) expect(t.y).toBeGreaterThanOrEqual(l.y + l.height);
-      else {
-        expect(t.x).toBeGreaterThanOrEqual(l.x + l.width);
-        expect(t.y).toBe(l.y);
+      await expect(words).toHaveCSS('color', FG.light);
+      // The manual's own text leads, on the left. The credit is at the
+      // right, its words' top edge level with the text's first line (the
+      // same font and line height, so the same baseline); on a phone it is
+      // under the text, at its left edge.
+      const inner = page.locator('.qm-footer__inner');
+      const padding = await inner.evaluate((el) => parseFloat(getComputedStyle(el).paddingRight));
+      const [box, text, w, frame] = [
+        (await link.boundingBox())!,
+        (await page.locator('.qm-footer__text').boundingBox())!,
+        (await words.boundingBox())!,
+        (await inner.boundingBox())!,
+      ];
+      if (width < SMALL_BELOW) {
+        expect(box.y).toBeGreaterThanOrEqual(text.y + text.height);
+        expect(box.x).toBeCloseTo(text.x, 0);
+      } else {
+        expect(box.x).toBeGreaterThanOrEqual(text.x + text.width);
+        expect(box.x + box.width).toBeCloseTo(frame.x + frame.width - padding, 0);
+        expect(w.y).toBeCloseTo(text.y, 0);
       }
     });
   });
@@ -477,15 +496,15 @@ test.describe('the page header and headings', () => {
   });
 });
 
-test("in dark mode the mark and the logo keep the brand's colours, and the wordmark is the dark muted grey", async ({
+test("in dark mode the mark and the credit's logo keep the brand's colours, and the wordmark is the dark muted grey", async ({
   page,
 }) => {
   await open(page, `${DARK_SITE}/review-round/`);
   expect(await barFills(page.getByRole('banner').locator('svg.qm-brand__mark'))).toEqual(BRAND);
-  const svg = footerLogo(page).locator('svg');
+  const svg = credit(page).locator('svg');
   expect(await barFills(svg)).toEqual(BRAND);
   expect(await wordmarkFills(svg)).toEqual([MUTED.dark]);
-  await footerLogo(page).hover();
+  await credit(page).hover();
   await expect.poll(() => wordmarkFills(svg)).toEqual([FG.dark]);
 });
 

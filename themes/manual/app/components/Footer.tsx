@@ -5,15 +5,16 @@ import { MyST } from 'myst-to-react';
 import { QuantEconLogo } from './QuantEconLogo';
 
 /**
- * The page footer: QuantEcon's logo, small, linking to quantecon.org, then
- * the site's `footer` part (template.yml `parts`), which a manual writes in
- * MyST under `site.parts.footer` in its myst.yml. Without one, the manual's
- * name.
+ * The page footer: the site's `footer` part (template.yml `parts`), which a
+ * manual writes in MyST under `site.parts.footer` in its myst.yml, or
+ * without one the manual's name; then the theme's credit, "A theme by" and
+ * QuantEcon's logo, one link to quantecon.org.
  *
- * The logo's link leaves the site, so it opens in a new tab, as the theme's
+ * The credit leaves the site, so it opens in a new tab, as the theme's
  * other links out of the site and the part's own links do, and says so in
- * its name, which is text hidden on screen. It has no arrow, which follows
- * a link's text: the logo has no text on screen to follow.
+ * its name, "A theme by QuantEcon (opens in a new tab)": the logo is hidden
+ * from assistive technology and the rest of the name is text hidden on
+ * screen. It has no arrow, which would crowd the logo.
  */
 export function Footer({ inert }: { inert?: boolean }) {
   const config = useSiteManifest();
@@ -22,11 +23,12 @@ export function Footer({ inert }: { inert?: boolean }) {
   return (
     <footer className="qm-footer" inert={inert}>
       <div className="qm-footer__inner">
-        <a className="qm-footer__logo" href="https://quantecon.org" target="_blank" rel="noreferrer">
-          <QuantEconLogo />
-          <span className="qm-visually-hidden">QuantEcon (opens in a new tab)</span>
-        </a>
         <div className="qm-footer__text">{part ? <MyST ast={part} /> : <p>{title}</p>}</div>
+        <a className="qm-footer__credit" href="https://quantecon.org" target="_blank" rel="noreferrer">
+          <span className="qm-footer__credit-words">A theme by</span>
+          <QuantEconLogo />
+          <span className="qm-visually-hidden"> QuantEcon (opens in a new tab)</span>
+        </a>
       </div>
     </footer>
   );
