@@ -1,8 +1,8 @@
 import { test, expect, type Browser, type Page } from '@playwright/test';
 
 /**
- * The shared colour-scheme toggle with Auto turned on, which no theme does
- * yet: tests/harness/serve.mjs renders app.tsx on the server and hydrates it,
+ * The shared colour-scheme toggle with Auto turned on, which the book's
+ * toggle does not do: tests/harness/serve.mjs renders app.tsx on the server and hydrates it,
  * with the real loader, hook and toggle from packages/common. Auto is offered
  * only where the site default is system, so the three-way cases run with
  * `?default=system`. The book's own two-way toggle and storage rule are
