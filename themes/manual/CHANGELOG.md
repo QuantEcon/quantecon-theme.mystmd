@@ -8,6 +8,28 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
 
 ## [Unreleased]
 
+### Fixed
+
+- A code cell's outputs are drawn. 0.2.0 registered no renderer for them, so
+  a manual built with `myst build --execute`, or written as notebooks saved
+  with their outputs, showed each cell's code and nothing it printed: the
+  operations manual, moving to mystmd, lost a solution's result, a Plotly
+  chart and a demo's `!ls`. The theme now registers the output renderers of
+  `@myst-theme/jupyter`, as the lecture and book themes do, without their
+  live compute, and draws each output in a frame under its code: plain text,
+  what a cell printed and a traceback in the code face, with a warning and a
+  traceback on the caution tint and their ANSI colours in the manual's
+  tokens; PNG, JPEG, GIF, BMP and SVG images scaled to the column; HTML, such
+  as a pandas table, in the page's colours; and Plotly charts. An output
+  wider than the column scrolls in its frame. The theme draws HTML, SVG and
+  Plotly charts itself, so that no output asks another site for anything: it
+  does not run an output's scripts, and a chart is drawn with plotly.js from
+  the site's own files, both from Plotly's own output and from the HTML of
+  `fig.show(renderer="notebook_connected")`, whose scripts would load
+  plotly.js from cdn.plot.ly. A notebook's cells are drawn into the page as a
+  Markdown page's blocks are, so a notebook is spaced as any other page. The
+  fixture has a notebook of outputs, `elements/outputs.ipynb`.
+
 ## [0.2.0] - 2026-12-13
 
 > The manual theme's second release, from the maintainer's design review of

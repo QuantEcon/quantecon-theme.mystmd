@@ -8,10 +8,12 @@ import {
   type NodeRenderers,
 } from '@myst-theme/providers';
 import { CodeBlock, DEFAULT_RENDERERS, Details, MyST } from 'myst-to-react';
+import { OUTPUT_RENDERERS } from '@myst-theme/jupyter';
 import { holdsText, listStart, opensWithStrong, tableSections } from './blocks';
 import { calloutOf } from './callouts';
 import { cardParts, gridColumnClasses, isBoldLine, isPathGrid, opensInNewTab } from './cards';
 import { ExternalArrow } from './components/ExternalArrow';
+import { Output } from './components/Output';
 import { diagramParts, isDiagramFigure } from './diagrams';
 import { prefixSvg } from './svg';
 
@@ -23,6 +25,9 @@ const StockContainer = stock('container');
 const StockImage = stock('image');
 const StockGrid = stock('grid');
 const StockTableCell = stock('tableCell');
+const StockBlock = stock('block');
+/** The shared notebook renderer's figure, for a figure of a notebook's output. */
+const NotebookFigure = OUTPUT_RENDERERS.container as NodeRenderer;
 
 /**
  * Headings with the manual's section anchor: a `#` after the text of each
@@ -247,11 +252,14 @@ const Code: NodeRenderer = ({ node, className }) => {
 /**
  * A figure with the class `diagram` (styles/diagrams.css), as the stock
  * renderer draws a figure, except that inside a cross-reference preview it
- * leaves out its id, as the figure is already on the page. Every other
+ * leaves out its id, as the figure is already on the page. A figure of a
+ * notebook cell's output, from a notebook (`source.kind`), is the shared
+ * notebook renderer's, as in the lecture and book themes. Every other
  * figure, table or code container is the stock renderer's.
  */
 const Figure: NodeRenderer = ({ node, className }) => {
   const { inCrossRef } = useXRefState();
+  if (node.source?.kind === 'Notebook') return <NotebookFigure node={node} className={className} />;
   if (!isDiagramFigure(node)) return <StockContainer node={node} className={className} />;
   const cls = [node.kind && `fig-${node.kind}`, node.subcontainer && 'subcontainer', node.class, className]
     .filter(Boolean)
@@ -433,6 +441,36 @@ const Grid: NodeRenderer = ({ node, className }) => {
   );
 };
 
+/**
+ * A notebook cell, a `block` of kind `notebook-code` (a code cell, from a
+ * notebook or a `{code-cell}`) or `notebook-content` (a notebook's Markdown
+ * cell), with its blocks drawn straight into the page, as the stock
+ * renderer draws a cell with no id, so that the body's spacing
+ * (styles/document.css) runs through a notebook as through a page written
+ * in Markdown. A cell with an id, as every cell of an `.ipynb` file has and
+ * a labelled code cell does, keeps it on an empty anchor before its blocks,
+ * which takes no room, as their margins collapse through it:
+ *
+ *   <div id="cell-04" class="qm-cell-anchor"></div>…the cell's code and outputs…
+ *
+ * Inside a cross-reference preview the anchor is left out, as the cell is
+ * already on the page. A cell with a class, or one hidden in a dropdown
+ * (`visibility: hide`), is the stock renderer's, in its own `div`.
+ */
+const NotebookCell: NodeRenderer = ({ node, className }) => {
+  const { inCrossRef } = useXRefState();
+  const own = node.class || (typeof node.data?.class === 'string' && node.data.class);
+  if (own || className || node.visibility === 'hide') return <StockBlock node={node} className={className} />;
+  if (node.visibility === 'remove') return null;
+  const id: string | undefined = node.html_id || node.identifier;
+  return (
+    <>
+      {id && !inCrossRef && <div id={id} className="qm-cell-anchor" />}
+      <MyST ast={node.children} />
+    </>
+  );
+};
+
 export const MANUAL_RENDERERS: NodeRenderers = {
   heading: Heading,
   admonition: Callout,
@@ -445,4 +483,7 @@ export const MANUAL_RENDERERS: NodeRenderers = {
   image: Image,
   card: Card,
   grid: Grid,
+  block: { 'block[kind=notebook-code],block[kind=notebook-content]': NotebookCell },
+  // A notebook cell's outputs (./components/Output.tsx).
+  output: Output,
 };

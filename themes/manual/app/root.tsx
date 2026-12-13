@@ -18,6 +18,7 @@ import {
   renderers as defaultRenderers,
 } from '@myst-theme/site';
 import { createSearch as createMiniSearch } from '@myst-theme/search-minisearch';
+import { OUTPUT_RENDERERS } from '@myst-theme/jupyter';
 import { mergeRenderers, SearchFactoryProvider, type NodeRenderers } from '@myst-theme/providers';
 import { SEARCH_ATTRIBUTES_ORDERED, type ISearch, type MystSearchIndex } from '@myst-theme/search';
 import { Outlet, useLoaderData, type LoaderFunctionArgs } from 'react-router';
@@ -40,7 +41,13 @@ export function meta({ loaderData }: MetaArgs<typeof loader>) {
   });
 }
 
-const RENDERERS: NodeRenderers = mergeRenderers([defaultRenderers, MANUAL_RENDERERS]);
+// A notebook cell's outputs are drawn by @myst-theme/jupyter's output
+// renderers, as in the lecture and book themes, and the manual's own
+// (app/renderers.tsx: each output, in its frame, through
+// app/components/Output.tsx). Its notebook-block renderers are left out:
+// they add the run and clear controls of live compute, which a manual does
+// not have.
+const RENDERERS: NodeRenderers = mergeRenderers([defaultRenderers, OUTPUT_RENDERERS, MANUAL_RENDERERS]);
 
 export async function loader({ request }: LoaderFunctionArgs): Promise<ManualSiteLoader> {
   const baseURL = normalizeBaseurl(process.env.BASE_URL);
