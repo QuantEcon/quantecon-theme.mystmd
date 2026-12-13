@@ -10,6 +10,21 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
 
 ### Added
 
+- Auto in the colour toggle. On a site whose `default_color_scheme` is
+  `system`, the header's toggle steps Light, Dark and Auto, which follows the
+  reader's operating system and changes when it does, and it shows Auto until
+  the reader chooses. With a light or dark default it still switches between
+  the two: Auto is saved as no choice, so the next page would open in the
+  default. The toggle is now the shared one, turned on with its `auto` option:
+  a choice of Light or Dark is saved under `myst:theme`, choosing Auto clears
+  it, and a status message announces each new state to screen readers. Auto
+  has its own icon, a half-filled screen, and below 480px the toggle shows its
+  icon alone, with the word kept in its accessible name
+  ([#408](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/408), on
+  the shared opt-in of
+  [#389](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/389) for
+  [#373](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/373)).
+
 - Groups in the contents rail open and close from their titles. Each title
   row ends with a chevron and, while the group is closed, its number of
   entries. The new `contents_open` site option lists the groups that start
@@ -28,6 +43,12 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
   moves when it appears.
 
 ### Fixed
+
+- A code block in the body of a page sat flush under the text before it: the
+  frame's own `margin: 0` cancelled the space the body puts between blocks.
+  A code block, captioned or not, now stands 1.5rem from the text above and
+  below it, a little more than the 1.1rem between other blocks
+  ([#407](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/407)).
 
 - The release workflow published `manual-v0.1.0` as a GitHub pre-release: it
   took the hyphen in the `manual-v` prefix for a pre-release part. That
