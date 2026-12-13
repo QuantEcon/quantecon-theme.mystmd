@@ -439,6 +439,12 @@ failing, if GitHub Pages has not served those pages within about three
 minutes: a Pages deployment can be slow, or be cancelled by the next push to
 `gh-pages`.
 
+The operations manual uses few of the elements the manual theme styles, so
+the run also builds the theme's own test manual, `themes/manual/tests/fixture`,
+which has a page for each of them, and publishes it at
+`pr-preview/pr-<n>/manual-test/`. It needs no secret, so every run builds it,
+and a failure fails the preview, as the book's does.
+
 **The manual theme's tests.** The `manual` job in `ci.yml` ("Manual theme")
 runs the manual theme's unit tests, then installs the pinned mystmd, builds
 the theme with `make build-manual`, and runs its smoke check and its
