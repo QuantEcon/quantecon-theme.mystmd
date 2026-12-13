@@ -8,6 +8,18 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
 
 ## [Unreleased]
 
+### Added
+
+- Syntax colours. Code takes from the shared code palette
+  ([#330](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/330)) which
+  kinds of token are coloured and which are set bold, and draws them in the
+  manual's tokens: keywords, literals and built-ins in green, strings in a
+  blue of the accent's hue, numbers and types in the caution amber, function
+  and class names in `--qm-accent-strong`, and comments in `--qm-muted`. Two
+  tokens are new, `--qm-code-keyword` and `--qm-code-string`. Each colour is
+  4.5:1 or more on the code background and on an emphasised line, in both
+  modes ([#409](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/409)).
+
 ### Fixed
 
 - The release workflow published `manual-v0.1.0` as a GitHub pre-release: it

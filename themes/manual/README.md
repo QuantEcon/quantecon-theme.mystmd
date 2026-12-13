@@ -383,7 +383,7 @@ Term
 ### Code
 
 A fenced code block or a `{code-block}` sits in a frame on the code
-background, in IBM Plex Mono, with no syntax colours. `:filename:` adds a bar
+background, in IBM Plex Mono, with syntax colours. `:filename:` adds a bar
 with the file's name, `:linenos:` numbers the lines, `:emphasize-lines:` tints
 those lines, and `:caption:` adds a caption under the block. The copy button,
 and `:visibility:` `hide` and `remove`, work as in stock MyST.
@@ -399,6 +399,16 @@ import numpy as np
 x = np.random.standard_normal(200)
 ```
 ````
+
+The syntax colours take from the shared code palette ([#330]) which kinds of
+token are coloured and which are set bold, in IBM Plex Mono's 500 weight, and
+draw them in the manual's tokens: keywords, literals and built-ins in green
+(`--qm-code-keyword`), strings in a blue of the accent's hue
+(`--qm-code-string`), numbers and types in the caution amber, function and
+class names in `--qm-accent-strong`, and comments and decorators in
+`--qm-muted`. A kind the palette does not colour is drawn as the code is.
+Each colour is 4.5:1 or more on the code background and on an emphasised
+line, in both modes.
 
 Inline code has a border and the code background, and a long path in it
 breaks onto the next line rather than widen the page. Inside a link it takes
@@ -646,8 +656,8 @@ out of search engines without showing the chip.
 ## What the theme does not do
 
 Each of these is settled for now, and recorded in the pull request or issue
-named. Three are to come as steps of their own, each once the shared change
-it needs is in: "Auto" in the toggle, the maths fonts and syntax colours.
+named. Two are to come as steps of their own, each once the shared change it
+needs is in: "Auto" in the toggle and the maths fonts.
 
 - **Repository or issue buttons.** The only link into the manual's source is
   [Edit this page](#the-edit-this-page-link) ([#334]).
@@ -664,9 +674,6 @@ it needs is in: "Auto" in the toggle, the maths fonts and syntax colours.
   formula is shown twice, as MathML and as KaTeX's HTML. It will take
   self-hosted KaTeX from the shared helper ([#372]), as a step of its own once
   that is in ([#329], [#338]).
-- **Syntax colours.** Code is drawn in one colour. The shared code palette
-  ([#330]) is in the shared package; the theme takes it in a step of its own
-  ([#351]).
 - **A minimum width for a table's columns.** In a table that scrolls on a
   phone, the text columns narrow to their longest word ([#351]).
 - **Exercise, solution and proof blocks** in the callouts' style: they keep
@@ -710,16 +717,18 @@ stack.
 | `--qm-surface` | tip, see-also and titled callouts, table headers, keys, the diagram frame, card headers and footers | `#f1f4f7` | `#151d25` |
 | `--qm-surface-2` | a diagram's bands and quiet nodes | `#e5eaef` | `#1d2731` |
 | `--qm-fg` | text, headings, callout titles, a diagram's labels | `#16202a` | `#e3e9ef` |
-| `--qm-muted` | the lede, the page date, the outline, captions, table headers, quotes, line numbers, a card's text | `#55616f` | `#9ba8b5` |
+| `--qm-muted` | the lede, the page date, the outline, captions, table headers, quotes, line numbers, a card's text, comments and decorators in code | `#55616f` | `#9ba8b5` |
 | `--qm-rule` | borders and rules: the header, tables, code, cards, a diagram's nodes | `#d8dfe6` | `#28333e` |
 | `--qm-accent` | links, the focus ring, the eyebrow, a card's step label, a diagram's flows | `#0072bc` | `#5dabde` |
-| `--qm-accent-strong` | hovered links, the current page and outline entry, a note's label, step numbers | `#004979` | `#8fc7ec` |
+| `--qm-accent-strong` | hovered links, the current page and outline entry, a note's label, step numbers, function and class names, tags and headings in code | `#004979` | `#8fc7ec` |
 | `--qm-accent-soft` | note and important callouts, the current page, step markers, selected text, a diagram's own nodes | `#ecf4f9` | `#0f2838` |
 | `--qm-accent-rule` | the border of a note callout and of a step marker | `#97bed9` | `#38576e` |
-| `--qm-caution` | a rule callout's title and the warning callouts' labels | `#7a4a00` | `#f0c06a` |
+| `--qm-caution` | a rule callout's title and the warning callouts' labels; numbers, types, variables and a diff's removed lines in code | `#7a4a00` | `#f0c06a` |
 | `--qm-caution-soft` | rule and warning callouts | `#fcf1da` | `#2a2211` |
 | `--qm-caution-rule` | the border of rule and warning callouts | `#e0ad55` | `#7a5f27` |
 | `--qm-code-bg` | code blocks and inline code | `#eef2f6` | `#17212b` |
+| `--qm-code-keyword` | keywords, literals and built-ins in code, and a diff's added lines | `#007020` | `#74c88c` |
+| `--qm-code-string` | strings, attributes and regular expressions in code | `#366687` | `#74a6c8` |
 | `--qm-header-bg` | the header, over the page as it scrolls | `rgb(251 252 253 / 0.9)` | `rgb(14 20 26 / 0.88)` |
 | `--qm-shadow` | a linked card under the pointer | `0 1px 2px rgb(16 32 42 / 0.06), 0 6px 20px rgb(16 32 42 / 0.07)` | `0 1px 2px rgb(0 0 0 / 0.4), 0 6px 20px rgb(0 0 0 / 0.35)` |
 
@@ -746,9 +755,10 @@ The faces, type steps and measures are the same in both modes:
   and links at 4.5:1 or more (WCAG 1.4.3), and the lines and marks a reader
   must see (the focus ring, and a diagram's flows, arrowheads and points) at
   3:1 or more (WCAG 1.4.11). The pairs include each callout's label, title and
-  links, each block's text, each card's text and each diagram class on
-  everything it is drawn on. Borders that only frame (`--qm-rule`,
-  `--qm-accent-rule`, `--qm-caution-rule`) are decorative and not tested.
+  links, each block's text, each syntax colour on the code background and on
+  an emphasised line, each card's text and each diagram class on everything
+  it is drawn on. Borders that only frame (`--qm-rule`, `--qm-accent-rule`,
+  `--qm-caution-rule`) are decorative and not tested.
 - **Keyboard.** A skip link to the text comes first. Focus shows the accent
   ring. The contents drawer closes on Escape and gives focus back to its
   button. A table, code block or diagram that scrolls is a named region in the

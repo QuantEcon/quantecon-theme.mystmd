@@ -48,6 +48,15 @@
   /* One step lighter than #edf1f5, on which #0072bc is 4.48:1: a link
      that wraps inline code is now 4.52:1. */
   --qm-code-bg: #eef2f6;
+  /* Syntax colours (styles/blocks.css). The rest are --qm-accent-strong,
+     --qm-caution and --qm-muted. Each clears 4.5:1 on --qm-code-bg and on
+     an emphasised line, the accent's 10% tint over it. Keywords: the shared
+     code palette's own green (packages/common/styles/code-palette.css),
+     5.59:1 and 4.86:1. Strings: the palette's #4070a0, which is 4.05:1 on
+     an emphasised line, at the accent's hue (204 degrees) and its own 43%
+     saturation, darkened to 37% lightness: 5.48:1 and 4.73:1. */
+  --qm-code-keyword: #007020;
+  --qm-code-string: #366687;
   --qm-header-bg: rgb(251 252 253 / 0.9);
   --qm-shadow: 0 1px 2px rgb(16 32 42 / 0.06), 0 6px 20px rgb(16 32 42 / 0.07);
 
@@ -99,6 +108,12 @@
   --qm-caution-soft: #2a2211;
   --qm-caution-rule: #7a5f27;
   --qm-code-bg: #17212b;
+  /* The light values' hues, at --qm-accent's lightness (62%) and the light
+     string's saturation (43%). Keywords hsl(137 43% 62%), 8.06:1 on
+     --qm-code-bg and 6.62:1 on an emphasised line; strings
+     hsl(204 43% 62%), 6.23:1 and 5.29:1. */
+  --qm-code-keyword: #74c88c;
+  --qm-code-string: #74a6c8;
   --qm-header-bg: rgb(14 20 26 / 0.88);
   --qm-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 6px 20px rgb(0 0 0 / 0.35);
 

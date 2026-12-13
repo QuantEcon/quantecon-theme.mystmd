@@ -226,15 +226,80 @@
 .qm-code pre > code > span[data-line-number] {
   line-height: inherit;
 }
-/* Syntax colours: none, as in the manual's prototype. The highlighter's
-   token classes take the code's own colour and weight, over
-   @myst-theme/styles' light and dark palettes. */
+/* Syntax colours: the shared code palette's mapping of the highlighter's
+   token kinds (packages/common/styles/code-palette.css), in the manual's
+   tokens. The palette itself is not imported: its colours are hex values,
+   and six of its light ones, comments, numbers and interpolations among
+   them, are under 4.5:1 on the code background. Every token class first
+   takes the code's own colour and weight, over @myst-theme/styles' light
+   and dark palettes, so a kind the palette does not colour is drawn as the
+   code is. The kinds it colours then take a token each, at 4.5:1 or more on
+   the code background and on an emphasised line (CODE_TOKENS in
+   tests/block-colours.ts). Where the palette sets a kind bold, it is set in
+   500, the heavier of the two IBM Plex Mono weights the theme ships.
+
+   Order matters. The highlighter flattens its tree: each token's span
+   carries the classes of the kinds around it before its own, each once
+   (`hljs-function hljs-title`, `hljs-string hljs-subst`). At equal
+   specificity the later rule wins, so the kinds that enclose others come
+   first, and a token takes its own kind's colour. A class name is coloured
+   as a function name is: the palette's own rule for it matches a title
+   inside a class's span, which the flattened tree never has. */
 .qm-code .myst-code-body [class*='hljs-'] {
   color: inherit;
   background: none;
   font-weight: inherit;
   font-style: inherit;
   text-decoration: none;
+}
+/* Kinds that enclose others. */
+.qm-code .myst-code-body .hljs-comment,
+.qm-code .myst-code-body .hljs-quote {
+  color: var(--qm-muted);
+}
+/* Decorators, the `>>>` prompt, a shebang. */
+.qm-code .myst-code-body .hljs-meta {
+  color: var(--qm-muted);
+  font-weight: 500;
+}
+/* A tag in markup, its name, and a heading. */
+.qm-code .myst-code-body .hljs-tag,
+.qm-code .myst-code-body .hljs-name,
+.qm-code .myst-code-body .hljs-section {
+  color: var(--qm-accent-strong);
+  font-weight: 500;
+}
+.qm-code .myst-code-body .hljs-string,
+.qm-code .myst-code-body .hljs-attr,
+.qm-code .myst-code-body .hljs-attribute,
+.qm-code .myst-code-body .hljs-regexp {
+  color: var(--qm-code-string);
+}
+/* An interpolation inside a string, as an f-string's `{x}`, reads as code. */
+.qm-code .myst-code-body .hljs-subst {
+  color: var(--qm-fg);
+}
+/* The tokens inside them. */
+.qm-code .myst-code-body .hljs-keyword,
+.qm-code .myst-code-body .hljs-literal {
+  color: var(--qm-code-keyword);
+  font-weight: 500;
+}
+.qm-code .myst-code-body .hljs-built_in,
+.qm-code .myst-code-body .hljs-addition {
+  color: var(--qm-code-keyword);
+}
+.qm-code .myst-code-body .hljs-number,
+.qm-code .myst-code-body .hljs-symbol,
+.qm-code .myst-code-body .hljs-type,
+.qm-code .myst-code-body .hljs-variable,
+.qm-code .myst-code-body .hljs-template-variable,
+.qm-code .myst-code-body .hljs-deletion {
+  color: var(--qm-caution);
+}
+/* A function's or a class's name where it is defined. */
+.qm-code .myst-code-body .hljs-title {
+  color: var(--qm-accent-strong);
 }
 /* `:linenos:` and `:emphasize-lines:`. Once highlighted, each line
    carries its own number, which @myst-theme/styles colours grey, or blue
