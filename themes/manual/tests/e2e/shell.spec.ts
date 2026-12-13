@@ -313,15 +313,23 @@ for (const width of WIDTHS) {
         );
       });
 
-      test('an outline entry takes the reader to its heading, clear of the header', async ({ page }) => {
+      test('an outline entry takes the reader to its heading, clear of the header and the page bar', async ({
+        page,
+      }) => {
         await open(page, '/reviewing-on-github/');
         const heading = page.locator('main h2').nth(4);
         const id = await heading.getAttribute('id');
         await outline(page).locator(`a[href="#${id}"]`).click();
         await expect(page).toHaveURL(new RegExp(`#${id}$`));
-        const header = (await page.getByRole('banner').boundingBox())!;
-        await expect.poll(async () => (await heading.boundingBox())!.y).toBeGreaterThanOrEqual(header.height);
-        expect((await heading.boundingBox())!.y).toBeLessThan(header.height + 40);
+        // The page's title has gone, so the page bar shows under the header
+        // (tests/e2e/page-bar.spec.ts); the heading stops below both.
+        const bar = page.locator('.qm-page-bar');
+        await expect(bar).toBeVisible();
+        const box = (await bar.boundingBox())!;
+        const foot = box.y + box.height;
+        expect(foot).toBeGreaterThan((await page.getByRole('banner').boundingBox())!.height);
+        await expect.poll(async () => (await heading.boundingBox())!.y).toBeGreaterThanOrEqual(foot);
+        expect((await heading.boundingBox())!.y).toBeLessThan(foot + 40);
       });
 
       test('an outline taller than the window scrolls within it', async ({ page }) => {

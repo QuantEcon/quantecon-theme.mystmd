@@ -10,6 +10,26 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
 
 ### Added
 
+- A page bar. Once a page's title has scrolled up under the header, a slim
+  bar under the header names the page as its header does: its contents group
+  in muted capitals, then its title ("REVIEWING A LECTURE › How a review
+  round works"), or the title alone on a page in no group. It hides again
+  when the title is back in view. It is one line high, in the header's
+  background with a rule below, as wide as the text, and below 900px the
+  width of the window, where the open contents drawer covers it. It takes no
+  room in the page, so the text does not move, and it fades in and out, at
+  once under reduced motion. A heading or anything else a link leads to
+  stops below it, and so does a link in the text that takes focus: while a
+  page has the bar, what is in the reading column takes its height, a new
+  token, `--qm-page-bar-h`, as a scroll margin. The page's scroll padding is
+  still the header's, so the header's controls are never scrolled to as if
+  the bar hid them. The home page has none, as
+  its title is most often the manual's own name, which the header shows just
+  above. It repeats the page header, so it is hidden from assistive
+  technology, and it is not printed and never shows without scripts. The
+  header's background is now tested for contrast with the words drawn on it,
+  over the page and over text
+  ([#412](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/412)).
 - Syntax colours. Code takes from the shared code palette
   ([#330](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/330)) which
   kinds of token are coloured and which are set bold, and draws them in the
@@ -91,6 +111,10 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
 
 ### Fixed
 
+- Closing the contents drawer with Escape no longer moves the page. Focus
+  goes back to the menu button, which is always in view in the header,
+  without scrolling to it
+  ([#412](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/412)).
 - A formula is shown once. The theme shipped no KaTeX stylesheet, so each
   formula showed twice: typeset, and again as its unstyled copy for screen
   readers. It now takes KaTeX's stylesheet and fonts from the shared package,
