@@ -10,8 +10,9 @@
  *                        every page out of search engines and shows the
  *                        "In development" chip
  *   MISSPELT_SITE        the same, with a misspelt `default_color_scheme`,
- *                        and with no project `date` and NO_LEDE's page
- *                        without its `subtitle`
+ *                        and with no project `date`, NO_LEDE's page
+ *                        without its `subtitle`, and UNGROUPED's page in no
+ *                        toc group
  *   BASE_SITE            the fixture built by `myst build --html` for the
  *                        base URL BASE_PATH, as the preview is, and served
  *                        under it, with one `noindex` prefix written with the
@@ -20,7 +21,8 @@
  *   NOINDEX_SITE         the fixture with `folders: true` and the `noindex`
  *                        prefixes NOINDEX, served by `myst start`
  *   NOINDEX_STATIC_SITE  the same, built by `myst build --html` and served as
- *                        a static host serves it
+ *                        a static host serves it, with the `favicon` option
+ *                        FAVICON
  *   CONTENTS_SITE        the fixture with the `contents_open` groups
  *                        CONTENTS_OPEN, served by `myst start`, where the
  *                        router moves the reader between pages (a static
@@ -28,6 +30,12 @@
  *
  * SITE, DARK_SITE and MISSPELT_SITE set no `noindex`. Only CONTENTS_SITE sets
  * `contents_open`, so every other site's groups all start open.
+ *
+ * The fixture sets QuantEcon's logo at the foot of the contents, with a
+ * dark-scheme logo, alt text and a link (LOGO), and every site keeps it but
+ * three: SYSTEM_SITE drops its dark logo and its link (LOGO_ONLY), BASE_SITE
+ * its alt text (LOGO_NO_ALT), and MISSPELT_SITE all four options (NO_LOGO),
+ * so it shows no logo.
  */
 export const PORT = process.env.PORT || '3131';
 export const DARK_PORT = process.env.DARK_PORT || '3132';
@@ -64,6 +72,12 @@ export const MISSPELT_SCHEME = 'ligth';
  * `date` of its own whose header has no lede.
  */
 export const NO_LEDE = { file: 'vocabulary.md', path: '/vocabulary/' };
+/**
+ * The page MISSPELT_SITE lists outside every toc group, after the index page
+ * at the top of the contents: a page in no group, whose header has no
+ * eyebrow, by its file, its path and its title.
+ */
+export const UNGROUPED = { file: 'changes.md', path: '/changes/', title: "What's changed" };
 
 /**
  * The noindex sites' `noindex` option, as YAML. With `folders: true` the
@@ -98,6 +112,34 @@ export const NOINDEX_UNLISTED = [
  * written, one in another case.
  */
 export const CONTENTS_OPEN = '[Start here, reference]';
+
+/**
+ * The fixture's logo options (tests/fixture/myst.yml.in): the files, by the
+ * name the CLI copies each one to (it may add a hash before the extension),
+ * its alt text and its link.
+ */
+export const LOGO = {
+  light: /\/qe-menubar-logo[^/]*\.svg$/,
+  dark: /\/qe-logo-large[^/]*\.png$/,
+  alt: 'QuantEcon',
+  url: 'https://quantecon.org',
+  /** The link's href: the URL as the parser reads it (app/railLogo.ts). */
+  href: 'https://quantecon.org/',
+  /** The link's host, which names it when the logo has no alt text. */
+  host: 'quantecon.org',
+};
+/** The logo options SYSTEM_SITE leaves out (tests/serve.sh DROP_OPTIONS): it shows `logo` in both schemes, not linked. */
+export const LOGO_ONLY = 'logo_dark logo_url';
+/** The logo option BASE_SITE leaves out: its logo is a link with no alt text. */
+export const LOGO_NO_ALT = 'logo_alt';
+/** The logo options MISSPELT_SITE leaves out: all of them, so it has no logo. */
+export const NO_LOGO = 'logo logo_dark logo_alt logo_url';
+
+/**
+ * NOINDEX_STATIC_SITE's `favicon` option, a file of the fixture's: every
+ * other site sets none, so it is served the theme's own favicon.
+ */
+export const FAVICON = 'logos/qe-logo-large.png';
 
 /** The repository the fixture names as the project's `github` (tests/fixture/myst.yml.in). */
 export const GITHUB = 'https://github.com/QuantEcon/quantecon-theme.mystmd';

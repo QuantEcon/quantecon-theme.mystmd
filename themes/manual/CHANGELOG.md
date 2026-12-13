@@ -10,6 +10,26 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
 
 ### Added
 
+- A page bar. Once a page's title has scrolled up under the header, a slim
+  bar under the header names the page as its header does: its contents group
+  in muted capitals, then its title ("REVIEWING A LECTURE › How a review
+  round works"), or the title alone on a page in no group. It hides again
+  when the title is back in view. It is one line high, in the header's
+  background with a rule below, as wide as the text, and below 900px the
+  width of the window, where the open contents drawer covers it. It takes no
+  room in the page, so the text does not move, and it fades in and out, at
+  once under reduced motion. A heading or anything else a link leads to
+  stops below it, and so does a link in the text that takes focus: while a
+  page has the bar, what is in the reading column takes its height, a new
+  token, `--qm-page-bar-h`, as a scroll margin. The page's scroll padding is
+  still the header's, so the header's controls are never scrolled to as if
+  the bar hid them. The home page has none, as
+  its title is most often the manual's own name, which the header shows just
+  above. It repeats the page header, so it is hidden from assistive
+  technology, and it is not printed and never shows without scripts. The
+  header's background is now tested for contrast with the words drawn on it,
+  over the page and over text
+  ([#412](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/412)).
 - Syntax colours. Code takes from the shared code palette
   ([#330](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/330)) which
   kinds of token are coloured and which are set bold, and draws them in the
@@ -43,6 +63,25 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
   always open, a reader's choices hold as they move between pages (kept in
   the tab's session storage), and the groups open and close without scripts
   too.
+- A site's logo at the foot of the contents. The new `logo`, `logo_dark`,
+  `logo_alt` and `logo_url` site options, MyST's own names for a site's logo,
+  put an image at the foot of the contents rail, centred under a rule, 28px
+  tall. It is pinned there: from 900px wide the rail is as tall as the window
+  below the header, so the logo is in sight without scrolling on every page,
+  and a longer list scrolls above it. Below 900px it is at the foot of the
+  drawer, and without scripts it follows the contents. `logo_dark` is shown
+  in the dark scheme, and without it `logo` in both. Without `logo_alt` the
+  logo is decorative. With `logo_url`, an http or https URL, it is a link
+  that opens in a new tab and says so in its name. Without `logo` the rail is
+  as it was. The files are copied into the build, so the page loads them
+  from the site
+  ([#413](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/413)).
+- A favicon of the theme's own. A site with no `favicon` option is served the
+  manual icon in white on a tile of the accent, at 16 and 32px, so a
+  manual's browser tab stands out; it used to be MyST's, which the theme's
+  server fetched from mystmd.org. The icon is inlined into the theme's build,
+  and a site's `favicon` still wins
+  ([#413](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/413)).
 
 ### Changed
 
@@ -61,9 +100,21 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
   the page, its bars in the brand's own colours in both modes and its
   wordmark in the footer's text colour
   ([#411](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/411)).
+- A manual icon replaces QuantEcon's bars in the header. The bars sat
+  beside the word "QuantEcon", so the header said it twice, and they named
+  QuantEcon on every manual built on the theme. The icon, a bound book with a bookmark ribbon,
+  marks the site as a manual and names no one; the footer's credit keeps
+  QuantEcon's whole logo. It is drawn into the page on a 24-unit grid in
+  2-unit strokes, in the accent, `--qm-accent`, in both modes, 24px square,
+  or 20px below 600px wide, and is hidden from assistive technology
+  ([#413](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/413)).
 
 ### Fixed
 
+- Closing the contents drawer with Escape no longer moves the page. Focus
+  goes back to the menu button, which is always in view in the header,
+  without scrolling to it
+  ([#412](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/412)).
 - A formula is shown once. The theme shipped no KaTeX stylesheet, so each
   formula showed twice: typeset, and again as its unstyled copy for screen
   readers. It now takes KaTeX's stylesheet and fonts from the shared package,

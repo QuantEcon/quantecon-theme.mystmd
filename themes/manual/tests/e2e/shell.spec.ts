@@ -15,19 +15,40 @@ const DRAWER_BELOW = 900;
 /** From this width the outline is shown. */
 const OUTLINE_FROM = 1200;
 /**
- * Below this width the header's mark is smaller, and the footer's credit
- * goes under its text rather than at its right.
+ * Below this width the header's manual icon is smaller, and the footer's
+ * credit goes under its text rather than at its right.
  */
 const SMALL_BELOW = 600;
+/** The manual icon's size, in px, from SMALL_BELOW and below it (styles/shell.css). */
+const ICON = { full: 24, small: 20 };
 
 /**
  * The four colours of QuantEcon's mark, left to right: red, yellow, green
  * and blue, as QuantEcon/website's logo has them (app/logo.ts).
  */
 const BRAND = ['rgb(210, 86, 100)', 'rgb(255, 200, 54)', 'rgb(109, 174, 92)', 'rgb(22, 101, 173)'];
-/** --qm-muted and --qm-fg in each mode (styles/tokens.css). */
+/** --qm-muted, --qm-fg and --qm-accent in each mode (styles/tokens.css). */
 const MUTED = { light: 'rgb(85, 97, 111)', dark: 'rgb(155, 168, 181)' };
 const FG = { light: 'rgb(22, 32, 42)', dark: 'rgb(227, 233, 239)' };
+const ACCENT = { light: 'rgb(0, 114, 188)', dark: 'rgb(93, 171, 222)' };
+
+/**
+ * The header's manual icon (app/icon.ts): an SVG of stroked paths with no
+ * rect, so not QuantEcon's bars. Returns the colours its paths are drawn
+ * in, each once: their strokes, and any fill that is not `none`.
+ */
+async function iconColours(svg: Locator) {
+  await expect(svg.locator('rect')).toHaveCount(0);
+  await expect(svg.locator('path')).toHaveCount(2);
+  return svg.locator('path').evaluateAll((ps) => [
+    ...new Set(
+      ps.flatMap((p) => {
+        const style = getComputedStyle(p);
+        return [style.stroke, ...(style.fill === 'none' ? [] : [style.fill])];
+      }),
+    ),
+  ]);
+}
 
 /** The fills a mark's sixteen bars are drawn in, each once, left to right. */
 async function barFills(svg: Locator) {
@@ -122,15 +143,19 @@ for (const width of WIDTHS) {
       const org = brand.locator('.qm-brand__org');
       if (width < 480) expect((await org.boundingBox())!.width).toBeLessThanOrEqual(1);
       else await expect(org).toBeVisible();
-      // QuantEcon's mark before the words, in the brand's four colours, and
-      // hidden from assistive technology, as the words name QuantEcon. It is
-      // as tall as the placeholder it replaced, and smaller on a phone.
+      // The manual icon before the words, in one colour, the accent, and
+      // hidden from assistive technology, as the words name the manual. It
+      // is square: 24px, about the height of QuantEcon's bars before it,
+      // and smaller on a phone.
       const mark = brand.locator('svg.qm-brand__mark');
       await expect(mark).toBeVisible();
       await expect(mark).toHaveAttribute('aria-hidden', 'true');
-      expect(await barFills(mark)).toEqual(BRAND);
+      await expect(mark).toHaveAttribute('focusable', 'false');
+      expect(await iconColours(mark)).toEqual([ACCENT.light]);
+      await expect(mark).toHaveCSS('color', ACCENT.light);
       const markBox = (await mark.boundingBox())!;
-      expect(markBox.height).toBe(width < SMALL_BELOW ? 16 : 26);
+      const size = width < SMALL_BELOW ? ICON.small : ICON.full;
+      expect([markBox.width, markBox.height]).toEqual([size, size]);
       expect(markBox.x + markBox.width).toBeLessThan((await brand.locator('.qm-brand__text').boundingBox())!.x);
       await expect(header.getByRole('button', { name: 'Search' })).toBeVisible();
       await expect(header.getByRole('button', { name: 'Colour theme: Light' })).toBeVisible();
@@ -288,15 +313,23 @@ for (const width of WIDTHS) {
         );
       });
 
-      test('an outline entry takes the reader to its heading, clear of the header', async ({ page }) => {
+      test('an outline entry takes the reader to its heading, clear of the header and the page bar', async ({
+        page,
+      }) => {
         await open(page, '/reviewing-on-github/');
         const heading = page.locator('main h2').nth(4);
         const id = await heading.getAttribute('id');
         await outline(page).locator(`a[href="#${id}"]`).click();
         await expect(page).toHaveURL(new RegExp(`#${id}$`));
-        const header = (await page.getByRole('banner').boundingBox())!;
-        await expect.poll(async () => (await heading.boundingBox())!.y).toBeGreaterThanOrEqual(header.height);
-        expect((await heading.boundingBox())!.y).toBeLessThan(header.height + 40);
+        // The page's title has gone, so the page bar shows under the header
+        // (tests/e2e/page-bar.spec.ts); the heading stops below both.
+        const bar = page.locator('.qm-page-bar');
+        await expect(bar).toBeVisible();
+        const box = (await bar.boundingBox())!;
+        const foot = box.y + box.height;
+        expect(foot).toBeGreaterThan((await page.getByRole('banner').boundingBox())!.height);
+        await expect.poll(async () => (await heading.boundingBox())!.y).toBeGreaterThanOrEqual(foot);
+        expect((await heading.boundingBox())!.y).toBeLessThan(foot + 40);
       });
 
       test('an outline taller than the window scrolls within it', async ({ page }) => {
@@ -504,11 +537,11 @@ test.describe('the page header and headings', () => {
   });
 });
 
-test("in dark mode the mark and the credit's logo keep the brand's colours, and the wordmark is the dark muted grey", async ({
+test("in dark mode the manual icon is the dark accent, the credit's logo keeps the brand's colours, and the wordmark is the dark muted grey", async ({
   page,
 }) => {
   await open(page, `${DARK_SITE}/review-round/`);
-  expect(await barFills(page.getByRole('banner').locator('svg.qm-brand__mark'))).toEqual(BRAND);
+  expect(await iconColours(page.getByRole('banner').locator('svg.qm-brand__mark'))).toEqual([ACCENT.dark]);
   const svg = credit(page).locator('svg');
   expect(await barFills(svg)).toEqual(BRAND);
   expect(await wordmarkFills(svg)).toEqual([MUTED.dark]);
@@ -516,13 +549,13 @@ test("in dark mode the mark and the credit's logo keep the brand's colours, and 
   await expect.poll(() => wordmarkFills(svg)).toEqual([FG.dark]);
 });
 
-// The narrowest phone, and the width from which the mark is full size and
-// "QuantEcon" and the buttons' words are all shown.
+// The narrowest phone, and the width from which the manual icon is full
+// size and "QuantEcon" and the buttons' words are all shown.
 for (const width of [360, 600]) {
   test.describe(`at ${width}px`, () => {
     test.use({ viewport: { width, height: 800 } });
 
-    test("the header has room for QuantEcon's mark and the manual's whole name", async ({ page }) => {
+    test("the header has room for the manual icon and the manual's whole name", async ({ page }) => {
       await open(page, '/review-round/');
       await page.evaluate(() => document.fonts.ready);
       const brand = page.getByRole('banner').getByRole('link', { name: /Translation Manual/ });

@@ -1,9 +1,9 @@
 /**
  * QuantEcon's logo, from QuantEcon/website's menubar logo
  * (assets/img/qe-menubar-logo.svg): the mark, sixteen bars in the brand's
- * four colours, and the wordmark "QuantEcon" to its right. The header
- * draws the mark alone and the footer the whole logo
- * (app/components/QuantEconLogo.tsx), inline, so no page requests it.
+ * four colours, and the wordmark "QuantEcon" to its right. The footer's
+ * credit draws the whole logo (app/components/QuantEconLogo.tsx), inline,
+ * so no page requests it.
  *
  * The bars keep the brand's colours in both modes. They are QuantEcon's,
  * not the theme's, so they are written here, as the SVG's own fills, and
@@ -55,9 +55,6 @@ export const MARK: readonly { fill: string; bars: readonly Bar[] }[] = [
     ],
   },
 ];
-
-/** The mark's box, cropped to its bars. */
-export const MARK_VIEWBOX = '0 0 300.01 153.11';
 
 /** The whole logo's box, the source's: the mark, then the wordmark, which ends at x = 858.58. */
 export const LOGO_VIEWBOX = '0 0 858.58 153.11';

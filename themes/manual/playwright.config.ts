@@ -9,6 +9,9 @@ import {
   CONTENTS_SITE,
   DARK_PORT,
   DARK_SITE,
+  FAVICON,
+  LOGO_NO_ALT,
+  LOGO_ONLY,
   MISSPELT_PORT,
   MISSPELT_SCHEME,
   MISSPELT_SITE,
@@ -18,12 +21,14 @@ import {
   NOINDEX_STATIC_PORT,
   NOINDEX_STATIC_SITE,
   NO_LEDE,
+  NO_LOGO,
   PORT,
   SITE,
   SITE_URL,
   SYSTEM_NOINDEX,
   SYSTEM_PORT,
   SYSTEM_SITE,
+  UNGROUPED,
 } from './tests/e2e/sites';
 
 /**
@@ -37,11 +42,16 @@ import {
  * request checks on what a static host serves, the `system` one also with
  * every page under `noindex`, for the "In development" chip, the misspelt
  * one also with no project date and a dated page with no lede, for the
- * page-date tests; a static build for a base URL, served under it, for the
+ * page-date tests, and with a page in no toc group, for the page bar; a
+ * static build for a base URL, served under it, for the
  * link checks, and with a `noindex` prefix that starts with the base URL;
  * the fixture with folder URLs and `noindex` prefixes, under `myst start`
- * and as a static build, for the noindex tests; and the fixture with
- * `contents_open` under `myst start`, for the contents rail's groups.
+ * and as a static build, for the noindex tests, the static one also with a
+ * `favicon` of its own; and the fixture with `contents_open` under
+ * `myst start`, for the contents rail's groups. Each shows the fixture's
+ * logo at the foot of the contents, but for the `system` site, which drops
+ * its dark logo and its link, the base URL's, which drops its alt text, and
+ * the misspelt one, which has no logo.
  */
 const timeout = 300 * 1000;
 
@@ -68,8 +78,13 @@ export default defineConfig({
     ...(
       [
         [DARK_PORT, 'dark', DARK_SITE, ''],
-        [SYSTEM_PORT, 'system', SYSTEM_SITE, `NOINDEX='${SYSTEM_NOINDEX}' `],
-        [MISSPELT_PORT, MISSPELT_SCHEME, MISSPELT_SITE, `NO_PROJECT_DATE=1 NO_LEDE=${NO_LEDE.file} `],
+        [SYSTEM_PORT, 'system', SYSTEM_SITE, `NOINDEX='${SYSTEM_NOINDEX}' DROP_OPTIONS='${LOGO_ONLY}' `],
+        [
+          MISSPELT_PORT,
+          MISSPELT_SCHEME,
+          MISSPELT_SITE,
+          `NO_PROJECT_DATE=1 NO_LEDE=${NO_LEDE.file} UNGROUPED=${UNGROUPED.file} DROP_OPTIONS='${NO_LOGO}' `,
+        ],
       ] as const
     ).map(([port, scheme, site, env]) => ({
       command: `${env}PORT=${port} DEFAULT_COLOR_SCHEME=${scheme} STATIC=1 bash tests/serve.sh`,
@@ -78,7 +93,7 @@ export default defineConfig({
       timeout,
     })),
     {
-      command: `PORT=${BASE_PORT} BASE_URL=${BASE_PATH} NOINDEX='${BASE_NOINDEX.option}' SITE_URL=${SITE_URL} STATIC=1 bash tests/serve.sh`,
+      command: `PORT=${BASE_PORT} BASE_URL=${BASE_PATH} NOINDEX='${BASE_NOINDEX.option}' SITE_URL=${SITE_URL} DROP_OPTIONS='${LOGO_NO_ALT}' STATIC=1 bash tests/serve.sh`,
       url: `${BASE_SITE}${BASE_PATH}/`,
       reuseExistingServer: !process.env.CI,
       timeout,
@@ -90,7 +105,7 @@ export default defineConfig({
       timeout,
     },
     {
-      command: `PORT=${NOINDEX_STATIC_PORT} FOLDERS=1 NOINDEX='${NOINDEX}' STATIC=1 bash tests/serve.sh`,
+      command: `PORT=${NOINDEX_STATIC_PORT} FOLDERS=1 NOINDEX='${NOINDEX}' FAVICON=${FAVICON} STATIC=1 bash tests/serve.sh`,
       url: `${NOINDEX_STATIC_SITE}/`,
       reuseExistingServer: !process.env.CI,
       timeout,

@@ -53,11 +53,13 @@ export function ManualShell({
     if (!open) return;
     document.body.classList.add('qm-nav-open');
     // An Escape that a layer over the drawer has handled (the search dialog
-    // marks it handled) is that layer's alone.
+    // marks it handled) is that layer's alone. The menu button is in the
+    // sticky header, always in view, so giving it focus scrolls nothing: the
+    // page stays where the reader left it.
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
       setOpen(false);
-      menuButton.current?.focus();
+      menuButton.current?.focus({ preventScroll: true });
     };
     const wide = window.matchMedia(`(min-width: ${DRAWER_BELOW}px)`);
     const onWide = () => wide.matches && setOpen(false);

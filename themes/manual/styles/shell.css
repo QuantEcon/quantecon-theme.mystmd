@@ -1,18 +1,20 @@
 /* ============================================================
    The page shell (app/components/Shell.tsx and its parts): the skip link,
-   the sticky header, the contents rail, the main column's frame, the
-   on-page outline, the previous and next links and the footer. Ported
-   from the QuantEcon Translation Manual's stylesheet (project-translation,
-   manual/site/assets/manual.css: "Header", "Shell", "pager" and "footer"),
-   onto the tokens in styles/tokens.css.
+   the sticky header, the contents rail, the main column's frame, the page
+   bar, the on-page outline, the previous and next links and the footer.
+   All but the page bar are ported from the QuantEcon Translation Manual's
+   stylesheet (project-translation, manual/site/assets/manual.css:
+   "Header", "Shell", "pager" and "footer"), onto the tokens in
+   styles/tokens.css.
 
    Widths, as there:
      1200px and up  rail | reading column | outline
      below 1200px   no outline, and a narrower rail
      below 900px    one column; the rail is a drawer under the header,
                     opened by the menu button; the "In development" chip
-                    moves from the header to the top of the main column
-     below 600px    QuantEcon's mark in the header is smaller, the previous
+                    moves from the header to the top of the main column;
+                    the page bar runs the width of the window
+     below 600px    the manual icon in the header is smaller, the previous
                     and next links stack, and the footer's credit goes under
                     its text
      below 480px    the brand hides "QuantEcon", and the menu button and
@@ -81,15 +83,16 @@
   color: var(--qm-fg);
   text-decoration: none;
 }
-/* QuantEcon's mark (app/components/QuantEconLogo.tsx), as tall as the
-   placeholder it replaced; its bars make it about twice as wide as it is
-   high. It is drawn in the brand's own colours, in both modes. Below 600px
-   it is 16px tall, the header's icons' size, and below 480px it sits
-   closer to the name, which leaves the name its room at 360px. */
+/* The manual icon (app/components/ManualIcon.tsx): 24px, one pixel to a
+   unit of its grid, so its 2-unit strokes are 2px. It is stroked in
+   `currentColor`, which is the accent, in both modes. Below 600px it is
+   20px, and below 480px it sits closer to the name, which leaves the name
+   its room at 360px. */
 .qm-brand__mark {
-  width: 51px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   flex: none;
+  color: var(--qm-accent);
 }
 .qm-brand__text {
   display: flex;
@@ -364,6 +367,71 @@
   color: var(--qm-muted);
 }
 
+/* The site's logo at the foot of the contents (app/components/RailLogo.tsx),
+   when the site sets one: centred under a rule, pinned to the foot of the
+   rail. From 900px the rail is then as tall as the window below the header,
+   and the logo sits at its foot on every page, under a short list or with a
+   long one scrolling above it, on the page's colour so that the entries
+   pass behind it: in sight without scrolling. Below 900px it sits at the
+   foot of the drawer, and without scripts after the contents, under the
+   text. The rail's own space below the list becomes the space above the
+   logo's rule. The logo is 28px tall, a little more than the footer's
+   credit, and no wider than the rail.
+
+   Focus is never hidden under the logo (WCAG 2.4.11). The rail's scroll
+   padding keeps clear of the logo's band (its rule, its padding and the
+   image) and of the rail's top, with room for the focus ring, so an entry
+   the keyboard moves to is scrolled into the part of the rail nothing
+   covers. */
+.qm-rail.qm-rail--logo {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+  scroll-padding-block: 0.5rem calc(1px + 1rem + 28px + 1.5rem + env(safe-area-inset-bottom, 0px) + 0.5rem);
+}
+.qm-rail--logo > * {
+  flex: none;
+}
+.qm-rail--logo > :nth-last-child(2) {
+  margin-bottom: 1.75rem;
+}
+.qm-rail__logo {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  margin-top: auto;
+  padding: 1rem 0 calc(1.5rem + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--qm-rule);
+  background: var(--qm-bg);
+}
+.qm-rail__logo-link {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+.qm-rail__logo-img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: 28px;
+  object-fit: contain;
+}
+/* With `logo_dark`, the image for the scheme on <html>: the light one with
+   no class, as without scripts. */
+.qm-rail__logo-img--dark,
+.dark .qm-rail__logo-img--light {
+  display: none;
+}
+.dark .qm-rail__logo-img--dark {
+  display: block;
+}
+@media (min-width: 900px) {
+  .qm-rail.qm-rail--logo {
+    height: calc(100vh - var(--qm-header-h));
+  }
+}
+
 /* on-page outline */
 .qm-outline__title {
   margin: 0 0 0.6rem;
@@ -396,6 +464,113 @@
 .qm-outline a[aria-current='location'] {
   color: var(--qm-accent-strong);
   border-left-color: var(--qm-accent);
+}
+
+/* ---------- page bar (app/components/PageBar.tsx) ---------- */
+/* Once the page's title has scrolled up under the header, a bar under the
+   header names the page: its contents group, in muted capitals as the
+   eyebrow is set, then its title. It is one line high, in the header's
+   background and blur, with a rule below like the header's, and as wide as
+   the text; below 900px, where the text is the page's one column, it runs
+   the width of the window, as the header does. A long group or title is
+   cut short with an ellipsis, the group at half the line.
+
+   It takes no room in the page: its negative margin cancels its height, so
+   the text does not move when it shows or hides. While hidden it is out of
+   the page's rendering (`visibility`), so nothing under it is covered or
+   kept from a click. It is drawn over the text, and under a link's preview
+   (z-index 10), the contents drawer, which covers it while open (25), and
+   the header (30). It fades in and out, at once under reduced motion, and
+   never shows without scripts or in print. */
+.qm-page-bar {
+  position: sticky;
+  top: calc(var(--qm-header-h) + env(safe-area-inset-top, 0px));
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: var(--qm-page-bar-h);
+  /* At the body's size, so 70ch is the text's width. */
+  max-width: var(--qm-measure);
+  margin-bottom: calc(-1 * var(--qm-page-bar-h));
+  background: var(--qm-header-bg);
+  -webkit-backdrop-filter: saturate(1.4) blur(10px);
+  backdrop-filter: saturate(1.4) blur(10px);
+  border-bottom: 1px solid var(--qm-rule);
+  white-space: nowrap;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0.15s ease,
+    visibility 0s linear 0.15s;
+}
+.qm-page-bar[data-shown] {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 0.15s ease;
+}
+/* The group, the › between and the title share a baseline. */
+.qm-page-bar__line {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: 0.5rem;
+  min-width: 0;
+  line-height: 1.4;
+}
+.qm-page-bar__group,
+.qm-page-bar__title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.qm-page-bar__group {
+  max-width: 50%;
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--qm-muted);
+}
+.qm-page-bar__sep {
+  flex: none;
+  font-size: var(--qm-step--1);
+  color: var(--qm-muted);
+}
+.qm-page-bar__title {
+  font-size: var(--qm-step--1);
+  font-weight: 650;
+  color: var(--qm-fg);
+}
+/* While a page has the bar, whatever in the reading column is scrolled into
+   view stops below the bar as well as the header: a heading, callout,
+   figure or footnote a link leads to, and a link that takes focus. The
+   page's scroll padding is the header's height (`top` in app/root.tsx);
+   each element after the bar takes the bar's height as its scroll margin,
+   and a heading its own 1.25rem as well (styles/document.css). The page's
+   scroll padding is left as it is, so a control in the header is never
+   taken to be hidden under the bar and scrolled to. */
+.qm-page-bar ~ * {
+  --qm-page-bar-room: var(--qm-page-bar-h);
+}
+.qm-page-bar ~ *,
+.qm-page-bar ~ * * {
+  scroll-margin-top: var(--qm-page-bar-room);
+}
+/* Without scripts nothing shows the bar: it leaves the page, and takes no
+   room from what a link leads to. */
+@media (scripting: none) {
+  .qm-page-bar {
+    display: none;
+  }
+  .qm-page-bar ~ * {
+    --qm-page-bar-room: 0px;
+  }
+}
+@media print {
+  .qm-page-bar {
+    display: none;
+  }
 }
 
 @media (max-width: 1199px) {
@@ -455,6 +630,11 @@
   }
   .qm-main {
     padding-block: 1.75rem 3rem;
+  }
+  .qm-page-bar {
+    max-width: none;
+    margin-inline: calc(-1 * var(--qm-gutter));
+    padding-inline: var(--qm-gutter);
   }
 }
 
@@ -541,8 +721,8 @@
 }
 @media (max-width: 599px) {
   .qm-brand__mark {
-    width: 31px;
-    height: 16px;
+    width: 20px;
+    height: 20px;
   }
   .qm-pager {
     grid-template-columns: 1fr;
@@ -629,7 +809,9 @@
 @media (prefers-reduced-motion: reduce) {
   .qm-rail,
   .qm-shell[data-nav-open] .qm-rail,
-  .qm-nav-group__chevron {
+  .qm-nav-group__chevron,
+  .qm-page-bar,
+  .qm-page-bar[data-shown] {
     transition: none;
   }
 }

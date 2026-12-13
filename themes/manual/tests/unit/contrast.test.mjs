@@ -50,6 +50,14 @@ function mix(a, b, opacity) {
   return `#${channel(0)}${channel(1)}${channel(2)}`;
 }
 
+/** A translucent colour token, `rgb(R G B / A)`, as its hex colour and its opacity. */
+function translucent(value) {
+  const m = /^rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)$/.exec(value);
+  assert.ok(m, `${value} is an rgb() colour with an opacity`);
+  const hex = `#${m.slice(1, 4).map((c) => Number(c).toString(16).padStart(2, '0')).join('')}`;
+  return { hex, opacity: Number(m[4]) };
+}
+
 function contrast(a, b) {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
@@ -158,11 +166,26 @@ const DIAGRAM_TEXT = [
 const DIAGRAM_MARKS = Object.entries(DIAGRAM_CLASSES)
   .filter(([, c]) => c.role === 'mark')
   .flatMap(([cls, c]) => DIAGRAM_BACKGROUNDS.map((bg) => [c.stroke ?? c.fill, bg, `diagrams: .${cls}`]));
+// Text on the header's background, `--qm-header-bg`, which lets what
+// scrolls under it show through: the page bar's group and title
+// (styles/shell.css), drawn as the header's own muted and plain words are.
+// The background is tested over the page, and over the text colour, the
+// furthest from the page of the theme's colours: whatever scrolls under it,
+// what shows through (10% in light mode, 12% in dark, and blurred) brings it
+// no closer to the text than that.
+const OVERLAY_TEXT = [
+  ['muted', 'header-bg', 'the page bar\'s group and the mark before the title, the header\'s "QuantEcon"'],
+  ['fg', 'header-bg', "the page bar's title, the header's name and buttons"],
+];
+const UNDER = ['bg', 'fg'];
 const NON_TEXT = [
   ['accent', 'bg', 'the focus ring and diagram flow lines on the page'],
   ['accent', 'surface', 'the focus ring and diagram flow lines on a surface'],
   ['accent', 'surface-2', 'diagram flow lines over a band'],
   ['muted', 'bg', "the rail's and the outline's scrollbar thumb on the page (styles/shell.css)"],
+  // Hidden from assistive technology, as the header link's text names the
+  // manual, but held to a mark's 3:1 so that it reads.
+  ['accent', 'bg', "the header's manual icon on the header (styles/shell.css)"],
 ];
 
 for (const [mode, t] of Object.entries(MODES)) {
@@ -188,6 +211,21 @@ for (const [mode, t] of Object.entries(MODES)) {
       const ratio = contrast(a, b);
       test(`${mode}: ${where}: ${pair} is ${ratio.toFixed(2)}:1, at least ${floor}:1`, () => {
         assert.ok(ratio >= floor, `${ratio.toFixed(3)}:1 is under ${floor}:1`);
+      });
+    }
+  }
+}
+
+for (const [mode, t] of Object.entries(MODES)) {
+  for (const [fg, overlay, where] of OVERLAY_TEXT) {
+    const { hex, opacity } = translucent(t[`--qm-${overlay}`]);
+    for (const under of UNDER) {
+      const a = t[`--qm-${fg}`];
+      const b = mix(t[`--qm-${under}`], hex, opacity);
+      const ratio = contrast(a, b);
+      const pair = `--qm-${fg} ${a} on --qm-${overlay} ${t[`--qm-${overlay}`]} over --qm-${under} (${b})`;
+      test(`${mode}: ${where}: ${pair} is ${ratio.toFixed(2)}:1, at least 4.5:1`, () => {
+        assert.ok(ratio >= 4.5, `${ratio.toFixed(3)}:1 is under 4.5:1`);
       });
     }
   }

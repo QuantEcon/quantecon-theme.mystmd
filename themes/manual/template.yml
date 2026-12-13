@@ -64,6 +64,28 @@ options:
       the group holding the page being read is always open. Without the
       option every group starts open. Either way a reader opens and closes
       each group from its title. One title may be given without a list.
+  - id: logo
+    type: file
+    description: >
+      An image shown at the foot of the contents, centred, such as the logo
+      of the organisation the manual is for: a file, relative to myst.yml.
+      Without it the contents end with their last entry.
+  - id: logo_dark
+    type: file
+    description: >
+      The logo for the dark scheme, relative to myst.yml. Without it `logo`
+      is shown in both schemes.
+  - id: logo_alt
+    type: string
+    description: >
+      The logo's alt text. Without it the logo is decorative, with empty alt
+      text.
+  - id: logo_url
+    type: string
+    description: >
+      An http or https URL the logo links to, such as
+      `https://quantecon.org`, opened in a new tab. Without it the logo is
+      not a link.
   - id: site_url
     type: string
     description: >
