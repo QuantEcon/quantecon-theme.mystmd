@@ -202,6 +202,53 @@
   font-size: var(--qm-step--1);
 }
 
+/* The rail's and the outline's scrollbar: thin, and drawn only while the
+   pointer is over the panel or focus is in it, in the rule colour, and in
+   the muted colour under the pointer. Its space is kept, so the panel's
+   text does not move when it appears. Browsers with the ::-webkit-scrollbar
+   pseudo-elements (Chromium and Safari) draw it with them; the others
+   (Firefox) take the standard properties, which have no hover state for
+   the thumb itself. */
+.qm-rail,
+.qm-outline {
+  scrollbar-gutter: stable;
+}
+.qm-rail::-webkit-scrollbar,
+.qm-outline::-webkit-scrollbar {
+  width: 10px;
+}
+.qm-rail::-webkit-scrollbar-track,
+.qm-outline::-webkit-scrollbar-track {
+  background: transparent;
+}
+.qm-rail::-webkit-scrollbar-thumb,
+.qm-outline::-webkit-scrollbar-thumb {
+  /* A 6px thumb, inset in its 10px track. */
+  border: 2px solid transparent;
+  border-radius: 5px;
+  background-clip: padding-box;
+  background-color: transparent;
+}
+.qm-rail:is(:hover, :focus-within)::-webkit-scrollbar-thumb,
+.qm-outline:is(:hover, :focus-within)::-webkit-scrollbar-thumb {
+  background-color: var(--qm-rule);
+}
+.qm-rail::-webkit-scrollbar-thumb:hover,
+.qm-outline::-webkit-scrollbar-thumb:hover {
+  background-color: var(--qm-muted);
+}
+@supports not selector(::-webkit-scrollbar) {
+  .qm-rail,
+  .qm-outline {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+  .qm-rail:is(:hover, :focus-within),
+  .qm-outline:is(:hover, :focus-within) {
+    scrollbar-color: var(--qm-rule) transparent;
+  }
+}
+
 /* contents rail */
 .qm-nav-section + .qm-nav-section {
   margin-top: 1.4rem;

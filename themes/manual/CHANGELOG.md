@@ -8,6 +8,14 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
 
 ## [Unreleased]
 
+### Changed
+
+- The contents rail and "On this page" no longer show the browser's own
+  scrollbar. When either is taller than the window, a thin scrollbar in the
+  rule colour appears while the pointer is over it or focus is in it, and
+  takes the muted colour under the pointer; its space is kept, so nothing
+  moves when it appears.
+
 ### Fixed
 
 - The release workflow published `manual-v0.1.0` as a GitHub pre-release: it
