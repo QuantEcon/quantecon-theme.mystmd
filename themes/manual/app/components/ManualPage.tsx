@@ -4,6 +4,7 @@ import type { PageLoader } from '@myst-theme/common';
 import type { SiteManifest } from 'myst-config';
 import { ArticleProvider, ProjectProvider } from '@myst-theme/providers';
 import { Bibliography, Footnotes, getMetaTagsForArticle } from '@myst-theme/site';
+import { BusyScopeProvider, ExecuteScopeProvider } from '@myst-theme/jupyter';
 import { MyST } from 'myst-to-react';
 import { copyNode, slugToUrl, type GenericParent } from 'myst-common';
 import { lastUpdated } from '~/date';
@@ -73,6 +74,14 @@ export function pageMeta(data: PageData | undefined, pathname: string, matches: 
  * frontmatter `date` as "Last updated"), the body in the reading column, the
  * page's edit link when it has an edit URL, then the previous and next
  * links.
+ *
+ * A notebook cell's outputs are drawn by @myst-theme/jupyter's components,
+ * which read the cell's state from its execution scope even when nothing
+ * runs, so the article is inside one, with compute off (`enable={false}`).
+ * The book and lecture themes also give the scope Thebe's loader and server
+ * (ThebeLoaderAndServer); the manual leaves them out, as it has no compute
+ * and the components it uses (app/components/Output.tsx) never ask for
+ * Thebe. With them, the scope would load Thebe's bundle on every page.
  */
 export function ManualPage() {
   const { page, project } = useLoaderData() as PageData;
@@ -95,24 +104,28 @@ export function ManualPage() {
           kind={page.kind}
           frontmatter={page.frontmatter}
         >
-          <article className={home ? 'qm-doc qm-doc--home prose' : 'qm-doc prose'}>
-            <header className="qm-doc-header">
-              {here?.group && <p className="qm-eyebrow">{here.group}</p>}
-              <h1 ref={titleRef}>{title}</h1>
-              {subtitle && <p className="qm-lede">{subtitle}</p>}
-              {updated && (
-                <p className="qm-page-meta">
-                  Last updated <time dateTime={updated}>{updated}</time>
-                </p>
-              )}
-            </header>
-            <div className="qm-doc-body">
-              <MyST ast={tree} />
-            </div>
-            <Footnotes />
-            <Bibliography />
-            <EditLink frontmatter={page.frontmatter} />
-          </article>
+          <BusyScopeProvider>
+            <ExecuteScopeProvider enable={false} contents={page}>
+              <article className={home ? 'qm-doc qm-doc--home prose' : 'qm-doc prose'}>
+                <header className="qm-doc-header">
+                  {here?.group && <p className="qm-eyebrow">{here.group}</p>}
+                  <h1 ref={titleRef}>{title}</h1>
+                  {subtitle && <p className="qm-lede">{subtitle}</p>}
+                  {updated && (
+                    <p className="qm-page-meta">
+                      Last updated <time dateTime={updated}>{updated}</time>
+                    </p>
+                  )}
+                </header>
+                <div className="qm-doc-body">
+                  <MyST ast={tree} />
+                </div>
+                <Footnotes />
+                <Bibliography />
+                <EditLink frontmatter={page.frontmatter} />
+              </article>
+            </ExecuteScopeProvider>
+          </BusyScopeProvider>
         </ArticleProvider>
       </ProjectProvider>
       <Pager prev={prev} next={next} />

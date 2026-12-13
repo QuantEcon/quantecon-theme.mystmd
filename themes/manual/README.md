@@ -249,7 +249,9 @@ Each MyST example below is copied from a page of the fixture manual in
 [`tests/fixture`](./tests/fixture), which the theme's tests build and check,
 so a local build of the fixture shows how it is drawn. The element pages are
 `elements/callouts.md`, `elements/steps.md`, `elements/reference.md`,
-`elements/diagrams.md` and `elements/cards.md`.
+`elements/diagrams.md` and `elements/cards.md`, and a notebook,
+`elements/outputs.ipynb`, saved with its outputs
+([Cell outputs](#cell-outputs)).
 
 ### Page frontmatter
 
@@ -523,6 +525,123 @@ Inline code has a border and the code background, and a long path in it
 breaks onto the next line rather than widen the page. Inside a link it takes
 the link's colour.
 
+### Cell outputs
+
+A code cell's outputs are drawn under its code. A notebook (`.ipynb`) shows
+the outputs it was saved with, and `myst build --execute` runs a manual's
+code cells, in notebooks and in `{code-cell}` blocks, and shows what they
+print. The fixture's `elements/outputs.ipynb` is a notebook saved with one
+output of each kind below.
+
+Each output is in a frame of its own, 0.5rem under its code: on the page's
+background, with the rule a table's frame has, or, for what a cell printed
+on its error stream (a warning) and for a traceback, on the caution tint, as
+the warning callouts are. An output wider than the column scrolls sideways
+in its frame, and the page does not.
+
+- **Text**: a result shown as plain text, what a cell printed, and a
+  traceback, in IBM Plex Mono at a code block's size, each line on one line.
+  Colours in printed text and in a traceback (ANSI escape codes) are the
+  manual's tokens: red and yellow the caution amber, green the keyword green,
+  blue and magenta `--qm-accent-strong`, cyan the string blue, and white and
+  grey `--qm-muted`, each 4.5:1 or more on its frame.
+- **Images**: a PNG, JPEG, GIF or BMP image, and an SVG, each as an `<img>`
+  scaled down to the column, never up, in its own colours. An SVG drawn as
+  an image runs no script and loads nothing.
+- **HTML**, such as a pandas DataFrame, sanitised on the server (below), in
+  the text face at the small size. A table's cells are right-aligned, as
+  JupyterLab sets them, its header row and index are bold, its header row is
+  on the surface colour, and its rules are the page's.
+- **Plotly charts**, the width of the column at the figure's own height, in
+  its own colours, drawn with plotly.js 2.35 from the site's own files, which
+  a page loads only when it has a chart. Both ways a notebook saves a chart
+  are drawn: `fig.show()` saves Plotly's own output
+  (`application/vnd.plotly.v1+json`), and `fig.show(renderer="notebook_connected")`
+  saves HTML whose scripts would load plotly.js from cdn.plot.ly and MathJax
+  from cdnjs.cloudflare.com. The theme reads the figure from that HTML and
+  draws it without them. A geographic chart's land, coasts and borders are
+  plotly.js's topojson files, which the theme serves at `plotly-topojson/`
+  under the site's base URL, where plotly.js would fetch them from
+  cdn.plot.ly. What a figure names by URL loads from that site: an image in
+  its layout (`layout.images[].source`), a geographic chart's GeoJSON given
+  as a URL (the `geojson` of a `choropleth` or `scattergeo` trace), and a
+  tile map's tiles. A chart is drawn by script, so without scripts its frame
+  is empty. A chart with a title is an image named by its title.
+- Any other kind of output, such as Markdown, LaTeX, JSON or a widget, is
+  drawn as its plain text, when it has one.
+
+An image's alt text is the output's plain text. Python's default repr of an
+object, one line in angle brackets such as matplotlib's `<Figure size
+800x300 with 1 Axes>`, describes no image, so it gives none: the image's alt
+text is empty. HTML that shows nothing once sanitised, as a chart drawn by a
+library's own script (Altair, Bokeh) does, is drawn as its plain text
+instead, such as Altair's `alt.Chart(...)`, and is left out when it has none,
+or only such a repr, as Plotly's output that loads plotly.js has.
+
+The page loader prepares every output on the server, so a page draws its
+outputs without scripts:
+
+- **What mystmd stored in files.** mystmd moves an output's content over
+  25,000 characters into a file of the site. The loader reads what the page
+  draws from the content server and puts it in the page: an HTML output or a
+  Plotly figure up to 16 MiB, a stream, a traceback or plain text up to
+  1 MiB. An image stays a file, which the page shows. A longer stream or traceback is left
+  to `@myst-theme/jupyter`, which fetches it in the browser and shows
+  "Fetching long content…" until then; a longer HTML output or figure, or
+  one the loader cannot read, is drawn as its plain text, if it has any.
+  Plotly's output that loads plotly.js, as `fig.show(renderer="notebook")`
+  writes, holds all of plotly.js, 4.6 MB: the loader reads and drops it, and
+  a reader never downloads it.
+- **Only what is drawn is kept.** An output's other content, stored in a
+  file or not, is neither read nor put in the page: its Markdown or LaTeX
+  beside its plain text, say, or the HTML, with its scripts and a second
+  copy of the figure, that Plotly's default renderer in a notebook
+  (`plotly_mimetype+notebook`) writes beside its own output. An HTML output or a Plotly figure is put in the page only
+  as what the loader prepares from it: the sanitised HTML, or the figure.
+- **HTML is sanitised** with sanitize-html, the library JupyterLab sanitises
+  an untrusted notebook's HTML with, to an allowlist of elements, attributes,
+  URL schemes and styles at least as strict as JupyterLab's
+  ([`app/outputHtml.server.ts`](./app/outputHtml.server.ts)), then written
+  out afresh, every element closed and every attribute quoted, so nothing in
+  an output reaches the page around it.
+  - **Removed:** every `script`, `style`, `link`, `meta`, `base`, `iframe`,
+    `frame`, `object`, `embed`, `svg` and `math` element, and every form
+    control; every `on*` attribute, `srcdoc`, `id`, and `name` but a map's;
+    every URL but an http, https, mailto or relative one, so every
+    `javascript:` URL, and a `data:` URL but an image's own `data:image/`;
+    and every style declaration that calls a function other than a colour,
+    gradient, transform or `calc()`-like one (so every `url()` and
+    `var()`), has an escape, a comment or an `@`, or makes an element
+    `position: fixed` or `sticky`. A link that opens a new tab has
+    `rel="noopener noreferrer"`.
+  - **What still loads:** an image, audio or video that an output's HTML
+    names by an http or https URL, such as `Image(url=…)` writes, loads from
+    that site, as an image named in a page's text does; so does what a
+    Plotly figure names by URL (above): an image in its layout, a
+    geographic chart's GeoJSON, and a tile map's tiles. An embedded page,
+    such as `YouTubeVideo`, `IFrame` or a folium map writes, is an `iframe`,
+    and is removed with its text kept.
+  - The HTML's frame contains its paint, so an element that one of the
+    page's own classes makes `position: fixed`, or a style makes
+    `position: absolute`, stays inside the frame, on the page and in a
+    cross-reference's preview alike.
+
+`@myst-theme/jupyter`'s renderers, as in the lecture and book themes, draw
+streams, tracebacks and plain text. The theme draws images, HTML and Plotly
+charts itself, because the shared renderers draw HTML, SVG and Plotly in the
+browser with thebe-core, which runs an output's scripts and loads MathJax
+from cdnjs.cloudflare.com for every HTML or SVG output. So nothing an output
+draws asks another site for anything, but for the images, audio and video
+an output's HTML names by URL, the images and GeoJSON a Plotly figure names
+by URL, and a tile map's tiles
+([What the theme does not do](#what-the-theme-does-not-do)).
+
+A notebook's cells are drawn into the page as a Markdown page's blocks are,
+so a notebook is spaced as any other page, and a block after a heading that
+ends one cell stands as close to it as on any page. A cell's id, which every
+cell of a notebook has and a labelled code cell does, is kept on an empty
+anchor before its blocks.
+
 ### Keys
 
 `{kbd}` draws a key in the mono face, on the surface colour, with a heavier
@@ -793,6 +912,29 @@ named.
   contents instead ([A logo at the foot of the contents](#a-logo-at-the-foot-of-the-contents)).
   The footer's credit always shows QuantEcon's logo ([#338], [#411],
   [#413]).
+- **Running code in the page.** There is no Thebe, Binder or JupyterLite: a
+  manual shows its outputs as they were saved, or as `myst build --execute`
+  made them, with no run buttons, whatever `project.thebe` says ([#415]).
+- **An output's scripts.** HTML in an output is sanitised, as JupyterLab
+  sanitises an untrusted notebook's, so no script in it runs: a widget, or a
+  chart drawn by a library's own script (Altair, Bokeh), is drawn as its
+  plain text, if it has any. A Plotly chart is drawn by the theme instead
+  ([Cell outputs](#cell-outputs)). Markdown and LaTeX outputs are drawn as
+  their plain text ([#415]).
+- **Embedded pages in an output.** An `iframe`, as `YouTubeVideo`, `IFrame`
+  and a folium map write, is removed ([#415]).
+- **A tile map without other sites.** A Plotly map drawn on tiles
+  (`scattermapbox`, `densitymapbox`, `choroplethmapbox` and the newer `map`
+  traces) loads its tiles from Carto, OpenStreetMap or Mapbox, which cannot
+  be served from the site. A geographic chart (`scattergeo`, `choropleth`)
+  needs nothing from another site, unless its `geojson` is a URL ([#415]).
+- **Remote images in an output.** An image, audio or video an output's HTML
+  names by URL, or an image a Plotly figure's layout names by URL
+  (`layout.images[].source`), loads from the site that serves it, as an
+  image named in a page's text does ([#415]).
+- **Long stored text without scripts.** A stream or traceback over 1 MiB is
+  fetched in the browser, so it needs scripts; an HTML output or Plotly
+  figure over 16 MiB is drawn as its plain text ([#415]).
 - **One project per site.** The theme is for one manual per site, one
   `project:` in `myst.yml`. The contents, the previous and next links and the
   header's name come from the site's first project, so a `myst.yml` with
@@ -825,22 +967,22 @@ stack.
 
 | Token | What it colours | Light | Dark |
 | ----- | --------------- | ----- | ---- |
-| `--qm-bg` | the page, cards, a diagram's nodes, the contents drawer and the band behind a site's logo at their foot | `#fbfcfd` | `#0e141a` |
-| `--qm-surface` | tip, see-also and titled callouts, table headers, keys, the diagram frame, card headers and footers, a contents group's title row under the pointer | `#f1f4f7` | `#151d25` |
+| `--qm-bg` | the page, cards, a diagram's nodes, the contents drawer and the band behind a site's logo at their foot, a cell output's frame | `#fbfcfd` | `#0e141a` |
+| `--qm-surface` | tip, see-also and titled callouts, table headers (an output's too), keys, the diagram frame, card headers and footers, a contents group's title row under the pointer | `#f1f4f7` | `#151d25` |
 | `--qm-surface-2` | a diagram's bands and quiet nodes | `#e5eaef` | `#1d2731` |
-| `--qm-fg` | text, headings, callout titles, a diagram's labels, interpolations in code (an f-string's `{x}`), the rail's and the outline's scrollbar under the pointer | `#16202a` | `#e3e9ef` |
-| `--qm-muted` | the lede, the page date, the outline, the page bar's group, captions, table headers, quotes, line numbers, a card's text, comments and decorators in code, the rail's and the outline's scrollbar, the footer and its credit's wordmark | `#55616f` | `#9ba8b5` |
-| `--qm-rule` | borders and rules: the header, the page bar, tables, code, cards, a diagram's nodes, the rule above a site's logo in the contents | `#d8dfe6` | `#28333e` |
+| `--qm-fg` | text, headings, callout titles, a diagram's labels, interpolations in code (an f-string's `{x}`), a cell output's text and its ANSI black, the rail's and the outline's scrollbar under the pointer | `#16202a` | `#e3e9ef` |
+| `--qm-muted` | the lede, the page date, the outline, the page bar's group, captions, table headers, quotes, line numbers, a card's text, comments and decorators in code, ANSI white and grey in a cell output, the rail's and the outline's scrollbar, the footer and its credit's wordmark | `#55616f` | `#9ba8b5` |
+| `--qm-rule` | borders and rules: the header, the page bar, tables, code, cell outputs, cards, a diagram's nodes, the rule above a site's logo in the contents | `#d8dfe6` | `#28333e` |
 | `--qm-accent` | links, the focus ring, the eyebrow, a card's step label, a diagram's flows, the header's manual icon | `#0072bc` | `#5dabde` |
-| `--qm-accent-strong` | hovered links, the current page and outline entry, a note's label, step numbers, function and class names, tags and headings in code | `#004979` | `#8fc7ec` |
+| `--qm-accent-strong` | hovered links, the current page and outline entry, a note's label, step numbers, function and class names, tags and headings in code, ANSI blue and magenta in a cell output | `#004979` | `#8fc7ec` |
 | `--qm-accent-soft` | note and important callouts, the current page, step markers, selected text, a diagram's own nodes | `#ecf4f9` | `#0f2838` |
 | `--qm-accent-rule` | the border of a note callout and of a step marker | `#97bed9` | `#38576e` |
-| `--qm-caution` | a rule callout's title and the warning callouts' labels; numbers, types, variables and a diff's removed lines in code | `#7a4a00` | `#f0c06a` |
-| `--qm-caution-soft` | rule and warning callouts | `#fcf1da` | `#2a2211` |
-| `--qm-caution-rule` | the border of rule and warning callouts | `#e0ad55` | `#7a5f27` |
+| `--qm-caution` | a rule callout's title and the warning callouts' labels; numbers, types, variables and a diff's removed lines in code; ANSI red and yellow in a cell output | `#7a4a00` | `#f0c06a` |
+| `--qm-caution-soft` | rule and warning callouts, a cell's warnings (its error stream) and traceback | `#fcf1da` | `#2a2211` |
+| `--qm-caution-rule` | the border of rule and warning callouts, and of a cell's warnings and traceback | `#e0ad55` | `#7a5f27` |
 | `--qm-code-bg` | code blocks and inline code | `#eef2f6` | `#17212b` |
-| `--qm-code-keyword` | keywords, literals and built-ins in code, and a diff's added lines | `#007020` | `#74c88c` |
-| `--qm-code-string` | strings, attributes and regular expressions in code | `#366687` | `#74a6c8` |
+| `--qm-code-keyword` | keywords, literals and built-ins in code, a diff's added lines, and ANSI green in a cell output | `#007020` | `#74c88c` |
+| `--qm-code-string` | strings, attributes and regular expressions in code, and ANSI cyan in a cell output | `#366687` | `#74a6c8` |
 | `--qm-header-bg` | the header and the page bar, over the page as it scrolls | `rgb(251 252 253 / 0.9)` | `rgb(14 20 26 / 0.88)` |
 | `--qm-shadow` | a linked card under the pointer | `0 1px 2px rgb(16 32 42 / 0.06), 0 6px 20px rgb(16 32 42 / 0.07)` | `0 1px 2px rgb(0 0 0 / 0.4), 0 6px 20px rgb(0 0 0 / 0.35)` |
 
@@ -858,7 +1000,7 @@ The faces, type steps and measures are the same in both modes:
 | `--qm-measure` | the width of the text | `70ch` |
 | `--qm-header-h` | the header's height | `3.5rem` |
 | `--qm-page-bar-h` | the page bar's height, its rule included | `2.25rem` |
-| `--qm-radius` | the corners of callouts, tables, code, cards and diagram frames | `10px` |
+| `--qm-radius` | the corners of callouts, tables, code, cell outputs, cards and diagram frames | `10px` |
 | `--qm-gutter` | the space at the sides of the header, the page and the footer | `16px` |
 
 ## Accessibility
@@ -871,7 +1013,8 @@ The faces, type steps and measures are the same in both modes:
   or more (WCAG 1.4.11). The pairs
   include each callout's label, title and links, each block's text, each
   syntax colour on the code background and on an emphasised line, each card's
-  text, each diagram class on everything it is drawn on, the wordmark in the
+  text, each diagram class on everything it is drawn on, each cell output's
+  text and ANSI colour on its frame, the wordmark in the
   footer's credit, and the page bar's and the header's words on the header's
   background, which lets the page show through: over the page, and over the
   text colour, the furthest from the page of anything that can scroll under
@@ -884,8 +1027,8 @@ The faces, type steps and measures are the same in both modes:
   ring. The contents drawer closes on Escape and gives focus back to its
   button, without moving the page. A heading or callout reached by a link
   stops below the header and the page bar, and a link in the text that takes
-  focus is scrolled out from under the bar. A table, code block or diagram
-  that scrolls is a named region in the tab order. A site's logo at the foot
+  focus is scrolled out from under the bar. A table, code block, diagram or
+  cell output that scrolls is a named region in the tab order. A site's logo at the foot
   of the contents never hides the entry with focus (WCAG 2.4.11): the
   contents scroll it clear of the logo.
 - **Screen readers.** A callout's label is real text. A step list and the
@@ -898,7 +1041,10 @@ The faces, type steps and measures are the same in both modes:
   says "QuantEcon". A site's logo has its `logo_alt` as alt text, or is
   decorative without it.
   A diagram keeps its SVG's own name (an `aria-label`, an `aria-labelledby`
-  or a `<title>`), or takes the figure's `:alt:`. A formula keeps KaTeX's
+  or a `<title>`), or takes the figure's `:alt:`. An image in a cell's
+  outputs has the output's plain text as its alt text, or none when that is
+  only Python's repr of the object, as matplotlib's `<Figure size …>` is.
+  A Plotly chart with a title is an image named by it. A formula keeps KaTeX's
   MathML copy for screen readers, clipped rather than hidden. The page bar
   repeats the page header's group and title, so it is hidden from assistive
   technology (`aria-hidden`), and it holds nothing to click or focus.
@@ -906,7 +1052,9 @@ The faces, type steps and measures are the same in both modes:
   page date and the "In development" chip are in the page, the contents'
   groups still open and close from their titles, and below 900px the contents
   follow the text, with a site's logo at their foot. The page bar never
-  shows, and a heading reached by a link stops below the header alone.
+  shows, and a heading reached by a link stops below the header alone. A
+  cell's outputs are in the page, all but a Plotly chart, whose frame is
+  empty, and a stream or traceback over 1 MiB, which the browser fetches.
 - **Motion.** The contents drawer slides, a group's chevron turns and the
   page bar fades, each in 0.2s or less, and none of them moves under
   `prefers-reduced-motion`.
@@ -954,7 +1102,13 @@ file a release will attach.
 - **Unit tests** (`tests/unit`, on Node 24, which `.nvmrc` pins): the
   contents, the outline, the page bar, the title, the colour-scheme option,
   callouts, blocks, cards, dates, the edit URL, `noindex`, the diagram loader
-  and the SVG sanitiser, the font files, QuantEcon's logo and the fixture's
+  and the SVG sanitiser, cell outputs (`outputs.test.mjs`: which renderer
+  draws each output, the HTML sanitiser against each way HTML can run a
+  script or load another site, what the page loader reads and prepares, a
+  Plotly figure read from its HTML, a chart's config and name, alt text, the
+  outputs' ANSI colours, and the renderers, loaders and execution scope the
+  theme registers), the
+  font files, QuantEcon's logo and the fixture's
   copies of it, the manual icon and the favicon, the logo options, contrast,
   the syntax
   colours' rules and their order (`code-tokens.test.mjs`), the smoke check's
@@ -984,7 +1138,8 @@ file a release will attach.
   text, and the misspelt one all four. They check the shell and the page bar
   at 390, 768 and 1280px and the header's brand at 360 and 600px, each
   element in both modes, the colour scheme, page dates, the edit link, the
-  logo at the foot of the contents, the requests a page makes, links and the
+  logo at the foot of the contents, a cell's outputs (the fixture's
+  notebook), the requests a page makes, links and the
   icon under a base URL, the favicon, and `noindex` and the chip. The
   `noindex` static export sets a `favicon` of its own, and the others none.
 - **The release dry run** (`tests/release-dry-run.sh`, needs `myst` on
@@ -1017,3 +1172,4 @@ element the theme styles, at `pr-preview/pr-<n>/manual-test/`.
 [#389]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/389
 [#411]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/411
 [#413]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/413
+[#415]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/415

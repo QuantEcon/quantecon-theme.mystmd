@@ -11,6 +11,7 @@ import { BLOCK_COLOURS, CODE_TOKENS } from '../block-colours.ts';
 import { CALLOUT_COLOURS } from '../callout-colours.ts';
 import { CARD_COLOURS } from '../card-colours.ts';
 import { DIAGRAM_BACKGROUNDS, DIAGRAM_CLASSES, DIAGRAM_FRAME } from '../diagram-colours.ts';
+import { ANSI_COLOURS, ANSI_FRAMES, OUTPUT_COLOURS } from '../output-colours.ts';
 
 const css = readFileSync(new URL('../../styles/tokens.css', import.meta.url), 'utf8').replace(
   /\/\*[\s\S]*?\*\//g,
@@ -166,6 +167,27 @@ const DIAGRAM_TEXT = [
 const DIAGRAM_MARKS = Object.entries(DIAGRAM_CLASSES)
   .filter(([, c]) => c.role === 'mark')
   .flatMap(([cls, c]) => DIAGRAM_BACKGROUNDS.map((bg) => [c.stroke ?? c.fill, bg, `diagrams: .${cls}`]));
+// A notebook cell's outputs: each kind's text on its frame, and each colour
+// a stream or a traceback can mark with ANSI codes on every frame that can
+// hold one (tests/output-colours.ts). Colours drawn with the same token are
+// tested once, and the test's name lists them.
+const ANSI_TOKENS = new Map();
+for (const [colour, token] of Object.entries(ANSI_COLOURS)) {
+  if (!ANSI_TOKENS.has(token)) ANSI_TOKENS.set(token, []);
+  ANSI_TOKENS.get(token).push(colour);
+}
+const OUTPUT_TEXT = [
+  ...Object.entries(OUTPUT_COLOURS)
+    .filter(([, c]) => c.text)
+    .map(([kind, c]) => [c.text, c.background, `outputs: ${kind}`]),
+  ...ANSI_FRAMES.flatMap((frame) =>
+    [...ANSI_TOKENS].map(([token, colours]) => [
+      token,
+      OUTPUT_COLOURS[frame].background,
+      `outputs: ANSI ${colours.join(', ')} in a ${frame} output`,
+    ]),
+  ),
+];
 // Text on the header's background, `--qm-header-bg`, which lets what
 // scrolls under it show through: the page bar's group and title
 // (styles/shell.css), drawn as the header's own muted and plain words are.
@@ -196,6 +218,7 @@ for (const [mode, t] of Object.entries(MODES)) {
     [CODE_TEXT, 4.5],
     [CARD_TEXT, 4.5],
     [DIAGRAM_TEXT, 4.5],
+    [OUTPUT_TEXT, 4.5],
     [NON_TEXT, 3],
     [DIAGRAM_MARKS, 3],
   ]) {

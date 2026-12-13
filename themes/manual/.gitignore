@@ -12,3 +12,6 @@
 /test-results
 /tests/.fixture-build*
 /tests/.smoke.log
+
+# plotly.js's topojson files, copied in by `npm run build:topojson`.
+/public/plotly-topojson/

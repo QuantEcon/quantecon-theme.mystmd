@@ -1,0 +1,214 @@
+/* ============================================================
+   A notebook cell's outputs (app/components/Output.tsx), under its code:
+   each output in a frame of its own, on the page's background with the
+   rule a table's frame has, and a stream on stderr or an error on the
+   caution tint, as the warning callouts are. Text is set as code is. Every
+   text colour here is checked against its background in
+   tests/unit/contrast.test.mjs (tests/output-colours.ts).
+
+   The shared renderer (@myst-theme/jupyter) draws the outputs' container,
+   a stream, an error, plain text and a raster image, with its own utility
+   classes and @myst-theme/styles' jupyter.css and ansi.css; the rules here
+   start from `.qm-doc` to win over them.
+   ============================================================ */
+
+/* ---------- the cell's outputs ----------
+   The container (`data-name="outputs-container"`) stands 0.5rem under its
+   code, closer than the 1.5rem a code block keeps from the blocks around
+   it (styles/blocks.css), and the block after it 1.5rem below, as after a
+   code block. A cell with no output, as one that has not been run, has an
+   empty container, which takes no room. */
+.qm-doc [data-name='outputs-container'] {
+  margin-bottom: 0;
+}
+.qm-doc [data-name='outputs-container']:empty {
+  display: none;
+}
+.qm-doc .qm-code + [data-name='outputs-container'] {
+  margin-top: 0.5rem;
+}
+.qm-doc-body > [data-name='outputs-container'] + :not(h2, h3, hr) {
+  margin-top: 1.5rem;
+}
+.qm-doc [data-name='outputs-container'] > * + * {
+  margin-top: 0.5rem;
+}
+/* A notebook cell's id is on an empty anchor before its blocks
+   (app/renderers.tsx), whose margins collapse through it. A Markdown cell
+   that ends in a heading puts that anchor between the heading and the next
+   cell's first block, which then stands 0.7rem below the heading, as a
+   block after a heading does (styles/document.css), and not the 1.1rem or
+   1.5rem the rules for any block or for a code block would give it. */
+.qm-doc .qm-doc-body > :is(h2, h3) + .qm-cell-anchor + * {
+  margin-top: 0.7rem;
+}
+
+/* ---------- the frame ----------
+   An output wider than its frame scrolls sideways inside it, so the page
+   never does, as a table's frame does. What is in the frame is as wide as
+   its widest line, so the frame, which is a named region in the tab order
+   while it scrolls, is the one thing that scrolls. */
+.qm-doc .qm-output {
+  overflow-x: auto;
+  border: 1px solid var(--qm-rule);
+  border-radius: var(--qm-radius);
+  background: var(--qm-bg);
+  color: var(--qm-fg);
+}
+.qm-doc .qm-output:is(.qm-output--stderr, .qm-output--error) {
+  border-color: var(--qm-caution-rule);
+  background: var(--qm-caution-soft);
+}
+
+/* ---------- text: a stream, an error, plain text ----------
+   In IBM Plex Mono, at a code block's size and line height, and on one
+   line each, as in a terminal: a line wider than the frame scrolls rather
+   than wraps. The shared renderer's own padding, font, weight, background
+   and scrolling are replaced. */
+.qm-doc .qm-output :is(.myst-jp-stream-output, .myst-jp-error-output, .myst-jp-safe-output-text) {
+  width: max-content;
+  min-width: 100%;
+  margin: 0;
+  padding: 0.75rem 1.1rem;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--qm-fg);
+  font-family: var(--qm-font-mono);
+  font-size: 0.9rem;
+  font-weight: 400;
+  line-height: 1.55;
+  white-space: pre;
+}
+/* Plain text is in a <code> outside a <pre>, which would otherwise be drawn
+   as inline code is (styles/blocks.css). */
+.qm-doc .qm-output .myst-jp-safe-output-text > code {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: inherit;
+  overflow-wrap: normal;
+}
+
+/* Colours in a stream or a traceback (ANSI escape codes): the shared
+   renderer marks each run with a class, and @myst-theme/styles draws it,
+   in text colour only, from eight `--ansi-*` colours, here the manual's
+   tokens. Red and yellow are the caution amber, green the keyword green,
+   blue and magenta the strong accent, cyan the string blue, black the text
+   colour, and white and bright black muted. A run marked with a background
+   colour, as the expression a traceback points to is, takes that colour as
+   its text colour. */
+.qm-doc .qm-output :is(.jupyter-output, .jupyter-error) {
+  --ansi-black: var(--qm-fg);
+  --ansi-red: var(--qm-caution);
+  --ansi-green: var(--qm-code-keyword);
+  --ansi-yellow: var(--qm-caution);
+  --ansi-blue: var(--qm-accent-strong);
+  --ansi-magenta: var(--qm-accent-strong);
+  --ansi-cyan: var(--qm-code-string);
+  --ansi-white: var(--qm-muted);
+  --ansi-bright-black: var(--qm-muted);
+  --ansi-bright-red: var(--qm-caution);
+  --ansi-bright-green: var(--qm-code-keyword);
+  --ansi-bright-yellow: var(--qm-caution);
+  --ansi-bright-blue: var(--qm-accent-strong);
+  --ansi-bright-magenta: var(--qm-accent-strong);
+  --ansi-bright-cyan: var(--qm-code-string);
+  --ansi-bright-white: var(--qm-muted);
+}
+
+/* ---------- images: a raster image or an SVG ----------
+   Scaled down to the frame, never up. The image keeps its own colours,
+   and its alignment follows the cell's `align`, left unless it says
+   otherwise. */
+.qm-doc .qm-output:is(.qm-output--image, .qm-output--svg) {
+  padding: 0.75rem 1.1rem;
+}
+.qm-doc .qm-output:is(.qm-output--image, .qm-output--svg) img {
+  max-width: 100%;
+  height: auto;
+  margin: 0;
+  vertical-align: middle;
+}
+
+/* ---------- HTML, such as a pandas table ----------
+   The HTML is sanitised on the server (app/outputHtml.server.ts), which
+   keeps an element's classes, and a style's `position: absolute` and
+   z-index. The frame contains its paint, so an element that a class makes
+   `position: fixed`, or a style `absolute`, is placed and clipped inside
+   the frame, and cannot cover the page. The rule is not scoped to
+   .qm-doc: an output also draws in a cross-reference's hover preview,
+   which is outside it. tests/unit/outputs.test.mjs checks that this is
+   the only such rule. */
+.qm-output--html {
+  contain: paint;
+}
+
+/* In the text face, at the small size, in the page's colours. A table's
+   rules are the page's, its header row and index cells bold on the
+   surface colour, and its cells right-aligned, as JupyterLab sets them, so
+   that numbers line up: @myst-theme/styles' own black text and rules, and
+   its fixed layout, are replaced. */
+.qm-doc .qm-output--html {
+  padding: 0.75rem 1.1rem;
+  font-size: var(--qm-step--1);
+  line-height: 1.5;
+}
+.qm-doc .qm-output__html > :first-child {
+  margin-top: 0;
+}
+.qm-doc .qm-output__html > :last-child {
+  margin-bottom: 0;
+}
+.qm-doc .qm-output__html table {
+  margin: 0;
+  border: 0;
+  border-collapse: collapse;
+  table-layout: auto;
+  color: var(--qm-fg);
+  font-size: var(--qm-step--1);
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.qm-doc .qm-output__html :is(thead, tbody, tr) {
+  border: 0;
+}
+.qm-doc .qm-output__html :is(th, td) {
+  padding: 0.3rem 0.75rem;
+  border: 0;
+  border-bottom: 1px solid var(--qm-rule);
+  color: var(--qm-fg);
+  text-align: right;
+  vertical-align: top;
+}
+.qm-doc .qm-output__html th {
+  font-weight: 720;
+}
+.qm-doc .qm-output__html thead th {
+  background: var(--qm-surface);
+  vertical-align: bottom;
+}
+.qm-doc .qm-output__html tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+/* ---------- a Plotly chart ----------
+   The chart fills the frame, at the height the server drew it, in the
+   figure's own colours. */
+.qm-doc .qm-output--plotly {
+  padding: 0;
+}
+.qm-doc .qm-output__chart {
+  width: 100%;
+}
+
+/* What an output that is loading, or failed to, shows in its frame, and
+   the shared renderer's words for a long stream it is fetching. */
+.qm-doc .qm-output :is(.qm-output__note, .myst-jp-long-loading, .myst-jp-long-error) {
+  margin: 0;
+  padding: 0.75rem 1.1rem;
+  color: var(--qm-muted);
+  font-size: var(--qm-step--1);
+}

@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { hydrated, watchErrors } from './hydrated';
-import { BASE_PATH, BASE_SITE, EDITED, GITHUB, PAGES, SITE } from './sites';
+import { BASE_PATH, BASE_SITE, EDITED, GITHUB, NOTEBOOK, PAGES, SITE } from './sites';
 
 /**
  * The page's "Edit this page" link (app/components/EditLink.tsx): a link to
@@ -77,12 +77,11 @@ for (const [name, at] of SITES) {
         }
         // mystmd had what it makes an edit URL from, the project's `github`
         // and the page's file in git: it made the page's source URL from
-        // them, and left `edit_url` null.
+        // them, and left `edit_url` null. Every page's file is Markdown but
+        // the notebook's.
         const source = frontmatter.source_url ?? '';
-        expect(
-          source.startsWith(`${GITHUB}/blob/`) && source.endsWith(`/${fileOf(path)}.md`),
-          `${path}: ${source}`,
-        ).toBe(true);
+        const file = path === NOTEBOOK.path ? NOTEBOOK.file : `${fileOf(path)}.md`;
+        expect(source.startsWith(`${GITHUB}/blob/`) && source.endsWith(`/${file}`), `${path}: ${source}`).toBe(true);
         expect(frontmatter.edit_url, path).toBeNull();
         await expect(editLink(page), path).toHaveCount(0);
         await expect(page.locator('main article > footer'), path).toHaveCount(0);
