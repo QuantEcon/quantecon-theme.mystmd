@@ -527,6 +527,56 @@ body.qb-body {
   --qb-room: 0px;
 }
 
+/* ---------- Scrollbars ----------
+   A block that scrolls in the article or a hover card (display maths, a
+   code card, a table, a notebook output; in the text, a margin note or a
+   card) shows a thin bar whenever it overflows, as the cue that the line
+   goes on: a 6px rounded thumb inset in a 10px clear track, in the faint
+   grey, and the muted grey under the pointer. Faint rather than the
+   hairlines' --qb-rule, which at about 1.3:1 on the paper is too pale to
+   see; faint is 3.2:1 on the paper and about 3:1 on a card or a code
+   card. A styled bar is drawn whenever the block overflows, also where
+   the system would hide its own until the reader scrolls. Chromium and
+   Safari draw it with the ::-webkit-scrollbar pseudo-elements. Firefox,
+   which has none, takes the standard properties (thin, the same colours,
+   no colour under the pointer); they are kept from Chromium, where they
+   would switch the pseudo-elements off. */
+.qb-article *::-webkit-scrollbar,
+.qb-body .hover-document::-webkit-scrollbar,
+.qb-body .hover-document *::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.qb-article *::-webkit-scrollbar-track,
+.qb-body .hover-document::-webkit-scrollbar-track,
+.qb-body .hover-document *::-webkit-scrollbar-track,
+.qb-article *::-webkit-scrollbar-corner,
+.qb-body .hover-document::-webkit-scrollbar-corner,
+.qb-body .hover-document *::-webkit-scrollbar-corner {
+  background: transparent;
+}
+.qb-article *::-webkit-scrollbar-thumb,
+.qb-body .hover-document::-webkit-scrollbar-thumb,
+.qb-body .hover-document *::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 5px;
+  background-clip: padding-box;
+  background-color: var(--qb-faint);
+}
+.qb-article *::-webkit-scrollbar-thumb:hover,
+.qb-body .hover-document::-webkit-scrollbar-thumb:hover,
+.qb-body .hover-document *::-webkit-scrollbar-thumb:hover {
+  background-color: var(--qb-muted);
+}
+@supports not selector(::-webkit-scrollbar) {
+  .qb-article *,
+  .qb-body .hover-document,
+  .qb-body .hover-document * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--qb-faint) transparent;
+  }
+}
+
 /* ---------- Article typography ---------- */
 /* Thebe's stylesheet (app/root.tsx) sets every `pre`, `code`, `kbd`, `samp`
    and `tt` from JupyterLab's code variables (13px, in its own monospace

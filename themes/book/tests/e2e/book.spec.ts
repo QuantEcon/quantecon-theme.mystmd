@@ -296,6 +296,45 @@ test.describe('wide blocks', () => {
   });
 });
 
+/**
+ * A block that scrolls sideways shows the book's thin bar (styles/book.css,
+ * "Scrollbars"): 10px tall, where Chromium's own is 15px. Measured as the
+ * height the bar takes from the block, on every block in the article that
+ * overflows: the margin note's equation at 1360px, and the code, tables and
+ * maths that run past a narrow page. Headless Chromium hides every
+ * scrollbar (`--hide-scrollbars`), so the test launches its own browser
+ * without that flag.
+ */
+test.describe('scrollbars', () => {
+  for (const [path, width, at] of [
+    ['/ch-one/', 1360, "the margin note's equation"],
+    ['/ch-two/', 800, 'a long code line, a wide table and wide maths'],
+  ] as const) {
+    test(`a block that scrolls sideways has the thin bar: ${at}, at ${width}px`, async ({ playwright, baseURL }) => {
+      const browser = await playwright.chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
+      const ctx = await browser.newContext({ viewport: { width, height: 900 }, baseURL });
+      const page = await ctx.newPage();
+      await page.goto(path);
+      await page.waitForFunction(() => document.fonts.status === 'loaded');
+      const bars = await page.locator('.qb-article').evaluate((article) =>
+        [...article.querySelectorAll<HTMLElement>('*')]
+          .filter((el) => {
+            const style = getComputedStyle(el);
+            return /auto|scroll/.test(style.overflowX) && el.scrollWidth > el.clientWidth + 1;
+          })
+          .map((el) => {
+            const style = getComputedStyle(el);
+            const borders = parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
+            return { what: el.className || el.tagName, bar: el.offsetHeight - el.clientHeight - borders };
+          }),
+      );
+      expect(bars.length, 'blocks that scroll sideways').toBeGreaterThan(0);
+      for (const { what, bar } of bars) expect(bar, String(what)).toBe(10);
+      await browser.close();
+    });
+  }
+});
+
 test.describe('notebook', () => {
   test('a chapter with stored outputs renders them, and a figure embeds one', async ({ page }) => {
     const errors = watchErrors(page);

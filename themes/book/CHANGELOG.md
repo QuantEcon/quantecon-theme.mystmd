@@ -46,6 +46,13 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 
 ### Changed
 
+- A block that scrolls sideways (display maths, a code card, a table, a
+  notebook output; in the text, a margin note, a card or a hover card) shows
+  a thin bar in the book's own greys in place of the browser's default: a
+  6px rounded thumb in the faint grey on a clear track, the muted grey under
+  the pointer, drawn whenever the block overflows as the cue that the line
+  goes on. Firefox draws its own thin bar in the same colours
+  ([#PR](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/PR)).
 - The colophon's right-hand label, "QuantEcon Book Theme" in small
   monospace, is the manual theme's credit: "A theme by" and QuantEcon's
   logo, small and muted, one link to [quantecon.org](https://quantecon.org)
