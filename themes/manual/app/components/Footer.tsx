@@ -2,7 +2,7 @@ import type { GenericParent } from 'myst-common';
 import { getProject } from '@myst-theme/common';
 import { useSiteManifest } from '@myst-theme/providers';
 import { MyST } from 'myst-to-react';
-import { QuantEconLogo } from './QuantEconLogo';
+import { QuantEconLogo } from '@quantecon/theme-common/components/QuantEconLogo';
 
 /**
  * The page footer: the site's `footer` part (template.yml `parts`), which a

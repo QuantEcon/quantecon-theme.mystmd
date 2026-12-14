@@ -1,5 +1,5 @@
-// QuantEcon's logo (app/logo.ts), as the footer's credit draws it
-// (app/components/QuantEconLogo.tsx), against its source:
+// QuantEcon's logo (packages/common/logo.ts), as the footer's credit draws
+// it (packages/common/components/QuantEconLogo.tsx), against its source:
 // tests/fixture/logos/qe-menubar-logo.svg, a byte-for-byte copy of
 // QuantEcon/website's assets/img/qe-menubar-logo.svg (blob b1c80eb, last
 // changed in 1928770, 2019-09-23), which the fixture manual also shows at
@@ -15,7 +15,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { LOGO_VIEWBOX, MARK, WORDMARK, WORDMARK_TRANSFORM } from '../../app/logo.ts';
+import { LOGO_VIEWBOX, MARK, WORDMARK, WORDMARK_TRANSFORM } from '../../../../packages/common/logo.ts';
 import { parseSvg } from '../../app/svg.ts';
 
 const LOGOS = new URL('../fixture/logos/', import.meta.url);

@@ -1,16 +1,17 @@
 /**
  * QuantEcon's logo, from QuantEcon/website's menubar logo
  * (assets/img/qe-menubar-logo.svg): the mark, sixteen bars in the brand's
- * four colours, and the wordmark "QuantEcon" to its right. The footer's
- * credit draws the whole logo (app/components/QuantEconLogo.tsx), inline,
- * so no page requests it.
+ * four colours, and the wordmark "QuantEcon" to its right. Each theme's
+ * footer credit draws the whole logo (components/QuantEconLogo.tsx),
+ * inline, so no page requests it.
  *
  * The bars keep the brand's colours in both modes. They are QuantEcon's,
- * not the theme's, so they are written here, as the SVG's own fills, and
- * not as `--qm-*` tokens. The wordmark has no fill of its own: it is drawn
- * in the text colour of whatever holds it.
+ * not a theme's, so they are written here, as the SVG's own fills, and not
+ * as theme tokens. The wordmark has no fill of its own: it is drawn in the
+ * text colour of whatever holds it.
  *
- * Plain TypeScript with no imports, so tests/unit runs it under `node --test`.
+ * Plain TypeScript with no imports, so the manual's tests/unit/logo.test.mjs
+ * runs it under `node --test` against the source SVG.
  */
 
 /** A bar: `[x, y, width, height]`, as in the source. */
