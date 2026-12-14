@@ -4,6 +4,7 @@ import { useLocation } from 'react-router';
 import { useLinkProvider, useProjectManifest, useSiteManifest, useThemeSwitcher } from '@myst-theme/providers';
 import { MyST } from 'myst-to-react';
 import { Search } from '@quantecon/theme-common/components/Search';
+import { QuantEconLogo } from '@quantecon/theme-common/components/QuantEconLogo';
 import { buildBook, hasContentsPage, CONTENTS_SLUG, type Book } from '~/bookNav';
 import type { BookOptions } from '~/types';
 import { Breadcrumbs, type Section } from './Breadcrumbs';
@@ -198,8 +199,17 @@ export function BookShell({
       <Drawer book={book} slug={slug} open={open} onClose={() => setOpen(false)} />
       <div className="qb-page">{children}</div>
       <footer className="qb-colophon">
-        {footer ? <MyST ast={footer} /> : <span>{project?.title}</span>}
-        <span className="qb-colophon__made">QuantEcon Book Theme</span>
+        <div className="qb-colophon__text">{footer ? <MyST ast={footer} /> : <p>{project?.title}</p>}</div>
+        {/* The theme's credit, as the manual theme has it: "A theme by" and
+            QuantEcon's logo, one link to quantecon.org. It leaves the book,
+            so it opens in a new tab and says so in its name, "A theme by
+            QuantEcon (opens in a new tab)": the logo is hidden from
+            assistive technology and the rest of the name is hidden text. */}
+        <a className="qb-colophon__credit" href="https://quantecon.org" target="_blank" rel="noreferrer">
+          <span className="qb-colophon__credit-words">A theme by</span>
+          <QuantEconLogo />
+          <span className="sr-only"> QuantEcon (opens in a new tab)</span>
+        </a>
       </footer>
     </div>
   );

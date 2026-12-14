@@ -676,6 +676,111 @@ test.describe('masthead search', () => {
 });
 
 /**
+ * The colophon's credit, as the manual theme has it: "A theme by" and
+ * QuantEcon's logo, one link to quantecon.org in a new tab, at the right of
+ * the book's own text, its words on the text's first line; below 600px under
+ * the text, at its left edge.
+ */
+test.describe("the colophon's credit", () => {
+  /** The credit: "A theme by" and QuantEcon's logo, one link, by its accessible name. */
+  const credit = (page: Page) =>
+    page.getByRole('contentinfo').getByRole('link', { name: 'A theme by QuantEcon (opens in a new tab)', exact: true });
+  /** The four colours of QuantEcon's mark, left to right, as packages/common/logo.ts has them. */
+  const BRAND = ['rgb(210, 86, 100)', 'rgb(255, 200, 54)', 'rgb(109, 174, 92)', 'rgb(22, 101, 173)'];
+  /** A theme token's computed value, as a colour the browser reports. */
+  const token = (page: Page, name: string) =>
+    page.evaluate((n) => {
+      const probe = document.createElement('span');
+      probe.style.color = `var(${n})`;
+      document.body.appendChild(probe);
+      const value = getComputedStyle(probe).color;
+      probe.remove();
+      return value;
+    }, name);
+
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`A theme by and QuantEcon's logo link to quantecon.org in a new tab, in ${scheme}`, async ({ browser }) => {
+      const ctx = await browser.newContext({ colorScheme: 'light' });
+      await ctx.addInitScript((s) => localStorage.setItem('myst:theme', s), scheme);
+      const page = await ctx.newPage();
+      await page.goto('/ch-one/');
+      await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${scheme}\\b`));
+      const link = credit(page);
+      await expect(link).toHaveCount(1);
+      await expect(link).toHaveAttribute('href', 'https://quantecon.org');
+      await expect(link).toHaveAttribute('target', '_blank');
+      await expect(link).toHaveAttribute('rel', /\bnoreferrer\b/);
+      const words = link.locator('.qb-colophon__credit-words');
+      await expect(words).toHaveText('A theme by');
+      // The old label is gone, and the rest of the name is not shown.
+      await expect(page.getByRole('contentinfo')).not.toContainText('QuantEcon Book Theme');
+      const hidden = await link.locator('.sr-only').boundingBox();
+      expect(hidden?.width ?? 0, 'the hidden part of the name takes no room').toBeLessThanOrEqual(1);
+
+      // The whole logo, 22px tall, hidden from assistive technology; the bars
+      // in the brand's colours and the wordmark in the words' muted colour,
+      // both the ink colour under the pointer.
+      const logo = link.locator('svg');
+      await expect(logo).toHaveAttribute('aria-hidden', 'true');
+      const box = (await logo.boundingBox())!;
+      expect(box.height).toBeCloseTo(22, 0);
+      expect(box.width).toBeCloseTo(123, 0);
+      const fills = await logo.locator(':scope > g[fill]').evaluateAll((gs) => gs.map((g) => getComputedStyle(g).fill));
+      expect(fills.slice(0, 4)).toEqual(BRAND);
+      const wordmark = () => logo.locator(':scope > g').last().evaluate((g) => getComputedStyle(g).fill);
+      const [muted, ink] = [await token(page, '--qb-muted'), await token(page, '--qb-ink')];
+      expect(muted).not.toBe(ink);
+      await expect(words).toHaveCSS('color', muted);
+      expect(await wordmark()).toBe(muted);
+      await link.hover();
+      await expect.poll(wordmark).toBe(ink);
+      await expect(words).toHaveCSS('color', ink);
+      // A pointer target of 24px or more (WCAG 2.5.8).
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(24);
+      await ctx.close();
+    });
+  }
+
+  for (const width of [1360, 390]) {
+    test(`the credit sits ${width < 600 ? 'under the text, at its left edge' : "at the right, its words on the text's first line"}, at ${width}px`, async ({ browser }) => {
+      const ctx = await browser.newContext({ viewport: { width, height: 900 } });
+      const page = await ctx.newPage();
+      await page.goto('/ch-one/');
+      const foot = page.getByRole('contentinfo');
+      // A second, long paragraph, as a footer part might have, so the text
+      // runs over several lines: centring the credit on it would then drop
+      // its words below the first line, where the baseline keeps them level.
+      await foot.locator('.qb-colophon__text').evaluate((el) => {
+        const p = document.createElement('p');
+        p.textContent = 'Published by QuantEcon under a Creative Commons licence. '.repeat(6);
+        el.appendChild(p);
+      });
+      expect((await foot.locator('.qb-colophon__text').boundingBox())!.height).toBeGreaterThan(60);
+      const pad = await foot.evaluate((el) => parseFloat(getComputedStyle(el).paddingRight));
+      const [box, text, words, frame] = [
+        (await credit(page).boundingBox())!,
+        (await foot.locator('.qb-colophon__text').boundingBox())!,
+        (await credit(page).locator('.qb-colophon__credit-words').boundingBox())!,
+        (await foot.boundingBox())!,
+      ];
+      const firstLine = (await foot.locator('.qb-colophon__text p').first().boundingBox())!;
+      if (width < 600) {
+        expect(box.y).toBeGreaterThanOrEqual(text.y + text.height);
+        expect(box.x).toBeCloseTo(text.x, 0);
+      } else {
+        expect(box.x).toBeGreaterThanOrEqual(text.x + text.width);
+        expect(Math.abs(box.x + box.width - (frame.x + frame.width - pad))).toBeLessThan(1);
+        // The same font size and line height, so level tops mean one baseline.
+        expect(Math.abs(words.y - firstLine.y)).toBeLessThan(2);
+      }
+      // Nothing scrolls sideways.
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await ctx.close();
+    });
+  }
+});
+
+/**
  * The `faint` grey is under AA for normal-size text (3.24:1 on the paper), so
  * text a reader has to read takes `muted`, and `faint` is left to decoration
  * and to large text, where AA asks 3:1 (QuantEcon/workspace-themes#48,
@@ -705,7 +810,7 @@ test.describe('the faint grey', () => {
     expect(await colour(page, '.qb-metastrip dt')).toBe(muted);
 
     await page.goto('/ch-one/');
-    for (const selector of ['.qb-chap-nav__dir', '.qb-colophon__made', '#qb-drawer .qb-kicker', '#qb-drawer li .qb-drawer__link .qb-num']) {
+    for (const selector of ['.qb-chap-nav__dir', '.qb-colophon__credit-words', '#qb-drawer .qb-kicker', '#qb-drawer li .qb-drawer__link .qb-num']) {
       expect(await colour(page, selector), selector).toBe(muted);
     }
     expect(await colour(page, '.qb-article ol > li', '::marker'), 'an ordered list number').toBe(muted);

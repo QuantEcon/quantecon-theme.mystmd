@@ -24,7 +24,7 @@ const ICON = { full: 24, small: 20 };
 
 /**
  * The four colours of QuantEcon's mark, left to right: red, yellow, green
- * and blue, as QuantEcon/website's logo has them (app/logo.ts).
+ * and blue, as QuantEcon/website's logo has them (packages/common/logo.ts).
  */
 const BRAND = ['rgb(210, 86, 100)', 'rgb(255, 200, 54)', 'rgb(109, 174, 92)', 'rgb(22, 101, 173)'];
 /** --qm-muted, --qm-fg and --qm-accent in each mode (styles/tokens.css). */

@@ -956,7 +956,8 @@ Stock MyST's `--myst-color-*` properties point at the tokens, so stock
 components and the shared search follow both modes. QuantEcon's logo in the
 footer's credit is the one exception: its four colours are the brand's, the
 same in both modes, so they are the SVG's own fills, in
-[`app/logo.ts`](./app/logo.ts), rather than tokens. A site's own logo, at the
+the shared [`packages/common/logo.ts`](../../packages/common/logo.ts),
+rather than tokens. A site's own logo, at the
 foot of the contents, is an image in its own colours, and so is the theme's
 favicon, whose tile is the light `--qm-accent` in both modes, as a browser's
 tab bar is light or dark whatever the page's scheme.
