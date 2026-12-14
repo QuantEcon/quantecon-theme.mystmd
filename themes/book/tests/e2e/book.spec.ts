@@ -89,13 +89,14 @@ test.describe('head links', () => {
 
   // The fixture sets no `favicon`, so the icon is the theme's own, QuantEcon's,
   // served from the bundle. The shared loader's fallback fetched mystmd.org's
-  // icon at build time, and a static build failed when it could not.
+  // icon at build time, and a static build failed when it could not. The
+  // static build writes it as favicon.ico, which a file server types by its
+  // extension, so the bytes, not the Content-Type, say which icon it is.
   test("with no favicon option, the icon is QuantEcon's, from the bundle", async ({ page }) => {
     await page.goto('/');
     const url = await page.locator('head link[rel~="icon"]').evaluate((el: HTMLLinkElement) => el.href);
     const response = await page.request.get(url);
     expect(response.status(), url).toBe(200);
-    expect(response.headers()['content-type']).toBe('image/png');
     const bundled = readFileSync(new URL('../../app/quantecon-favicon.png', import.meta.url));
     expect(Buffer.compare(await response.body(), bundled), 'the icon is app/quantecon-favicon.png').toBe(0);
   });
