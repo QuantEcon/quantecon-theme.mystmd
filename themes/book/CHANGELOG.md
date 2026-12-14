@@ -129,6 +129,10 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   its left and led to the same list. The masthead ends with search and the
   theme toggle
   ([#422](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/422)).
+- Solutions fold closed under their exercise, behind their "Solution to
+  Exercise N" label and a ▸ / ▾, so the reader opens the
+  answer when ready. A folded exercise takes the same style
+  ([#423](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/423)).
 
 ### Fixed
 

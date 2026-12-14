@@ -128,6 +128,38 @@ test.describe('furniture', () => {
     expect(await css(page.locator('#ex-double'), 'border-left-color')).toBe(await token(page, '--qb-rule'));
   });
 
+  test('a solution folds closed under its exercise, and opens on its label', async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto('/ch-two/');
+    // The exercise is open; its solution is folded.
+    await expect(page.locator('#ex-double')).toHaveJSProperty('tagName', 'ASIDE');
+    const solution = page.locator('.qb-article details.myst-exercise').filter({ hasText: 'Solution to' });
+    await expect(solution).toHaveCount(1);
+    await expect(solution).not.toHaveAttribute('open');
+    await expect(solution.getByText('Multiply it by two.')).toBeHidden();
+    const marker = () => solution.locator('summary').evaluate((s) => getComputedStyle(s, '::after').content);
+    expect(await marker()).toBe('"▸"');
+    // Its label keeps the exercises' mono clay.
+    expect(await css(solution.locator('.myst-exercise-header'), 'color')).toBe(await token(page, '--qb-clay'));
+    // The label names its exercise as text, not a link: a click anywhere on
+    // it opens the solution, the exercise's name included, without leaving
+    // for the exercise.
+    await expect(solution.locator('summary a')).toHaveCount(0);
+    const url = page.url();
+    await solution.scrollIntoViewIfNeeded();
+    const label = (await solution.locator('summary .myst-exercise-title').boundingBox())!;
+    await page.mouse.click(label.x + label.width - 12, label.y + label.height / 2);
+    await expect(solution).toHaveAttribute('open');
+    await expect(solution.getByText('Multiply it by two.')).toBeVisible();
+    expect(await marker()).toBe('"▾"');
+    expect(page.url()).toBe(url);
+    // From the keyboard, Enter on the label closes it again.
+    await solution.locator('summary').focus();
+    await page.keyboard.press('Enter');
+    await expect(solution).not.toHaveAttribute('open');
+    expect(errors).toEqual([]);
+  });
+
   test('citations in each form, their cards and the references', async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto('/ch-one/');

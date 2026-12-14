@@ -817,6 +817,41 @@ details.qb-env[open] > summary::after {
 .qb-article .myst-solution-body > :last-child {
   margin-bottom: 0;
 }
+/* A solution folds closed under its exercise (app/renderers.tsx): a native
+   <details>, its label followed by the environments' ▸ / ▾. A folded
+   exercise (`:class: dropdown`) takes the same. */
+.qb-article details.myst-exercise > summary {
+  cursor: pointer;
+  list-style: none;
+  box-shadow: none !important;
+}
+/* Upstream pulls a dropdown's body up under its header; here the answer
+   keeps the gap an open exercise has under its label. */
+.qb-article details.myst-exercise > .details-body {
+  margin-top: 0 !important;
+}
+.qb-article details.myst-exercise > summary::-webkit-details-marker {
+  display: none;
+}
+.qb-article details.myst-exercise > summary .myst-exercise-title {
+  flex-grow: 0;
+}
+.qb-article details.myst-exercise > summary > div:last-of-type:not(.myst-exercise-title) {
+  display: none;
+}
+.qb-article details.myst-exercise > summary::after {
+  content: '▸';
+  margin-left: 0.5em;
+  color: var(--qb-muted);
+}
+.qb-article details.myst-exercise[open] > summary::after {
+  content: '▾';
+}
+.qb-article details.myst-exercise > summary:hover .myst-exercise-title {
+  text-decoration: underline !important;
+  text-decoration-thickness: 1px !important;
+  text-underline-offset: 3px;
+}
 
 /* ---------- Admonitions ----------
    In the environments' language: an italic label and a hairline rule in the
