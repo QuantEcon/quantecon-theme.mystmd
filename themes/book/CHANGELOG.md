@@ -46,7 +46,7 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   logo, small and muted, one link to [quantecon.org](https://quantecon.org)
   that opens in a new tab. The logo is drawn inline from the shared package
   (`packages/common/logo.ts`), which the manual theme's credit now uses too
-  ([#PR](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/PR)).
+  ([#425](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/425)).
 - The release workflow (`release-book.yml`) runs in two jobs, as the lecture
   theme's does. `build`, with a read-only token, installs, tests, builds and
   zips the theme, and uploads the zip and the release notes; `publish`, the
