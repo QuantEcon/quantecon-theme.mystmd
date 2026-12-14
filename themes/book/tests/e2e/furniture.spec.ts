@@ -128,6 +128,25 @@ test.describe('furniture', () => {
     expect(await css(page.locator('#ex-double'), 'border-left-color')).toBe(await token(page, '--qb-rule'));
   });
 
+  test('a solution folds closed under its exercise, and opens on its label', async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto('/ch-two/');
+    // The exercise is open; its solution is folded.
+    await expect(page.locator('#ex-double')).toHaveJSProperty('tagName', 'ASIDE');
+    const solution = page.locator('.qb-article details.myst-exercise').filter({ hasText: 'Solution to' });
+    await expect(solution).toHaveCount(1);
+    await expect(solution).not.toHaveAttribute('open', '');
+    await expect(solution.getByText('Multiply it by two.')).toBeHidden();
+    const marker = () => solution.locator('summary').evaluate((s) => getComputedStyle(s, '::after').content);
+    expect(await marker()).toBe('"▸"');
+    // Its label keeps the exercises' mono clay.
+    expect(await css(solution.locator('.myst-exercise-header'), 'color')).toBe(await token(page, '--qb-clay'));
+    await solution.locator('summary').click();
+    await expect(solution.getByText('Multiply it by two.')).toBeVisible();
+    expect(await marker()).toBe('"▾"');
+    expect(errors).toEqual([]);
+  });
+
   test('citations in each form, their cards and the references', async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto('/ch-one/');

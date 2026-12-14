@@ -295,6 +295,20 @@ const AdmonitionRenderer: NodeRenderer = (props) => {
   return <UpstreamAdmonition {...props} className={className || undefined} />;
 };
 
+const UpstreamSolution = (DEFAULT_RENDERERS.solution as Record<string, NodeRenderer>).base;
+
+/**
+ * Upstream's solution, always folded. Upstream renders a solution whose
+ * class names `dropdown` as a closed <details> under its label, so the
+ * reader opens the answer when ready; the stylesheet adds the ▸ / ▾
+ * (styles/book.css).
+ */
+const SolutionRenderer: NodeRenderer = (props) => {
+  const cls = String(props.node.class ?? '');
+  const node = /(^|\s)dropdown(\s|$)/i.test(cls) ? props.node : { ...props.node, class: `${cls} dropdown`.trim() };
+  return <UpstreamSolution {...props} node={node} />;
+};
+
 function FootnoteCard({ identifier }: { identifier: string }) {
   const references = useReferences();
   const node =
@@ -334,5 +348,6 @@ export const BOOK_RENDERERS: NodeRenderers = {
   code: CodeRenderer,
   heading: HeadingRenderer,
   admonition: AdmonitionRenderer,
+  solution: SolutionRenderer,
   footnoteReference: FootnoteReferenceRenderer,
 };
