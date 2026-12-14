@@ -40,7 +40,7 @@ jobs:
     # GITHUB_TOKEN and could not deploy anyway).
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    # Usually about three minutes.
+    # Usually about two minutes.
     timeout-minutes: 25
     env:
       # Where the three sites are put together: the lecture fixture's build at
@@ -65,8 +65,9 @@ jobs:
         # Dependabot bumps it. See .github/mystmd/install.sh.
         run: bash .github/mystmd/install.sh
 
-      # The lecture theme's visual fixture, at the root. Its copy sits in
-      # RUNNER_TEMP, with its own plugin (fancy-lists.mjs) beside it.
+      # The lecture theme's visual fixture, at the root. Its copy sits beside
+      # the fixture, inside the checkout, as tests/visual/serve.sh's does, so
+      # mystmd finds the repository and the pages carry their edit links.
       - name: Build theme template
         if: github.event.action != 'closed'
         run: make build-theme
@@ -76,7 +77,8 @@ jobs:
           THEME_DIR: ${{ github.workspace }}/.deploy/quantecon-theme
           BASE_URL: ${{ env.PREVIEW_BASE }}
         run: |
-          work="$RUNNER_TEMP/lecture-test"
+          work=themes/lecture/tests/visual/.preview-build
+          rm -rf "$work"
           cp -R themes/lecture/tests/visual/fixture "$work"
           # Escape sed's replacement specials, as tests/visual/serve.sh does.
           esc=$(printf '%s' "$THEME_DIR" | sed 's/[\\&|]/\\&/g')
@@ -118,6 +120,7 @@ jobs:
         run: |
           # A copy, as tests/serve.sh makes, with the theme in its template.
           work="$RUNNER_TEMP/manual-test"
+          rm -rf "$work"
           cp -R themes/manual/tests/fixture "$work"
           # Escape sed's replacement specials, as tests/serve.sh does.
           esc=$(printf '%s' "$THEME_DIR" | sed 's/[\\&|]/\\&/g')

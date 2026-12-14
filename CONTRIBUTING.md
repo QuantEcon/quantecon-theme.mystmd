@@ -383,9 +383,9 @@ first (or use the root `npm run test:visual`). Baselines are platform-suffixed: 
 ones locally with `npm run test:visual:update`. Playwright is the only gate.
 
 **The rendered preview.** `preview.yml` builds each theme's own test site
-with the PR's theme, through a static `myst build --html`. That is the export
-path a live `myst start` never exercises, so the preview catches static-build
-defects the Playwright suite cannot. It deploys to the `gh-pages` branch under
+with the PR's theme, through a static `myst build --html`, the export path a
+deployed site uses, so a reviewer sees each one as a reader would. It deploys
+to the `gh-pages` branch under
 `pr-preview/pr-<n>/`, sticky-comments the links, and tears the directory down
 when the PR closes. It needs only `GITHUB_TOKEN`. The three sites are:
 

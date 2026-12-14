@@ -14,6 +14,8 @@
 /playwright-report
 /test-results
 /tests/visual/.serve-*
+# The pull-request preview builds the fixture here (.github/workflows/preview.yml)
+/tests/visual/.preview-build
 /tests/visual/.static
 # Left in the fixtures by serve.sh before it served a working copy (#234)
 /tests/visual/fixture/myst.yml
