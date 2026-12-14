@@ -48,7 +48,7 @@ const SHELL = '.qb-masthead a, #qb-drawer a, .qb-chap-nav a, .qb-toc a, .qb-hero
 /**
  * Every root-relative link on the page starts with the base URL once, and
  * each of the theme's own links names a page of the book. The masthead's
- * title leads to the cover and its contents icon to the contents page.
+ * title leads to the cover and the drawer's first link to the contents page.
  */
 async function expectLinksUnderBase(page: Page, path: string) {
   const all = await page.locator('a[href^="/"]').evaluateAll((as) => as.map((a) => a.getAttribute('href') ?? ''));

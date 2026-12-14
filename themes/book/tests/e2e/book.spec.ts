@@ -180,6 +180,7 @@ test.describe('chapter', () => {
     await expect(contents).toHaveText('Contents');
     await expect(contents).toHaveAttribute('href', /\/contents\/?$/);
     await expect(page.locator('.qb-masthead a.qb-icon')).toHaveCount(0);
+    await expect(page.locator('.qb-masthead').getByRole('link', { name: 'Contents' })).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(drawer).not.toHaveAttribute('data-open', '');
     await expect(page.locator('.qb-chap-nav__prev')).toContainText('Preface');
@@ -596,7 +597,7 @@ test.describe('the faint grey', () => {
     expect(await colour(page, '.qb-metastrip dt')).toBe(muted);
 
     await page.goto('/ch-one/');
-    for (const selector of ['.qb-chap-nav__dir', '.qb-colophon__made', '#qb-drawer .qb-kicker', '#qb-drawer .qb-drawer__link .qb-num']) {
+    for (const selector of ['.qb-chap-nav__dir', '.qb-colophon__made', '#qb-drawer .qb-kicker', '#qb-drawer li .qb-drawer__link .qb-num']) {
       expect(await colour(page, selector), selector).toBe(muted);
     }
     expect(await colour(page, '.qb-article ol > li', '::marker'), 'an ordered list number').toBe(muted);
