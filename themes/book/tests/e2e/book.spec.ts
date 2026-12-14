@@ -108,6 +108,8 @@ test.describe('contents', () => {
     await hydrated(page);
     await expect(page.locator('.qb-toc-head')).toHaveCount(1);
     await expect(page.locator('.qb-chapter-head')).toHaveCount(0);
+    // The drawer's first link is to this page, and says so.
+    await expect(page.locator('#qb-drawer a.qb-drawer__contents')).toHaveAttribute('aria-current', 'page');
     // The first chapter still sets the old `site: { layout: contents }`. The
     // template no longer declares `layout`, so mystmd drops the key before
     // the theme sees it (the fixture build warns "'site' extra key ignored:
@@ -195,6 +197,13 @@ test.describe('chapter', () => {
     await expect(drawer).not.toHaveAttribute('inert', '');
     await expect(drawer).toHaveAttribute('data-open', '');
     await expect(drawer.locator('[aria-current="page"]')).toContainText('Operators');
+    // The contents page is the drawer's first link; the masthead has no
+    // link of its own to it, only the theme toggle beside search.
+    const contents = drawer.locator('a').first();
+    await expect(contents).toHaveText('Contents');
+    await expect(contents).toHaveAttribute('href', /\/contents\/?$/);
+    await expect(page.locator('.qb-masthead a.qb-icon')).toHaveCount(0);
+    await expect(page.locator('.qb-masthead').getByRole('link', { name: 'Contents' })).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(drawer).not.toHaveAttribute('data-open', '');
     await expect(page.locator('.qb-chap-nav__prev')).toContainText('Preface');
@@ -696,7 +705,7 @@ test.describe('the faint grey', () => {
     expect(await colour(page, '.qb-metastrip dt')).toBe(muted);
 
     await page.goto('/ch-one/');
-    for (const selector of ['.qb-chap-nav__dir', '.qb-colophon__made', '#qb-drawer .qb-kicker', '#qb-drawer .qb-drawer__link .qb-num']) {
+    for (const selector of ['.qb-chap-nav__dir', '.qb-colophon__made', '#qb-drawer .qb-kicker', '#qb-drawer li .qb-drawer__link .qb-num']) {
       expect(await colour(page, selector), selector).toBe(muted);
     }
     expect(await colour(page, '.qb-article ol > li', '::marker'), 'an ordered list number').toBe(muted);

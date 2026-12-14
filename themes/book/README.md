@@ -32,8 +32,9 @@ use, and runs on any mystmd that runs the lecture theme.
 
 Around every page: a masthead with a burger for the contents drawer, the
 breadcrumb Part ▾ › Chapter ▾ › Section ▾ (each a menu of its siblings, the
-section crumb following the reading position), search, the light/dark toggle
-and a link to the contents. Search is a field, as the design draws it, with
+section crumb following the reading position), search and the light/dark
+toggle. The drawer opens with a link to the contents page (or, without one,
+the cover's list of chapters). Search is a field, as the design draws it, with
 the shortcut that opens it: ⌘K on a Mac, Ctrl K elsewhere. The design's `/`
 key is not bound, because a single-key shortcut would need a reader setting to
 turn it off (WCAG 2.1.4). Below 980px search is an icon. On wide screens the

@@ -124,6 +124,11 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   of the reading area is room for wide blocks. It filled the reading area:
   about 105 characters a line at a 1000px window, against about 80
   ([#421](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/421)).
+- The contents page is reached from the drawer's first link, **Contents**,
+  not from an icon at the masthead's right, which looked like the burger at
+  its left and led to the same list. The masthead ends with search and the
+  theme toggle
+  ([#422](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/422)).
 
 ### Fixed
 
