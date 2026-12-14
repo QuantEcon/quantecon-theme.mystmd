@@ -20,6 +20,15 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   (`packages/common/components/MadeWithMyst.tsx`), for the other themes'
   footers too.
 
+### Fixed
+
+- A book that sets no `favicon` gets QuantEcon's icon, the lecture theme's,
+  built into the theme as the lecture and manual themes' defaults are. With
+  no default, the theme fetched mystmd.org's icon while `myst build --html`
+  ran, so the tab showed mystmd's icon, and a static build failed outright
+  whenever mystmd.org could not be reached ("Invalid response for resource
+  route …/favicon.ico: 404"). The `favicon` option still wins.
+
 ## [0.1.0] - 2026-12-14
 
 > The first release of the book theme, for QuantEcon's books in the
