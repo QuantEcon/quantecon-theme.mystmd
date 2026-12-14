@@ -156,8 +156,7 @@ also takes full-page pixel snapshots of the four page types, light and dark
 (`/some/base`), as the previews are, serves it under that path, and checks
 that every link to a page carries the base once, and that the icon under
 the base is served. The pull-request preview publishes the same fixture, with
-the pull request's theme, at `pr-preview/pr-<n>/book-test/`, beside a real
-book at `pr-preview/pr-<n>/book/`:
+the pull request's theme, at `pr-preview/pr-<n>/book-test/`:
 
 ```sh
 make build-book

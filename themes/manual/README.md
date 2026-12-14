@@ -34,8 +34,7 @@ was written), and the built theme needs Node 22.22 or later.
 
 ### A manual written as a Jupyter Book
 
-`myst init` converts a Jupyter Book manual (`_config.yml` and `_toc.yml`), as
-the pull-request preview converts the operations manual:
+`myst init` converts a Jupyter Book manual (`_config.yml` and `_toc.yml`):
 
 ```sh
 cd manual    # the folder that holds _config.yml and _toc.yml
@@ -44,10 +43,9 @@ myst init    # answer yes to the upgrade: it writes myst.yml
 
 It writes `myst.yml` from the two files, keeps them as hidden `.bak` files,
 and sets `site.options.folders: true`, so each page's URL follows its folder.
-Then set `site.template` as above. The preview also deletes `project.github`
-from the new `myst.yml`: the operations manual's repository is private and the
-preview is public, and without it the pages carry no source or edit links into
-that repository.
+Then set `site.template` as above. If the manual's repository is private and
+its site public, delete `project.github` from the new `myst.yml`: without it
+the pages carry no source or edit links into that repository.
 
 ## What a page looks like
 
@@ -1156,10 +1154,9 @@ file a release will attach.
 
 CI runs the first three in the `manual` job ("Manual theme"), and the dry run
 in the `manual-release` job, on the runner the release builds on; both use the
-current mystmd release. The pull-request preview builds the operations manual
-(QuantEcon/manual), from its default branch, with the pull request's theme,
-at `pr-preview/pr-<n>/manual/`, and the fixture, which has a page for each
-element the theme styles, at `pr-preview/pr-<n>/manual-test/`.
+current mystmd release. The pull-request preview builds the fixture, which
+has a page for each element the theme styles, with the pull request's theme,
+at `pr-preview/pr-<n>/manual-test/`.
 
 [#329]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/329
 [#333]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/333

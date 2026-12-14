@@ -98,7 +98,7 @@ package-lock.json
 Makefile             # build-theme / build-zip → .deploy/quantecon-theme
 patches/             # patch-package patches, applied to the root node_modules
 plugins/             # build-time MyST plugins (git-metadata.mjs), pinned by raw URL
-scripts/             # repository tooling (rewrite-raw-blocks.mjs, used by preview.yml)
+scripts/             # repository tooling (rewrite-raw-blocks.mjs, for a lecture repo's cutover)
 docs/                # lecture theme feature reference
 packages/
   common/            # @quantecon/theme-common — shared by every theme
@@ -382,77 +382,29 @@ first (or use the root `npm run test:visual`). Baselines are platform-suffixed: 
 `-linux` ones by commenting `/update-snapshots` on the PR, and the `-darwin`
 ones locally with `npm run test:visual:update`. Playwright is the only gate.
 
-**The rendered preview.** `preview.yml` builds a real lecture site —
-`QuantEcon/lecture-python-programming` — with the PR's theme, through a static
-`myst build --html`. That is the export path a live `myst start` never
-exercises, so the preview catches static-build defects the Playwright suite
-cannot. It deploys to the `gh-pages` branch under `pr-preview/pr-<n>/`,
-sticky-comments the link, and tears the directory down when the PR closes.
-Deploying needs only `GITHUB_TOKEN`; `MANUAL_READ_TOKEN` is passed to the
-"Fetch the operations manual" job alone (see below).
+**The rendered preview.** `preview.yml` builds each theme's own test site
+with the PR's theme, through a static `myst build --html`. That is the export
+path a live `myst start` never exercises, so the preview catches static-build
+defects the Playwright suite cannot. It deploys to the `gh-pages` branch under
+`pr-preview/pr-<n>/`, sticky-comments the links, and tears the directory down
+when the PR closes. It needs only `GITHUB_TOKEN`. The three sites are:
 
-The content repo is still a legacy Jupyter Book, so the workflow's `myst init`
-step doubles as a migration-readiness check: if the Jupyter Book upgrade breaks
-on real lecture content, the preview build is where it shows. The preview is
-qualitative — it is not a gate.
+- the lecture theme's visual fixture, `themes/lecture/tests/visual/fixture`,
+  at `pr-preview/pr-<n>/`;
+- the book theme's test book, `themes/book/tests/fixture`, at
+  `pr-preview/pr-<n>/book-test/`;
+- the manual theme's test manual, `themes/manual/tests/fixture`, at
+  `pr-preview/pr-<n>/manual-test/`.
 
-The same run builds the book theme on a real book, *Economic Networks*
-(`QuantEcon/book-networks.mystmd`), and publishes it at
-`pr-preview/pr-<n>/book/`. The book is built with the renderer its edition
-deploys with, the QuantEcon mystmd fork (`MYSTMD_FORK_REF` in `preview.yml`,
-built from its tag), with the edition's fancy-lists plugin and stylesheet
-removed, since the theme replaces them. The edition has no contents page or
-cover image yet, so the preview adds a contents page, and the hero image of
-the book's public site (networks.quantecon.org) as the project thumbnail,
-which the cover draws on its book. A shared change that breaks either theme's
-static build fails the preview.
+Each has the elements its theme styles, so a reviewer sees what a change does
+to every one of them, on the same pages every time. Each is built with the
+pinned mystmd, from a copy with the theme substituted into its `myst.yml.in`,
+as the tests' serve scripts build it, and a failure in any of them fails the
+preview.
 
-*Economic Networks* uses few of the admonitions, margin notes, epigraphs,
-dropdowns and notebook outputs the book theme styles, so the run also builds
-the theme's own test book, `themes/book/tests/fixture`, which has every
-element, and publishes it at `pr-preview/pr-<n>/book-test/`. It is built with
-the released mystmd, as the theme's tests build it, and a failure fails the
-preview, as the book's does.
-
-The run also builds the manual theme on the operations manual
-(`QuantEcon/manual`) and publishes it at `pr-preview/pr-<n>/manual/`. The
-manual is a mystmd project (`manual/myst.yml`), with its own site options;
-the preview swaps only its pinned theme for the pull request's, and builds it
-with the pinned mystmd, without running its code cells. It is built from the manual's default branch, so every theme
-pull request previews that branch publicly, as the manual's owner has decided.
-
-The manual's repository is private, so a job of its own, "Fetch the operations
-manual" (`manual-source`), reads it. That job gives `GITHUB_TOKEN` no
-permissions (`permissions: {}`) and runs nothing from this repository: it
-checks the manual out with the `MANUAL_READ_TOKEN` secret, a token that can
-only read that repository, with `persist-credentials: false`, and uploads the
-book's folder as an artifact. The preview job downloads the artifact and
-builds it. A third job, "Delete the fetched manual" (`manual-source-cleanup`),
-deletes the artifact when the run ends, however it ended; the artifact's
-one-day retention is the fallback if the deletion fails. So "Re-run failed
-jobs" on the preview job alone finds no artifact and reports the manual as not
-fetched: re-run all jobs instead.
-
-A run without the secret, such as Dependabot's, skips the manual with a
-notice, and the sticky comment says so. A manual that fails to fetch or build
-does not hold back the other previews (a manual theme that cannot build at all
-fails the test manual first, below), and the comment says whether it
-failed while fetching, converting, building or staging the manual. On a pull
-request that changes what the manual preview is built from (`themes/manual`,
-`packages/common`, `patches/`, `preview.yml`, the mystmd pin in
-`.github/mystmd/`, the `Makefile` or the root package files), in a run with
-the secret, a check after the deploy then fails
-the job unless the manual's home page and the first page of each of its
-contents groups are staged as pages of the manual theme. It warns, without
-failing, if GitHub Pages has not served those pages within about three
-minutes: a Pages deployment can be slow, or be cancelled by the next push to
-`gh-pages`.
-
-The operations manual uses few of the elements the manual theme styles, so
-the run also builds the theme's own test manual, `themes/manual/tests/fixture`,
-which has a page for each of them, and publishes it at
-`pr-preview/pr-<n>/manual-test/`. It needs no secret, so every run builds it,
-and a failure fails the preview, as the book's does.
+The preview builds no real site. A real lecture series, book or manual uses
+few of the elements, and its own repository previews a theme release on its
+content before it deploys. The preview is qualitative: it is not a gate.
 
 **The manual theme's tests.** The `manual` job in `ci.yml` ("Manual theme")
 runs the manual theme's unit tests, then installs the pinned mystmd, builds
@@ -467,8 +419,7 @@ checks for one weekly and opens that pull request (`.github/dependabot.yml`).
 To bump it by hand, set the new version in that file; nothing else names it.
 The pull request's visual job and preview then run on the new mystmd: if the
 baselines change because mystmd renders the fixture differently, check the
-diffs and refresh them with `/update-snapshots`. The book preview's mystmd
-fork is pinned separately, by `MYSTMD_FORK_REF` in `preview.yml`.
+diffs and refresh them with `/update-snapshots`.
 
 Every one of those installs runs `.github/mystmd/install.sh`, which installs
 exactly the pinned version or fails: a missing or unreadable pin, or one that
