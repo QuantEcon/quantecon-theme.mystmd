@@ -1,7 +1,7 @@
 jtex: v1
 title: QuantEcon Book Theme
 description: The QuantEcon book theme for MyST, in the Manuscript direction
-version: 0.1.0
+version: 0.1.1
 license: MIT
 source: https://github.com/QuantEcon/quantecon-theme.mystmd
 thumbnail: ./thumbnail.png
