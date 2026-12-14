@@ -155,8 +155,9 @@ also takes full-page pixel snapshots of the four page types, light and dark
 (`tests/e2e/snapshots.spec.ts`). And it builds the fixture for a base URL
 (`/some/base`), as the previews are, serves it under that path, and checks
 that every link to a page carries the base once, and that the icon under
-the base is served. The pull-request preview publishes the same fixture, with
-the pull request's theme, at `pr-preview/pr-<n>/book-test/`:
+the base is served. On a pull request that changes the book theme or code it
+shares, the preview publishes the same fixture, with the pull request's
+theme, at `pr-preview/pr-<n>/book-test/`:
 
 ```sh
 make build-book

@@ -382,15 +382,15 @@ first (or use the root `npm run test:visual`). Baselines are platform-suffixed: 
 `-linux` ones by commenting `/update-snapshots` on the PR, and the `-darwin`
 ones locally with `npm run test:visual:update`. Playwright is the only gate.
 
-**The rendered preview.** `preview.yml` builds each theme's own test site
-with the PR's theme, through a static `myst build --html`, the export path a
-deployed site uses, so a reviewer sees each one as a reader would. It deploys
-to the `gh-pages` branch under
-`pr-preview/pr-<n>/`, sticky-comments the links, and tears the directory down
-when the PR closes. It needs only `GITHUB_TOKEN`. The three sites are:
+**The rendered preview.** `preview.yml` builds the test site of each theme
+the PR changes, with the PR's theme, through a static `myst build --html`, the
+export path a deployed site uses, so a reviewer sees each one as a reader
+would. It deploys to the `gh-pages` branch under `pr-preview/pr-<n>/`, with an
+index page at that root, sticky-comments the links, and tears the directory
+down when the PR closes. It needs only `GITHUB_TOKEN`. The three sites are:
 
 - the lecture theme's visual fixture, `themes/lecture/tests/visual/fixture`,
-  at `pr-preview/pr-<n>/`;
+  at `pr-preview/pr-<n>/lecture-test/`;
 - the book theme's test book, `themes/book/tests/fixture`, at
   `pr-preview/pr-<n>/book-test/`;
 - the manual theme's test manual, `themes/manual/tests/fixture`, at
@@ -401,6 +401,17 @@ to every one of them, on the same pages every time. Each is built with the
 pinned mystmd, from a copy with the theme substituted into its `myst.yml.in`,
 as the tests' serve scripts build it, and a failure in any of them fails the
 preview.
+
+Which sites a PR builds depends on the files the whole PR changes, not the
+last push. A file under `themes/<theme>/` builds that theme's site. A file the
+three themes share builds all three: anything under `packages/`, `patches/` or
+`plugins/`, the root `package.json` and `package-lock.json`, the `Makefile`,
+the mystmd pin in `.github/mystmd/`, and `preview.yml` itself. Anything else,
+such as docs, `scripts/` or another workflow, builds none, and the comment
+says so. If the PR's files cannot be listed, all three are built. The deploy
+replaces the whole `pr-<n>/` folder, so a site the PR no longer changes goes
+with it. Only the preview is filtered: the test jobs in `ci.yml` run on every
+PR.
 
 The preview builds no real site. A real lecture series, book or manual uses
 few of the elements, and its own repository previews a theme release on its
