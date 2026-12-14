@@ -296,6 +296,60 @@ test.describe('wide blocks', () => {
   });
 });
 
+/**
+ * A block that scrolls sideways shows the book's thin bar (styles/book.css,
+ * "Scrollbars"): 10px tall, where Chromium's own is 15px. Measured as the
+ * height the bar takes from the block, on every block in the article that
+ * overflows: the margin note's equation at 1360px, and the code, tables and
+ * maths that run past a narrow page. Headless Chromium hides every
+ * scrollbar (`--hide-scrollbars`), so the test launches its own browser
+ * without that flag.
+ */
+test.describe('scrollbars', () => {
+  for (const [path, width, kinds] of [
+    ['/ch-one/', 1360, ['katex-display']],
+    ['/ch-two/', 800, ['katex-display', 'qb-codecard__pre', 'table']],
+  ] as const) {
+    test(`a block that scrolls sideways has the thin bar: ${kinds.join(', ')} at ${width}px`, async ({ playwright, baseURL }) => {
+      const browser = await playwright.chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
+      try {
+        const ctx = await browser.newContext({ viewport: { width, height: 900 }, baseURL });
+        const page = await ctx.newPage();
+        await page.goto(path);
+        await hydrated(page);
+        await page.waitForFunction(() => document.fonts.status === 'loaded');
+        const bars = await page.locator('.qb-article').evaluate((article) =>
+          [...article.querySelectorAll<HTMLElement>('*')]
+            .filter((el) => /auto|scroll/.test(getComputedStyle(el).overflowX) && el.scrollWidth > el.clientWidth)
+            .map((el) => {
+              const style = getComputedStyle(el);
+              const borders = parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
+              const table = el.querySelector(':scope > table');
+              return {
+                kind: table ? 'table' : (el.getAttribute('class') ?? el.tagName),
+                bar: el.offsetHeight - el.clientHeight - borders,
+                // How far the bar's top is below the table's foot: the
+                // wrapper's bottom less its bottom border and its bar.
+                gap: table
+                  ? el.getBoundingClientRect().bottom - parseFloat(style.borderBottomWidth) - (el.offsetHeight - el.clientHeight - borders) - table.getBoundingClientRect().bottom
+                  : 0,
+              };
+            }),
+        );
+        for (const kind of kinds) {
+          expect(bars.some((b) => b.kind.includes(kind)), `a ${kind} that scrolls`).toBe(true);
+        }
+        for (const { kind, bar, gap } of bars) {
+          expect(bar, kind).toBe(10);
+          expect(Math.abs(gap), `${kind}: the bar sits under it`).toBeLessThan(1);
+        }
+      } finally {
+        await browser.close();
+      }
+    });
+  }
+});
+
 test.describe('notebook', () => {
   test('a chapter with stored outputs renders them, and a figure embeds one', async ({ page }) => {
     const errors = watchErrors(page);
@@ -746,16 +800,21 @@ test.describe("the colophon's credit", () => {
       const ctx = await browser.newContext({ viewport: { width, height: 900 } });
       const page = await ctx.newPage();
       await page.goto('/ch-one/');
+      // The paragraph below is added to markup React owns, so only once the
+      // page has hydrated: added before, it is gone when React takes over.
+      await hydrated(page);
       const foot = page.getByRole('contentinfo');
       // A second, long paragraph, as a footer part might have, so the text
       // runs over several lines: centring the credit on it would then drop
       // its words below the first line, where the baseline keeps them level.
       await foot.locator('.qb-colophon__text').evaluate((el) => {
         const p = document.createElement('p');
+        p.className = 'qb-test-long';
         p.textContent = 'Published by QuantEcon under a Creative Commons licence. '.repeat(6);
         el.appendChild(p);
       });
-      expect((await foot.locator('.qb-colophon__text').boundingBox())!.height).toBeGreaterThan(60);
+      await expect(foot.locator('.qb-colophon__text .qb-test-long')).toBeVisible();
+      await expect.poll(async () => (await foot.locator('.qb-colophon__text').boundingBox())?.height ?? 0).toBeGreaterThan(60);
       const pad = await foot.evaluate((el) => parseFloat(getComputedStyle(el).paddingRight));
       const [box, text, words, frame] = [
         (await credit(page).boundingBox())!,
