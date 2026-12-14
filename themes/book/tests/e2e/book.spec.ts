@@ -714,7 +714,8 @@ test.describe("the colophon's credit", () => {
       await expect(words).toHaveText('A theme by');
       // The old label is gone, and the rest of the name is not shown.
       await expect(page.getByRole('contentinfo')).not.toContainText('QuantEcon Book Theme');
-      expect((await link.locator('.sr-only').boundingBox())!.width).toBeLessThanOrEqual(1);
+      const hidden = await link.locator('.sr-only').boundingBox();
+      expect(hidden?.width ?? 0, 'the hidden part of the name takes no room').toBeLessThanOrEqual(1);
 
       // The whole logo, 22px tall, hidden from assistive technology; the bars
       // in the brand's colours and the wordmark in the words' muted colour,
@@ -746,6 +747,15 @@ test.describe("the colophon's credit", () => {
       const page = await ctx.newPage();
       await page.goto('/ch-one/');
       const foot = page.getByRole('contentinfo');
+      // A second, long paragraph, as a footer part might have, so the text
+      // runs over several lines: centring the credit on it would then drop
+      // its words below the first line, where the baseline keeps them level.
+      await foot.locator('.qb-colophon__text').evaluate((el) => {
+        const p = document.createElement('p');
+        p.textContent = 'Published by QuantEcon under a Creative Commons licence. '.repeat(6);
+        el.appendChild(p);
+      });
+      expect((await foot.locator('.qb-colophon__text').boundingBox())!.height).toBeGreaterThan(60);
       const pad = await foot.evaluate((el) => parseFloat(getComputedStyle(el).paddingRight));
       const [box, text, words, frame] = [
         (await credit(page).boundingBox())!,
