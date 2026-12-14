@@ -27,7 +27,7 @@ shared code in `packages/`, and thin theme apps in `themes/`.
 | [`themes/manual/`](./themes/manual) | The manual theme, `@quantecon/manual-theme`, for manuals that readers follow step by step. It ships as `quantecon-theme-manual.zip` on `manual-vX.Y.Z` tags, first released as `manual-v0.1.0`; see its [README](./themes/manual/README.md). |
 | [`packages/common/`](./packages/common) | `@quantecon/theme-common`: components, helpers and styles every theme uses (search, the language switcher, project frontmatter and git history in the page header, long-cell collapsing, i18n and SEO helpers, the colour-scheme default and toggle, list and right-to-left styles, the self-hosted KaTeX stylesheet, QuantEcon's logo for the footer credit). It is TypeScript source, compiled by each theme's build, and is never published on its own. |
 | [`plugins/`](./plugins) | Build-time MyST plugins (`git-metadata.mjs`). They stay at the repository root so the raw URLs consumers pin keep working. |
-| [`scripts/`](./scripts) | Repository tooling that is not part of a theme build (`rewrite-raw-blocks.mjs`, used by the preview workflow). |
+| [`scripts/`](./scripts) | Repository tooling that is not part of a theme build (`rewrite-raw-blocks.mjs`, which a lecture repository runs at its cutover; see [`docs/migrating.md`](./docs/migrating.md)). |
 | [`patches/`](./patches) | `patch-package` patches, applied to the root `node_modules` on install. |
 | [`docs/`](./docs) | The lecture theme's feature reference. |
 

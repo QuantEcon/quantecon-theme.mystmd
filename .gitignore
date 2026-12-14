@@ -6,6 +6,8 @@ node_modules
 .output
 .turbo
 .deploy
+# The pull-request preview assembles its three sites here (.github/workflows/preview.yml)
+.preview-site
 .yalc
 yalc.lock
 .DS_Store
