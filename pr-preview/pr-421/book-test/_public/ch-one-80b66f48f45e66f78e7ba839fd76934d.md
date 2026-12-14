@@ -33,7 +33,12 @@ Distances are symmetric.
 ```
 
 ```{margin}
-A margin note.
+A margin note. Maths too wide for it scrolls inside it, rather than
+growing past the page's edge:
+
+$$
+x_1 + x_2 + x_3 + x_4 + x_5 + x_6 + x_7 + x_8 + x_9 + x_{10} = 1
+$$
 ```
 
 ## Lists
