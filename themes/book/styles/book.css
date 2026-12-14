@@ -776,12 +776,6 @@ details.qb-env[open] > summary::after {
 .qb-article details.myst-exercise > summary::-webkit-details-marker {
   display: none;
 }
-/* A solution's label names its exercise with a cross-reference. In the
-   summary it is part of the label: a click on it opens the solution, rather
-   than scrolling to the exercise. */
-.qb-article details.myst-exercise > summary .myst-exercise-title * {
-  pointer-events: none;
-}
 .qb-article details.myst-exercise > summary .myst-exercise-title {
   flex-grow: 0;
 }

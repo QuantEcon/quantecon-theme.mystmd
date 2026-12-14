@@ -141,16 +141,22 @@ test.describe('furniture', () => {
     expect(await marker()).toBe('"▸"');
     // Its label keeps the exercises' mono clay.
     expect(await css(solution.locator('.myst-exercise-header'), 'color')).toBe(await token(page, '--qb-clay'));
-    // A click anywhere on the label opens it, the exercise's name (a
-    // cross-reference) included, without leaving for the exercise.
+    // The label names its exercise as text, not a link: a click anywhere on
+    // it opens the solution, the exercise's name included, without leaving
+    // for the exercise.
+    await expect(solution.locator('summary a')).toHaveCount(0);
     const url = page.url();
     await solution.scrollIntoViewIfNeeded();
-    const link = (await solution.locator('summary a').boundingBox())!;
-    await page.mouse.click(link.x + link.width / 2, link.y + link.height / 2);
+    const label = (await solution.locator('summary .myst-exercise-title').boundingBox())!;
+    await page.mouse.click(label.x + label.width - 12, label.y + label.height / 2);
     await expect(solution).toHaveAttribute('open');
     await expect(solution.getByText('Multiply it by two.')).toBeVisible();
     expect(await marker()).toBe('"▾"');
     expect(page.url()).toBe(url);
+    // From the keyboard, Enter on the label closes it again.
+    await solution.locator('summary').focus();
+    await page.keyboard.press('Enter');
+    await expect(solution).not.toHaveAttribute('open');
     expect(errors).toEqual([]);
   });
 
