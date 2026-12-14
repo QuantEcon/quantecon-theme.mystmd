@@ -1,9 +1,10 @@
 import React, { useCallback, useState } from 'react';
 import { toText, type GenericNode } from 'myst-common';
 import type { NodeRenderer, NodeRenderers } from '@myst-theme/providers';
-import { XRefProvider, useFrontmatter, useReferences } from '@myst-theme/providers';
+import { XRefProvider, useFrontmatter, useReferences, useXRefState } from '@myst-theme/providers';
 import { DEFAULT_RENDERERS, HashLink, HoverPopover, MyST } from 'myst-to-react';
 import { collect } from './mdast';
+import { ZoomableImage } from './components/FigureZoom';
 import SyntaxHighlighter from 'react-syntax-highlighter/dist/esm/light';
 import python from 'react-syntax-highlighter/dist/esm/languages/hljs/python';
 import julia from 'react-syntax-highlighter/dist/esm/languages/hljs/julia';
@@ -306,6 +307,37 @@ const MathRenderer: NodeRenderer = (props) => (
   <UpstreamMath {...props} className={[props.className, 'qb-math'].filter(Boolean).join(' ')} />
 );
 
+const UpstreamSolution = (DEFAULT_RENDERERS.solution as Record<string, NodeRenderer>).base;
+
+/**
+ * Upstream's solution, folded on the page. Upstream renders a solution
+ * whose class names `dropdown` as a closed <details> under its label, so the
+ * reader opens the answer when ready; the stylesheet adds the ▸ / ▾
+ * (styles/book.css). The label's cross-reference to the exercise becomes
+ * its text, since the label is the fold's control: a link inside it would
+ * take a click or Enter to the exercise and leave the solution closed. In a
+ * cross-reference's hover card the solution is open, even one its author
+ * folded, so the card previews the answer rather than a closed label.
+ */
+const SolutionRenderer: NodeRenderer = (props) => {
+  const { inCrossRef } = useXRefState();
+  const classes = String(props.node.class ?? '')
+    .split(/\s+/)
+    .filter((c) => c && c.toLowerCase() !== 'dropdown');
+  if (inCrossRef) {
+    return <UpstreamSolution {...props} node={{ ...props.node, class: classes.join(' ') || undefined }} />;
+  }
+  const children = (props.node.children ?? []).map((child: GenericNode) =>
+    child.type === 'admonitionTitle'
+      ? {
+          ...child,
+          children: (child.children ?? []).flatMap((c: GenericNode) => (c.type === 'crossReference' ? (c.children ?? []) : [c])),
+        }
+      : child,
+  );
+  return <UpstreamSolution {...props} node={{ ...props.node, class: [...classes, 'dropdown'].join(' '), children }} />;
+};
+
 function FootnoteCard({ identifier }: { identifier: string }) {
   const references = useReferences();
   const node =
@@ -345,6 +377,8 @@ export const BOOK_RENDERERS: NodeRenderers = {
   code: CodeRenderer,
   heading: HeadingRenderer,
   admonition: AdmonitionRenderer,
+  image: ZoomableImage,
   math: MathRenderer,
+  solution: SolutionRenderer,
   footnoteReference: FootnoteReferenceRenderer,
 };

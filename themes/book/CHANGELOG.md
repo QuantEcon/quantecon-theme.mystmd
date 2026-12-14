@@ -38,6 +38,11 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   attribution beneath and a hairline between the two, as in LaTeX's
   epigraph package; `:class: no-rule` leaves the hairline out
   ([#330](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/330)).
+- A figure can be enlarged: a click on its image, or on a magnifier in its
+  corner, opens it over the whole window with its caption. A vector image is
+  scaled to fit the window, a bitmap shown at up to its own pixel size.
+  Escape, the close button or a click closes it
+  ([#424](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/424)).
 
 ### Changed
 
@@ -139,6 +144,10 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   its left and led to the same list. The masthead ends with search and the
   theme toggle
   ([#422](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/422)).
+- Solutions fold closed under their exercise, behind their "Solution to
+  Exercise N" label and a ▸ / ▾, so the reader opens the
+  answer when ready. A folded exercise takes the same style
+  ([#423](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/423)).
 
 ### Fixed
 
