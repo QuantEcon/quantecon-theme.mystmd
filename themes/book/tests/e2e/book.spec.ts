@@ -219,8 +219,18 @@ test.describe('wide blocks', () => {
       // An equation that fits keeps the text's width, centred on the text.
       const fits = await page.locator('#eq-contraction').evaluate(look);
       expect(fits.width).toBeCloseTo(body.width, 0);
-      const katex = await page.locator('#eq-contraction .katex-html').evaluate(look);
-      expect(Math.abs(katex.centre - fits.centre)).toBeLessThan(30);
+      expect(Math.abs(fits.centre - body.centre)).toBeLessThan(1);
+      // KaTeX's boxes are full-width blocks, so measure the maths itself:
+      // the bounds of its `.base` spans, centred in the display box (the
+      // block less its equation number).
+      const ink = await page.locator('#eq-contraction').evaluate((el) => {
+        const rects = [...el.querySelectorAll('.katex-html > .base')].map((b) => b.getBoundingClientRect());
+        const left = Math.min(...rects.map((r) => r.left));
+        const right = Math.max(...rects.map((r) => r.right));
+        const box = el.querySelector('.katex-display')!.getBoundingClientRect();
+        return { ink: (left + right) / 2, box: box.left + box.width / 2 };
+      });
+      expect(Math.abs(ink.ink - ink.box), `eq-contraction centred at ${width}px`).toBeLessThan(2);
       // A margin note has no room beside it: its maths stays in the note.
       const note = page.locator('.qb-article .myst-aside').first();
       const noteBox = await note.evaluate(look);
