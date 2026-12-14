@@ -295,6 +295,17 @@ const AdmonitionRenderer: NodeRenderer = (props) => {
   return <UpstreamAdmonition {...props} className={className || undefined} />;
 };
 
+const UpstreamMath = (DEFAULT_RENDERERS.math as Record<string, NodeRenderer>).base;
+
+/**
+ * Upstream's display maths, tagged `qb-math` so the stylesheet can let a
+ * wide equation grow into the room beside the text (styles/book.css, "Wide
+ * blocks"). Only `math` is wrapped: inline maths keeps upstream's renderer.
+ */
+const MathRenderer: NodeRenderer = (props) => (
+  <UpstreamMath {...props} className={[props.className, 'qb-math'].filter(Boolean).join(' ')} />
+);
+
 function FootnoteCard({ identifier }: { identifier: string }) {
   const references = useReferences();
   const node =
@@ -334,5 +345,6 @@ export const BOOK_RENDERERS: NodeRenderers = {
   code: CodeRenderer,
   heading: HeadingRenderer,
   admonition: AdmonitionRenderer,
+  math: MathRenderer,
   footnoteReference: FootnoteReferenceRenderer,
 };

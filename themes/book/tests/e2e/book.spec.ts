@@ -156,8 +156,9 @@ test.describe('chapter', () => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.goto('/ch-two/');
     const cards = page.locator('.qb-codecard');
-    // Python and Julia, then six more for tests/e2e/code-tokens.spec.ts.
-    await expect(cards).toHaveCount(8);
+    // Python and Julia, six more for tests/e2e/code-tokens.spec.ts, and a
+    // line too long for the text column ("wide blocks").
+    await expect(cards).toHaveCount(9);
     await expect(cards.nth(0).locator('.qb-codecard__lang')).toHaveText('Python');
     await expect(cards.nth(1).locator('.qb-codecard__lang')).toHaveText('Julia');
     await expect(cards.nth(0).locator('.hljs-keyword').first()).toHaveText('def');
@@ -198,6 +199,91 @@ test.describe('chapter', () => {
     await expect(drawer).not.toHaveAttribute('data-open', '');
     await expect(page.locator('.qb-chap-nav__prev')).toContainText('Preface');
     await expect(page.locator('.qb-chap-nav__next')).toContainText('Computation');
+  });
+});
+
+test.describe('wide blocks', () => {
+  /** An element's box, and whether it or anything in it scrolls sideways. */
+  const look = (el: Element) => {
+    const r = el.getBoundingClientRect();
+    const scrolls = [el, ...el.querySelectorAll('*')].some(
+      (e) => /(auto|scroll)/.test(getComputedStyle(e).overflowX) && e.scrollWidth > e.clientWidth + 1,
+    );
+    return { left: r.left, right: r.right, width: r.width, centre: r.left + r.width / 2, scrolls };
+  };
+  const text = (page: Page) => page.locator('.qb-article > p').first().evaluate(look);
+
+  test('the text keeps the measure at every width a screen gives it room for', async ({ page }) => {
+    await page.goto('/ch-one/');
+    const measure = (await text(page)).width;
+    for (const width of [1000, 800]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect((await text(page)).width, `at ${width}px`).toBeCloseTo(measure, 0);
+    }
+    // A phone is narrower than the measure: the text fills it, and the page
+    // does not scroll sideways.
+    await page.setViewportSize({ width: 390, height: 800 });
+    expect((await text(page)).width).toBeLessThan(measure);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+
+  test('wide maths, code and tables grow into the room beside the text rather than scrolling', async ({ page }) => {
+    const noSideScroll = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+    // From 1080px the room is the margin column; at 1000px, what the reading
+    // area has past the measure.
+    for (const width of [1360, 1080, 1000]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/ch-one/');
+      const body = await text(page);
+      const wide = await page.locator('#eq-wide').evaluate(look);
+      expect(wide.scrolls, `eq-wide at ${width}px`).toBe(false);
+      expect(wide.right).toBeGreaterThan(body.right + 20);
+      // An equation that fits keeps the text's width, centred on the text.
+      const fits = await page.locator('#eq-contraction').evaluate(look);
+      expect(fits.width).toBeCloseTo(body.width, 0);
+      expect(Math.abs(fits.centre - body.centre)).toBeLessThan(1);
+      // KaTeX's boxes are full-width blocks, so measure the maths itself:
+      // the bounds of its `.base` spans, centred in the display box (the
+      // block less its equation number).
+      const ink = await page.locator('#eq-contraction').evaluate((el) => {
+        const rects = [...el.querySelectorAll('.katex-html > .base')].map((b) => b.getBoundingClientRect());
+        const left = Math.min(...rects.map((r) => r.left));
+        const right = Math.max(...rects.map((r) => r.right));
+        const box = el.querySelector('.katex-display')!.getBoundingClientRect();
+        return { ink: (left + right) / 2, box: box.left + box.width / 2 };
+      });
+      expect(Math.abs(ink.ink - ink.box), `eq-contraction centred at ${width}px`).toBeLessThan(2);
+      // A margin note has no room beside it: its maths stays in the note.
+      const note = page.locator('.qb-article .myst-aside').first();
+      const noteBox = await note.evaluate(look);
+      expect((await note.locator('.qb-math').evaluate(look)).right, `margin note at ${width}px`).toBeLessThanOrEqual(
+        noteBox.right + 1,
+      );
+      expect(await noSideScroll(), `ch-one at ${width}px`).toBe(true);
+
+      await page.goto('/ch-two/');
+      const right = (await text(page)).right;
+      // In an exercise too, past the box's edge.
+      const exercise = await page.locator('#ex-double').evaluate(look);
+      const inExercise = await page.locator('#ex-double .qb-math').evaluate(look);
+      expect(inExercise.scrolls, `exercise maths at ${width}px`).toBe(false);
+      expect(inExercise.right).toBeGreaterThan(exercise.right);
+      const cards = page.locator('.qb-codecard');
+      const long = await cards.filter({ hasText: 'A line of output' }).evaluate(look);
+      expect(long.scrolls, `long code at ${width}px`).toBe(false);
+      expect(long.right).toBeGreaterThan(right + 20);
+      expect((await cards.first().evaluate(look)).width).toBeCloseTo((await text(page)).width, 0);
+      // A card clips what overflows it, so it gives no room: its maths
+      // scrolls inside it.
+      const card = page.locator('.qb-article .myst-card').filter({ hasText: 'A card' });
+      const inCard = await card.locator('.qb-math').evaluate(look);
+      expect(inCard.right, `card at ${width}px`).toBeLessThanOrEqual((await card.evaluate(look)).right + 1);
+      expect(inCard.scrolls).toBe(true);
+      const table = await page.locator('.qb-article div:has(> table)').filter({ hasText: '0.007813' }).evaluate(look);
+      expect(table.scrolls, `wide table at ${width}px`).toBe(false);
+      expect(table.right).toBeGreaterThan(right + 20);
+      expect(await noSideScroll(), `ch-two at ${width}px`).toBe(true);
+    }
   });
 });
 
