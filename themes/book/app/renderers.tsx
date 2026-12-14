@@ -1,7 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { toText, type GenericNode } from 'myst-common';
 import type { NodeRenderer, NodeRenderers } from '@myst-theme/providers';
-import { XRefProvider, useFrontmatter, useReferences } from '@myst-theme/providers';
+import { XRefProvider, useFrontmatter, useReferences, useXRefState } from '@myst-theme/providers';
 import { DEFAULT_RENDERERS, HashLink, HoverPopover, MyST } from 'myst-to-react';
 import { collect } from './mdast';
 import SyntaxHighlighter from 'react-syntax-highlighter/dist/esm/light';
@@ -298,14 +298,17 @@ const AdmonitionRenderer: NodeRenderer = (props) => {
 const UpstreamSolution = (DEFAULT_RENDERERS.solution as Record<string, NodeRenderer>).base;
 
 /**
- * Upstream's solution, always folded. Upstream renders a solution whose
- * class names `dropdown` as a closed <details> under its label, so the
+ * Upstream's solution, folded on the page. Upstream renders a solution
+ * whose class names `dropdown` as a closed <details> under its label, so the
  * reader opens the answer when ready; the stylesheet adds the ▸ / ▾
- * (styles/book.css).
+ * (styles/book.css). In a cross-reference's hover card it stays open, so
+ * the card previews the answer rather than a closed label.
  */
 const SolutionRenderer: NodeRenderer = (props) => {
+  const { inCrossRef } = useXRefState();
   const cls = String(props.node.class ?? '');
-  const node = /(^|\s)dropdown(\s|$)/i.test(cls) ? props.node : { ...props.node, class: `${cls} dropdown`.trim() };
+  const fold = !inCrossRef && !/(^|\s)dropdown(\s|$)/i.test(cls);
+  const node = fold ? { ...props.node, class: `${cls} dropdown`.trim() } : props.node;
   return <UpstreamSolution {...props} node={node} />;
 };
 

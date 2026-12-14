@@ -135,15 +135,22 @@ test.describe('furniture', () => {
     await expect(page.locator('#ex-double')).toHaveJSProperty('tagName', 'ASIDE');
     const solution = page.locator('.qb-article details.myst-exercise').filter({ hasText: 'Solution to' });
     await expect(solution).toHaveCount(1);
-    await expect(solution).not.toHaveAttribute('open', '');
+    await expect(solution).not.toHaveAttribute('open');
     await expect(solution.getByText('Multiply it by two.')).toBeHidden();
     const marker = () => solution.locator('summary').evaluate((s) => getComputedStyle(s, '::after').content);
     expect(await marker()).toBe('"▸"');
     // Its label keeps the exercises' mono clay.
     expect(await css(solution.locator('.myst-exercise-header'), 'color')).toBe(await token(page, '--qb-clay'));
-    await solution.locator('summary').click();
+    // A click anywhere on the label opens it, the exercise's name (a
+    // cross-reference) included, without leaving for the exercise.
+    const url = page.url();
+    await solution.scrollIntoViewIfNeeded();
+    const link = (await solution.locator('summary a').boundingBox())!;
+    await page.mouse.click(link.x + link.width / 2, link.y + link.height / 2);
+    await expect(solution).toHaveAttribute('open');
     await expect(solution.getByText('Multiply it by two.')).toBeVisible();
     expect(await marker()).toBe('"▾"');
+    expect(page.url()).toBe(url);
     expect(errors).toEqual([]);
   });
 
