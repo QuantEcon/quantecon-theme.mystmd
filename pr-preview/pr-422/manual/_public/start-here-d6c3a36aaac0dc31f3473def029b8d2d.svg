@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 304" width="800" height="304" role="img" aria-label="The most common workflow for a change to a lecture. Once: set up the quantecon environment. Then, for each change: branch with git checkout -b, write in house style, build locally with jb build lectures, and open a pull request. A reviewer checks it, and either asks for changes, which sends the work back to writing, or approves it. A maintainer then merges it.">
+<defs>
+<marker id="sh-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="d-arrow-accent" fill="#0072bc"/></marker>
+</defs>
+
+<rect x="8" y="8" width="174" height="288" rx="12" class="d-band" fill="#e5eaef"/>
+<text x="24" y="34" class="d-band-label" fill="#55616f" font-family="Atkinson Hyperlegible Next, Atkinson Hyperlegible, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="750" letter-spacing="1">ONCE</text>
+<rect x="194" y="8" width="598" height="288" rx="12" class="d-band" fill="#e5eaef"/>
+<text x="210" y="34" class="d-band-label" fill="#55616f" font-family="Atkinson Hyperlegible Next, Atkinson Hyperlegible, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" font-weight="750" letter-spacing="1">FOR EACH CHANGE</text>
+
+<path d="M170 160 H189 V88 H206" class="d-flow" fill="none" stroke="#0072bc" stroke-width="2" marker-end="url(#sh-arrow)"/>
+<path d="M384 88 H402" class="d-flow" fill="none" stroke="#0072bc" stroke-width="2" marker-end="url(#sh-arrow)"/>
+<path d="M580 88 H598" class="d-flow" fill="none" stroke="#0072bc" stroke-width="2" marker-end="url(#sh-arrow)"/>
+<path d="M688 120 V198" class="d-flow" fill="none" stroke="#0072bc" stroke-width="2" marker-end="url(#sh-arrow)"/>
+<path d="M600 232 H582" class="d-flow" fill="none" stroke="#0072bc" stroke-width="2" marker-end="url(#sh-arrow)"/>
+<path d="M404 232 H386" class="d-flow" fill="none" stroke="#0072bc" stroke-width="2" marker-end="url(#sh-arrow)"/>
+<path d="M492 200 V122" class="d-flow-dash" fill="none" stroke="#0072bc" stroke-width="1.75" stroke-dasharray="5 4" marker-end="url(#sh-arrow)"/>
+<text x="502" y="165" class="d-flow-label" fill="#004979" font-family="Atkinson Hyperlegible Next, Atkinson Hyperlegible, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="650">changes requested</text>
+
+<rect x="20" y="108" width="150" height="104" rx="10" class="d-node-accent" fill="#ecf4f9" stroke="#0072bc" stroke-width="1.5"/>
+<circle cx="42" cy="132" r="11" class="d-node-accent" fill="#ecf4f9" stroke="#0072bc" stroke-width="1.5"/>
+<text x="42" y="136" text-anchor="middle" class="d-num" fill="#004979" font-family="Atkinson Hyperlegible Next, Atkinson Hyperlegible, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="750">1</text>
+<text x="32" y="168" class="d-label" fill="#16202a" font-family="Atkinson Hyperlegible Next, Atkinson Hyperlegible, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">Set up the</text>
+<text x="32" y="186" class="d-label" fill="#16202a" font-family="Atkinson Hyperlegible Next, Atkinson Hyperlegible, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">environment</text>
+<text x="32" y="203" class="d-mono" fill="#55616f" font-family="IBM Plex Mono, Menlo, Consolas, monospace" font-size="11.5">conda env create</text>
+
+<rect x="208" y="56" width="176" height="64" rx="10" class="d-node-accent" fill="#ecf4f9" stroke="#0072bc" stroke-width="1.5"/>
+<circle cx="230" cy="88" r="11" class="d-node-accent" fill="#ecf4f9" stroke="#0072bc" stroke-width="1.5"/>
+<text x="230" y="92" text-anchor="middle" class="d-num" fill="#004979" font-family="Atkinson Hyperlegible Next, Atkinson Hyperlegible, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="750">2</text>
+<text x="250" y="84" class="d-label" fill="#16202a" font-family="Atkinson Hyperlegible Next, Atkinson Hyperlegible, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">Branch</text>
+<text x="250" y="102" class="d-mono" fill="#55616f" font-family="IBM Plex Mono, Menlo, Consolas, monospace" font-size="11.5">git checkout -b</text>
+
+<rect x="404" y="56" width="176" height="64" rx="10" class="d-node-accent" fill="#ecf4f9" stroke="#0072bc" stroke-width="1.5"/>
+<circle cx="426" cy="88" r="11" class="d-node-accent" fill="#ecf4f9" stroke="#0072bc" stroke-width="1.5"/>
+<text x="426" y="92" text-anchor="middle" class="d-num" fill="#004979" font-family="Atkinson Hyperlegible Next, Atkinson Hyperlegible, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="750">3</text>
+<text x="446" y="84" class="d-label" fill="#16202a" font-family="Atkinson Hyperlegible Next, Atkinson Hyperlegible, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">Write</text>
+<text x="446" y="102" class="d-sub" fill="#55616f" font-family="Atkinson Hyperlegible Next, Atkinson Hyperlegible, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="12">in house style</text>
+
+<rect x="600" y="56" width="176" height="64" rx="10" class="d-node-accent" fill="#ecf4f9" stroke="#0072bc" stroke-width="1.5"/>
+<circle cx="622" cy="88" r="11" class="d-node-accent" fill="#ecf4f9" stroke="#0072bc" stroke-width="1.5"/>
+<text x="622" y="92" text-anchor="middle" class="d-num" fill="#004979" font-family="Atkinson Hyperlegible Next, Atkinson Hyperlegible, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="750">4</text>
+<text x="642" y="84" class="d-label" fill="#16202a" font-family="Atkinson Hyperlegible Next, Atkinson Hyperlegible, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">Build locally</text>
+<text x="642" y="102" class="d-mono" fill="#55616f" font-family="IBM Plex Mono, Menlo, Consolas, monospace" font-size="11.5">jb build lectures</text>
+
+<rect x="600" y="200" width="176" height="64" rx="10" class="d-node-accent" fill="#ecf4f9" stroke="#0072bc" stroke-width="1.5"/>
+<circle cx="622" cy="232" r="11" class="d-node-accent" fill="#ecf4f9" stroke="#0072bc" stroke-width="1.5"/>
+<text x="622" y="236" text-anchor="middle" class="d-num" fill="#004979" font-family="Atkinson Hyperlegible Next, Atkinson Hyperlegible, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="750">5</text>
+<text x="642" y="228" class="d-label" fill="#16202a" font-family="Atkinson Hyperlegible Next, Atkinson Hyperlegible, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">Pull request</text>
+<text x="642" y="246" class="d-sub" fill="#55616f" font-family="Atkinson Hyperlegible Next, Atkinson Hyperlegible, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="12">push, ask for review</text>
+
+<rect x="404" y="200" width="176" height="64" rx="10" class="d-node" fill="#fbfcfd" stroke="#d8dfe6" stroke-width="1.5"/>
+<text x="422" y="228" class="d-label" fill="#16202a" font-family="Atkinson Hyperlegible Next, Atkinson Hyperlegible, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">Review</text>
+<text x="422" y="246" class="d-sub" fill="#55616f" font-family="Atkinson Hyperlegible Next, Atkinson Hyperlegible, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="12">a reviewer checks it</text>
+
+<rect x="208" y="200" width="176" height="64" rx="10" class="d-node" fill="#fbfcfd" stroke="#d8dfe6" stroke-width="1.5"/>
+<text x="226" y="228" class="d-label" fill="#16202a" font-family="Atkinson Hyperlegible Next, Atkinson Hyperlegible, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">Merge</text>
+<text x="226" y="246" class="d-sub" fill="#55616f" font-family="Atkinson Hyperlegible Next, Atkinson Hyperlegible, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="12">by a maintainer</text>
+</svg>
