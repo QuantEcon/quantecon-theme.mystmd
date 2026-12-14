@@ -316,6 +316,7 @@ test.describe('scrollbars', () => {
         const ctx = await browser.newContext({ viewport: { width, height: 900 }, baseURL });
         const page = await ctx.newPage();
         await page.goto(path);
+        await hydrated(page);
         await page.waitForFunction(() => document.fonts.status === 'loaded');
         const bars = await page.locator('.qb-article').evaluate((article) =>
           [...article.querySelectorAll<HTMLElement>('*')]
@@ -796,16 +797,21 @@ test.describe("the colophon's credit", () => {
       const ctx = await browser.newContext({ viewport: { width, height: 900 } });
       const page = await ctx.newPage();
       await page.goto('/ch-one/');
+      // The paragraph below is added to markup React owns, so only once the
+      // page has hydrated: added before, it is gone when React takes over.
+      await hydrated(page);
       const foot = page.getByRole('contentinfo');
       // A second, long paragraph, as a footer part might have, so the text
       // runs over several lines: centring the credit on it would then drop
       // its words below the first line, where the baseline keeps them level.
       await foot.locator('.qb-colophon__text').evaluate((el) => {
         const p = document.createElement('p');
+        p.className = 'qb-test-long';
         p.textContent = 'Published by QuantEcon under a Creative Commons licence. '.repeat(6);
         el.appendChild(p);
       });
-      expect((await foot.locator('.qb-colophon__text').boundingBox())!.height).toBeGreaterThan(60);
+      await expect(foot.locator('.qb-colophon__text .qb-test-long')).toBeVisible();
+      await expect.poll(async () => (await foot.locator('.qb-colophon__text').boundingBox())?.height ?? 0).toBeGreaterThan(60);
       const pad = await foot.evaluate((el) => parseFloat(getComputedStyle(el).paddingRight));
       const [box, text, words, frame] = [
         (await credit(page).boundingBox())!,
