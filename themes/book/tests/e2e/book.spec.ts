@@ -807,6 +807,7 @@ test.describe("the colophon's credit", () => {
       await expect(made.locator('svg, img')).toHaveCount(0);
       await expect(page.locator('.qb-colophon__sep')).toHaveText('·');
       await expect(page.locator('.qb-colophon__sep')).toHaveAttribute('aria-hidden', 'true');
+      await expect(page.locator('.qb-colophon__sep')).toHaveCSS('color', await token(page, '--qb-faint'));
       await page.mouse.move(0, 0);
       await expect(made).toHaveCSS('color', muted);
       await expect(made).toHaveCSS('text-decoration-line', 'none');
@@ -820,8 +821,8 @@ test.describe("the colophon's credit", () => {
     });
   }
 
-  for (const width of [1360, 390]) {
-    test(`the credit sits ${width < 600 ? 'under the text, at its left edge' : "at the right, its words on the text's first line"}, at ${width}px`, async ({ browser }) => {
+  for (const width of [1360, 660, 390]) {
+    test(`the credit sits ${width < 720 ? 'under the text, at its left edge' : "at the right, its words on the text's first line"}, at ${width}px`, async ({ browser }) => {
       const ctx = await browser.newContext({ viewport: { width, height: 900 } });
       const page = await ctx.newPage();
       await page.goto('/ch-one/');
@@ -857,6 +858,14 @@ test.describe("the colophon's credit", () => {
         expect(made.y).toBeGreaterThanOrEqual(box.y + box.height - 1);
         expect(made.x).toBeCloseTo(text.x, 0);
         await expect(foot.locator('.qb-colophon__sep')).toBeHidden();
+      } else if (width < 720) {
+        // Under the text, so the text keeps the colophon's width, and on one
+        // line: the theme's credit, the middot, then MyST's, level.
+        expect(box.y).toBeGreaterThanOrEqual(text.y + text.height);
+        expect(box.x).toBeCloseTo(text.x, 0);
+        expect(made.x).toBeGreaterThan(box.x + box.width);
+        expect(Math.abs(made.y + made.height / 2 - (box.y + box.height / 2))).toBeLessThan(1);
+        await expect(foot.locator('.qb-colophon__sep')).toBeVisible();
       } else {
         expect(credits.x).toBeGreaterThanOrEqual(text.x + text.width);
         // The theme's credit, then MyST's at the right edge, the two level.

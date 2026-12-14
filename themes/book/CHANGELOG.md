@@ -12,10 +12,13 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 - The colophon credits MyST as well as QuantEcon: "A theme by QuantEcon ·
   Made with MyST", the second a plain text link, in the credit's muted
   colour and size, to the MyST project's page for that credit
-  (https://mystmd.org/made-with-myst), opening in a new tab. Below 600px it
-  goes on a line of its own under QuantEcon's credit. The link comes from the
-  shared package (`packages/common/components/MadeWithMyst.tsx`), for the
-  other themes' footers too.
+  (https://mystmd.org/made-with-myst), opening in a new tab, after a middot
+  in the faint grey. The credits now go under the book's text below 720px,
+  not 600px, so the text keeps the colophon's width where the two would have
+  shared it; below 600px MyST's goes on a line of its own under QuantEcon's.
+  The link comes from the shared package
+  (`packages/common/components/MadeWithMyst.tsx`), for the other themes'
+  footers too.
 
 ## [0.1.0] - 2026-12-14
 
