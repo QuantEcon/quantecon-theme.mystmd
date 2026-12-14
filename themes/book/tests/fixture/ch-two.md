@@ -84,6 +84,14 @@ fit <- function(x) 2 * x
 A line of output too long for the text column, so its card grows into the room beside it.
 ```
 
+A card gives no room to grow; maths too wide for it scrolls inside it:
+
+```{card} A card
+$$
+x_1 + x_2 + x_3 + x_4 + x_5 + x_6 + x_7 + x_8 + x_9 + x_{10} + x_{11} + x_{12} + x_{13} + x_{14} + x_{15} + x_{16} + x_{17} + x_{18} = 1
+$$
+```
+
 A table too wide for the text column grows the same way:
 
 | $t$ | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |

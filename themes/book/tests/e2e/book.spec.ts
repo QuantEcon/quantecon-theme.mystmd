@@ -241,6 +241,12 @@ test.describe('wide blocks', () => {
       expect(long.scrolls, `long code at ${width}px`).toBe(false);
       expect(long.right).toBeGreaterThan(right + 20);
       expect((await cards.first().evaluate(look)).width).toBeCloseTo((await text(page)).width, 0);
+      // A card clips what overflows it, so it gives no room: its maths
+      // scrolls inside it.
+      const card = page.locator('.qb-article .myst-card').filter({ hasText: 'A card' });
+      const inCard = await card.locator('.qb-math').evaluate(look);
+      expect(inCard.right, `card at ${width}px`).toBeLessThanOrEqual((await card.evaluate(look)).right + 1);
+      expect(inCard.scrolls).toBe(true);
       const table = await page.locator('.qb-article div:has(> table)').filter({ hasText: '0.007813' }).evaluate(look);
       expect(table.scrolls, `wide table at ${width}px`).toBe(false);
       expect(table.right).toBeGreaterThan(right + 20);
