@@ -142,6 +142,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   [#361](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/361)).
 
 ### Changed
+- The footer's "A theme by QuantEcon" is the manual and book themes'
+  credit: "A theme by" and QuantEcon's logo, one link to
+  [quantecon.org](https://quantecon.org) that opens in a new tab. It is the
+  footer's last line on every site, below the default licence notice or a
+  site's own `site.parts.footer`, which now replaces the licence notice only;
+  a footer part leaves out any credit line of its own. The words and wordmark
+  take the footer's text colour, faded with it, and in a right-to-left edition
+  the fixed English keeps its order. Docs: `docs/layout.md` and
+  `docs/migrating.md` ([#PR](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/PR)).
 - **The code palette moves to `packages/common/styles/code-palette.css`**, out
   of `styles/quantecon.css`, so that any QuantEcon theme can import it. The
   lecture theme imports it straight after `quantecon.css`; its pages render as

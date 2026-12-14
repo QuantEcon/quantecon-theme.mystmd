@@ -2,6 +2,7 @@ import { useGridSystemProvider } from '@myst-theme/providers';
 import { MyST } from 'myst-to-react';
 import classNames from 'classnames';
 import type { GenericParent } from 'myst-common';
+import { QuantEconLogo } from '@quantecon/theme-common/components/QuantEconLogo';
 
 const LICENSE_URL = 'https://creativecommons.org/licenses/by-sa/4.0/';
 
@@ -62,10 +63,11 @@ function LicenseBadge() {
 /**
  * Shown when a site declares no `site.parts.footer`.
  *
- * The lecture builds write the licence and credit straight into the page with
- * no condition around them, so every site carries them without configuring
- * anything. Rendering them here keeps that true after the move: a site states
- * other terms by supplying the part, which replaces this whole block.
+ * The lecture builds write the licence straight into the page with no
+ * condition around it, so every site carries it without configuring
+ * anything. Rendering it here keeps that true after the move: a site states
+ * other terms by supplying the part, which replaces this block. The theme's
+ * credit is not part of it: `ThemeCredit` follows on every site.
  *
  * The wording is fixed English, so the sentence carries `dir="ltr"`: in a
  * right-to-left edition its closing full stop is a neutral character at the end
@@ -87,15 +89,40 @@ function DefaultFooterContent() {
           Attribution-ShareAlike 4.0 International.
         </span>
       </p>
+    </div>
+  );
+}
+
+/**
+ * The theme's credit, as the manual and book themes have it: "A theme by" and
+ * QuantEcon's logo (packages/common/components/QuantEconLogo.tsx), one link to
+ * quantecon.org, the footer's last line on every site, below the site's
+ * `parts.footer` or the default above. A site's footer part no longer carries
+ * a credit of its own.
+ *
+ * The credit leaves the site, so it opens in a new tab and says so in its
+ * name, "A theme by QuantEcon (opens in a new tab)": the logo is hidden from
+ * assistive technology and the rest of the name is hidden text. The words are
+ * fixed English, so the link carries `dir="ltr"`: in a right-to-left edition
+ * the words stay before the logo, and the line keeps the page's alignment.
+ */
+function ThemeCredit() {
+  return (
+    <div className="col-body">
       <p>
-        A theme by <a href="https://quantecon.org">QuantEcon</a>
+        <a className="qe-site-footer__credit" href="https://quantecon.org" target="_blank" rel="noreferrer" dir="ltr">
+          <span className="qe-site-footer__credit-words">A theme by</span>
+          <QuantEconLogo />
+          <span className="sr-only"> QuantEcon (opens in a new tab)</span>
+        </a>
       </p>
     </div>
   );
 }
 
 /**
- * The site footer: the site's `parts.footer`, or the theme's own text.
+ * The site footer: the site's `parts.footer`, or the theme's own licence
+ * text, then the theme's credit.
  *
  * `className` is added to the footer element's classes, so it only reaches
  * what the theme's CSS leaves unset there. styles/quantecon.css pins
@@ -122,6 +149,7 @@ export function SiteFooter({ content, className }: { content?: GenericParent; cl
           the same width as the 5px rule above -- col-screen would run the text
           wider than its own rule. */}
       {content ? <MyST ast={content} className="col-body" /> : <DefaultFooterContent />}
+      <ThemeCredit />
     </div>
   );
 }

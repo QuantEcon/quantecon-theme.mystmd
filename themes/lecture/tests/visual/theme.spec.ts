@@ -1971,19 +1971,29 @@ test.describe("Layout options", () => {
 });
 
 /**
- * The site footer. The lecture builds print the licence notice and the theme
- * credit on every page with no condition around them, so the theme renders
- * them as a default; `site.parts.footer` replaces that default outright, which
- * is how a site states different terms.
+ * The site footer. The lecture builds print the licence notice on every page
+ * with no condition around it, so the theme renders it as a default;
+ * `site.parts.footer` replaces that default, which is how a site states
+ * different terms. The theme's credit, "A theme by" and QuantEcon's logo,
+ * follows either, on every site.
  *
  * The main fixture declares the part (its footer.md carries the badge as an
- * image); `fixture-no-thebe` declares none, so it exercises the default.
+ * image); `fixture-no-thebe` declares none, so it exercises the default, and
+ * `fixture-rtl` exercises the default in a right-to-left edition.
  */
 test.describe("Site footer", () => {
   const noThebeBase = `http://localhost:${process.env.NO_THEBE_PORT || "3112"}`;
+  const rtlBase = `http://localhost:${process.env.RTL_PORT || "3113"}`;
   const LICENSE_HREF = "https://creativecommons.org/licenses/by-sa/4.0/";
   // The default's inline badge, by its own viewBox.
   const BADGE = 'svg[viewBox="0 0 80 15"]';
+  /** The theme's credit, one link, by its accessible name. */
+  const credit = (page: Page) =>
+    page
+      .locator(".qe-site-footer")
+      .getByRole("link", { name: "A theme by QuantEcon (opens in a new tab)", exact: true });
+  /** The four colours of QuantEcon's mark, left to right (packages/common/logo.ts). */
+  const BRAND = ["rgb(210, 86, 100)", "rgb(255, 200, 54)", "rgb(109, 174, 92)", "rgb(22, 101, 173)"];
 
   test("default-footer-without-part", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop-chrome", "not viewport-dependent");
@@ -1993,7 +2003,7 @@ test.describe("Site footer", () => {
     await expect(footer).toContainText(
       "This work is licensed under a Creative Commons Attribution-ShareAlike 4.0 International."
     );
-    await expect(footer.locator('a[href="https://quantecon.org"]')).toHaveText("QuantEcon");
+    await expect(credit(page)).toHaveCount(1);
     // The badge is drawn inline: nothing is fetched from licensebuttons.net,
     // and there is no root-absolute asset path to 404 under a sub-path.
     const badge = footer.locator(`a[href="${LICENSE_HREF}"] ${BADGE}`);
@@ -2008,13 +2018,60 @@ test.describe("Site footer", () => {
     const footer = page.locator(".qe-site-footer");
     await expect(footer).toHaveCount(1);
     await expect(footer.locator('img[alt="Creative Commons License"]')).toHaveCount(1);
-    // The default renders none of its own markup beside the part's content --
-    // the site's footer.md is the whole footer, credit included. Matched on
-    // the badge itself, not on `svg`: myst-to-react hangs its own external-link
+    // The default's licence notice gives way to the part's. Matched on the
+    // badge itself, not on `svg`: myst-to-react hangs its own external-link
     // icon off the part's link.
     await expect(footer.locator(BADGE)).toHaveCount(0);
-    await expect(footer.locator('a[href="https://quantecon.org"]')).toHaveCount(0);
+    // The theme's credit still follows, once, below the part's last line.
+    await expect(credit(page)).toHaveCount(1);
+    const below = await footer.evaluate((el) => {
+      const link = el.querySelector(".qe-site-footer__credit")!;
+      const last = [...el.querySelectorAll("p")].filter((p) => !p.contains(link)).pop()!;
+      return link.getBoundingClientRect().top >= last.getBoundingClientRect().bottom;
+    });
+    expect(below, "the credit sits below the part").toBe(true);
   });
+
+  // "A theme by" and QuantEcon's logo, as the manual and book themes draw it:
+  // one link to quantecon.org, in a new tab, named in full; the logo 22px
+  // tall and hidden from assistive technology, its bars in the brand's
+  // colours and its wordmark in the words' colour; a 24px pointer target.
+  // With a footer part, with the default, and in a right-to-left edition,
+  // where the fixed English keeps its order.
+  for (const [label, base, path] of [
+    ["part", "", "/features"],
+    ["default", noThebeBase, "/"],
+    ["rtl", rtlBase, "/"],
+  ] as const) {
+    test(`theme-credit-${label}`, async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== "desktop-chrome", "not viewport-dependent");
+      await page.goto(`${base}${path}`, { waitUntil: "domcontentloaded" });
+      const link = credit(page);
+      await expect(link).toHaveCount(1);
+      await expect(link).toHaveAttribute("href", "https://quantecon.org");
+      await expect(link).toHaveAttribute("target", "_blank");
+      await expect(link).toHaveAttribute("rel", /\bnoreferrer\b/);
+      await expect(link).toHaveAttribute("dir", "ltr");
+      const words = link.locator(".qe-site-footer__credit-words");
+      await expect(words).toHaveText("A theme by");
+      const logo = link.locator("svg");
+      await expect(logo).toHaveAttribute("aria-hidden", "true");
+      const box = (await logo.boundingBox())!;
+      expect(box.height).toBeCloseTo(22, 0);
+      expect(box.width).toBeCloseTo(123, 0);
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(24);
+      expect((await words.boundingBox())!.x, "the words come before the logo").toBeLessThan(box.x);
+      const fills = await logo
+        .locator(":scope > g[fill]")
+        .evaluateAll((gs) => gs.map((g) => getComputedStyle(g).fill));
+      expect(fills.slice(0, 4)).toEqual(BRAND);
+      const wordmark = await logo.locator(":scope > g").last().evaluate((g) => getComputedStyle(g).fill);
+      const footerText = await page.locator(".qe-site-footer").evaluate((el) => getComputedStyle(el).color);
+      expect(await words.evaluate((el) => getComputedStyle(el).color), "the words in the footer's text colour").toBe(footerText);
+      expect(wordmark, "the wordmark in the words' colour").toBe(footerText);
+      if (label === "rtl") await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+    });
+  }
 
   // What the reader sees is the declared colour composited at the footer's
   // opacity on the panel behind it, so that is what is measured, in both
@@ -2032,7 +2089,17 @@ test.describe("Site footer", () => {
           return { rgb: [Number(r), Number(g), Number(b)], a: Number(a) };
         };
         const footer = document.querySelector(".qe-site-footer") as HTMLElement;
-        const link = footer.querySelector('a[href="https://quantecon.org"]') as HTMLElement;
+        // The default has no text link of its own, so a probe stands in for a
+        // footer part's link; the credit, in the text colour, is measured too.
+        let link = footer.querySelector("a.qe-probe-link") as HTMLElement | null;
+        if (!link) {
+          link = document.createElement("a");
+          link.className = "qe-probe-link";
+          link.setAttribute("href", "#");
+          link.textContent = "probe";
+          footer.appendChild(link);
+        }
+        const credit = footer.querySelector(".qe-site-footer__credit-words") as HTMLElement;
         // The nearest painted ancestor is the ground the fade composites onto.
         let ground = [255, 255, 255];
         for (let el = footer.parentElement; el; el = el.parentElement) {
@@ -2061,16 +2128,19 @@ test.describe("Site footer", () => {
           opacity,
           text: contrast(getComputedStyle(footer).color),
           link: contrast(getComputedStyle(link).color),
+          credit: contrast(getComputedStyle(credit).color),
         };
       });
     const light = await measure();
     expect(light.opacity).toBeCloseTo(0.7, 5);
     expect(light.text, "light text, composited").toBeGreaterThanOrEqual(4.5);
     expect(light.link, "light link, composited").toBeGreaterThanOrEqual(4.5);
+    expect(light.credit, "light credit, composited").toBeGreaterThanOrEqual(4.5);
     await page.evaluate(() => document.documentElement.classList.add("dark"));
     const dark = await measure();
     expect(dark.text, "dark text, composited").toBeGreaterThanOrEqual(4.5);
     expect(dark.link, "dark link, composited").toBeGreaterThanOrEqual(4.5);
+    expect(dark.credit, "dark credit, composited").toBeGreaterThanOrEqual(4.5);
   });
 });
 

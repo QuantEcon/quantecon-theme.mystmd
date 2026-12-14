@@ -750,6 +750,37 @@
     color: #93c5fd;
   }
 
+  /* The theme's credit (app/components/SiteFooter.tsx): "A theme by" and
+     QuantEcon's logo, 22px tall, one link, as the manual and book themes
+     draw it. The words and the wordmark take the footer's text colour, not
+     its link colour, so the credit reads as part of the footer's quiet text
+     and the bars are what catch the eye; under the pointer it takes the link
+     colour. The bars keep the brand's colours, faded with the rest of the
+     footer, as the licence badge is. (0,3,1), after the link rules above, so
+     it outranks them in both modes. The 1px above and below makes the link
+     24px tall, a pointer target's minimum (WCAG 2.5.8). */
+  .article .qe-site-footer a.qe-site-footer__credit {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding-block: 1px;
+    vertical-align: middle;
+    color: inherit;
+    white-space: nowrap;
+  }
+  .article .qe-site-footer a.qe-site-footer__credit:hover {
+    color: #00436f;
+  }
+  .dark .article .qe-site-footer a.qe-site-footer__credit:hover {
+    color: #93c5fd;
+  }
+  .article .qe-site-footer .qe-site-footer__credit svg {
+    display: block;
+    flex: none;
+    width: 123px;
+    height: 22px;
+  }
+
   /* The licence badge is wrapped `a.link > span > picture > img`; prose styles
      make the picture a block and centre the image with auto margins. */
   .article .qe-site-footer :is(img, picture) {
