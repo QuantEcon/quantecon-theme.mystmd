@@ -328,8 +328,11 @@ test.describe('scrollbars', () => {
               return {
                 kind: table ? 'table' : (el.getAttribute('class') ?? el.tagName),
                 bar: el.offsetHeight - el.clientHeight - borders,
-                // How far the bar's top is below the table's foot.
-                gap: table ? el.getBoundingClientRect().bottom - borders - (el.offsetHeight - el.clientHeight) - table.getBoundingClientRect().bottom : 0,
+                // How far the bar's top is below the table's foot: the
+                // wrapper's bottom less its bottom border and its bar.
+                gap: table
+                  ? el.getBoundingClientRect().bottom - parseFloat(style.borderBottomWidth) - (el.offsetHeight - el.clientHeight - borders) - table.getBoundingClientRect().bottom
+                  : 0,
               };
             }),
         );

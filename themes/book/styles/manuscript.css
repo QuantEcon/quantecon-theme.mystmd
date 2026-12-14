@@ -64,11 +64,12 @@
      size takes --qb-muted. Decided 2026-12-11 (QuantEcon/workspace-themes#48). */
   --qb-faint: #908a7c;
   --qb-rule: #e4dece;
-  /* A scrollbar's thumb (book.css, "Scrollbars"): the faint grey, a shade
-     darker so it clears 3:1, a control's minimum, on every surface a block
+  /* A scrollbar's thumb (book.css, "Scrollbars"): the faint grey a shade
+     darker, so it clears 3:1, a control's minimum, on every surface a block
      scrolls on: 3.37 on the paper, 3.12 on --qb-paper-2 (a margin note in
      the column), 3.17 on a code card. --qb-faint itself is 2.99 on
-     --qb-paper-2. */
+     --qb-paper-2. (No block scrolls on --qb-paper-3.) In dark it is the
+     faint grey itself. */
   --qb-scroll-thumb: #8d8779;
   --qb-link: var(--qb-blue);
   --qb-code-bg: #f4f1ea;

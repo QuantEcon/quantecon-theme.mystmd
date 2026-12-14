@@ -54,7 +54,9 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   and when the reader asks for more contrast. Chromium and Safari on the
   desktop draw it whenever the block overflows, as the cue that the line
   goes on; Firefox draws its own thin bar in the same colours. A wide
-  table's bar sits right under it, and printed pages have none
+  table's bar sits right under it, and printed pages have none. A table
+  that ends an admonition, an environment, a solution or a margin note no
+  longer leaves a paragraph's space below it, as a paragraph there doesn't
   ([#427](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/427)).
 - The colophon's right-hand label, "QuantEcon Book Theme" in small
   monospace, is the manual theme's credit: "A theme by" and QuantEcon's
