@@ -11,11 +11,14 @@ It is `@quantecon/book-theme`, a React Router app on the shared
 ```yaml
 # myst.yml
 site:
-  template: https://github.com/QuantEcon/quantecon-theme.mystmd/releases/download/book-vX.Y.Z/quantecon-theme-book.zip
+  template: https://github.com/QuantEcon/quantecon-theme.mystmd/releases/download/book-v0.1.0/quantecon-theme-book.zip
 ```
 
-No release has been cut yet; to try a local build, run `make build-book` at
-the repository root and point `site.template` at `.deploy/quantecon-theme-book`.
+Pin a release: each is on the repository's
+[releases page](https://github.com/QuantEcon/quantecon-theme.mystmd/releases)
+under its `book-vX.Y.Z` tag. To try a build of `main` instead, run
+`make build-book` at the repository root and point `site.template` at
+`.deploy/quantecon-theme-book`.
 
 The theme is built for the QuantEcon mystmd fork's book mode (`numbering.book`,
 chapter enumerators, the `(i)`/`(a)` list parser), which the converted editions

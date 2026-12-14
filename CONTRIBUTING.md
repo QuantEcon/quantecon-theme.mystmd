@@ -546,10 +546,11 @@ tags: its changelog is `themes/book/CHANGELOG.md`, its version
 [`release-book.yml`](./.github/workflows/release-book.yml), which attaches
 `quantecon-theme-book.zip` to a release that is **not** marked latest, so the
 repository's latest release stays the lecture theme's. The two tag patterns
-cannot overlap (`v*.*.*` matches from the start of the tag name). The book's
-changelog already has its first version's heading, `## [0.1.0] - unreleased`;
-the release PR sets its date (step 1), since the release fails a heading with
-no date.
+cannot overlap (`v*.*.*` matches from the start of the tag name). The release
+PR sets the date in the version's changelog heading
+(`## [X.Y.Z] - YYYY-MM-DD`, step 1), since the release fails a heading with no
+date, and bumps the `site.template` URL in `themes/book/README.md`, as step 2
+says for the lecture theme's.
 
 The release workflows (these two, and the manual theme's below) have the same
 two jobs. `build`, with a read-only token
