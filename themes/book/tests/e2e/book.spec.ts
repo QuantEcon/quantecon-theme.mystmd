@@ -681,6 +681,54 @@ test.describe('masthead search', () => {
  * and to large text, where AA asks 3:1 (QuantEcon/workspace-themes#48,
  * decided 2026-12-11).
  */
+test.describe("the colophon's credit", () => {
+  /** The credit: "A theme by" and QuantEcon's logo, one link, by its accessible name. */
+  const credit = (page: Page) =>
+    page.getByRole('contentinfo').getByRole('link', { name: 'A theme by QuantEcon (opens in a new tab)', exact: true });
+  /** The four colours of QuantEcon's mark, left to right, as packages/common/logo.ts has them. */
+  const BRAND = ['rgb(210, 86, 100)', 'rgb(255, 200, 54)', 'rgb(109, 174, 92)', 'rgb(22, 101, 173)'];
+
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`A theme by and QuantEcon's logo link to quantecon.org in a new tab, in ${scheme}`, async ({ browser }) => {
+      const ctx = await browser.newContext({ colorScheme: 'light' });
+      await ctx.addInitScript((s) => localStorage.setItem('myst:theme', s), scheme);
+      const page = await ctx.newPage();
+      await page.goto('/ch-one/');
+      await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${scheme}\\b`));
+      const link = credit(page);
+      await expect(link).toHaveCount(1);
+      await expect(link).toHaveAttribute('href', 'https://quantecon.org');
+      await expect(link).toHaveAttribute('target', '_blank');
+      await expect(link).toHaveAttribute('rel', /\bnoreferrer\b/);
+      await expect(link.locator('.qb-colophon__credit-words')).toHaveText('A theme by');
+      // The old label is gone.
+      await expect(page.getByRole('contentinfo')).not.toContainText('QuantEcon Book Theme');
+
+      // The whole logo, 22px tall, hidden from assistive technology; the bars
+      // in the brand's colours and the wordmark in the words' muted colour.
+      const logo = link.locator('svg');
+      await expect(logo).toHaveAttribute('aria-hidden', 'true');
+      const box = await logo.boundingBox();
+      expect(box?.height).toBeCloseTo(22, 0);
+      expect(box?.width).toBeCloseTo(123, 0);
+      const fills = await logo.locator(':scope > g[fill]').evaluateAll((gs) => gs.map((g) => getComputedStyle(g).fill));
+      expect(fills.slice(0, 4)).toEqual(BRAND);
+      const words = await link.locator('.qb-colophon__credit-words').evaluate((el) => getComputedStyle(el).color);
+      const wordmark = await logo.locator(':scope > g').last().evaluate((g) => getComputedStyle(g).fill);
+      expect(wordmark).toBe(words);
+
+      // The link is a pointer target of 24px or more (WCAG 2.5.8), and sits
+      // at the colophon's right on a wide page.
+      const linkBox = await link.boundingBox();
+      expect(linkBox?.height).toBeGreaterThanOrEqual(24);
+      const foot = await page.getByRole('contentinfo').boundingBox();
+      const pad = await page.getByRole('contentinfo').evaluate((el) => parseFloat(getComputedStyle(el).paddingRight));
+      expect(Math.abs(linkBox!.x + linkBox!.width - (foot!.x + foot!.width - pad))).toBeLessThan(1);
+      await ctx.close();
+    });
+  }
+});
+
 test.describe('the faint grey', () => {
   /** The computed colour of the first match, or of its `pseudo` element. */
   const colour = (page: Page, selector: string, pseudo?: string) =>
@@ -705,7 +753,7 @@ test.describe('the faint grey', () => {
     expect(await colour(page, '.qb-metastrip dt')).toBe(muted);
 
     await page.goto('/ch-one/');
-    for (const selector of ['.qb-chap-nav__dir', '.qb-colophon__made', '#qb-drawer .qb-kicker', '#qb-drawer li .qb-drawer__link .qb-num']) {
+    for (const selector of ['.qb-chap-nav__dir', '.qb-colophon__credit-words', '#qb-drawer .qb-kicker', '#qb-drawer li .qb-drawer__link .qb-num']) {
       expect(await colour(page, selector), selector).toBe(muted);
     }
     expect(await colour(page, '.qb-article ol > li', '::marker'), 'an ordered list number').toBe(muted);

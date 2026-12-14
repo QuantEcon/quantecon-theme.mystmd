@@ -1533,11 +1533,31 @@ details.qb-env[open] > summary::after {
 .qb-colophon a {
   color: var(--qb-muted);
 }
-.qb-colophon__made {
-  font-family: var(--qb-font-mono);
-  font-size: 12px;
-  color: var(--qb-muted);
+/* The theme's credit (app/components/BookShell.tsx): "A theme by" and
+   QuantEcon's logo, 22px tall, one link, at the colophon's right; on a
+   narrow page it wraps under the text. The bars keep the brand's colours;
+   the words and the wordmark are the colophon's muted colour, and the text
+   colour under the pointer. The 1px above and below makes the link 24px
+   tall, a pointer target's minimum (WCAG 2.5.8). */
+.qb-colophon .qb-colophon__credit {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4rem;
+  padding-block: 1px;
   margin-left: auto;
+  color: var(--qb-muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.qb-colophon .qb-colophon__credit:hover {
+  color: var(--qb-ink);
+}
+.qb-colophon__credit svg {
+  display: block;
+  flex: none;
+  width: 123px;
+  height: 22px;
 }
 
 /* ---------- Cover ---------- */
