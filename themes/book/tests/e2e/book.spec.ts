@@ -745,15 +745,19 @@ test.describe('masthead search', () => {
 });
 
 /**
- * The colophon's credit, as the manual theme has it: "A theme by" and
- * QuantEcon's logo, one link to quantecon.org in a new tab, at the right of
- * the book's own text, its words on the text's first line; below 600px under
- * the text, at its left edge.
+ * The colophon's credits, as the manual theme has them: "A theme by" and
+ * QuantEcon's logo, one link to quantecon.org in a new tab, then "· Made with
+ * MyST", a link to MyST's page for that credit, at the right of the book's
+ * own text, their words on the text's first line; below 600px under the
+ * text, at its left edge, with MyST's on a line of its own.
  */
 test.describe("the colophon's credit", () => {
   /** The credit: "A theme by" and QuantEcon's logo, one link, by its accessible name. */
   const credit = (page: Page) =>
     page.getByRole('contentinfo').getByRole('link', { name: 'A theme by QuantEcon (opens in a new tab)', exact: true });
+  /** MyST's credit, by its accessible name. */
+  const myst = (page: Page) =>
+    page.getByRole('contentinfo').getByRole('link', { name: 'Made with MyST (opens in a new tab)', exact: true });
   /** The four colours of QuantEcon's mark, left to right, as packages/common/logo.ts has them. */
   const BRAND = ['rgb(210, 86, 100)', 'rgb(255, 200, 54)', 'rgb(109, 174, 92)', 'rgb(22, 101, 173)'];
   /** A theme token's computed value, as a colour the browser reports. */
@@ -806,12 +810,34 @@ test.describe("the colophon's credit", () => {
       await expect(words).toHaveCSS('color', ink);
       // A pointer target of 24px or more (WCAG 2.5.8).
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(24);
+
+      // Then MyST's credit: plain text after a middot, a link to MyST's page
+      // for it in a new tab, the words' muted colour and size, the ink colour
+      // and an underline under the pointer, and no logo.
+      const made = myst(page);
+      await expect(made).toHaveCount(1);
+      await expect(made).toHaveAttribute('href', 'https://mystmd.org/made-with-myst');
+      await expect(made).toHaveAttribute('target', '_blank');
+      await expect(made).toHaveAttribute('rel', /\bnoreferrer\b/);
+      await expect(made.locator('svg, img')).toHaveCount(0);
+      await expect(page.locator('.qb-colophon__sep')).toHaveText('·');
+      await expect(page.locator('.qb-colophon__sep')).toHaveAttribute('aria-hidden', 'true');
+      await expect(page.locator('.qb-colophon__sep')).toHaveCSS('color', await token(page, '--qb-faint'));
+      await page.mouse.move(0, 0);
+      await expect(made).toHaveCSS('color', muted);
+      await expect(made).toHaveCSS('text-decoration-line', 'none');
+      await expect(made).toHaveCSS('font-size', await words.evaluate((el) => getComputedStyle(el).fontSize));
+      await made.hover();
+      await expect(made).toHaveCSS('color', ink);
+      await expect(made).toHaveCSS('text-decoration-line', 'underline');
+      expect((await made.boundingBox())!.height).toBeGreaterThanOrEqual(24);
+      expect((await made.locator('.sr-only').boundingBox())?.width ?? 0).toBeLessThanOrEqual(1);
       await ctx.close();
     });
   }
 
-  for (const width of [1360, 390]) {
-    test(`the credit sits ${width < 600 ? 'under the text, at its left edge' : "at the right, its words on the text's first line"}, at ${width}px`, async ({ browser }) => {
+  for (const width of [1360, 660, 390]) {
+    test(`the credit sits ${width < 720 ? 'under the text, at its left edge' : "at the right, its words on the text's first line"}, at ${width}px`, async ({ browser }) => {
       const ctx = await browser.newContext({ viewport: { width, height: 900 } });
       const page = await ctx.newPage();
       await page.goto('/ch-one/');
@@ -831,8 +857,10 @@ test.describe("the colophon's credit", () => {
       await expect(foot.locator('.qb-colophon__text .qb-test-long')).toBeVisible();
       await expect.poll(async () => (await foot.locator('.qb-colophon__text').boundingBox())?.height ?? 0).toBeGreaterThan(60);
       const pad = await foot.evaluate((el) => parseFloat(getComputedStyle(el).paddingRight));
-      const [box, text, words, frame] = [
+      const [box, made, credits, text, words, frame] = [
         (await credit(page).boundingBox())!,
+        (await myst(page).boundingBox())!,
+        (await foot.locator('.qb-colophon__credits').boundingBox())!,
         (await foot.locator('.qb-colophon__text').boundingBox())!,
         (await credit(page).locator('.qb-colophon__credit-words').boundingBox())!,
         (await foot.boundingBox())!,
@@ -841,9 +869,25 @@ test.describe("the colophon's credit", () => {
       if (width < 600) {
         expect(box.y).toBeGreaterThanOrEqual(text.y + text.height);
         expect(box.x).toBeCloseTo(text.x, 0);
+        // MyST's credit on a line of its own, under the theme's, without the middot.
+        expect(made.y).toBeGreaterThanOrEqual(box.y + box.height - 1);
+        expect(made.x).toBeCloseTo(text.x, 0);
+        await expect(foot.locator('.qb-colophon__sep')).toBeHidden();
+      } else if (width < 720) {
+        // Under the text, so the text keeps the colophon's width, and on one
+        // line: the theme's credit, the middot, then MyST's, level.
+        expect(box.y).toBeGreaterThanOrEqual(text.y + text.height);
+        expect(box.x).toBeCloseTo(text.x, 0);
+        expect(made.x).toBeGreaterThan(box.x + box.width);
+        expect(Math.abs(made.y + made.height / 2 - (box.y + box.height / 2))).toBeLessThan(1);
+        await expect(foot.locator('.qb-colophon__sep')).toBeVisible();
       } else {
-        expect(box.x).toBeGreaterThanOrEqual(text.x + text.width);
-        expect(Math.abs(box.x + box.width - (frame.x + frame.width - pad))).toBeLessThan(1);
+        expect(credits.x).toBeGreaterThanOrEqual(text.x + text.width);
+        // The theme's credit, then MyST's at the right edge, the two level.
+        expect(made.x).toBeGreaterThan(box.x + box.width);
+        expect(Math.abs(made.x + made.width - (frame.x + frame.width - pad))).toBeLessThan(1);
+        expect(Math.abs(made.y + made.height / 2 - (box.y + box.height / 2))).toBeLessThan(1);
+        await expect(foot.locator('.qb-colophon__sep')).toBeVisible();
         // The same font size and line height, so level tops mean one baseline.
         expect(Math.abs(words.y - firstLine.y)).toBeLessThan(2);
       }

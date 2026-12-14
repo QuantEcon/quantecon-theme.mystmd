@@ -1749,10 +1749,11 @@ html.qb-zoom-open {
 }
 
 /* ---------- Colophon ---------- */
-/* The book's own text on the left and the theme's credit on the right, the
-   credit's words on the text's first line, as the manual theme's footer has
-   them; below 600px the credit goes under the text, at its left edge. The
-   text's paragraphs stack in one column. */
+/* The book's own text on the left and the credits on the right, their words
+   on the text's first line, as the manual theme's footer has them; below
+   720px, where the credits (about 325px) would leave the text a narrow
+   column, they go under the text, at its left edge. The text's paragraphs
+   stack in one column. */
 .qb-colophon {
   border-top: 1px solid var(--qb-rule);
   margin-top: 40px;
@@ -1774,7 +1775,7 @@ html.qb-zoom-open {
   margin: 0;
   max-width: 50rem;
 }
-@media (max-width: 599px) {
+@media (max-width: 719px) {
   .qb-colophon {
     flex-direction: column;
     align-items: flex-start;
@@ -1785,6 +1786,45 @@ html.qb-zoom-open {
 }
 .qb-colophon a {
   color: var(--qb-muted);
+}
+/* The credits: the theme's, then "· Made with MyST", on one line. Below
+   600px there is no room for both on a phone's line, so MyST's goes on a
+   line of its own under the theme's, without the middot. */
+.qb-colophon__credits {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.6rem;
+}
+@media (max-width: 599px) {
+  .qb-colophon__credits {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+  .qb-colophon__sep {
+    display: none;
+  }
+}
+/* The middot is decoration, so it takes faint, as the breadcrumb's
+   separators do (QuantEcon/workspace-themes#48). */
+.qb-colophon__sep {
+  color: var(--qb-faint);
+}
+/* "Made with MyST" (packages/common/components/MadeWithMyst.tsx): plain text
+   in the credit's words' size and muted colour, the text colour and an
+   underline under the pointer, 24px tall like the credit (WCAG 2.5.8). */
+.qb-colophon .qb-colophon__myst {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  color: var(--qb-muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.qb-colophon .qb-colophon__myst:hover {
+  color: var(--qb-ink);
+  text-decoration: underline;
 }
 /* The theme's credit (app/components/BookShell.tsx): "A theme by" and
    QuantEcon's logo, 22px tall, one link, at the colophon's right; below
