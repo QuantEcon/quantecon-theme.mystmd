@@ -192,6 +192,11 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   (1.31 MB) fetched once by every article page, with outputs or without.
   Without JavaScript such an output still reads "Loading..."
   ([#376](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/376)).
+- The cover's About text takes a chapter's width on a wide screen, about 80
+  characters a line, with the margin column beside it for notes. From
+  1080px the margin column came out of the measure, so the text ran at about
+  half a chapter's width
+  ([#419](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/419)).
 - Display maths, code cards and tables wider than the text grow into the
   room beside it, as far as the page's right edge, and scroll only past
   that: from 1080px the margin column, below it what the reading area has

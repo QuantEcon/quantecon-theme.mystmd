@@ -42,6 +42,28 @@ test.describe('cover', () => {
     await expect.poll(() => art.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
     expect(errors).toEqual([]);
   });
+
+  test('the About text holds the measure, on a wide screen and a narrow one', async ({ page }) => {
+    // From 1080px the chapter grid sets aside a margin column for notes. The
+    // About section must make room for it, not take it out of the text, which
+    // then ran at half the measure. The measure is read from a chapter on a
+    // wide screen, where its text is exactly that wide; below 1080px the
+    // About section's own cap holds it there.
+    const width = (p: Element) => p.getBoundingClientRect().width;
+    await page.goto('/ch-one/');
+    const measure = await page.locator('.qb-article > p').first().evaluate(width);
+    for (const viewport of [1360, 1000]) {
+      await page.setViewportSize({ width: viewport, height: 900 });
+      await page.goto('/');
+      const about = await page.locator('.qb-about .qb-article > p').first().evaluate(width);
+      // On a wide screen the cover's wrap (1120px less its padding) can leave
+      // the section a little short of the measure plus the margin column, and
+      // the text a little under the measure (694px of 703 at 1360px, with the
+      // 19px root): never over it, and not the half it had before.
+      expect(about, `at ${viewport}px`).toBeLessThanOrEqual(measure + 0.5);
+      expect(about, `at ${viewport}px`).toBeGreaterThan(measure * 0.97);
+    }
+  });
 });
 
 test.describe('head links', () => {

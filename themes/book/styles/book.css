@@ -1776,6 +1776,15 @@ details.qb-env[open] > summary::after {
   max-width: var(--qb-measure);
   margin-bottom: 56px;
 }
+@media (min-width: 1080px) {
+  /* From 1080px the chapter grid inside sets aside a gap and the margin
+     column for notes. The section makes room for them beside the measure,
+     as a chapter's reading area does, so the text keeps a chapter's width
+     rather than giving them its own. */
+  .qb-about {
+    max-width: calc(var(--qb-measure) + var(--qb-gutter-gap) + var(--qb-gutter));
+  }
+}
 .qb-about h2,
 .qb-overview h2 {
   font-size: 1.5em;
