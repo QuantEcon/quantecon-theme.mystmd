@@ -1112,6 +1112,109 @@ details.qb-env[open] > summary::after {
   background: var(--qb-figure-bg);
   border-radius: 2px;
 }
+/* ---------- Enlarging a figure (app/components/FigureZoom.tsx) ----------
+   A figure's image is wrapped so a magnifier can sit on its corner. The
+   magnifier shows on hover and keyboard focus, and always on a touch
+   screen; a click on it or on the image opens the enlarged view. */
+.qb-zoom {
+  position: relative;
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+}
+.qb-zoom[data-percent] img {
+  width: 100% !important;
+}
+.qb-zoom__button {
+  display: none;
+}
+.qb-article figure .qb-zoom:not([data-nothing-to-gain]) img {
+  cursor: zoom-in;
+}
+.qb-article figure .qb-zoom:not([data-nothing-to-gain]) > .qb-zoom__button {
+  display: grid;
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  cursor: zoom-in;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.qb-article figure .qb-zoom:hover > .qb-zoom__button,
+.qb-article figure .qb-zoom > .qb-zoom__button:focus-visible {
+  opacity: 1;
+}
+@media (hover: none) {
+  .qb-article figure .qb-zoom > .qb-zoom__button {
+    opacity: 1;
+  }
+}
+@media print {
+  .qb-zoom__button {
+    display: none !important;
+  }
+}
+html.qb-zoom-open {
+  overflow: hidden;
+}
+.qb-zoom-dialog {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 64px 24px 24px;
+  border: 0;
+  background: var(--qb-paper);
+  color: var(--qb-ink);
+  font-family: var(--qb-font-body);
+}
+.qb-zoom-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  row-gap: 16px;
+}
+.qb-zoom-dialog::backdrop {
+  background: transparent;
+}
+.qb-zoom-dialog__img {
+  flex: none;
+  background: var(--qb-figure-bg);
+  border-radius: 2px;
+  cursor: zoom-out;
+}
+.qb-zoom-dialog__caption {
+  flex: none;
+  max-width: var(--qb-measure);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--qb-muted);
+}
+.qb-zoom-dialog__caption p {
+  margin: 0;
+}
+.qb-zoom-dialog__caption a {
+  color: var(--qb-ink-soft);
+  font-weight: 600;
+  text-decoration: none;
+}
+.qb-zoom-dialog__close {
+  position: absolute;
+  top: 14px;
+  right: 18px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .qb-zoom__button {
+    transition: none;
+  }
+}
+
 .qb-article figcaption,
 .qb-article .caption {
   margin-top: 12px;

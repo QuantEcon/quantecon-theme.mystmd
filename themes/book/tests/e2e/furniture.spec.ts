@@ -128,6 +128,54 @@ test.describe('furniture', () => {
     expect(await css(page.locator('#ex-double'), 'border-left-color')).toBe(await token(page, '--qb-rule'));
   });
 
+  test('a figure enlarges on a click, with its caption, and closes again', async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto('/ch-one/');
+    const figure = page.locator('#fig-orbit');
+    const img = figure.locator('img').first();
+    const button = figure.getByRole('button', { name: 'Enlarge the figure' });
+    await expect(button).toHaveCount(1);
+    // The magnifier shows on hover.
+    expect(await css(button, 'opacity')).toBe('0');
+    await img.hover();
+    await expect.poll(() => css(button, 'opacity')).toBe('1');
+    const inline = (await img.boundingBox())!;
+    const url = page.url();
+
+    await img.click();
+    const dialog = page.locator('dialog.qb-zoom-dialog');
+    await expect(dialog).toHaveAttribute('open');
+    await expect(dialog).toContainText('An orbit of the iteration.');
+    const big = dialog.locator('img');
+    const src = (i: HTMLImageElement) => i.src;
+    expect(await big.evaluate(src)).toBe(await img.evaluate(src));
+    // A vector image is scaled to fit the window, well past its size on the page.
+    await expect.poll(async () => (await big.boundingBox())!.width).toBeGreaterThan(inline.width * 2);
+    expect(await page.evaluate(() => document.documentElement.classList.contains('qb-zoom-open'))).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(button).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.classList.contains('qb-zoom-open'))).toBe(false);
+
+    // From the keyboard, through the magnifier; the close button closes it.
+    await page.keyboard.press('Enter');
+    await expect(dialog).toHaveAttribute('open');
+    await dialog.getByRole('button', { name: 'Close' }).click();
+    await expect(dialog).toHaveCount(0);
+    expect(page.url()).toBe(url);
+    expect(errors).toEqual([]);
+  });
+
+  test('a bitmap already drawn at its own size offers no magnifier', async ({ page }) => {
+    await page.goto('/ch-two/');
+    const figure = page.locator('#fig-cover');
+    const img = figure.locator('img').first();
+    await expect(figure.locator('.qb-zoom')).toHaveAttribute('data-nothing-to-gain', '');
+    await expect(figure.getByRole('button', { name: 'Enlarge the figure' })).toBeHidden();
+    await img.click();
+    await expect(page.locator('dialog.qb-zoom-dialog')).toHaveCount(0);
+  });
+
   test('citations in each form, their cards and the references', async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto('/ch-one/');

@@ -4,6 +4,7 @@ import type { NodeRenderer, NodeRenderers } from '@myst-theme/providers';
 import { XRefProvider, useFrontmatter, useReferences } from '@myst-theme/providers';
 import { DEFAULT_RENDERERS, HashLink, HoverPopover, MyST } from 'myst-to-react';
 import { collect } from './mdast';
+import { ZoomableImage } from './components/FigureZoom';
 import SyntaxHighlighter from 'react-syntax-highlighter/dist/esm/light';
 import python from 'react-syntax-highlighter/dist/esm/languages/hljs/python';
 import julia from 'react-syntax-highlighter/dist/esm/languages/hljs/julia';
@@ -334,5 +335,6 @@ export const BOOK_RENDERERS: NodeRenderers = {
   code: CodeRenderer,
   heading: HeadingRenderer,
   admonition: AdmonitionRenderer,
+  image: ZoomableImage,
   footnoteReference: FootnoteReferenceRenderer,
 };
