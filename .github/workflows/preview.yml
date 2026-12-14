@@ -1,24 +1,33 @@
 # PR preview on GitHub Pages, deployed with GITHUB_TOKEN; it uses no other
 # secret.
 #
-# Builds each theme's own test site with the PR's theme, through a static
-# `myst build --html` (the production export path, which a live `myst start`
-# never exercises), and deploys them to the gh-pages branch under
-# pr-preview/pr-<n>/. A sticky PR comment links them; closing the PR tears the
-# directory down.
+# Builds the test site of each theme the pull request changes, with the PR's
+# theme, through a static `myst build --html` (the production export path,
+# which a live `myst start` never exercises), and deploys them to the gh-pages
+# branch under pr-preview/pr-<n>/, with an index page at that root. A sticky
+# PR comment links them; closing the PR tears the directory down.
 #
 # The test sites, not real projects: each has the elements its theme styles,
 # so a reviewer sees what a change does to every one of them, the same pages
 # on every pull request. A real site uses few of them, and its own repository
 # previews a theme release before it deploys. The three are:
 #   - the lecture theme's visual fixture (themes/lecture/tests/visual/fixture),
-#     at the root;
+#     at lecture-test/;
 #   - the book theme's test book (themes/book/tests/fixture), at book-test/;
 #   - the manual theme's test manual (themes/manual/tests/fixture), at
 #     manual-test/.
 # Each is built with the released mystmd the tests use, from a copy with the
 # theme substituted into its myst.yml.in, as the tests' serve scripts do. A
 # failure in any of them fails the job.
+#
+# Which ones: the "Decide which test sites to build" step reads the files the
+# whole pull request changes, not the last push, so a theme changed by an
+# earlier commit keeps its preview. A file under themes/<theme>/ builds that
+# theme's site; one the three share (packages/, patches/, plugins/, the root
+# package files, the Makefile, the pinned mystmd, this workflow) builds all
+# three; anything else (docs, scripts, other workflows) builds none. If the
+# files cannot be listed, all three build. The deploy replaces the whole
+# pr-<n>/ folder, so a site the pull request no longer changes goes with it.
 name: PR Preview
 
 on:
@@ -31,7 +40,7 @@ concurrency:
 
 permissions:
   contents: write # push the rendered site to the gh-pages branch
-  pull-requests: write # sticky preview-link comment
+  pull-requests: write # read the PR's files; sticky preview-link comment
 
 jobs:
   preview:
@@ -40,42 +49,100 @@ jobs:
     # GITHUB_TOKEN and could not deploy anyway).
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    # Usually about two minutes.
+    # Usually about two minutes with all three sites.
     timeout-minutes: 25
     env:
-      # Where the three sites are put together: the lecture fixture's build at
-      # the root, the others in folders inside it.
+      # Where the sites are put together, each in a folder of its own, with
+      # the index page at the root.
       SITE: ${{ github.workspace }}/.preview-site
       # The Pages subpath the deploy step publishes to; each build's BASE_URL
       # is this plus its folder.
       PREVIEW_BASE: /quantecon-theme.mystmd/pr-preview/pr-${{ github.event.number }}
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+
+      # Sets lecture, book and manual to true or false, and any to true when
+      # at least one of them is. The files come from the REST API, a page of
+      # 100 at a time until a page is empty; a renamed file counts under both
+      # names.
+      - name: Decide which test sites to build
+        id: scope
         if: github.event.action != 'closed'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.number }}
+        run: |
+          lecture=false book=false manual=false
+          files="$RUNNER_TEMP/pr-files.txt"
+          : > "$files"
+          page=1
+          listed=true
+          while :; do
+            if ! batch=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files?per_page=100&page=${page}" \
+                --jq '.[] | .filename, (.previous_filename // empty)'); then
+              echo "::warning::Could not list the pull request's files, so all three test sites are built."
+              listed=false
+              break
+            fi
+            [ -n "$batch" ] || break
+            printf '%s\n' "$batch" >> "$files"
+            page=$((page + 1))
+          done
+          if [ "$listed" = false ]; then
+            lecture=true book=true manual=true
+          else
+            while IFS= read -r file; do
+              case "$file" in
+                # The book's test book loads this plugin from the lecture
+                # fixture (themes/book/tests/fixture/myst.yml.in).
+                themes/lecture/tests/visual/fixture/fancy-lists.mjs) lecture=true book=true ;;
+                themes/lecture/*) lecture=true ;;
+                themes/book/*) book=true ;;
+                themes/manual/*) manual=true ;;
+                packages/*|patches/*|plugins/*|package.json|package-lock.json|Makefile|.github/mystmd/*|.github/workflows/preview.yml)
+                  echo "${file} is shared by the three themes, so all three test sites are built."
+                  lecture=true book=true manual=true
+                  break
+                  ;;
+              esac
+            done < "$files"
+          fi
+          any=false
+          if [ "$lecture" = true ] || [ "$book" = true ] || [ "$manual" = true ]; then any=true; fi
+          echo "lecture=$lecture book=$book manual=$manual"
+          {
+            echo "lecture=$lecture"
+            echo "book=$book"
+            echo "manual=$manual"
+            echo "any=$any"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v7
+        if: steps.scope.outputs.any == 'true'
         with:
           node-version: 24
           cache: npm
       - name: Install dependencies
-        if: github.event.action != 'closed'
+        if: steps.scope.outputs.any == 'true'
         run: npm ci
       - name: Install mystmd CLI
-        if: github.event.action != 'closed'
+        if: steps.scope.outputs.any == 'true'
         # The version .github/mystmd/package.json pins, or the step fails;
         # Dependabot bumps it. See .github/mystmd/install.sh.
         run: bash .github/mystmd/install.sh
 
-      # The lecture theme's visual fixture, at the root. Its copy sits beside
-      # the fixture, inside the checkout, as tests/visual/serve.sh's does, so
-      # mystmd finds the repository and the pages carry their edit links.
+      # The lecture theme's visual fixture, at lecture-test/. Its copy sits
+      # beside the fixture, inside the checkout, as tests/visual/serve.sh's
+      # does, so mystmd finds the repository and the pages carry their edit
+      # links.
       - name: Build theme template
-        if: github.event.action != 'closed'
+        if: steps.scope.outputs.lecture == 'true'
         run: make build-theme
       - name: Build the lecture theme's test site
-        if: github.event.action != 'closed'
+        if: steps.scope.outputs.lecture == 'true'
         env:
           THEME_DIR: ${{ github.workspace }}/.deploy/quantecon-theme
-          BASE_URL: ${{ env.PREVIEW_BASE }}
+          BASE_URL: ${{ env.PREVIEW_BASE }}/lecture-test
         run: |
           work=themes/lecture/tests/visual/.preview-build
           rm -rf "$work"
@@ -85,15 +152,16 @@ jobs:
           sed "s|__THEME__|${esc}|" "$work/myst.yml.in" > "$work/myst.yml"
           cd "$work"
           myst build --html
-          cp -R _build/html "$SITE"
+          mkdir -p "$SITE"
+          cp -R _build/html "$SITE/lecture-test"
 
       # The book theme's test book, at book-test/. It is copied beside the
       # fixture, so the relative path of its fancy-lists plugin resolves.
       - name: Build book theme template
-        if: github.event.action != 'closed'
+        if: steps.scope.outputs.book == 'true'
         run: make build-book
       - name: Build the book theme's test book
-        if: github.event.action != 'closed'
+        if: steps.scope.outputs.book == 'true'
         env:
           THEME_DIR: ${{ github.workspace }}/.deploy/quantecon-theme-book
           BASE_URL: ${{ env.PREVIEW_BASE }}/book-test
@@ -106,14 +174,15 @@ jobs:
           sed "s|__THEME__|${esc}|" "$work/myst.yml.in" > "$work/myst.yml"
           cd "$work"
           myst build --html
+          mkdir -p "$SITE"
           cp -R _build/html "$SITE/book-test"
 
       # The manual theme's test manual, at manual-test/.
       - name: Build manual theme template
-        if: github.event.action != 'closed'
+        if: steps.scope.outputs.manual == 'true'
         run: make build-manual
       - name: Build the manual theme's test manual
-        if: github.event.action != 'closed'
+        if: steps.scope.outputs.manual == 'true'
         env:
           THEME_DIR: ${{ github.workspace }}/.deploy/quantecon-theme-manual
           BASE_URL: ${{ env.PREVIEW_BASE }}/manual-test
@@ -127,7 +196,75 @@ jobs:
           sed "s|__THEME__|${esc}|" "$work/myst.yml.in" > "$work/myst.yml"
           cd "$work"
           myst build --html
+          mkdir -p "$SITE"
           cp -R _build/html "$SITE/manual-test"
+
+      # The root's index page and the sticky comment, from what was built:
+      # each built site is linked, and the others are named as not built.
+      - name: Write the index page and the comment
+        if: github.event.action != 'closed'
+        env:
+          LECTURE: ${{ steps.scope.outputs.lecture }}
+          BOOK: ${{ steps.scope.outputs.book }}
+          MANUAL: ${{ steps.scope.outputs.manual }}
+          PAGES_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/pr-preview/pr-${{ github.event.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          SERVER_URL: ${{ github.server_url }}
+          PR_NUMBER: ${{ github.event.number }}
+        run: |
+          mkdir -p "$SITE"
+          built_md="" skipped="" built_html=""
+          add() { # flag, folder, name
+            if [ "$1" = true ]; then
+              built_md="${built_md}:test_tube: **$3:** ${PAGES_URL}/$2/"$'\n'
+              built_html="${built_html}<li><a href=\"$2/\">$3</a></li>"
+            else
+              skipped="${skipped:+${skipped}, }$3"
+            fi
+          }
+          add "$LECTURE" lecture-test "Lecture theme"
+          add "$BOOK" book-test "Book theme"
+          add "$MANUAL" manual-test "Manual theme"
+          comment="$RUNNER_TEMP/comment.md"
+          {
+            if [ -n "$built_md" ]; then
+              echo ":rocket: **PR preview:** ${PAGES_URL}/ (each theme's test site, with every element it styles)"
+              printf '%s' "$built_md"
+            else
+              echo ":rocket: **PR preview:** none. This pull request changes no theme, so no test site was built."
+            fi
+            if [ -n "$built_md" ]; then
+              if [ -n "$skipped" ]; then
+                echo ""
+                echo "Not built (unchanged by this pull request): ${skipped}."
+              fi
+              echo ""
+              echo "Built from ${HEAD_SHA} to the [\`gh-pages\`](${SERVER_URL}/${GITHUB_REPOSITORY}/tree/gh-pages) branch. It is live once the [GitHub Pages deployment](${SERVER_URL}/${GITHUB_REPOSITORY}/deployments) completes."
+            fi
+          } > "$comment"
+          if [ -n "$built_html" ]; then
+            list="<ul>${built_html}</ul>"
+          else
+            list="<p>This pull request changes no theme, so no test site was built.</p>"
+          fi
+          cat > "$SITE/index.html" <<EOF
+          <!doctype html>
+          <html lang="en">
+          <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <meta name="robots" content="noindex">
+          <title>Preview of pull request ${PR_NUMBER}</title>
+          <style>body{font:16px/1.5 system-ui,sans-serif;max-width:40rem;margin:3rem auto;padding:0 1rem;color-scheme:light dark}</style>
+          </head>
+          <body>
+          <h1>Theme preview</h1>
+          ${list}
+          <p>Built from <code>${HEAD_SHA}</code>.</p>
+          </body>
+          </html>
+          EOF
+          cat "$comment"
 
       # Deploy on opened/reopened/synchronize, tear down on closed, and keep one
       # sticky comment. These are the two actions rossjrw/pr-preview-action@v1
@@ -152,13 +289,7 @@ jobs:
         uses: marocchino/sticky-pull-request-comment@v3
         with:
           header: pr-preview
-          message: |
-            :rocket: **PR preview** (each theme's test site, with every element it styles):
-            :test_tube: **Lecture theme:** https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/pr-preview/pr-${{ github.event.number }}/
-            :test_tube: **Book theme:** https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/pr-preview/pr-${{ github.event.number }}/book-test/
-            :test_tube: **Manual theme:** https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/pr-preview/pr-${{ github.event.number }}/manual-test/
-
-            Built from ${{ github.event.pull_request.head.sha }} to the [`gh-pages`](${{ github.server_url }}/${{ github.repository }}/tree/gh-pages) branch. It is live once the [GitHub Pages deployment](${{ github.server_url }}/${{ github.repository }}/deployments) completes.
+          path: ${{ runner.temp }}/comment.md
       # Deploying an empty directory over the preview's folder removes it.
       - name: Make an empty directory for the teardown
         if: github.event.action == 'closed'
