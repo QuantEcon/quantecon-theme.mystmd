@@ -74,7 +74,7 @@ env:
   CONTENT_DIR: lectures
   BOOK_REPO: QuantEcon/book-networks.mystmd
   # The fork tag the book's own deploy.yml builds with; move the two together.
-  MYSTMD_FORK_REF: qe-v14
+  MYSTMD_FORK_REF: qe-v16
   MANUAL_REPO: QuantEcon/manual
   # The book's folder in MANUAL_REPO (its _config.yml `path_to_book`).
   MANUAL_DIR: manual
