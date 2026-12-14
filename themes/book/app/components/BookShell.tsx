@@ -48,9 +48,14 @@ function ThemeToggle() {
   );
 }
 
-/** The contents drawer: the whole book, opened from the masthead's burger. */
+/**
+ * The contents drawer: the whole book, opened from the masthead's burger. It
+ * opens with a link to the contents page (or, without one, the cover's
+ * list), the book's one full table of contents.
+ */
 function Drawer({ book, slug, open, onClose }: { book: Book; slug?: string; open: boolean; onClose: () => void }) {
   const Link = useLinkProvider();
+  const contentsHref = useContentsHref();
   return (
     <>
       <nav
@@ -61,6 +66,17 @@ function Drawer({ book, slug, open, onClose }: { book: Book; slug?: string; open
         // Closed, the drawer is off-canvas: keep its links out of the tab order.
         inert={!open}
       >
+        <Link
+          to={contentsHref}
+          className="qb-drawer__link qb-drawer__contents"
+          {...({ 'aria-current': slug === CONTENTS_SLUG ? 'page' : undefined } as any)}
+          onClick={onClose}
+        >
+          <svg className="qb-num" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <path d="M4 6h16M4 12h16M4 18h10" />
+          </svg>
+          <span>Contents</span>
+        </Link>
         {book.groups.map((group) => (
           <div className="qb-drawer__group" key={group.id}>
             {(group.label || group.title) && (
@@ -103,8 +119,9 @@ function Drawer({ book, slug, open, onClose }: { book: Book; slug?: string; open
 
 /**
  * The page frame shared by every page type: the masthead (burger, title,
- * breadcrumb, search, theme toggle, contents link), the contents drawer, the
- * page itself and the colophon.
+ * breadcrumb, search, theme toggle), the contents drawer, the page itself
+ * and the colophon. The contents page is reached from the drawer's first
+ * link and from the cover.
  */
 export function BookShell({
   type,
@@ -122,7 +139,6 @@ export function BookShell({
   const options: BookOptions = ((config as any)?.options ?? {}) as BookOptions;
   const book = useBook();
   const Link = useLinkProvider();
-  const contentsHref = useContentsHref();
   const location = useLocation();
   const [open, setOpen] = useState(false);
 
@@ -178,12 +194,6 @@ export function BookShell({
           </div>
         )}
         <ThemeToggle />
-        <Link to={contentsHref} className="qb-icon" title="Contents">
-          <span className="sr-only">Contents</span>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-            <path d="M4 6h16M4 12h16M4 18h10" />
-          </svg>
-        </Link>
       </header>
       <Drawer book={book} slug={slug} open={open} onClose={() => setOpen(false)} />
       <div className="qb-page">{children}</div>

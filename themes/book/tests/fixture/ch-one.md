@@ -33,7 +33,12 @@ Distances are symmetric.
 ```
 
 ```{margin}
-A margin note.
+A margin note. Maths too wide for it scrolls inside it, rather than
+growing past the page's edge:
+
+$$
+x_1 + x_2 + x_3 + x_4 + x_5 + x_6 + x_7 + x_8 + x_9 + x_{10} = 1
+$$
 ```
 
 ## Lists
@@ -54,6 +59,18 @@ throughout dynamic programming {cite:p}`stokey1989,ljungqvist2018`.
 ```{math}
 :label: eq-contraction
 d(Tx, Ty) \le \beta \, d(x, y)
+```
+
+A transition matrix too wide for the text column grows into the room beside
+it, as far as the page's edge:
+
+```{math}
+:label: eq-wide
+P := \begin{pmatrix}
+0.222 & 0.222 & 0.215 & 0.187 & 0.081 & 0.038 & 0.029 & 0.006 & 0.001 \\
+0.221 & 0.220 & 0.215 & 0.188 & 0.082 & 0.039 & 0.029 & 0.006 & 0.001 \\
+0.207 & 0.209 & 0.210 & 0.194 & 0.090 & 0.046 & 0.036 & 0.008 & 0.001
+\end{pmatrix}
 ```
 
 By {eq}`eq-contraction` and {prf:ref}`thm-banach`, the orbit in
