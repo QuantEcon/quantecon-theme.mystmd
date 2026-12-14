@@ -199,7 +199,7 @@ export function BookShell({
       <Drawer book={book} slug={slug} open={open} onClose={() => setOpen(false)} />
       <div className="qb-page">{children}</div>
       <footer className="qb-colophon">
-        {footer ? <MyST ast={footer} /> : <span>{project?.title}</span>}
+        <div className="qb-colophon__text">{footer ? <MyST ast={footer} /> : <p>{project?.title}</p>}</div>
         {/* The theme's credit, as the manual theme has it: "A theme by" and
             QuantEcon's logo, one link to quantecon.org. It leaves the book,
             so it opens in a new tab and says so in its name, "A theme by

@@ -1515,6 +1515,10 @@ details.qb-env[open] > summary::after {
 }
 
 /* ---------- Colophon ---------- */
+/* The book's own text on the left and the theme's credit on the right, the
+   credit's words on the text's first line, as the manual theme's footer has
+   them; below 600px the credit goes under the text, at its left edge. The
+   text's paragraphs stack in one column. */
 .qb-colophon {
   border-top: 1px solid var(--qb-rule);
   margin-top: 40px;
@@ -1522,20 +1526,35 @@ details.qb-env[open] > summary::after {
   color: var(--qb-muted);
   font-size: 13.5px;
   display: flex;
-  flex-wrap: wrap;
+  justify-content: space-between;
   gap: 8px 26px;
-  align-items: center;
+  align-items: baseline;
+}
+.qb-colophon__text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 8px;
 }
 .qb-colophon p {
   margin: 0;
   max-width: 50rem;
 }
+@media (max-width: 599px) {
+  .qb-colophon {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .qb-colophon__text {
+    align-self: stretch;
+  }
+}
 .qb-colophon a {
   color: var(--qb-muted);
 }
 /* The theme's credit (app/components/BookShell.tsx): "A theme by" and
-   QuantEcon's logo, 22px tall, one link, at the colophon's right; on a
-   narrow page it wraps under the text. The bars keep the brand's colours;
+   QuantEcon's logo, 22px tall, one link, at the colophon's right; below
+   600px under the text. The bars keep the brand's colours;
    the words and the wordmark are the colophon's muted colour, and the text
    colour under the pointer. The 1px above and below makes the link 24px
    tall, a pointer target's minimum (WCAG 2.5.8). */
@@ -1545,7 +1564,6 @@ details.qb-env[open] > summary::after {
   align-items: center;
   gap: 0.4rem;
   padding-block: 1px;
-  margin-left: auto;
   color: var(--qb-muted);
   text-decoration: none;
   white-space: nowrap;

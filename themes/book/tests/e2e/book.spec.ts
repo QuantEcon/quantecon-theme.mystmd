@@ -676,10 +676,10 @@ test.describe('masthead search', () => {
 });
 
 /**
- * The `faint` grey is under AA for normal-size text (3.24:1 on the paper), so
- * text a reader has to read takes `muted`, and `faint` is left to decoration
- * and to large text, where AA asks 3:1 (QuantEcon/workspace-themes#48,
- * decided 2026-12-11).
+ * The colophon's credit, as the manual theme has it: "A theme by" and
+ * QuantEcon's logo, one link to quantecon.org in a new tab, at the right of
+ * the book's own text, its words on the text's first line; below 600px under
+ * the text, at its left edge.
  */
 test.describe("the colophon's credit", () => {
   /** The credit: "A theme by" and QuantEcon's logo, one link, by its accessible name. */
@@ -687,6 +687,16 @@ test.describe("the colophon's credit", () => {
     page.getByRole('contentinfo').getByRole('link', { name: 'A theme by QuantEcon (opens in a new tab)', exact: true });
   /** The four colours of QuantEcon's mark, left to right, as packages/common/logo.ts has them. */
   const BRAND = ['rgb(210, 86, 100)', 'rgb(255, 200, 54)', 'rgb(109, 174, 92)', 'rgb(22, 101, 173)'];
+  /** A theme token's computed value, as a colour the browser reports. */
+  const token = (page: Page, name: string) =>
+    page.evaluate((n) => {
+      const probe = document.createElement('span');
+      probe.style.color = `var(${n})`;
+      document.body.appendChild(probe);
+      const value = getComputedStyle(probe).color;
+      probe.remove();
+      return value;
+    }, name);
 
   for (const scheme of ['light', 'dark'] as const) {
     test(`A theme by and QuantEcon's logo link to quantecon.org in a new tab, in ${scheme}`, async ({ browser }) => {
@@ -700,35 +710,72 @@ test.describe("the colophon's credit", () => {
       await expect(link).toHaveAttribute('href', 'https://quantecon.org');
       await expect(link).toHaveAttribute('target', '_blank');
       await expect(link).toHaveAttribute('rel', /\bnoreferrer\b/);
-      await expect(link.locator('.qb-colophon__credit-words')).toHaveText('A theme by');
-      // The old label is gone.
+      const words = link.locator('.qb-colophon__credit-words');
+      await expect(words).toHaveText('A theme by');
+      // The old label is gone, and the rest of the name is not shown.
       await expect(page.getByRole('contentinfo')).not.toContainText('QuantEcon Book Theme');
+      expect((await link.locator('.sr-only').boundingBox())!.width).toBeLessThanOrEqual(1);
 
       // The whole logo, 22px tall, hidden from assistive technology; the bars
-      // in the brand's colours and the wordmark in the words' muted colour.
+      // in the brand's colours and the wordmark in the words' muted colour,
+      // both the ink colour under the pointer.
       const logo = link.locator('svg');
       await expect(logo).toHaveAttribute('aria-hidden', 'true');
-      const box = await logo.boundingBox();
-      expect(box?.height).toBeCloseTo(22, 0);
-      expect(box?.width).toBeCloseTo(123, 0);
+      const box = (await logo.boundingBox())!;
+      expect(box.height).toBeCloseTo(22, 0);
+      expect(box.width).toBeCloseTo(123, 0);
       const fills = await logo.locator(':scope > g[fill]').evaluateAll((gs) => gs.map((g) => getComputedStyle(g).fill));
       expect(fills.slice(0, 4)).toEqual(BRAND);
-      const words = await link.locator('.qb-colophon__credit-words').evaluate((el) => getComputedStyle(el).color);
-      const wordmark = await logo.locator(':scope > g').last().evaluate((g) => getComputedStyle(g).fill);
-      expect(wordmark).toBe(words);
+      const wordmark = () => logo.locator(':scope > g').last().evaluate((g) => getComputedStyle(g).fill);
+      const [muted, ink] = [await token(page, '--qb-muted'), await token(page, '--qb-ink')];
+      expect(muted).not.toBe(ink);
+      await expect(words).toHaveCSS('color', muted);
+      expect(await wordmark()).toBe(muted);
+      await link.hover();
+      await expect.poll(wordmark).toBe(ink);
+      await expect(words).toHaveCSS('color', ink);
+      // A pointer target of 24px or more (WCAG 2.5.8).
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(24);
+      await ctx.close();
+    });
+  }
 
-      // The link is a pointer target of 24px or more (WCAG 2.5.8), and sits
-      // at the colophon's right on a wide page.
-      const linkBox = await link.boundingBox();
-      expect(linkBox?.height).toBeGreaterThanOrEqual(24);
-      const foot = await page.getByRole('contentinfo').boundingBox();
-      const pad = await page.getByRole('contentinfo').evaluate((el) => parseFloat(getComputedStyle(el).paddingRight));
-      expect(Math.abs(linkBox!.x + linkBox!.width - (foot!.x + foot!.width - pad))).toBeLessThan(1);
+  for (const width of [1360, 390]) {
+    test(`the credit sits ${width < 600 ? 'under the text, at its left edge' : "at the right, its words on the text's first line"}, at ${width}px`, async ({ browser }) => {
+      const ctx = await browser.newContext({ viewport: { width, height: 900 } });
+      const page = await ctx.newPage();
+      await page.goto('/ch-one/');
+      const foot = page.getByRole('contentinfo');
+      const pad = await foot.evaluate((el) => parseFloat(getComputedStyle(el).paddingRight));
+      const [box, text, words, frame] = [
+        (await credit(page).boundingBox())!,
+        (await foot.locator('.qb-colophon__text').boundingBox())!,
+        (await credit(page).locator('.qb-colophon__credit-words').boundingBox())!,
+        (await foot.boundingBox())!,
+      ];
+      const firstLine = (await foot.locator('.qb-colophon__text p').first().boundingBox())!;
+      if (width < 600) {
+        expect(box.y).toBeGreaterThanOrEqual(text.y + text.height);
+        expect(box.x).toBeCloseTo(text.x, 0);
+      } else {
+        expect(box.x).toBeGreaterThanOrEqual(text.x + text.width);
+        expect(Math.abs(box.x + box.width - (frame.x + frame.width - pad))).toBeLessThan(1);
+        // The same font size and line height, so level tops mean one baseline.
+        expect(Math.abs(words.y - firstLine.y)).toBeLessThan(2);
+      }
+      // Nothing scrolls sideways.
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await ctx.close();
     });
   }
 });
 
+/**
+ * The `faint` grey is under AA for normal-size text (3.24:1 on the paper), so
+ * text a reader has to read takes `muted`, and `faint` is left to decoration
+ * and to large text, where AA asks 3:1 (QuantEcon/workspace-themes#48,
+ * decided 2026-12-11).
+ */
 test.describe('the faint grey', () => {
   /** The computed colour of the first match, or of its `pseudo` element. */
   const colour = (page: Page, selector: string, pseudo?: string) =>
