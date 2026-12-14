@@ -123,8 +123,8 @@ Copied maths pastes once, as its TeX, as it does from the lecture theme: see
 Declared in [`template.yml`](./template.yml) (the CLI drops anything else):
 `default_color_scheme`, `masthead_title`, `series`, `license_label`, `style`
 (a stylesheet of the book's own), `numbered_references`, the meta options
-`twitter`, `site_url`, `og_logo_url`, `twitter_logo_url`, `favicon`, the
-analytics keys and `hide_search`.
+`twitter`, `site_url`, `og_logo_url`, `twitter_logo_url`, `favicon` (QuantEcon's
+icon, built into the theme, when unset), the analytics keys and `hide_search`.
 
 ## Design tokens
 
