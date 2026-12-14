@@ -52,7 +52,7 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   6px rounded thumb in the faint grey on a clear track, the muted grey under
   the pointer, drawn whenever the block overflows as the cue that the line
   goes on. Firefox draws its own thin bar in the same colours
-  ([#PR](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/PR)).
+  ([#427](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/427)).
 - The colophon's right-hand label, "QuantEcon Book Theme" in small
   monospace, is the manual theme's credit: "A theme by" and QuantEcon's
   logo, small and muted, one link to [quantecon.org](https://quantecon.org)
