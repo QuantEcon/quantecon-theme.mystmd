@@ -120,6 +120,15 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   contents page by its slug, so the page and the navigation now always agree
   (QuantEcon/workspace-themes#48;
   [#337](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/337)).
+- Below 1080px the text keeps the measure, as on a wide screen, and the rest
+  of the reading area is room for wide blocks. It filled the reading area:
+  about 105 characters a line at a 1000px window, against about 80
+  ([#421](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/421)).
+- The contents page is reached from the drawer's first link, **Contents**,
+  not from an icon at the masthead's right, which looked like the burger at
+  its left and led to the same list. The masthead ends with search and the
+  theme toggle
+  ([#422](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/422)).
 - Solutions fold closed under their exercise, behind their "Solution to
   Exercise N" label and a ▸ / ▾, so the reader opens the
   answer when ready. A folded exercise takes the same style
@@ -192,6 +201,19 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   (1.31 MB) fetched once by every article page, with outputs or without.
   Without JavaScript such an output still reads "Loading..."
   ([#376](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/376)).
+- The cover's About text takes a chapter's width on a wide screen, about 80
+  characters a line, with the margin column beside it for notes. From
+  1080px the margin column came out of the measure, so the text ran at about
+  half a chapter's width
+  ([#419](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/419)).
+- Display maths, code cards and tables wider than the text grow into the
+  room beside it, as far as the page's right edge, and scroll only past
+  that: from 1080px the margin column, below it what the reading area has
+  past the measure. One that fits keeps the text's width. In a margin note,
+  a `col-page` or `col-margin` block or a grid's cell there is no room, and
+  a wide block scrolls in its own box. On *Economic Networks* 32 display
+  equations scrolled at 1360px, and none do
+  ([#421](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/421)).
 
 ## [0.1.0] - unreleased
 

@@ -405,6 +405,21 @@ body.qb-body {
 .qb-drawer__link[aria-current='page'] .qb-num {
   color: var(--qb-blue);
 }
+/* The first link, to the contents page: the book's whole table of contents,
+   set apart from the parts below it by a hairline. Its list icon sits in the
+   numbers' column. */
+.qb-drawer__contents {
+  align-items: center;
+  margin-bottom: 18px;
+  color: var(--qb-ink);
+  font-weight: 600;
+  box-shadow: 0 9px 0 -8px var(--qb-rule);
+}
+.qb-drawer__contents .qb-num {
+  min-width: 0;
+  width: 1.6em;
+  flex: none;
+}
 .qb-drawer__sub {
   margin: 2px 0 0 !important;
   padding-left: 30px !important;
@@ -428,9 +443,14 @@ body.qb-body {
   margin-inline: auto;
   padding: 70px 40px 120px;
 }
+/* Below 1080px the text keeps the measure too, and the rest of the reading
+   area is room for wide blocks (below) and `col-page` content. */
 .qb-grid {
   display: grid;
-  grid-template-columns: [screen-start page-start body-start] minmax(0, 1fr) [body-end page-end screen-end];
+  grid-template-columns:
+    [screen-start page-start body-start] minmax(0, var(--qb-measure))
+    [body-end] minmax(0, 1fr)
+    [page-end screen-end];
   align-content: start;
 }
 .qb-grid > * {
@@ -472,6 +492,39 @@ body.qb-body {
   .qb-reading {
     padding-right: calc(40px + var(--qb-gutter) + var(--qb-gutter-gap));
   }
+}
+
+/* ---------- Wide blocks ---------- */
+/* Display maths, code cards and tables wider than the text grow into the
+   room beside it, as far as the page's right edge, and scroll only past
+   that. One that fits stays the text's width, so its maths stays centred on
+   the text. Inside an exercise, a solution or an environment a block grows
+   past the box's edge the same way. `--qb-room` is that room: from 1080px
+   the gap and the margin column, below it whatever the reading area has
+   past the measure (`cqw` is a hundredth of the article's width). A margin
+   note beside a wide block would sit under it. */
+.qb-article {
+  container-type: inline-size;
+  --qb-room: max(0px, 100cqw - var(--qb-measure));
+}
+@media (min-width: 1080px) {
+  .qb-article {
+    --qb-room: calc(var(--qb-gutter-gap) + var(--qb-gutter));
+  }
+}
+.qb-article :is(.qb-math, .qb-codecard, div:has(> table)) {
+  width: fit-content;
+  min-width: 100%;
+  max-width: calc(100% + var(--qb-room));
+}
+/* Some boxes give a wide block no room to grow into, and it scrolls in its
+   own box: a `col-page`, `col-screen` or `col-margin` block (at 1080px and
+   wider set beside or across the text column), a margin note or aside, a
+   grid's cell, and a card, which clips what overflows it. A nested grid,
+   such as the footnotes' section, keeps the room for its own text column. */
+.qb-grid > :is([class*='col-page'], [class*='col-screen'], [class*='col-margin']):not(.qb-grid),
+.qb-article :is(.myst-aside, .myst-grid-item, .myst-card) {
+  --qb-room: 0px;
 }
 
 /* ---------- Article typography ---------- */
@@ -579,8 +632,12 @@ body.qb-body {
   border-top: 1px solid var(--qb-rule);
   margin: 2em 0;
 }
+/* The inline padding gives KaTeX's ink, which can reach a pixel or two past
+   the box it measures, room inside the scroller: without it a wide block
+   sized to fit (Wide blocks, above) scrolls by those two pixels. */
 .qb-article .katex-display {
   margin: 1.2em 0;
+  padding-inline: 0.25em;
   overflow-x: auto;
   overflow-y: hidden;
 }
@@ -1768,6 +1825,15 @@ details.qb-env[open] > summary::after {
 .qb-about {
   max-width: var(--qb-measure);
   margin-bottom: 56px;
+}
+@media (min-width: 1080px) {
+  /* From 1080px the chapter grid inside sets aside a gap and the margin
+     column for notes. The section makes room for them beside the measure,
+     as a chapter's reading area does, so the text keeps a chapter's width
+     rather than giving them its own. */
+  .qb-about {
+    max-width: calc(var(--qb-measure) + var(--qb-gutter-gap) + var(--qb-gutter));
+  }
 }
 .qb-about h2,
 .qb-overview h2 {

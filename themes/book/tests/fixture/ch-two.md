@@ -80,6 +80,24 @@ See \url{https://quantecon.org}.
 fit <- function(x) 2 * x
 ```
 
+```text
+A line of output too long for the text column, so its card grows into the room beside it.
+```
+
+A card gives no room to grow; maths too wide for it scrolls inside it:
+
+```{card} A card
+$$
+x_1 + x_2 + x_3 + x_4 + x_5 + x_6 + x_7 + x_8 + x_9 + x_{10} + x_{11} + x_{12} + x_{13} + x_{14} + x_{15} + x_{16} + x_{17} + x_{18} = 1
+$$
+```
+
+A table too wide for the text column grows the same way:
+
+| $t$ | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|
+| $x_t$ | 1.000000 | 0.500000 | 0.250000 | 0.125000 | 0.062500 | 0.031250 | 0.015625 | 0.007813 |
+
 See {prf:ref}`thm-banach`.
 
 ## Boxes
@@ -151,7 +169,12 @@ Its body.
 ```{exercise}
 :label: ex-double
 
-Double a number.
+Double a number. For a row of eight, that is
+
+$$
+2 \begin{pmatrix} x_1 & x_2 & x_3 & x_4 & x_5 & x_6 & x_7 & x_8 \end{pmatrix}
+= \begin{pmatrix} 2 x_1 & 2 x_2 & 2 x_3 & 2 x_4 & 2 x_5 & 2 x_6 & 2 x_7 & 2 x_8 \end{pmatrix}
+$$
 ```
 
 ```{solution} ex-double
