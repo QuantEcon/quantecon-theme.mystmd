@@ -60,6 +60,9 @@ function ZoomDialog({ zoom, onClose }: { zoom: Zoom; onClose: () => void }) {
     const below = caption.current ? caption.current.offsetHeight + parseFloat(cs.rowGap || '0') : 0;
     const width = d.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     const height = d.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - below;
+    // The stylesheet caps the caption's height, but a short window can still
+    // leave no room: keep the size the image already has.
+    if (width <= 0 || height <= 0) return;
     let scale = Math.min(width / natural.width, height / natural.height);
     if (!zoom.vector) scale = Math.min(1, scale);
     setSize({ width: Math.floor(natural.width * scale), height: Math.floor(natural.height * scale) });
@@ -213,7 +216,9 @@ export const ZoomableImage: NodeRenderer = (props) => {
           zoom={zoom}
           onClose={() => {
             setZoom(undefined);
-            button.current?.focus();
+            // Without scrolling: a link in the caption may have just taken
+            // the reader elsewhere on the page.
+            button.current?.focus({ preventScroll: true });
           }}
         />
       )}
