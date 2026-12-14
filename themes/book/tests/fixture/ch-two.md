@@ -17,6 +17,12 @@ The purpose of computing is insight, not numbers.
 The fixture's cover art, with a caption long enough to wrap onto a second line at the width of the page's measure.
 ```
 
+```{figure} flow.svg
+:label: fig-flow
+
+A network drawn as an SVG with a `viewBox` and no width or height, which fills the column.
+```
+
 ```{list-table} Doubling a number
 :label: tbl-double
 :header-rows: 1
