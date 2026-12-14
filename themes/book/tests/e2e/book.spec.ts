@@ -306,31 +306,42 @@ test.describe('wide blocks', () => {
  * without that flag.
  */
 test.describe('scrollbars', () => {
-  for (const [path, width, at] of [
-    ['/ch-one/', 1360, "the margin note's equation"],
-    ['/ch-two/', 800, 'a long code line, a wide table and wide maths'],
+  for (const [path, width, kinds] of [
+    ['/ch-one/', 1360, ['katex-display']],
+    ['/ch-two/', 800, ['katex-display', 'qb-codecard__pre', 'table']],
   ] as const) {
-    test(`a block that scrolls sideways has the thin bar: ${at}, at ${width}px`, async ({ playwright, baseURL }) => {
+    test(`a block that scrolls sideways has the thin bar: ${kinds.join(', ')} at ${width}px`, async ({ playwright, baseURL }) => {
       const browser = await playwright.chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
-      const ctx = await browser.newContext({ viewport: { width, height: 900 }, baseURL });
-      const page = await ctx.newPage();
-      await page.goto(path);
-      await page.waitForFunction(() => document.fonts.status === 'loaded');
-      const bars = await page.locator('.qb-article').evaluate((article) =>
-        [...article.querySelectorAll<HTMLElement>('*')]
-          .filter((el) => {
-            const style = getComputedStyle(el);
-            return /auto|scroll/.test(style.overflowX) && el.scrollWidth > el.clientWidth + 1;
-          })
-          .map((el) => {
-            const style = getComputedStyle(el);
-            const borders = parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
-            return { what: el.className || el.tagName, bar: el.offsetHeight - el.clientHeight - borders };
-          }),
-      );
-      expect(bars.length, 'blocks that scroll sideways').toBeGreaterThan(0);
-      for (const { what, bar } of bars) expect(bar, String(what)).toBe(10);
-      await browser.close();
+      try {
+        const ctx = await browser.newContext({ viewport: { width, height: 900 }, baseURL });
+        const page = await ctx.newPage();
+        await page.goto(path);
+        await page.waitForFunction(() => document.fonts.status === 'loaded');
+        const bars = await page.locator('.qb-article').evaluate((article) =>
+          [...article.querySelectorAll<HTMLElement>('*')]
+            .filter((el) => /auto|scroll/.test(getComputedStyle(el).overflowX) && el.scrollWidth > el.clientWidth)
+            .map((el) => {
+              const style = getComputedStyle(el);
+              const borders = parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
+              const table = el.querySelector(':scope > table');
+              return {
+                kind: table ? 'table' : (el.getAttribute('class') ?? el.tagName),
+                bar: el.offsetHeight - el.clientHeight - borders,
+                // How far the bar's top is below the table's foot.
+                gap: table ? el.getBoundingClientRect().bottom - borders - (el.offsetHeight - el.clientHeight) - table.getBoundingClientRect().bottom : 0,
+              };
+            }),
+        );
+        for (const kind of kinds) {
+          expect(bars.some((b) => b.kind.includes(kind)), `a ${kind} that scrolls`).toBe(true);
+        }
+        for (const { kind, bar, gap } of bars) {
+          expect(bar, kind).toBe(10);
+          expect(Math.abs(gap), `${kind}: the bar sits under it`).toBeLessThan(1);
+        }
+      } finally {
+        await browser.close();
+      }
     });
   }
 });
