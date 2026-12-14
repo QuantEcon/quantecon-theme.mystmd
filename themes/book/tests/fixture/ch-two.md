@@ -80,6 +80,10 @@ See \url{https://quantecon.org}.
 fit <- function(x) 2 * x
 ```
 
+```text
+A line of output too long for the text column, so its card grows into the room beside it.
+```
+
 See {prf:ref}`thm-banach`.
 
 ## Boxes
@@ -151,7 +155,12 @@ Its body.
 ```{exercise}
 :label: ex-double
 
-Double a number.
+Double a number. For a row of eight, that is
+
+$$
+2 \begin{pmatrix} x_1 & x_2 & x_3 & x_4 & x_5 & x_6 & x_7 & x_8 \end{pmatrix}
+= \begin{pmatrix} 2 x_1 & 2 x_2 & 2 x_3 & 2 x_4 & 2 x_5 & 2 x_6 & 2 x_7 & 2 x_8 \end{pmatrix}
+$$
 ```
 
 ```{solution} ex-double
