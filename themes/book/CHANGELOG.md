@@ -120,6 +120,10 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   contents page by its slug, so the page and the navigation now always agree
   (QuantEcon/workspace-themes#48;
   [#337](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/337)).
+- Solutions fold closed under their exercise, behind their "Solution to
+  Exercise N" label and the environments' ▸ / ▾, so the reader opens the
+  answer when ready. A folded exercise takes the same style
+  ([#423](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/423)).
 
 ### Fixed
 
