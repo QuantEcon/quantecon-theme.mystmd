@@ -1,5 +1,0 @@
-# https://www.robotstxt.org/robotstxt.html
-
-User-agent: *
-Allow: /
-Sitemap: https://manual.quantecon.org/quantecon-theme.mystmd/pr-preview/pr-423/manual/sitemap.xml
