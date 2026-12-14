@@ -756,9 +756,11 @@
      its link colour, so the credit reads as part of the footer's quiet text
      and the bars are what catch the eye; under the pointer it takes the link
      colour. The bars keep the brand's colours, faded with the rest of the
-     footer, as the licence badge is. (0,3,1), after the link rules above, so
-     it outranks them in both modes. The 1px above and below makes the link
-     24px tall, a pointer target's minimum (WCAG 2.5.8). */
+     footer, as the licence badge is. It keeps the footer's weight too, where
+     a link in dark mode turns 600 (`.dark .article :where(a)`). (0,3,1),
+     after the link rules above, so it outranks them in both modes. The 1px
+     above and below makes the link 24px tall, a pointer target's minimum
+     (WCAG 2.5.8). */
   .article .qe-site-footer a.qe-site-footer__credit {
     display: inline-flex;
     align-items: center;
@@ -766,6 +768,7 @@
     padding-block: 1px;
     vertical-align: middle;
     color: inherit;
+    font-weight: inherit;
     white-space: nowrap;
   }
   .article .qe-site-footer a.qe-site-footer__credit:hover {

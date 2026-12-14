@@ -2069,6 +2069,22 @@ test.describe("Site footer", () => {
       const footerText = await page.locator(".qe-site-footer").evaluate((el) => getComputedStyle(el).color);
       expect(await words.evaluate((el) => getComputedStyle(el).color), "the words in the footer's text colour").toBe(footerText);
       expect(wordmark, "the wordmark in the words' colour").toBe(footerText);
+      // The rest of the name is not shown.
+      expect((await link.locator(".sr-only").boundingBox())!.width).toBeLessThanOrEqual(1);
+      // Under the pointer the words and the wordmark take the footer's link
+      // colour (#00436f in light).
+      await link.hover();
+      await expect(words).toHaveCSS("color", "rgb(0, 67, 111)");
+      await expect
+        .poll(() => logo.locator(":scope > g").last().evaluate((g) => getComputedStyle(g).fill))
+        .toBe("rgb(0, 67, 111)");
+      // In dark mode, where links turn 600, the credit keeps the footer's
+      // weight and its text colour.
+      await page.mouse.move(0, 0);
+      await page.evaluate(() => document.documentElement.classList.add("dark"));
+      const foot = page.locator(".qe-site-footer");
+      const style = (l: Locator) => l.evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).fontWeight]);
+      expect(await style(words), "dark: the footer's colour and weight").toEqual(await style(foot));
       if (label === "rtl") await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     });
   }
