@@ -120,6 +120,11 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   contents page by its slug, so the page and the navigation now always agree
   (QuantEcon/workspace-themes#48;
   [#337](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/337)).
+- The contents page is reached from the drawer's first link, **Contents**,
+  not from an icon at the masthead's right, which looked like the burger at
+  its left and led to the same list. The masthead ends with search and the
+  theme toggle
+  ([#422](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/422)).
 
 ### Fixed
 
