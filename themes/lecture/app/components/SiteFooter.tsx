@@ -103,14 +103,24 @@ function DefaultFooterContent() {
  * The credit leaves the site, so it opens in a new tab and says so in its
  * name, "A theme by QuantEcon (opens in a new tab)": the logo is hidden from
  * assistive technology and the rest of the name is hidden text. The words are
- * fixed English, so the link carries `dir="ltr"`: in a right-to-left edition
- * the words stay before the logo, and the line keeps the page's alignment.
+ * fixed English, so the link carries `lang="en"`, for a screen reader in
+ * another edition's language, and `dir="ltr"`: in a right-to-left edition the
+ * words stay before the logo, and the line keeps the page's alignment. It is
+ * its own grid item, where margins do not collapse into the paragraph above,
+ * so its paragraph has no top margin (styles/quantecon.css).
  */
 function ThemeCredit() {
   return (
-    <div className="col-body">
+    <div className="col-body qe-site-footer__credit-line">
       <p>
-        <a className="qe-site-footer__credit" href="https://quantecon.org" target="_blank" rel="noreferrer" dir="ltr">
+        <a
+          className="qe-site-footer__credit"
+          href="https://quantecon.org"
+          target="_blank"
+          rel="noreferrer"
+          lang="en"
+          dir="ltr"
+        >
           <span className="qe-site-footer__credit-words">A theme by</span>
           <QuantEconLogo />
           <span className="sr-only"> QuantEcon (opens in a new tab)</span>

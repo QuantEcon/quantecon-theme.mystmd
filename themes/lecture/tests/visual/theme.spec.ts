@@ -1994,6 +1994,23 @@ test.describe("Site footer", () => {
       .getByRole("link", { name: "A theme by QuantEcon (opens in a new tab)", exact: true });
   /** The four colours of QuantEcon's mark, left to right (packages/common/logo.ts). */
   const BRAND = ["rgb(210, 86, 100)", "rgb(255, 200, 54)", "rgb(109, 174, 92)", "rgb(22, 101, 173)"];
+  /**
+   * Where the credit sits: below every other paragraph in the footer, and one
+   * paragraph margin below the last of them (14.4px, the footer's spacing
+   * between paragraphs), not two.
+   */
+  const creditPlace = (footer: Locator) =>
+    footer.evaluate((el) => {
+      const line = el.querySelector(".qe-site-footer__credit")!.closest("p")!;
+      const others = [...el.querySelectorAll("p")].filter((p) => p !== line);
+      const last = others[others.length - 1];
+      const top = line.getBoundingClientRect().top;
+      return {
+        below: others.every((p) => top >= p.getBoundingClientRect().bottom),
+        gap: top - last.getBoundingClientRect().bottom,
+        rhythm: parseFloat(getComputedStyle(last).marginBottom),
+      };
+    });
 
   test("default-footer-without-part", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop-chrome", "not viewport-dependent");
@@ -2004,6 +2021,9 @@ test.describe("Site footer", () => {
       "This work is licensed under a Creative Commons Attribution-ShareAlike 4.0 International."
     );
     await expect(credit(page)).toHaveCount(1);
+    const place = await creditPlace(footer);
+    expect(place.below, "the credit is the footer's last line").toBe(true);
+    expect(place.gap, "one paragraph margin above the credit").toBeCloseTo(place.rhythm, 0);
     // The badge is drawn inline: nothing is fetched from licensebuttons.net,
     // and there is no root-absolute asset path to 404 under a sub-path.
     const badge = footer.locator(`a[href="${LICENSE_HREF}"] ${BADGE}`);
@@ -2024,12 +2044,9 @@ test.describe("Site footer", () => {
     await expect(footer.locator(BADGE)).toHaveCount(0);
     // The theme's credit still follows, once, below the part's last line.
     await expect(credit(page)).toHaveCount(1);
-    const below = await footer.evaluate((el) => {
-      const link = el.querySelector(".qe-site-footer__credit")!;
-      const last = [...el.querySelectorAll("p")].filter((p) => !p.contains(link)).pop()!;
-      return link.getBoundingClientRect().top >= last.getBoundingClientRect().bottom;
-    });
-    expect(below, "the credit sits below the part").toBe(true);
+    const place = await creditPlace(footer);
+    expect(place.below, "the credit sits below the part").toBe(true);
+    expect(place.gap, "one paragraph margin above the credit").toBeCloseTo(place.rhythm, 0);
   });
 
   // "A theme by" and QuantEcon's logo, as the manual and book themes draw it:
@@ -2052,6 +2069,7 @@ test.describe("Site footer", () => {
       await expect(link).toHaveAttribute("target", "_blank");
       await expect(link).toHaveAttribute("rel", /\bnoreferrer\b/);
       await expect(link).toHaveAttribute("dir", "ltr");
+      await expect(link).toHaveAttribute("lang", "en");
       const words = link.locator(".qe-site-footer__credit-words");
       await expect(words).toHaveText("A theme by");
       const logo = link.locator("svg");
@@ -2085,6 +2103,9 @@ test.describe("Site footer", () => {
       const foot = page.locator(".qe-site-footer");
       const style = (l: Locator) => l.evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).fontWeight]);
       expect(await style(words), "dark: the footer's colour and weight").toEqual(await style(foot));
+      // And under the pointer, the footer's dark link colour (blue-300).
+      await link.hover();
+      await expect(words).toHaveCSS("color", "rgb(147, 197, 253)");
       if (label === "rtl") await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     });
   }

@@ -777,6 +777,13 @@
   .dark .article .qe-site-footer a.qe-site-footer__credit:hover {
     color: #93c5fd;
   }
+  /* The credit's line is its own grid item, and margins do not collapse
+     across grid items: without this its paragraph's top margin would add to
+     the bottom margin of the paragraph above, twice the footer's 14.4px
+     between paragraphs. (0,3,1) beats `.article .qe-site-footer p`. */
+  .article .qe-site-footer .qe-site-footer__credit-line > p {
+    margin-top: 0;
+  }
   .article .qe-site-footer .qe-site-footer__credit svg {
     display: block;
     flex: none;
