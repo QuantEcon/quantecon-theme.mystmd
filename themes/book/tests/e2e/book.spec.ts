@@ -205,10 +205,11 @@ test.describe('wide blocks', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 
-  test('wide maths and code grow into the margin rather than scrolling; the rest keep the text\'s width', async ({
-    page,
-  }) => {
-    for (const width of [1360, 1080]) {
+  test('wide maths, code and tables grow into the room beside the text rather than scrolling', async ({ page }) => {
+    const noSideScroll = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+    // From 1080px the room is the margin column; at 1000px, what the reading
+    // area has past the measure.
+    for (const width of [1360, 1080, 1000]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/ch-one/');
       const body = await text(page);
@@ -220,20 +221,30 @@ test.describe('wide blocks', () => {
       expect(fits.width).toBeCloseTo(body.width, 0);
       const katex = await page.locator('#eq-contraction .katex-html').evaluate(look);
       expect(Math.abs(katex.centre - fits.centre)).toBeLessThan(30);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      // A margin note has no room beside it: its maths stays in the note.
+      const note = page.locator('.qb-article .myst-aside').first();
+      const noteBox = await note.evaluate(look);
+      expect((await note.locator('.qb-math').evaluate(look)).right, `margin note at ${width}px`).toBeLessThanOrEqual(
+        noteBox.right + 1,
+      );
+      expect(await noSideScroll(), `ch-one at ${width}px`).toBe(true);
 
       await page.goto('/ch-two/');
+      const right = (await text(page)).right;
       // In an exercise too, past the box's edge.
       const exercise = await page.locator('#ex-double').evaluate(look);
       const inExercise = await page.locator('#ex-double .qb-math').evaluate(look);
       expect(inExercise.scrolls, `exercise maths at ${width}px`).toBe(false);
       expect(inExercise.right).toBeGreaterThan(exercise.right);
       const cards = page.locator('.qb-codecard');
-      const long = await cards.last().evaluate(look);
+      const long = await cards.filter({ hasText: 'A line of output' }).evaluate(look);
       expect(long.scrolls, `long code at ${width}px`).toBe(false);
-      expect(long.right).toBeGreaterThan((await text(page)).right + 20);
+      expect(long.right).toBeGreaterThan(right + 20);
       expect((await cards.first().evaluate(look)).width).toBeCloseTo((await text(page)).width, 0);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      const table = await page.locator('.qb-article div:has(> table)').filter({ hasText: '0.007813' }).evaluate(look);
+      expect(table.scrolls, `wide table at ${width}px`).toBe(false);
+      expect(table.right).toBeGreaterThan(right + 20);
+      expect(await noSideScroll(), `ch-two at ${width}px`).toBe(true);
     }
   });
 });

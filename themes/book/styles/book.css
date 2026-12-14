@@ -502,6 +502,14 @@ body.qb-body {
   min-width: 100%;
   max-width: calc(100% + var(--qb-room));
 }
+/* Outside the text column there is no room to grow into: in a `col-page`,
+   `col-screen` or `col-margin` block, a margin note or a grid's cell, a wide
+   block scrolls in its own box. A nested grid, such as the footnotes'
+   section, keeps the room for its own text column. */
+.qb-grid > :is([class*='col-page'], [class*='col-screen'], [class*='col-margin']):not(.qb-grid),
+.qb-article :is(.myst-aside, .myst-grid-item) {
+  --qb-room: 0px;
+}
 
 /* ---------- Article typography ---------- */
 /* Thebe's stylesheet (app/root.tsx) sets every `pre`, `code`, `kbd`, `samp`

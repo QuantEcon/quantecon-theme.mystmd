@@ -84,6 +84,12 @@ fit <- function(x) 2 * x
 A line of output too long for the text column, so its card grows into the room beside it.
 ```
 
+A table too wide for the text column grows the same way:
+
+| $t$ | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|
+| $x_t$ | 1.000000 | 0.500000 | 0.250000 | 0.125000 | 0.062500 | 0.031250 | 0.015625 | 0.007813 |
+
 See {prf:ref}`thm-banach`.
 
 ## Boxes
