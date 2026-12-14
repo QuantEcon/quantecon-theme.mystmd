@@ -61,7 +61,7 @@ async function expectLinksUnderBase(page: Page, path: string) {
   expect(internal.length, `the theme's links on ${path}`).toBeGreaterThan(2);
   for (const href of internal) expect(PAGES, `${href} on ${path} names a page`).toContain(below(href));
   expect(below((await page.locator('.qb-masthead__title').getAttribute('href'))!)).toBe('/');
-  expect(below((await page.locator('.qb-masthead a.qb-icon').getAttribute('href'))!)).toBe('/contents/');
+  expect(below((await page.locator('#qb-drawer a.qb-drawer__contents').getAttribute('href'))!)).toBe('/contents/');
 }
 
 /** The page links the icon under the base URL, and the server has it there. */
@@ -112,7 +112,7 @@ test.describe('under a base URL', () => {
     await expectAt(page, '/', errors);
   });
 
-  test('the drawer, the breadcrumb and the contents icon lead to their pages', async ({ page }) => {
+  test("the drawer, the breadcrumb and the drawer's contents link lead to their pages", async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto(at('/ch-one/'));
     await expectAt(page, '/ch-one/', errors);
@@ -128,7 +128,9 @@ test.describe('under a base URL', () => {
     }
     await menu.locator('a').filter({ hasText: 'Simulation' }).click();
     await expectAt(page, '/notebook/', errors);
-    await page.locator('.qb-masthead a.qb-icon').click();
+    await page.locator('.qb-burger').click();
+    await expect(page.locator('#qb-drawer')).toHaveAttribute('data-open', '');
+    await page.locator('#qb-drawer a.qb-drawer__contents').click();
     await expectAt(page, '/contents/', errors);
   });
 

@@ -405,6 +405,21 @@ body.qb-body {
 .qb-drawer__link[aria-current='page'] .qb-num {
   color: var(--qb-blue);
 }
+/* The first link, to the contents page: the book's whole table of contents,
+   set apart from the parts below it by a hairline. Its list icon sits in the
+   numbers' column. */
+.qb-drawer__contents {
+  align-items: center;
+  margin-bottom: 18px;
+  color: var(--qb-ink);
+  font-weight: 600;
+  box-shadow: 0 9px 0 -8px var(--qb-rule);
+}
+.qb-drawer__contents .qb-num {
+  min-width: 0;
+  width: 1.6em;
+  flex: none;
+}
 .qb-drawer__sub {
   margin: 2px 0 0 !important;
   padding-left: 30px !important;
