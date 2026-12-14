@@ -77,9 +77,8 @@ By {eq}`eq-contraction` and {prf:ref}`thm-banach`, the orbit in
 {numref}`fig-orbit` converges at the rates of {numref}`tbl-rates`;
 {ref}`sec-metric` sets out the definitions.
 
-```{figure} cover.png
+```{figure} orbit.svg
 :label: fig-orbit
-:width: 120px
 
 An orbit of the iteration.
 ```
