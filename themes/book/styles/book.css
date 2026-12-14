@@ -405,6 +405,21 @@ body.qb-body {
 .qb-drawer__link[aria-current='page'] .qb-num {
   color: var(--qb-blue);
 }
+/* The first link, to the contents page: the book's whole table of contents,
+   set apart from the parts below it by a hairline. Its list icon sits in the
+   numbers' column. */
+.qb-drawer__contents {
+  align-items: center;
+  margin-bottom: 18px;
+  color: var(--qb-ink);
+  font-weight: 600;
+  box-shadow: 0 9px 0 -8px var(--qb-rule);
+}
+.qb-drawer__contents .qb-num {
+  min-width: 0;
+  width: 1.6em;
+  flex: none;
+}
 .qb-drawer__sub {
   margin: 2px 0 0 !important;
   padding-left: 30px !important;
@@ -428,9 +443,14 @@ body.qb-body {
   margin-inline: auto;
   padding: 70px 40px 120px;
 }
+/* Below 1080px the text keeps the measure too, and the rest of the reading
+   area is room for wide blocks (below) and `col-page` content. */
 .qb-grid {
   display: grid;
-  grid-template-columns: [screen-start page-start body-start] minmax(0, 1fr) [body-end page-end screen-end];
+  grid-template-columns:
+    [screen-start page-start body-start] minmax(0, var(--qb-measure))
+    [body-end] minmax(0, 1fr)
+    [page-end screen-end];
   align-content: start;
 }
 .qb-grid > * {
@@ -472,6 +492,39 @@ body.qb-body {
   .qb-reading {
     padding-right: calc(40px + var(--qb-gutter) + var(--qb-gutter-gap));
   }
+}
+
+/* ---------- Wide blocks ---------- */
+/* Display maths, code cards and tables wider than the text grow into the
+   room beside it, as far as the page's right edge, and scroll only past
+   that. One that fits stays the text's width, so its maths stays centred on
+   the text. Inside an exercise, a solution or an environment a block grows
+   past the box's edge the same way. `--qb-room` is that room: from 1080px
+   the gap and the margin column, below it whatever the reading area has
+   past the measure (`cqw` is a hundredth of the article's width). A margin
+   note beside a wide block would sit under it. */
+.qb-article {
+  container-type: inline-size;
+  --qb-room: max(0px, 100cqw - var(--qb-measure));
+}
+@media (min-width: 1080px) {
+  .qb-article {
+    --qb-room: calc(var(--qb-gutter-gap) + var(--qb-gutter));
+  }
+}
+.qb-article :is(.qb-math, .qb-codecard, div:has(> table)) {
+  width: fit-content;
+  min-width: 100%;
+  max-width: calc(100% + var(--qb-room));
+}
+/* Some boxes give a wide block no room to grow into, and it scrolls in its
+   own box: a `col-page`, `col-screen` or `col-margin` block (at 1080px and
+   wider set beside or across the text column), a margin note or aside, a
+   grid's cell, and a card, which clips what overflows it. A nested grid,
+   such as the footnotes' section, keeps the room for its own text column. */
+.qb-grid > :is([class*='col-page'], [class*='col-screen'], [class*='col-margin']):not(.qb-grid),
+.qb-article :is(.myst-aside, .myst-grid-item, .myst-card) {
+  --qb-room: 0px;
 }
 
 /* ---------- Article typography ---------- */
@@ -579,8 +632,12 @@ body.qb-body {
   border-top: 1px solid var(--qb-rule);
   margin: 2em 0;
 }
+/* The inline padding gives KaTeX's ink, which can reach a pixel or two past
+   the box it measures, room inside the scroller: without it a wide block
+   sized to fit (Wide blocks, above) scrolls by those two pixels. */
 .qb-article .katex-display {
   margin: 1.2em 0;
+  padding-inline: 0.25em;
   overflow-x: auto;
   overflow-y: hidden;
 }
@@ -759,6 +816,41 @@ details.qb-env[open] > summary::after {
 .qb-article .myst-exercise-body > :last-child,
 .qb-article .myst-solution-body > :last-child {
   margin-bottom: 0;
+}
+/* A solution folds closed under its exercise (app/renderers.tsx): a native
+   <details>, its label followed by the environments' ▸ / ▾. A folded
+   exercise (`:class: dropdown`) takes the same. */
+.qb-article details.myst-exercise > summary {
+  cursor: pointer;
+  list-style: none;
+  box-shadow: none !important;
+}
+/* Upstream pulls a dropdown's body up under its header; here the answer
+   keeps the gap an open exercise has under its label. */
+.qb-article details.myst-exercise > .details-body {
+  margin-top: 0 !important;
+}
+.qb-article details.myst-exercise > summary::-webkit-details-marker {
+  display: none;
+}
+.qb-article details.myst-exercise > summary .myst-exercise-title {
+  flex-grow: 0;
+}
+.qb-article details.myst-exercise > summary > div:last-of-type:not(.myst-exercise-title) {
+  display: none;
+}
+.qb-article details.myst-exercise > summary::after {
+  content: '▸';
+  margin-left: 0.5em;
+  color: var(--qb-muted);
+}
+.qb-article details.myst-exercise[open] > summary::after {
+  content: '▾';
+}
+.qb-article details.myst-exercise > summary:hover .myst-exercise-title {
+  text-decoration: underline !important;
+  text-decoration-thickness: 1px !important;
+  text-underline-offset: 3px;
 }
 
 /* ---------- Admonitions ----------
@@ -1112,6 +1204,117 @@ details.qb-env[open] > summary::after {
   background: var(--qb-figure-bg);
   border-radius: 2px;
 }
+/* ---------- Enlarging a figure (app/components/FigureZoom.tsx) ----------
+   The image keeps upstream's layout: outside a figure its wrapper has no box
+   at all, and in a figure it is a plain block that only positions the
+   magnifier. The script places the magnifier on the image's own corner
+   (`--qb-zoom-top`, `--qb-zoom-right`) and marks the wrapper ready when the
+   window would draw the image at least a quarter larger; until then, and
+   without the script, there is no magnifier. It shows on hover and keyboard
+   focus, and always on a touch screen; a click on it or on the image opens
+   the enlarged view. */
+.qb-zoom {
+  display: contents;
+}
+.qb-zoom__button {
+  display: none;
+}
+.qb-article figure .qb-zoom {
+  display: block;
+  position: relative;
+}
+.qb-article figure .qb-zoom[data-ready] img {
+  cursor: zoom-in;
+}
+.qb-article figure .qb-zoom[data-ready] a img {
+  cursor: pointer;
+}
+.qb-article figure .qb-zoom[data-ready] > .qb-zoom__button {
+  display: grid;
+  position: absolute;
+  top: var(--qb-zoom-top, 8px);
+  right: var(--qb-zoom-right, 8px);
+  cursor: zoom-in;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.qb-article figure .qb-zoom[data-ready]:hover > .qb-zoom__button,
+.qb-article figure .qb-zoom[data-ready] > .qb-zoom__button:focus-visible {
+  opacity: 1;
+}
+@media (hover: none) {
+  .qb-article figure .qb-zoom[data-ready] > .qb-zoom__button {
+    opacity: 1;
+  }
+}
+@media print {
+  .qb-zoom__button {
+    display: none !important;
+  }
+}
+html.qb-zoom-open {
+  overflow: hidden;
+}
+.qb-zoom-dialog {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 64px 24px 24px;
+  border: 0;
+  background: var(--qb-paper);
+  color: var(--qb-ink);
+  font-family: var(--qb-font-body);
+}
+.qb-zoom-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  row-gap: 16px;
+}
+.qb-zoom-dialog::backdrop {
+  background: transparent;
+}
+.qb-zoom-dialog__img {
+  flex: none;
+  background: var(--qb-figure-bg);
+  border-radius: 2px;
+  cursor: zoom-out;
+}
+.qb-zoom-dialog__caption {
+  flex: none;
+  max-width: var(--qb-measure);
+  max-height: 30vh;
+  overflow-y: auto;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--qb-muted);
+}
+.qb-zoom-dialog__caption p {
+  margin: 0;
+}
+.qb-zoom-dialog__caption a {
+  color: var(--qb-ink-soft);
+  font-weight: 600;
+  text-decoration: none;
+}
+.qb-zoom-dialog__close {
+  position: absolute;
+  top: 14px;
+  right: 18px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .qb-zoom__button {
+    transition: none;
+  }
+}
+
 .qb-article figcaption,
 .qb-article .caption {
   margin-top: 12px;
@@ -1458,6 +1661,10 @@ details.qb-env[open] > summary::after {
 }
 
 /* ---------- Colophon ---------- */
+/* The book's own text on the left and the theme's credit on the right, the
+   credit's words on the text's first line, as the manual theme's footer has
+   them; below 600px the credit goes under the text, at its left edge. The
+   text's paragraphs stack in one column. */
 .qb-colophon {
   border-top: 1px solid var(--qb-rule);
   margin-top: 40px;
@@ -1465,22 +1672,56 @@ details.qb-env[open] > summary::after {
   color: var(--qb-muted);
   font-size: 13.5px;
   display: flex;
-  flex-wrap: wrap;
+  justify-content: space-between;
   gap: 8px 26px;
-  align-items: center;
+  align-items: baseline;
+}
+.qb-colophon__text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 8px;
 }
 .qb-colophon p {
   margin: 0;
   max-width: 50rem;
 }
+@media (max-width: 599px) {
+  .qb-colophon {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .qb-colophon__text {
+    align-self: stretch;
+  }
+}
 .qb-colophon a {
   color: var(--qb-muted);
 }
-.qb-colophon__made {
-  font-family: var(--qb-font-mono);
-  font-size: 12px;
+/* The theme's credit (app/components/BookShell.tsx): "A theme by" and
+   QuantEcon's logo, 22px tall, one link, at the colophon's right; below
+   600px under the text. The bars keep the brand's colours;
+   the words and the wordmark are the colophon's muted colour, and the text
+   colour under the pointer. The 1px above and below makes the link 24px
+   tall, a pointer target's minimum (WCAG 2.5.8). */
+.qb-colophon .qb-colophon__credit {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4rem;
+  padding-block: 1px;
   color: var(--qb-muted);
-  margin-left: auto;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.qb-colophon .qb-colophon__credit:hover {
+  color: var(--qb-ink);
+}
+.qb-colophon__credit svg {
+  display: block;
+  flex: none;
+  width: 123px;
+  height: 22px;
 }
 
 /* ---------- Cover ---------- */
@@ -1733,6 +1974,15 @@ details.qb-env[open] > summary::after {
 .qb-about {
   max-width: var(--qb-measure);
   margin-bottom: 56px;
+}
+@media (min-width: 1080px) {
+  /* From 1080px the chapter grid inside sets aside a gap and the margin
+     column for notes. The section makes room for them beside the measure,
+     as a chapter's reading area does, so the text keeps a chapter's width
+     rather than giving them its own. */
+  .qb-about {
+    max-width: calc(var(--qb-measure) + var(--qb-gutter-gap) + var(--qb-gutter));
+  }
 }
 .qb-about h2,
 .qb-overview h2 {

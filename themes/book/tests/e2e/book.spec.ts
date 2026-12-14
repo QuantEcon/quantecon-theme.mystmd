@@ -42,6 +42,28 @@ test.describe('cover', () => {
     await expect.poll(() => art.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
     expect(errors).toEqual([]);
   });
+
+  test('the About text holds the measure, on a wide screen and a narrow one', async ({ page }) => {
+    // From 1080px the chapter grid sets aside a margin column for notes. The
+    // About section must make room for it, not take it out of the text, which
+    // then ran at half the measure. The measure is read from a chapter on a
+    // wide screen, where its text is exactly that wide; below 1080px the
+    // About section's own cap holds it there.
+    const width = (p: Element) => p.getBoundingClientRect().width;
+    await page.goto('/ch-one/');
+    const measure = await page.locator('.qb-article > p').first().evaluate(width);
+    for (const viewport of [1360, 1000]) {
+      await page.setViewportSize({ width: viewport, height: 900 });
+      await page.goto('/');
+      const about = await page.locator('.qb-about .qb-article > p').first().evaluate(width);
+      // On a wide screen the cover's wrap (1120px less its padding) can leave
+      // the section a little short of the measure plus the margin column, and
+      // the text a little under the measure (694px of 703 at 1360px, with the
+      // 19px root): never over it, and not the half it had before.
+      expect(about, `at ${viewport}px`).toBeLessThanOrEqual(measure + 0.5);
+      expect(about, `at ${viewport}px`).toBeGreaterThan(measure * 0.97);
+    }
+  });
 });
 
 test.describe('head links', () => {
@@ -86,6 +108,8 @@ test.describe('contents', () => {
     await hydrated(page);
     await expect(page.locator('.qb-toc-head')).toHaveCount(1);
     await expect(page.locator('.qb-chapter-head')).toHaveCount(0);
+    // The drawer's first link is to this page, and says so.
+    await expect(page.locator('#qb-drawer a.qb-drawer__contents')).toHaveAttribute('aria-current', 'page');
     // The first chapter still sets the old `site: { layout: contents }`. The
     // template no longer declares `layout`, so mystmd drops the key before
     // the theme sees it (the fixture build warns "'site' extra key ignored:
@@ -134,8 +158,9 @@ test.describe('chapter', () => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.goto('/ch-two/');
     const cards = page.locator('.qb-codecard');
-    // Python and Julia, then six more for tests/e2e/code-tokens.spec.ts.
-    await expect(cards).toHaveCount(8);
+    // Python and Julia, six more for tests/e2e/code-tokens.spec.ts, and a
+    // line too long for the text column ("wide blocks").
+    await expect(cards).toHaveCount(9);
     await expect(cards.nth(0).locator('.qb-codecard__lang')).toHaveText('Python');
     await expect(cards.nth(1).locator('.qb-codecard__lang')).toHaveText('Julia');
     await expect(cards.nth(0).locator('.hljs-keyword').first()).toHaveText('def');
@@ -172,10 +197,102 @@ test.describe('chapter', () => {
     await expect(drawer).not.toHaveAttribute('inert', '');
     await expect(drawer).toHaveAttribute('data-open', '');
     await expect(drawer.locator('[aria-current="page"]')).toContainText('Operators');
+    // The contents page is the drawer's first link; the masthead has no
+    // link of its own to it, only the theme toggle beside search.
+    const contents = drawer.locator('a').first();
+    await expect(contents).toHaveText('Contents');
+    await expect(contents).toHaveAttribute('href', /\/contents\/?$/);
+    await expect(page.locator('.qb-masthead a.qb-icon')).toHaveCount(0);
+    await expect(page.locator('.qb-masthead').getByRole('link', { name: 'Contents' })).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(drawer).not.toHaveAttribute('data-open', '');
     await expect(page.locator('.qb-chap-nav__prev')).toContainText('Preface');
     await expect(page.locator('.qb-chap-nav__next')).toContainText('Computation');
+  });
+});
+
+test.describe('wide blocks', () => {
+  /** An element's box, and whether it or anything in it scrolls sideways. */
+  const look = (el: Element) => {
+    const r = el.getBoundingClientRect();
+    const scrolls = [el, ...el.querySelectorAll('*')].some(
+      (e) => /(auto|scroll)/.test(getComputedStyle(e).overflowX) && e.scrollWidth > e.clientWidth + 1,
+    );
+    return { left: r.left, right: r.right, width: r.width, centre: r.left + r.width / 2, scrolls };
+  };
+  const text = (page: Page) => page.locator('.qb-article > p').first().evaluate(look);
+
+  test('the text keeps the measure at every width a screen gives it room for', async ({ page }) => {
+    await page.goto('/ch-one/');
+    const measure = (await text(page)).width;
+    for (const width of [1000, 800]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect((await text(page)).width, `at ${width}px`).toBeCloseTo(measure, 0);
+    }
+    // A phone is narrower than the measure: the text fills it, and the page
+    // does not scroll sideways.
+    await page.setViewportSize({ width: 390, height: 800 });
+    expect((await text(page)).width).toBeLessThan(measure);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+
+  test('wide maths, code and tables grow into the room beside the text rather than scrolling', async ({ page }) => {
+    const noSideScroll = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+    // From 1080px the room is the margin column; at 1000px, what the reading
+    // area has past the measure.
+    for (const width of [1360, 1080, 1000]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/ch-one/');
+      const body = await text(page);
+      const wide = await page.locator('#eq-wide').evaluate(look);
+      expect(wide.scrolls, `eq-wide at ${width}px`).toBe(false);
+      expect(wide.right).toBeGreaterThan(body.right + 20);
+      // An equation that fits keeps the text's width, centred on the text.
+      const fits = await page.locator('#eq-contraction').evaluate(look);
+      expect(fits.width).toBeCloseTo(body.width, 0);
+      expect(Math.abs(fits.centre - body.centre)).toBeLessThan(1);
+      // KaTeX's boxes are full-width blocks, so measure the maths itself:
+      // the bounds of its `.base` spans, centred in the display box (the
+      // block less its equation number).
+      const ink = await page.locator('#eq-contraction').evaluate((el) => {
+        const rects = [...el.querySelectorAll('.katex-html > .base')].map((b) => b.getBoundingClientRect());
+        const left = Math.min(...rects.map((r) => r.left));
+        const right = Math.max(...rects.map((r) => r.right));
+        const box = el.querySelector('.katex-display')!.getBoundingClientRect();
+        return { ink: (left + right) / 2, box: box.left + box.width / 2 };
+      });
+      expect(Math.abs(ink.ink - ink.box), `eq-contraction centred at ${width}px`).toBeLessThan(2);
+      // A margin note has no room beside it: its maths stays in the note.
+      const note = page.locator('.qb-article .myst-aside').first();
+      const noteBox = await note.evaluate(look);
+      expect((await note.locator('.qb-math').evaluate(look)).right, `margin note at ${width}px`).toBeLessThanOrEqual(
+        noteBox.right + 1,
+      );
+      expect(await noSideScroll(), `ch-one at ${width}px`).toBe(true);
+
+      await page.goto('/ch-two/');
+      const right = (await text(page)).right;
+      // In an exercise too, past the box's edge.
+      const exercise = await page.locator('#ex-double').evaluate(look);
+      const inExercise = await page.locator('#ex-double .qb-math').evaluate(look);
+      expect(inExercise.scrolls, `exercise maths at ${width}px`).toBe(false);
+      expect(inExercise.right).toBeGreaterThan(exercise.right);
+      const cards = page.locator('.qb-codecard');
+      const long = await cards.filter({ hasText: 'A line of output' }).evaluate(look);
+      expect(long.scrolls, `long code at ${width}px`).toBe(false);
+      expect(long.right).toBeGreaterThan(right + 20);
+      expect((await cards.first().evaluate(look)).width).toBeCloseTo((await text(page)).width, 0);
+      // A card clips what overflows it, so it gives no room: its maths
+      // scrolls inside it.
+      const card = page.locator('.qb-article .myst-card').filter({ hasText: 'A card' });
+      const inCard = await card.locator('.qb-math').evaluate(look);
+      expect(inCard.right, `card at ${width}px`).toBeLessThanOrEqual((await card.evaluate(look)).right + 1);
+      expect(inCard.scrolls).toBe(true);
+      const table = await page.locator('.qb-article div:has(> table)').filter({ hasText: '0.007813' }).evaluate(look);
+      expect(table.scrolls, `wide table at ${width}px`).toBe(false);
+      expect(table.right).toBeGreaterThan(right + 20);
+      expect(await noSideScroll(), `ch-two at ${width}px`).toBe(true);
+    }
   });
 });
 
@@ -559,6 +676,111 @@ test.describe('masthead search', () => {
 });
 
 /**
+ * The colophon's credit, as the manual theme has it: "A theme by" and
+ * QuantEcon's logo, one link to quantecon.org in a new tab, at the right of
+ * the book's own text, its words on the text's first line; below 600px under
+ * the text, at its left edge.
+ */
+test.describe("the colophon's credit", () => {
+  /** The credit: "A theme by" and QuantEcon's logo, one link, by its accessible name. */
+  const credit = (page: Page) =>
+    page.getByRole('contentinfo').getByRole('link', { name: 'A theme by QuantEcon (opens in a new tab)', exact: true });
+  /** The four colours of QuantEcon's mark, left to right, as packages/common/logo.ts has them. */
+  const BRAND = ['rgb(210, 86, 100)', 'rgb(255, 200, 54)', 'rgb(109, 174, 92)', 'rgb(22, 101, 173)'];
+  /** A theme token's computed value, as a colour the browser reports. */
+  const token = (page: Page, name: string) =>
+    page.evaluate((n) => {
+      const probe = document.createElement('span');
+      probe.style.color = `var(${n})`;
+      document.body.appendChild(probe);
+      const value = getComputedStyle(probe).color;
+      probe.remove();
+      return value;
+    }, name);
+
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`A theme by and QuantEcon's logo link to quantecon.org in a new tab, in ${scheme}`, async ({ browser }) => {
+      const ctx = await browser.newContext({ colorScheme: 'light' });
+      await ctx.addInitScript((s) => localStorage.setItem('myst:theme', s), scheme);
+      const page = await ctx.newPage();
+      await page.goto('/ch-one/');
+      await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${scheme}\\b`));
+      const link = credit(page);
+      await expect(link).toHaveCount(1);
+      await expect(link).toHaveAttribute('href', 'https://quantecon.org');
+      await expect(link).toHaveAttribute('target', '_blank');
+      await expect(link).toHaveAttribute('rel', /\bnoreferrer\b/);
+      const words = link.locator('.qb-colophon__credit-words');
+      await expect(words).toHaveText('A theme by');
+      // The old label is gone, and the rest of the name is not shown.
+      await expect(page.getByRole('contentinfo')).not.toContainText('QuantEcon Book Theme');
+      const hidden = await link.locator('.sr-only').boundingBox();
+      expect(hidden?.width ?? 0, 'the hidden part of the name takes no room').toBeLessThanOrEqual(1);
+
+      // The whole logo, 22px tall, hidden from assistive technology; the bars
+      // in the brand's colours and the wordmark in the words' muted colour,
+      // both the ink colour under the pointer.
+      const logo = link.locator('svg');
+      await expect(logo).toHaveAttribute('aria-hidden', 'true');
+      const box = (await logo.boundingBox())!;
+      expect(box.height).toBeCloseTo(22, 0);
+      expect(box.width).toBeCloseTo(123, 0);
+      const fills = await logo.locator(':scope > g[fill]').evaluateAll((gs) => gs.map((g) => getComputedStyle(g).fill));
+      expect(fills.slice(0, 4)).toEqual(BRAND);
+      const wordmark = () => logo.locator(':scope > g').last().evaluate((g) => getComputedStyle(g).fill);
+      const [muted, ink] = [await token(page, '--qb-muted'), await token(page, '--qb-ink')];
+      expect(muted).not.toBe(ink);
+      await expect(words).toHaveCSS('color', muted);
+      expect(await wordmark()).toBe(muted);
+      await link.hover();
+      await expect.poll(wordmark).toBe(ink);
+      await expect(words).toHaveCSS('color', ink);
+      // A pointer target of 24px or more (WCAG 2.5.8).
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(24);
+      await ctx.close();
+    });
+  }
+
+  for (const width of [1360, 390]) {
+    test(`the credit sits ${width < 600 ? 'under the text, at its left edge' : "at the right, its words on the text's first line"}, at ${width}px`, async ({ browser }) => {
+      const ctx = await browser.newContext({ viewport: { width, height: 900 } });
+      const page = await ctx.newPage();
+      await page.goto('/ch-one/');
+      const foot = page.getByRole('contentinfo');
+      // A second, long paragraph, as a footer part might have, so the text
+      // runs over several lines: centring the credit on it would then drop
+      // its words below the first line, where the baseline keeps them level.
+      await foot.locator('.qb-colophon__text').evaluate((el) => {
+        const p = document.createElement('p');
+        p.textContent = 'Published by QuantEcon under a Creative Commons licence. '.repeat(6);
+        el.appendChild(p);
+      });
+      expect((await foot.locator('.qb-colophon__text').boundingBox())!.height).toBeGreaterThan(60);
+      const pad = await foot.evaluate((el) => parseFloat(getComputedStyle(el).paddingRight));
+      const [box, text, words, frame] = [
+        (await credit(page).boundingBox())!,
+        (await foot.locator('.qb-colophon__text').boundingBox())!,
+        (await credit(page).locator('.qb-colophon__credit-words').boundingBox())!,
+        (await foot.boundingBox())!,
+      ];
+      const firstLine = (await foot.locator('.qb-colophon__text p').first().boundingBox())!;
+      if (width < 600) {
+        expect(box.y).toBeGreaterThanOrEqual(text.y + text.height);
+        expect(box.x).toBeCloseTo(text.x, 0);
+      } else {
+        expect(box.x).toBeGreaterThanOrEqual(text.x + text.width);
+        expect(Math.abs(box.x + box.width - (frame.x + frame.width - pad))).toBeLessThan(1);
+        // The same font size and line height, so level tops mean one baseline.
+        expect(Math.abs(words.y - firstLine.y)).toBeLessThan(2);
+      }
+      // Nothing scrolls sideways.
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await ctx.close();
+    });
+  }
+});
+
+/**
  * The `faint` grey is under AA for normal-size text (3.24:1 on the paper), so
  * text a reader has to read takes `muted`, and `faint` is left to decoration
  * and to large text, where AA asks 3:1 (QuantEcon/workspace-themes#48,
@@ -588,7 +810,7 @@ test.describe('the faint grey', () => {
     expect(await colour(page, '.qb-metastrip dt')).toBe(muted);
 
     await page.goto('/ch-one/');
-    for (const selector of ['.qb-chap-nav__dir', '.qb-colophon__made', '#qb-drawer .qb-kicker', '#qb-drawer .qb-drawer__link .qb-num']) {
+    for (const selector of ['.qb-chap-nav__dir', '.qb-colophon__credit-words', '#qb-drawer .qb-kicker', '#qb-drawer li .qb-drawer__link .qb-num']) {
       expect(await colour(page, selector), selector).toBe(muted);
     }
     expect(await colour(page, '.qb-article ol > li', '::marker'), 'an ordered list number').toBe(muted);

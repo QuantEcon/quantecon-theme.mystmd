@@ -38,9 +38,24 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   attribution beneath and a hairline between the two, as in LaTeX's
   epigraph package; `:class: no-rule` leaves the hairline out
   ([#330](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/330)).
+- A figure can be enlarged: a click on its image, or on a magnifier in its
+  corner, opens it over the whole window with its caption. A vector image is
+  scaled to fit the window, a bitmap shown at up to its own pixel size.
+  Escape, the close button or a click closes it
+  ([#424](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/424)).
 
 ### Changed
 
+- The colophon's right-hand label, "QuantEcon Book Theme" in small
+  monospace, is the manual theme's credit: "A theme by" and QuantEcon's
+  logo, small and muted, one link to [quantecon.org](https://quantecon.org)
+  that opens in a new tab. The colophon is laid out as the manual's footer
+  is: the book's text on the left, its paragraphs in one column, and the
+  credit on the right with its words on the text's first line; below 600px
+  the credit goes under the text, at its left edge. The logo is drawn inline
+  from the shared package (`packages/common/logo.ts`), which the manual
+  theme's credit now uses too
+  ([#425](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/425)).
 - The release workflow (`release-book.yml`) runs in two jobs, as the lecture
   theme's does. `build`, with a read-only token, installs, tests, builds and
   zips the theme, and uploads the zip and the release notes; `publish`, the
@@ -120,6 +135,19 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   contents page by its slug, so the page and the navigation now always agree
   (QuantEcon/workspace-themes#48;
   [#337](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/337)).
+- Below 1080px the text keeps the measure, as on a wide screen, and the rest
+  of the reading area is room for wide blocks. It filled the reading area:
+  about 105 characters a line at a 1000px window, against about 80
+  ([#421](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/421)).
+- The contents page is reached from the drawer's first link, **Contents**,
+  not from an icon at the masthead's right, which looked like the burger at
+  its left and led to the same list. The masthead ends with search and the
+  theme toggle
+  ([#422](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/422)).
+- Solutions fold closed under their exercise, behind their "Solution to
+  Exercise N" label and a ▸ / ▾, so the reader opens the
+  answer when ready. A folded exercise takes the same style
+  ([#423](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/423)).
 
 ### Fixed
 
@@ -188,6 +216,19 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   (1.31 MB) fetched once by every article page, with outputs or without.
   Without JavaScript such an output still reads "Loading..."
   ([#376](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/376)).
+- The cover's About text takes a chapter's width on a wide screen, about 80
+  characters a line, with the margin column beside it for notes. From
+  1080px the margin column came out of the measure, so the text ran at about
+  half a chapter's width
+  ([#419](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/419)).
+- Display maths, code cards and tables wider than the text grow into the
+  room beside it, as far as the page's right edge, and scroll only past
+  that: from 1080px the margin column, below it what the reading area has
+  past the measure. One that fits keeps the text's width. In a margin note,
+  a `col-page` or `col-margin` block or a grid's cell there is no room, and
+  a wide block scrolls in its own box. On *Economic Networks* 32 display
+  equations scrolled at 1360px, and none do
+  ([#421](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/421)).
 
 ## [0.1.0] - unreleased
 
