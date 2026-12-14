@@ -403,8 +403,10 @@ as the tests' serve scripts build it, and a failure in any of them fails the
 preview.
 
 Which sites a PR builds depends on the files the whole PR changes, not the
-last push. A file under `themes/<theme>/` builds that theme's site. A file the
-three themes share builds all three: anything under `packages/`, `patches/` or
+last push. A file under `themes/<theme>/`, its README and changelog included,
+builds that theme's site; the lecture fixture's `fancy-lists.mjs`, which the
+book's test book loads too, builds both. A file the three themes share builds
+all three: anything under `packages/`, `patches/` or
 `plugins/`, the root `package.json` and `package-lock.json`, the `Makefile`,
 the mystmd pin in `.github/mystmd/`, and `preview.yml` itself. Anything else,
 such as docs, `scripts/` or another workflow, builds none, and the comment

@@ -93,6 +93,9 @@ jobs:
           else
             while IFS= read -r file; do
               case "$file" in
+                # The book's test book loads this plugin from the lecture
+                # fixture (themes/book/tests/fixture/myst.yml.in).
+                themes/lecture/tests/visual/fixture/fancy-lists.mjs) lecture=true book=true ;;
                 themes/lecture/*) lecture=true ;;
                 themes/book/*) book=true ;;
                 themes/manual/*) manual=true ;;
@@ -207,6 +210,7 @@ jobs:
           PAGES_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/pr-preview/pr-${{ github.event.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           SERVER_URL: ${{ github.server_url }}
+          PR_NUMBER: ${{ github.event.number }}
         run: |
           mkdir -p "$SITE"
           built_md="" skipped="" built_html=""
@@ -227,14 +231,16 @@ jobs:
               echo ":rocket: **PR preview:** ${PAGES_URL}/ (each theme's test site, with every element it styles)"
               printf '%s' "$built_md"
             else
-              echo ":rocket: **PR preview:** none. This pull request changes no theme."
+              echo ":rocket: **PR preview:** none. This pull request changes no theme, so no test site was built."
             fi
-            if [ -n "$skipped" ] && [ -n "$built_md" ]; then
+            if [ -n "$built_md" ]; then
+              if [ -n "$skipped" ]; then
+                echo ""
+                echo "Not built (unchanged by this pull request): ${skipped}."
+              fi
               echo ""
-              echo "Not built (unchanged by this pull request): ${skipped}."
+              echo "Built from ${HEAD_SHA} to the [\`gh-pages\`](${SERVER_URL}/${GITHUB_REPOSITORY}/tree/gh-pages) branch. It is live once the [GitHub Pages deployment](${SERVER_URL}/${GITHUB_REPOSITORY}/deployments) completes."
             fi
-            echo ""
-            echo "Built from ${HEAD_SHA} to the [\`gh-pages\`](${SERVER_URL}/${GITHUB_REPOSITORY}/tree/gh-pages) branch. It is live once the [GitHub Pages deployment](${SERVER_URL}/${GITHUB_REPOSITORY}/deployments) completes."
           } > "$comment"
           if [ -n "$built_html" ]; then
             list="<ul>${built_html}</ul>"
@@ -248,7 +254,7 @@ jobs:
           <meta charset="utf-8">
           <meta name="viewport" content="width=device-width, initial-scale=1">
           <meta name="robots" content="noindex">
-          <title>Preview of pull request ${GITHUB_REF_NAME%%/*}</title>
+          <title>Preview of pull request ${PR_NUMBER}</title>
           <style>body{font:16px/1.5 system-ui,sans-serif;max-width:40rem;margin:3rem auto;padding:0 1rem;color-scheme:light dark}</style>
           </head>
           <body>
