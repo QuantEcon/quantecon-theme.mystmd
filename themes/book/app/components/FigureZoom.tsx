@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useXRefState, type NodeRenderer } from '@myst-theme/providers';
 import { DEFAULT_RENDERERS } from 'myst-to-react';
@@ -9,8 +9,15 @@ const UpstreamImage = (DEFAULT_RENDERERS.image as Record<string, NodeRenderer>).
 const VIDEO = /\.(mp4|webm)(\?|#|$)/i;
 const VECTOR = /\.svg(\?|#|$)/i;
 
-/** What the enlarged view shows: the image, and its figure's caption as the page renders it. */
-type Zoom = { src: string; alt: string; caption?: string; label: string; vector: boolean };
+/** The enlarged view's padding and gap (styles/book.css, `.qb-zoom-dialog`). */
+const PAD_X = 48;
+const PAD_Y = 88;
+
+/** Below this gain the enlarged view is hardly larger, so no magnifier is offered. */
+const MIN_GAIN = 1.25;
+
+/** What the enlarged view shows: the image, and its figure's captions as the page renders them. */
+type Zoom = { src: string; alt: string; captions: string[]; vector: boolean };
 
 function Magnifier() {
   return (
@@ -21,17 +28,25 @@ function Magnifier() {
   );
 }
 
+/** The figure an image is in, and any figure around that one (a subfigure's), outermost first. */
+function figuresOf(el: Element): Element[] {
+  const figures: Element[] = [];
+  for (let f = el.closest('figure'); f; f = f.parentElement?.closest('figure') ?? null) figures.unshift(f);
+  return figures;
+}
+
 /**
  * The enlarged view: a modal <dialog> over the whole window, the image as
- * large as the window allows with the caption beneath. A vector image is
- * scaled to fit; a bitmap is shown at up to its own pixel size. Escape, the
- * close button, a click on the image or the paper around it, or a link in
- * the caption closes it.
+ * large as the window allows with the captions beneath, which also name the
+ * dialog. A vector image is scaled to fit; a bitmap is shown at up to its
+ * own pixel size. Escape, the close button, a click on the image or the
+ * paper around it, or a link in a caption closes it.
  */
 function ZoomDialog({ zoom, onClose }: { zoom: Zoom; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const image = useRef<HTMLImageElement>(null);
   const caption = useRef<HTMLDivElement>(null);
+  const captionId = useId();
   const [size, setSize] = useState<{ width: number; height: number } | undefined>();
 
   const fit = useCallback(() => {
@@ -62,11 +77,13 @@ function ZoomDialog({ zoom, onClose }: { zoom: Zoom; onClose: () => void }) {
   }, [fit]);
 
   const close = () => dialog.current?.close();
+  const named = zoom.captions.length > 0;
   return createPortal(
     <dialog
       ref={dialog}
       className="qb-zoom-dialog"
-      aria-label={zoom.label}
+      aria-labelledby={named ? captionId : undefined}
+      aria-label={named ? undefined : zoom.alt || 'Figure'}
       onClose={onClose}
       onClick={(e) => {
         const target = e.target as Element;
@@ -86,8 +103,12 @@ function ZoomDialog({ zoom, onClose }: { zoom: Zoom; onClose: () => void }) {
         onLoad={fit}
         style={size ?? { maxWidth: '100%', maxHeight: '100%' }}
       />
-      {zoom.caption && (
-        <div ref={caption} className="qb-zoom-dialog__caption" dangerouslySetInnerHTML={{ __html: zoom.caption }} />
+      {named && (
+        <div ref={caption} id={captionId} className="qb-zoom-dialog__caption">
+          {zoom.captions.map((html, i) => (
+            <div key={i} dangerouslySetInnerHTML={{ __html: html }} />
+          ))}
+        </div>
       )}
     </dialog>,
     document.body,
@@ -96,66 +117,89 @@ function ZoomDialog({ zoom, onClose }: { zoom: Zoom; onClose: () => void }) {
 
 /**
  * A figure's image, which a reader can enlarge: a click on the image, or on
- * the magnifier in its corner, opens it in a dialog that fills the window,
- * with the figure's caption. Only an image in a figure is enlarged; the
- * stylesheet shows the magnifier there alone. A bitmap that the page already
- * draws at its own pixel size has nothing to gain, so it offers none. In a
- * cross-reference's hover card, and for a video, the image is upstream's.
+ * the magnifier on its corner, opens it in a dialog that fills the window,
+ * with the figure's caption. The image is laid out exactly as upstream lays
+ * it out; the wrapper only holds the magnifier, which is placed on the
+ * image's own box once the page has run and the image has a size. Only an
+ * image in a figure is enlarged, and only when the window would draw it at
+ * least a quarter larger, so the stylesheet shows no magnifier otherwise.
+ * An image that is a link keeps its link; its magnifier still enlarges it.
+ * In a cross-reference's hover card, and for a video, the image is
+ * upstream's.
  */
 export const ZoomableImage: NodeRenderer = (props) => {
   const { inCrossRef } = useXRefState();
   const wrap = useRef<HTMLSpanElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const [zoom, setZoom] = useState<Zoom | undefined>();
-  const [nothingToGain, setNothingToGain] = useState(false);
+  const [place, setPlace] = useState<{ top: number; right: number } | undefined>();
+  const [label, setLabel] = useState('Enlarge the figure');
   const url = String(props.node.url ?? '');
   const vector = VECTOR.test(url);
+  const video = VIDEO.test(url) || VIDEO.test(String(props.node.urlSource ?? ''));
 
   useEffect(() => {
-    const img = wrap.current?.querySelector('img');
-    if (vector || !img) return;
-    const check = () => setNothingToGain(img.naturalWidth > 0 && img.naturalWidth <= img.clientWidth * 1.1);
-    if (img.complete) check();
-    else img.addEventListener('load', check, { once: true });
-    return () => img.removeEventListener('load', check);
-  }, [vector]);
+    const box = wrap.current;
+    const img = box?.querySelector('img');
+    if (inCrossRef || video || !box || !img) return;
+    const figures = figuresOf(box);
+    if (!figures.length) return;
+    const number = figures.at(-1)?.querySelector(':scope > figcaption a')?.textContent?.replace(/[:.\s]+$/, '');
+    if (number) setLabel(`Enlarge ${number}`);
+    const measure = () => {
+      const w = img.clientWidth;
+      const h = img.clientHeight;
+      if (!w || !h || !img.naturalWidth) return setPlace(undefined);
+      // What the enlarged view would draw: the window, less its padding,
+      // and for a bitmap no more than its own pixels.
+      let gain = Math.min((window.innerWidth - PAD_X) / w, (window.innerHeight - PAD_Y) / h);
+      if (!vector) gain = Math.min(gain, img.naturalWidth / w);
+      if (gain < MIN_GAIN) return setPlace(undefined);
+      const a = box.getBoundingClientRect();
+      const b = img.getBoundingClientRect();
+      setPlace({ top: b.top - a.top + 8, right: a.right - b.right + 8 });
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(img);
+    observer.observe(box);
+    if (img.complete) measure();
+    img.addEventListener('load', measure);
+    window.addEventListener('resize', measure);
+    return () => {
+      observer.disconnect();
+      img.removeEventListener('load', measure);
+      window.removeEventListener('resize', measure);
+    };
+  }, [inCrossRef, video, vector]);
 
-  if (inCrossRef || VIDEO.test(url) || VIDEO.test(String(props.node.urlSource ?? ''))) {
-    return <UpstreamImage {...props} />;
-  }
+  if (inCrossRef || video) return <UpstreamImage {...props} />;
 
-  const open = () => {
-    const img = wrap.current?.querySelector('img');
-    const figure = wrap.current?.closest('figure');
-    if (!img || !figure || nothingToGain) return;
-    const figcaption = figure.querySelector(':scope > figcaption');
-    const label = (figcaption?.textContent ?? '').trim() || img.alt || 'Figure';
-    setZoom({ src: img.currentSrc || img.src, alt: img.alt, caption: figcaption?.innerHTML, label, vector });
+  const open = (fromImage: boolean) => {
+    const box = wrap.current;
+    const img = box?.querySelector('img');
+    if (!box || !img || !place) return;
+    if (fromImage && img.closest('a')) return;
+    const captions = figuresOf(box)
+      .map((f) => f.querySelector(':scope > figcaption')?.innerHTML)
+      .filter((html): html is string => !!html);
+    setZoom({ src: img.currentSrc || img.src, alt: img.alt, captions, vector });
   };
 
-  // The wrapper takes the image's alignment and, for a percentage width, its
-  // width, so the magnifier sits on the image's corner.
-  const align = props.node.align ?? 'center';
-  const width = typeof props.node.width === 'string' && props.node.width.trim().endsWith('%') ? props.node.width : undefined;
-  const style: React.CSSProperties = {
-    marginLeft: align === 'center' || align === 'right' ? 'auto' : undefined,
-    marginRight: align === 'center' || align === 'left' ? 'auto' : undefined,
-    width,
-  };
   return (
     <span
       ref={wrap}
       className="qb-zoom"
-      style={style}
-      data-percent={width ? '' : undefined}
-      data-nothing-to-gain={nothingToGain ? '' : undefined}
+      data-ready={place ? '' : undefined}
+      style={place ? ({ '--qb-zoom-top': `${place.top}px`, '--qb-zoom-right': `${place.right}px` } as React.CSSProperties) : undefined}
       onClick={(e) => {
         // The dialog is a portal, so its clicks reach here through React's tree.
-        if (wrap.current?.contains(e.target as Node)) open();
+        const target = e.target as Node;
+        if (!wrap.current?.contains(target)) return;
+        open(!button.current?.contains(target));
       }}
     >
       <UpstreamImage {...props} />
-      <button ref={button} type="button" className="qb-icon qb-zoom__button" aria-label="Enlarge the figure">
+      <button ref={button} type="button" className="qb-icon qb-zoom__button" aria-label={label}>
         <Magnifier />
       </button>
       {zoom && (

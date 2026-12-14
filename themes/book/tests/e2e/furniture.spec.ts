@@ -133,19 +133,26 @@ test.describe('furniture', () => {
     await page.goto('/ch-one/');
     const figure = page.locator('#fig-orbit');
     const img = figure.locator('img').first();
-    const button = figure.getByRole('button', { name: 'Enlarge the figure' });
+    // Once the page has run, the magnifier is ready, named for the figure,
+    // and sits on the image's top-right corner; it shows on hover.
+    await expect(figure.locator('.qb-zoom')).toHaveAttribute('data-ready', '');
+    const button = figure.getByRole('button', { name: 'Enlarge Figure 1' });
     await expect(button).toHaveCount(1);
-    // The magnifier shows on hover.
     expect(await css(button, 'opacity')).toBe('0');
     await img.hover();
     await expect.poll(() => css(button, 'opacity')).toBe('1');
     const inline = (await img.boundingBox())!;
+    const corner = (await button.boundingBox())!;
+    expect(Math.abs(inline.x + inline.width - 8 - (corner.x + corner.width))).toBeLessThan(2);
+    expect(Math.abs(inline.y + 8 - corner.y)).toBeLessThan(2);
     const url = page.url();
 
     await img.click();
     const dialog = page.locator('dialog.qb-zoom-dialog');
     await expect(dialog).toHaveAttribute('open');
     await expect(dialog).toContainText('An orbit of the iteration.');
+    // The caption names the dialog.
+    await expect(page.getByRole('dialog', { name: /An orbit of the iteration/ })).toHaveCount(1);
     const big = dialog.locator('img');
     const src = (i: HTMLImageElement) => i.src;
     expect(await big.evaluate(src)).toBe(await img.evaluate(src));
@@ -166,13 +173,38 @@ test.describe('furniture', () => {
     expect(errors).toEqual([]);
   });
 
+  test('an SVG with only a viewBox keeps its width, and its magnifier its corner', async ({ page }) => {
+    await page.goto('/ch-two/');
+    const figure = page.locator('#fig-flow');
+    await expect(figure.locator('.qb-zoom')).toHaveAttribute('data-ready', '');
+    const img = (await figure.locator('img').first().boundingBox())!;
+    const column = (await page.locator('.qb-article > p').first().boundingBox())!;
+    expect(img.width).toBeCloseTo(column.width, 0);
+    const corner = (await figure.getByRole('button', { name: /^Enlarge/ }).boundingBox())!;
+    expect(Math.abs(img.x + img.width - 8 - (corner.x + corner.width))).toBeLessThan(2);
+  });
+
+  test('on a touch screen the magnifier shows without hover', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true, isMobile: true });
+    const page = await context.newPage();
+    await page.goto('/ch-one/');
+    expect(await page.evaluate(() => matchMedia('(hover: none)').matches)).toBe(true);
+    const figure = page.locator('#fig-orbit');
+    await expect(figure.locator('.qb-zoom')).toHaveAttribute('data-ready', '');
+    await expect.poll(() => css(figure.locator('.qb-zoom__button'), 'opacity')).toBe('1');
+    await context.close();
+  });
+
   test('a bitmap already drawn at its own size offers no magnifier', async ({ page }) => {
     await page.goto('/ch-two/');
+    await page.waitForFunction(() => history.scrollRestoration === 'manual');
+    await page.waitForFunction(() => Array.from(document.images).every((i) => i.complete));
+    // The SVG beside it is ready, so the page has run.
+    await expect(page.locator('#fig-flow .qb-zoom')).toHaveAttribute('data-ready', '');
     const figure = page.locator('#fig-cover');
-    const img = figure.locator('img').first();
-    await expect(figure.locator('.qb-zoom')).toHaveAttribute('data-nothing-to-gain', '');
-    await expect(figure.getByRole('button', { name: 'Enlarge the figure' })).toBeHidden();
-    await img.click();
+    await expect(figure.locator('.qb-zoom')).not.toHaveAttribute('data-ready');
+    await expect(figure.getByRole('button', { name: /^Enlarge/ })).toBeHidden();
+    await figure.locator('img').first().click();
     await expect(page.locator('dialog.qb-zoom-dialog')).toHaveCount(0);
   });
 

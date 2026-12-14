@@ -1113,39 +1113,45 @@ details.qb-env[open] > summary::after {
   border-radius: 2px;
 }
 /* ---------- Enlarging a figure (app/components/FigureZoom.tsx) ----------
-   A figure's image is wrapped so a magnifier can sit on its corner. The
-   magnifier shows on hover and keyboard focus, and always on a touch
-   screen; a click on it or on the image opens the enlarged view. */
+   The image keeps upstream's layout: outside a figure its wrapper has no box
+   at all, and in a figure it is a plain block that only positions the
+   magnifier. The script places the magnifier on the image's own corner
+   (`--qb-zoom-top`, `--qb-zoom-right`) and marks the wrapper ready when the
+   window would draw the image at least a quarter larger; until then, and
+   without the script, there is no magnifier. It shows on hover and keyboard
+   focus, and always on a touch screen; a click on it or on the image opens
+   the enlarged view. */
 .qb-zoom {
-  position: relative;
-  display: block;
-  width: fit-content;
-  max-width: 100%;
-}
-.qb-zoom[data-percent] img {
-  width: 100% !important;
+  display: contents;
 }
 .qb-zoom__button {
   display: none;
 }
-.qb-article figure .qb-zoom:not([data-nothing-to-gain]) img {
+.qb-article figure .qb-zoom {
+  display: block;
+  position: relative;
+}
+.qb-article figure .qb-zoom[data-ready] img {
   cursor: zoom-in;
 }
-.qb-article figure .qb-zoom:not([data-nothing-to-gain]) > .qb-zoom__button {
+.qb-article figure .qb-zoom[data-ready] a img {
+  cursor: pointer;
+}
+.qb-article figure .qb-zoom[data-ready] > .qb-zoom__button {
   display: grid;
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: var(--qb-zoom-top, 8px);
+  right: var(--qb-zoom-right, 8px);
   cursor: zoom-in;
   opacity: 0;
   transition: opacity 0.15s ease;
 }
-.qb-article figure .qb-zoom:hover > .qb-zoom__button,
-.qb-article figure .qb-zoom > .qb-zoom__button:focus-visible {
+.qb-article figure .qb-zoom[data-ready]:hover > .qb-zoom__button,
+.qb-article figure .qb-zoom[data-ready] > .qb-zoom__button:focus-visible {
   opacity: 1;
 }
 @media (hover: none) {
-  .qb-article figure .qb-zoom > .qb-zoom__button {
+  .qb-article figure .qb-zoom[data-ready] > .qb-zoom__button {
     opacity: 1;
   }
 }
