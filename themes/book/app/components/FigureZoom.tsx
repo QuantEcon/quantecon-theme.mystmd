@@ -17,7 +17,7 @@ const PAD_Y = 88;
 const MIN_GAIN = 1.25;
 
 /** What the enlarged view shows: the image, and its figure's captions as the page renders them. */
-type Zoom = { src: string; alt: string; captions: string[]; vector: boolean };
+type Zoom = { src: string; alt: string; captions: string[]; vector: boolean; size: { width: number; height: number } };
 
 function Magnifier() {
   return (
@@ -52,15 +52,18 @@ function ZoomDialog({ zoom, onClose }: { zoom: Zoom; onClose: () => void }) {
   const fit = useCallback(() => {
     const d = dialog.current;
     const img = image.current;
-    if (!d || !img || !img.naturalWidth || !img.naturalHeight) return;
+    // An SVG with only a viewBox may report no size of its own; it is then
+    // scaled from its size on the page.
+    const natural = img?.naturalWidth && img.naturalHeight ? { width: img.naturalWidth, height: img.naturalHeight } : zoom.size;
+    if (!d || !img || !natural.width || !natural.height) return;
     const cs = getComputedStyle(d);
     const below = caption.current ? caption.current.offsetHeight + parseFloat(cs.rowGap || '0') : 0;
     const width = d.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     const height = d.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - below;
-    let scale = Math.min(width / img.naturalWidth, height / img.naturalHeight);
+    let scale = Math.min(width / natural.width, height / natural.height);
     if (!zoom.vector) scale = Math.min(1, scale);
-    setSize({ width: Math.floor(img.naturalWidth * scale), height: Math.floor(img.naturalHeight * scale) });
-  }, [zoom.vector]);
+    setSize({ width: Math.floor(natural.width * scale), height: Math.floor(natural.height * scale) });
+  }, [zoom.vector, zoom.size]);
 
   useEffect(() => {
     const d = dialog.current;
@@ -143,13 +146,16 @@ export const ZoomableImage: NodeRenderer = (props) => {
     const img = box?.querySelector('img');
     if (inCrossRef || video || !box || !img) return;
     const figures = figuresOf(box);
-    if (!figures.length) return;
-    const number = figures.at(-1)?.querySelector(':scope > figcaption a')?.textContent?.replace(/[:.\s]+$/, '');
+    const own = figures.at(-1);
+    if (!own || !box.closest('.qb-article')) return;
+    // The caption's link to its own figure carries the number ("Figure 1:").
+    const link = own.id ? own.querySelector(`:scope > figcaption a[href="#${CSS.escape(own.id)}"]`) : null;
+    const number = link?.textContent?.replace(/[:.\s]+$/, '');
     if (number) setLabel(`Enlarge ${number}`);
     const measure = () => {
       const w = img.clientWidth;
       const h = img.clientHeight;
-      if (!w || !h || !img.naturalWidth) return setPlace(undefined);
+      if (!w || !h || (!vector && !img.naturalWidth)) return setPlace(undefined);
       // What the enlarged view would draw: the window, less its padding,
       // and for a bitmap no more than its own pixels.
       let gain = Math.min((window.innerWidth - PAD_X) / w, (window.innerHeight - PAD_Y) / h);
@@ -182,7 +188,7 @@ export const ZoomableImage: NodeRenderer = (props) => {
     const captions = figuresOf(box)
       .map((f) => f.querySelector(':scope > figcaption')?.innerHTML)
       .filter((html): html is string => !!html);
-    setZoom({ src: img.currentSrc || img.src, alt: img.alt, captions, vector });
+    setZoom({ src: img.currentSrc || img.src, alt: img.alt, captions, vector, size: { width: img.clientWidth, height: img.clientHeight } });
   };
 
   return (
