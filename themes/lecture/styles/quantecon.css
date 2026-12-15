@@ -766,7 +766,6 @@
     align-items: center;
     gap: 0.4rem;
     padding-block: 1px;
-    vertical-align: middle;
     color: inherit;
     font-weight: inherit;
     white-space: nowrap;
@@ -777,17 +776,15 @@
   .dark .article .qe-site-footer a.qe-site-footer__credit:hover {
     color: #93c5fd;
   }
-  /* The credit's line is its own grid item, and margins do not collapse
-     across grid items: without this its paragraph's top margin would add to
-     the bottom margin of the paragraph above, twice the footer's 14.4px
-     between paragraphs. (0,3,1) beats `.article .qe-site-footer p`. */
+  /* The credit's line: the theme's credit, then "· Made with MyST", level,
+     at the page's alignment (the right in a right-to-left edition); below
+     600px MyST's goes on a line of its own, without the middot. The line is
+     its own grid item, and margins do not collapse across grid items:
+     without `margin-top: 0` its paragraph's top margin would add to the
+     bottom margin of the paragraph above, twice the footer's 14.4px between
+     paragraphs. (0,3,1) beats `.article .qe-site-footer p`. */
   .article .qe-site-footer .qe-site-footer__credit-line > p {
     margin-top: 0;
-  }
-  /* The credit's line: the theme's credit, then "· Made with MyST", level,
-     at the page's alignment (the right in a right-to-left edition). Below
-     600px MyST's goes on a line of its own, without the middot. */
-  .article .qe-site-footer .qe-site-footer__credit-line > p {
     display: flex;
     flex-wrap: wrap;
     align-items: center;

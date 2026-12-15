@@ -136,8 +136,9 @@ configuring anything.
 Below it, on every site, is the theme's credit: "A theme by" and QuantEcon's
 logo, one link to [quantecon.org](https://quantecon.org) that opens in a new
 tab, then "· Made with MyST", a text link to
-[MyST's page for that credit](https://mystmd.org/made-with-myst), as the manual
-and book themes have them. Below 600px MyST's goes on a line of its own. They
+[MyST's page for that credit](https://mystmd.org/made-with-myst) that opens in
+a new tab too, as the manual and book themes have them. Below 600px MyST's
+goes on a line of its own. They
 follow the site's own footer part too, so a footer part doesn't carry a credit
 of its own.
 

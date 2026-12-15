@@ -2148,19 +2148,30 @@ test.describe("Site footer", () => {
   }
 
   // On a phone the two credits do not fit one line, so MyST's goes on a line
-  // of its own under QuantEcon's, at the same edge, without the middot.
-  test("theme-credit-narrow", async ({ browser }, testInfo) => {
-    test.skip(testInfo.project.name !== "desktop-chrome", "sets its own viewport");
-    const ctx = await browser.newContext({ viewport: { width: 390, height: 900 } });
-    const page = await ctx.newPage();
-    await page.goto(`${noThebeBase}/`, { waitUntil: "domcontentloaded" });
-    const [c, m] = [(await credit(page).boundingBox())!, (await madeWithMyst(page).boundingBox())!];
-    expect(m.y).toBeGreaterThanOrEqual(c.y + c.height - 1);
-    expect(Math.abs(m.x - c.x)).toBeLessThan(1);
-    await expect(page.locator(".qe-site-footer__sep")).toBeHidden();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await ctx.close();
-  });
+  // of its own under QuantEcon's, at the same edge (the left, or the right in
+  // a right-to-left edition), without the middot.
+  for (const [label, base] of [
+    ["ltr", noThebeBase],
+    ["rtl", rtlBase],
+  ] as const) {
+    test(`theme-credit-narrow-${label}`, async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== "desktop-chrome", "sets its own viewport");
+      await page.setViewportSize({ width: 390, height: 900 });
+      await page.goto(`${base}/`, { waitUntil: "domcontentloaded" });
+      const [c, m] = [(await credit(page).boundingBox())!, (await madeWithMyst(page).boundingBox())!];
+      expect(m.y, "under the credit").toBeGreaterThanOrEqual(c.y + c.height - 1);
+      if (label === "rtl") expect(Math.abs(m.x + m.width - (c.x + c.width)), "at the right edge").toBeLessThan(1);
+      else expect(Math.abs(m.x - c.x), "at the left edge").toBeLessThan(1);
+      await expect(page.locator(".qe-site-footer__sep")).toBeHidden();
+      // The same 1px allowance as the page-overflow check above: both widths
+      // are integers rounded from sub-pixel layout.
+      const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+      }));
+      expect(scrollWidth, "no horizontal page overflow").toBeLessThanOrEqual(clientWidth + 1);
+    });
+  }
 
   // What the reader sees is the declared colour composited at the footer's
   // opacity on the panel behind it, so that is what is measured, in both
