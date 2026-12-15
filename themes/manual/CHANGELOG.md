@@ -8,6 +8,19 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
 
 ## [Unreleased]
 
+### Added
+
+- The footer credits MyST as well as QuantEcon: "A theme by QuantEcon · Made
+  with MyST", the second a plain text link, in the credit's muted colour and
+  size, to the MyST project's page for that credit
+  (https://mystmd.org/made-with-myst), opening in a new tab, as the book
+  theme's colophon has it (the shared
+  `packages/common/components/MadeWithMyst.tsx`). The credits now go under
+  the footer's text below 720px, not 600px, so the text keeps the footer's
+  width where the two would have shared it; below 600px MyST's goes on a line
+  of its own under QuantEcon's
+  ([#434](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/434)).
+
 ## [0.2.1] - 2026-12-13
 
 > A fix release: 0.2.0 drew no notebook cell outputs. 0.2.1 draws them,

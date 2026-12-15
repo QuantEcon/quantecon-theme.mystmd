@@ -14,9 +14,10 @@
                     opened by the menu button; the "In development" chip
                     moves from the header to the top of the main column;
                     the page bar runs the width of the window
+     below 720px    the footer's credits go under its text
      below 600px    the manual icon in the header is smaller, the previous
-                    and next links stack, and the footer's credit goes under
-                    its text
+                    and next links stack, and the footer's MyST credit goes
+                    on a line of its own
      below 480px    the brand hides "QuantEcon", and the menu button and
                     the toggle their words, on screen only, which leaves
                     room for the manual's name beside the search button at
@@ -738,9 +739,9 @@
   color: var(--qm-muted);
   font-size: var(--qm-step--1);
 }
-/* The footer's text on the left and the theme's credit on the right, the
-   credit's words on the text's first line; below 600px the credit goes
-   under the text. */
+/* The footer's text on the left and the credits on the right, their words
+   on the text's first line; below 720px, where the credits (about 325px)
+   would leave the text a narrow column, they go under the text. */
 .qm-footer__inner {
   display: flex;
   align-items: baseline;
@@ -796,13 +797,51 @@
   width: 123px;
   height: 22px;
 }
-@media (max-width: 599px) {
+/* The credits: the theme's, then "· Made with MyST", on one line. Below
+   600px there is no room for both on a phone's line, so MyST's goes on a
+   line of its own under the theme's, without the middot. */
+.qm-footer__credits {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.6rem;
+}
+.qm-footer__sep {
+  color: var(--qm-muted);
+}
+/* "Made with MyST" (packages/common/components/MadeWithMyst.tsx): plain text
+   in the credit words' size and muted colour, the text colour and an
+   underline under the pointer, 24px tall like the credit (WCAG 2.5.8). */
+.qm-footer .qm-footer__myst {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  color: var(--qm-muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.qm-footer .qm-footer__myst:hover {
+  color: var(--qm-fg);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+}
+@media (max-width: 719px) {
   .qm-footer__inner {
     flex-direction: column;
     align-items: flex-start;
   }
   .qm-footer__text {
     align-self: stretch;
+  }
+}
+@media (max-width: 599px) {
+  .qm-footer__credits {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+  .qm-footer__sep {
+    display: none;
   }
 }
 

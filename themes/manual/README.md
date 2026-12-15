@@ -97,10 +97,12 @@ Every page, the error pages included, sits in one shell:
   the last one marked. A long outline scrolls on its own.
 - **Previous and Next**, in contents order, past any toc `url:` entry.
 - **The footer**: the manual's `footer` part, or its name
-  ([Template part](#template-part)), on the left, and the theme's credit on
-  the right: "A theme by" and QuantEcon's logo, small and muted, one link to
-  [quantecon.org](https://quantecon.org) that opens in a new tab. Below 600px
-  the credit goes under the text.
+  ([Template part](#template-part)), on the left, and the credits on the
+  right: "A theme by" and QuantEcon's logo, small and muted, one link to
+  [quantecon.org](https://quantecon.org), then "· Made with MyST", a muted
+  text link to [MyST's page for that credit](https://mystmd.org/made-with-myst),
+  both opening in a new tab. Below 720px the credits go under the text, and
+  below 600px MyST's goes on a line of its own.
 
 The header's name is the project's `title`, else the site's (`site.title`),
 less a leading "QuantEcon": the header shows "QuantEcon" before every
@@ -970,7 +972,7 @@ stack.
 | `--qm-surface` | tip, see-also and titled callouts, table headers (an output's too), keys, the diagram frame, card headers and footers, a contents group's title row under the pointer | `#f1f4f7` | `#151d25` |
 | `--qm-surface-2` | a diagram's bands and quiet nodes | `#e5eaef` | `#1d2731` |
 | `--qm-fg` | text, headings, callout titles, a diagram's labels, interpolations in code (an f-string's `{x}`), a cell output's text and its ANSI black, the rail's and the outline's scrollbar under the pointer | `#16202a` | `#e3e9ef` |
-| `--qm-muted` | the lede, the page date, the outline, the page bar's group, captions, table headers, quotes, line numbers, a card's text, comments and decorators in code, ANSI white and grey in a cell output, the rail's and the outline's scrollbar, the footer and its credit's wordmark | `#55616f` | `#9ba8b5` |
+| `--qm-muted` | the lede, the page date, the outline, the page bar's group, captions, table headers, quotes, line numbers, a card's text, comments and decorators in code, ANSI white and grey in a cell output, the rail's and the outline's scrollbar, the footer, its credit's wordmark, the middot and "Made with MyST" | `#55616f` | `#9ba8b5` |
 | `--qm-rule` | borders and rules: the header, the page bar, tables, code, cell outputs, cards, a diagram's nodes, the rule above a site's logo in the contents | `#d8dfe6` | `#28333e` |
 | `--qm-accent` | links, the focus ring, the eyebrow, a card's step label, a diagram's flows, the header's manual icon | `#0072bc` | `#5dabde` |
 | `--qm-accent-strong` | hovered links, the current page and outline entry, a note's label, step numbers, function and class names, tags and headings in code, ANSI blue and magenta in a cell output | `#004979` | `#8fc7ec` |
@@ -1033,8 +1035,9 @@ The faces, type steps and measures are the same in both modes:
 - **Screen readers.** A callout's label is real text. A step list and the
   start-here cards are lists, with each item's place in them, in WebKit too.
   A link that opens a new tab says so in its name: a toc `url:` entry, the
-  edit link, a card, the footer's credit, whose name is "A theme by
-  QuantEcon (opens in a new tab)", and a site's logo with a `logo_url`. The
+  edit link, a card, the footer's credits, whose names are "A theme by
+  QuantEcon (opens in a new tab)" and "Made with MyST (opens in a new tab)",
+  and a site's logo with a `logo_url`. The
   header's manual icon is hidden from assistive technology, as the link's
   text names the manual, and so is the credit's logo, as its link's name
   says "QuantEcon". A site's logo has its `logo_alt` as alt text, or is
