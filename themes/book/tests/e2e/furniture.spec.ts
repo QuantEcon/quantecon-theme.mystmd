@@ -274,6 +274,57 @@ test.describe('furniture', () => {
     expect(await ground(plotOutput(page))).toBe(NONE);
   });
 
+  test('standalone images take the text column under the paragraph before them, or their col-* column', async ({
+    page,
+  }) => {
+    // A markdown image alone in its paragraph (which mystmd lifts out of it)
+    // and an image directive are the grid's items through the magnifier's
+    // wrapper, which has no box (tests/fixture/preface.md). Each once took
+    // the next free column beside the paragraph before it.
+    const errors = watchErrors(page);
+    const box = (loc: Locator) =>
+      loc.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+      });
+    const paragraph = (text: string) => box(page.locator('.qb-article > p', { hasText: text }));
+    const image = (alt: string) => box(page.locator(`.qb-article img[alt="${alt}"]`));
+    await page.goto('/preface/');
+    await page.waitForFunction(() => Array.from(document.images).every((i) => i.complete && i.naturalWidth > 0));
+    for (const width of [1360, 1000, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      // The square, narrower than the column: under its paragraph, centred in the column.
+      const before = await paragraph('A commutative square, drawn black');
+      const square = await image('A commutative square, drawn for a white page');
+      expect(square.top, `the square under its paragraph at ${width}px`).toBeGreaterThanOrEqual(before.bottom - 1);
+      expect(square.left, `the square in the column at ${width}px`).toBeGreaterThanOrEqual(before.left - 1);
+      expect(square.right, `the square in the column at ${width}px`).toBeLessThanOrEqual(before.right + 1);
+      const centre = (b: { left: number; right: number }) => (b.left + b.right) / 2;
+      expect(Math.abs(centre(square) - centre(before)), `the square centred at ${width}px`).toBeLessThanOrEqual(1);
+
+      // The chain, wider than the column: under its paragraph, scaled to the column.
+      const above = await paragraph('A chain of maps');
+      const chain = await image('A chain of maps, wider than the text column');
+      expect(chain.top, `the chain under its paragraph at ${width}px`).toBeGreaterThanOrEqual(above.bottom - 1);
+      expect(Math.abs(chain.left - above.left), `the chain's left edge at ${width}px`).toBeLessThanOrEqual(1);
+      expect(Math.abs(chain.right - above.right), `the chain's right edge at ${width}px`).toBeLessThanOrEqual(1);
+
+      // `col-margin`: in the margin beside its paragraph from 1080px, as a
+      // margin note is; below that, in the column under it.
+      const text = await paragraph('The square again');
+      const margin = await image('The commutative square, in the margin');
+      if (width >= 1080) {
+        expect(margin.left, `the margin square beside its paragraph at ${width}px`).toBeGreaterThan(text.right);
+        expect(margin.top).toBeLessThan(text.bottom);
+      } else {
+        expect(margin.top, `the margin square under its paragraph at ${width}px`).toBeGreaterThanOrEqual(text.bottom - 1);
+        expect(margin.left).toBeGreaterThanOrEqual(text.left - 1);
+        expect(margin.right).toBeLessThanOrEqual(text.right + 1);
+      }
+    }
+    expect(errors).toEqual([]);
+  });
+
   test('a solution folds closed under its exercise, and opens on its label', async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto('/ch-two/');

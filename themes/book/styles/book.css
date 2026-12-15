@@ -453,7 +453,19 @@ body.qb-body {
     [page-end screen-end];
   align-content: start;
 }
-.qb-grid > * {
+/* A standalone image (an `{image}` directive, or a markdown image alone in
+   its paragraph, which mystmd lifts out of it) is the grid's item through
+   the magnifier's wrapper, `.qb-zoom`, which has no box of its own
+   ("Enlarging a figure"). The rules for the grid's children name it too, so
+   it takes the text column under the block before it, or the column its
+   `col-*` class names (upstream puts the class on the <img>, or on the
+   <picture> around it), not the next free column beside that block. In its
+   column it is laid out as a figure's image: Tailwind's base styles give
+   every <img> `max-width: 100%` and `height: auto`, so a wide image is
+   scaled to the column, and upstream's inline auto margins centre it (or
+   set it left or right, for `:align:`). */
+.qb-grid > *,
+.qb-grid > .qb-zoom > :is(img, picture) {
   grid-column: body;
   min-width: 0;
 }
@@ -462,7 +474,8 @@ body.qb-body {
 .qb-grid > .col-page-right,
 .qb-grid > .col-page-inset,
 .qb-grid > .col-screen,
-.qb-grid > .col-screen-inset {
+.qb-grid > .col-screen-inset,
+.qb-grid > .qb-zoom > :is(.col-page, .col-page-left, .col-page-right, .col-page-inset, .col-screen, .col-screen-inset) {
   grid-column: page;
 }
 @media (min-width: 1080px) {
@@ -477,7 +490,8 @@ body.qb-body {
   }
   .qb-grid > .col-margin,
   .qb-grid > .col-margin-right,
-  .qb-grid > .col-margin-right-inset {
+  .qb-grid > .col-margin-right-inset,
+  .qb-grid > .qb-zoom > :is(.col-margin, .col-margin-right, .col-margin-right-inset) {
     grid-column: margin;
   }
   .qb-reading .qb-grid {
@@ -1305,7 +1319,8 @@ details.qb-env[open] > summary::after {
 }
 /* ---------- Enlarging a figure (app/components/FigureZoom.tsx) ----------
    The image keeps upstream's layout: outside a figure its wrapper has no box
-   at all, and in a figure it is a plain block that only positions the
+   at all (so the grid's rules name the image through it, "Reading area and
+   grid"), and in a figure it is a plain block that only positions the
    magnifier. The script places the magnifier on the image's own corner
    (`--qb-zoom-top`, `--qb-zoom-right`) and marks the wrapper ready when the
    window would draw the image at least a quarter larger; until then, and

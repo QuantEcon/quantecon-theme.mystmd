@@ -19,10 +19,26 @@ def double(x):
     return 2 * x
 ```
 
-% A drawing black on a transparent ground, as a tikzcd diagram is, set as a
-% bare markdown image, outside a figure. In dark mode it sits on white, as a
-% figure's image does (tests/e2e: "content images").
+% Drawings black on a transparent ground, as a tikzcd diagram is, set outside
+% a figure: a markdown image alone in its paragraph, which mystmd lifts out of
+% it, and image directives. In dark mode each sits on white, as a figure's
+% image does (tests/e2e: "content images"), and each takes the text column
+% under the paragraph before it, a wide one scaled to the column, unless a
+% `col-*` class places it (tests/e2e: "standalone images").
 
 A commutative square, drawn black on a transparent ground and set as a bare image:
 
 ![A commutative square, drawn for a white page](square.svg)
+
+A chain of maps wider than the text column, as an image directive:
+
+```{image} chain.svg
+:alt: A chain of maps, wider than the text column
+```
+
+The square again, as an image directive with the class `col-margin`:
+
+```{image} square.svg
+:alt: The commutative square, in the margin
+:class: col-margin
+```

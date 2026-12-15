@@ -17,6 +17,15 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   vanished on the dark paper. The theme's own images, the masthead logo, the
   cover art and the colophon's QuantEcon logo, keep their own ground
   ([#439](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/439)).
+- A standalone image, an `{image}` directive or a markdown image alone in its
+  paragraph, sits in the text column under the paragraph before it, centred,
+  and a wide one is scaled to the column. Since figures could be enlarged
+  (0.1.0), the wrapper that holds the magnifier, which has no box of its own,
+  kept the image from the grid's rule for its blocks, so it took the next
+  free column beside the paragraph before it: the gap by the margin from
+  1080px, the room past the text below that. An image with a `col-page`,
+  `col-screen` or `col-margin` class goes where a block with that class goes
+  ([#439](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/439)).
 
 ## [0.1.1] - 2026-12-15
 
