@@ -1992,6 +1992,9 @@ test.describe("Site footer", () => {
     page
       .locator(".qe-site-footer")
       .getByRole("link", { name: "A theme by QuantEcon (opens in a new tab)", exact: true });
+  /** MyST's credit after it, "Made with MyST", by its accessible name. */
+  const madeWithMyst = (page: Page) =>
+    page.locator(".qe-site-footer").getByRole("link", { name: "Made with MyST (opens in a new tab)", exact: true });
   /** The four colours of QuantEcon's mark, left to right (packages/common/logo.ts). */
   const BRAND = ["rgb(210, 86, 100)", "rgb(255, 200, 54)", "rgb(109, 174, 92)", "rgb(22, 101, 173)"];
   /**
@@ -2107,8 +2110,57 @@ test.describe("Site footer", () => {
       await link.hover();
       await expect(words).toHaveCSS("color", "rgb(147, 197, 253)");
       if (label === "rtl") await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+
+      // Then MyST's credit, on the same line after a middot: a plain text
+      // link to MyST's page for it, in a new tab, fixed English, no logo; the
+      // footer's colour and weight, its link colour and an underline under
+      // the pointer, in both modes; a 24px pointer target.
+      await page.mouse.move(0, 0);
+      await page.evaluate(() => document.documentElement.classList.remove("dark"));
+      const made = madeWithMyst(page);
+      await expect(made).toHaveCount(1);
+      await expect(made).toHaveAttribute("href", "https://mystmd.org/made-with-myst");
+      await expect(made).toHaveAttribute("target", "_blank");
+      await expect(made).toHaveAttribute("rel", /\bnoreferrer\b/);
+      await expect(made).toHaveAttribute("lang", "en");
+      await expect(made).toHaveAttribute("dir", "ltr");
+      await expect(made.locator("svg, img")).toHaveCount(0);
+      const sep = page.locator(".qe-site-footer__sep");
+      await expect(sep).toHaveText("·");
+      await expect(sep).toHaveAttribute("aria-hidden", "true");
+      await expect(made).toHaveCSS("color", footerText);
+      await expect(made).toHaveCSS("text-decoration-line", "none");
+      expect((await made.boundingBox())!.height).toBeGreaterThanOrEqual(24);
+      expect((await made.locator(".sr-only").boundingBox())?.width ?? 0).toBeLessThanOrEqual(1);
+      const [c, m] = [(await link.boundingBox())!, (await made.boundingBox())!];
+      expect(Math.abs(m.y + m.height / 2 - (c.y + c.height / 2)), "on the credit's line").toBeLessThan(1);
+      if (label === "rtl") expect(m.x + m.width, "after the credit, leftwards").toBeLessThan(c.x);
+      else expect(m.x, "after the credit").toBeGreaterThan(c.x + c.width);
+      await made.hover();
+      await expect(made).toHaveCSS("color", "rgb(0, 67, 111)");
+      await expect(made).toHaveCSS("text-decoration-line", "underline");
+      await page.mouse.move(0, 0);
+      await page.evaluate(() => document.documentElement.classList.add("dark"));
+      expect(await style(made), "dark: the footer's colour and weight").toEqual(await style(foot));
+      await made.hover();
+      await expect(made).toHaveCSS("color", "rgb(147, 197, 253)");
     });
   }
+
+  // On a phone the two credits do not fit one line, so MyST's goes on a line
+  // of its own under QuantEcon's, at the same edge, without the middot.
+  test("theme-credit-narrow", async ({ browser }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chrome", "sets its own viewport");
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 900 } });
+    const page = await ctx.newPage();
+    await page.goto(`${noThebeBase}/`, { waitUntil: "domcontentloaded" });
+    const [c, m] = [(await credit(page).boundingBox())!, (await madeWithMyst(page).boundingBox())!];
+    expect(m.y).toBeGreaterThanOrEqual(c.y + c.height - 1);
+    expect(Math.abs(m.x - c.x)).toBeLessThan(1);
+    await expect(page.locator(".qe-site-footer__sep")).toBeHidden();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await ctx.close();
+  });
 
   // What the reader sees is the declared colour composited at the footer's
   // opacity on the panel behind it, so that is what is measured, in both

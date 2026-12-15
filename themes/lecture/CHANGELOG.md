@@ -149,8 +149,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   site's own `site.parts.footer`, which now replaces the licence notice only;
   a footer part leaves out any credit line of its own. The words and wordmark
   take the footer's text colour, faded with it, and in a right-to-left edition
-  the fixed English keeps its order. Docs: `docs/layout.md` and
-  `docs/migrating.md` ([#PR](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/PR)).
+  the fixed English keeps its order. MyST's credit follows on the same line,
+  as in the manual and book themes: "· Made with MyST", a plain text link in
+  the footer's text colour to the MyST project's page for that credit
+  (https://mystmd.org/made-with-myst), opening in a new tab; below 600px it
+  goes on a line of its own. Docs: `docs/layout.md` and `docs/migrating.md`
+  ([#426](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/426)).
 - **The code palette moves to `packages/common/styles/code-palette.css`**, out
   of `styles/quantecon.css`, so that any QuantEcon theme can import it. The
   lecture theme imports it straight after `quantecon.css`; its pages render as

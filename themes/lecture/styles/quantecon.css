@@ -784,6 +784,46 @@
   .article .qe-site-footer .qe-site-footer__credit-line > p {
     margin-top: 0;
   }
+  /* The credit's line: the theme's credit, then "· Made with MyST", level,
+     at the page's alignment (the right in a right-to-left edition). Below
+     600px MyST's goes on a line of its own, without the middot. */
+  .article .qe-site-footer .qe-site-footer__credit-line > p {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 0.6rem;
+  }
+  @media (max-width: 599px) {
+    .article .qe-site-footer .qe-site-footer__credit-line > p {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+    }
+    .article .qe-site-footer .qe-site-footer__sep {
+      display: none;
+    }
+  }
+  /* "Made with MyST" (packages/common/components/MadeWithMyst.tsx): plain
+     text in the footer's text colour and weight, as the credit's words are,
+     the footer's link colour and an underline under the pointer, 24px tall
+     like the credit (WCAG 2.5.8). (0,3,1), after the link rules above, so it
+     outranks them in both modes. */
+  .article .qe-site-footer a.qe-site-footer__myst {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    color: inherit;
+    font-weight: inherit;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .article .qe-site-footer a.qe-site-footer__myst:hover {
+    color: #00436f;
+    text-decoration: underline;
+  }
+  .dark .article .qe-site-footer a.qe-site-footer__myst:hover {
+    color: #93c5fd;
+  }
   .article .qe-site-footer .qe-site-footer__credit svg {
     display: block;
     flex: none;

@@ -31,7 +31,8 @@ these settings.
 
 **Nothing to do.** The theme renders the CC BY-SA 4.0 badge and the licence
 sentence on every page by default, as the Sphinx theme did, and the theme's
-credit, "A theme by" and QuantEcon's logo, below them.
+credit, "A theme by" and QuantEcon's logo, then "· Made with MyST", below
+them.
 
 Only a repository whose content is under other terms adds a footer file, which
 replaces the licence notice; the credit still follows it, so the file leaves

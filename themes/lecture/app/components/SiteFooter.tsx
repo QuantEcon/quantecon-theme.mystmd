@@ -2,6 +2,7 @@ import { useGridSystemProvider } from '@myst-theme/providers';
 import { MyST } from 'myst-to-react';
 import classNames from 'classnames';
 import type { GenericParent } from 'myst-common';
+import { MadeWithMyst } from '@quantecon/theme-common/components/MadeWithMyst';
 import { QuantEconLogo } from '@quantecon/theme-common/components/QuantEconLogo';
 
 const LICENSE_URL = 'https://creativecommons.org/licenses/by-sa/4.0/';
@@ -108,6 +109,11 @@ function DefaultFooterContent() {
  * words stay before the logo, and the line keeps the page's alignment. It is
  * its own grid item, where margins do not collapse into the paragraph above,
  * so its paragraph has no top margin (styles/quantecon.css).
+ *
+ * MyST's credit follows on the same line after a middot, "Made with MyST"
+ * (packages/common/components/MadeWithMyst.tsx), as the manual and book
+ * themes have it, English in every edition too; below 600px it goes on a
+ * line of its own, without the middot.
  */
 function ThemeCredit() {
   return (
@@ -125,6 +131,10 @@ function ThemeCredit() {
           <QuantEconLogo />
           <span className="sr-only"> QuantEcon (opens in a new tab)</span>
         </a>
+        <span className="qe-site-footer__sep" aria-hidden="true">
+          ·
+        </span>
+        <MadeWithMyst className="qe-site-footer__myst" lang="en" dir="ltr" />
       </p>
     </div>
   );

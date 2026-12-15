@@ -135,8 +135,11 @@ configuring anything.
 
 Below it, on every site, is the theme's credit: "A theme by" and QuantEcon's
 logo, one link to [quantecon.org](https://quantecon.org) that opens in a new
-tab, as the manual and book themes have it. It follows the site's own footer
-part too, so a footer part doesn't carry a credit of its own.
+tab, then "· Made with MyST", a text link to
+[MyST's page for that credit](https://mystmd.org/made-with-myst), as the manual
+and book themes have them. Below 600px MyST's goes on a line of its own. They
+follow the site's own footer part too, so a footer part doesn't carry a credit
+of its own.
 
 The footer renders at 14.4px, faded to 70% as the Sphinx footer is. Its text
 and link colours are darker than the Sphinx values so that what the reader
