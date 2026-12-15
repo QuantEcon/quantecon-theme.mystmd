@@ -7,6 +7,17 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 
 ## [Unreleased]
 
+### Fixed
+
+- In dark mode every image in the content sits on white, not only a figure's:
+  a bare markdown image, an `{image}` directive and a notebook's plot output
+  take the figure ground too, in the article and in a cross-reference's hover
+  card. Outside a figure, an image drawn black on a transparent ground, such
+  as a tikzcd diagram or a plot saved with `transparent=True`, all but
+  vanished on the dark paper. The theme's own images, the masthead logo, the
+  cover art and the colophon's QuantEcon logo, keep their own ground
+  ([#439](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/439)).
+
 ## [0.1.1] - 2026-12-15
 
 > A small release: a book with no `favicon` of its own builds without

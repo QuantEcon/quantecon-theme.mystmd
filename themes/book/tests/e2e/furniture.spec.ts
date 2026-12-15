@@ -208,6 +208,72 @@ test.describe('furniture', () => {
     await expect(page.locator('dialog.qb-zoom-dialog')).toHaveCount(0);
   });
 
+  /** An element's computed ground, and the two it may have. */
+  const ground = (loc: Locator) => css(loc, 'background-color');
+  const WHITE = 'rgb(255, 255, 255)';
+  const NONE = 'rgba(0, 0, 0, 0)';
+  /** The preface's bare markdown image (tests/fixture), black on a transparent ground. */
+  const bareImage = (page: Page) => page.locator('.qb-article img[alt="A commutative square, drawn for a white page"]');
+  /** The notebook's plot, a stored output outside a figure. */
+  const plotOutput = (page: Page) => page.locator('[data-name="outputs-container"] img').first();
+
+  test('content images sit on white in dark mode, and the theme’s own keep their ground', async ({ page }) => {
+    // Images are drawn for a white page: in dark mode every image in the
+    // content takes the figure ground, a bare one as a figure's does, so a
+    // transparent drawing keeps its black lines.
+    const errors = watchErrors(page);
+    await page.addInitScript(() => localStorage.setItem('myst:theme', 'dark'));
+    await page.goto('/preface/');
+    await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+    const bare = bareImage(page);
+    await expect(bare).toHaveCount(1);
+    expect(await bare.evaluate((img) => img.closest('figure') === null)).toBe(true);
+    expect(await ground(bare)).toBe(WHITE);
+    expect(await css(bare, 'border-radius')).toBe('2px');
+
+    // As a figure's, while the theme's own icons stay as they are: the
+    // figure's magnifier and the colophon's QuantEcon logo.
+    await page.goto('/ch-two/');
+    expect(await ground(page.locator('#fig-flow img'))).toBe(WHITE);
+    expect(await ground(page.locator('#fig-flow .qb-zoom__button svg'))).toBe(NONE);
+    expect(await ground(page.locator('.qb-colophon__credit svg'))).toBe(NONE);
+
+    // A notebook's plot output.
+    await page.goto('/notebook/');
+    const plot = plotOutput(page);
+    await expect(plot).toBeVisible();
+    expect(await plot.evaluate((img) => img.closest('figure') === null)).toBe(true);
+    expect(await ground(plot)).toBe(WHITE);
+
+    // An image a cross-reference's card previews.
+    await page.goto('/ch-one/');
+    const card = await openCard(page, page.locator('.qb-article p a.hover-link[href$="#fig-orbit"]').first());
+    expect(await ground(card.locator('img').first())).toBe(WHITE);
+    await page.mouse.move(5, 5);
+
+    // The cover's art is the theme's, as is every image outside the article:
+    // they keep their own ground.
+    await page.goto('/');
+    await expect(page.locator('.qb-bookcover__art img')).toHaveCount(1);
+    const outside = await page
+      .locator('img')
+      .evaluateAll((imgs) => imgs.filter((i) => !i.closest('.qb-article')).map((i) => getComputedStyle(i).backgroundColor));
+    expect(outside.length).toBeGreaterThan(0);
+    for (const colour of outside) expect(colour).toBe(NONE);
+    expect(errors).toEqual([]);
+  });
+
+  test('content images keep their own ground in light mode', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('myst:theme', 'light'));
+    await page.goto('/preface/');
+    await expect(page.locator('html')).toHaveClass(/\blight\b/);
+    expect(await ground(bareImage(page))).toBe(NONE);
+    await page.goto('/ch-two/');
+    expect(await ground(page.locator('#fig-flow img'))).toBe(NONE);
+    await page.goto('/notebook/');
+    expect(await ground(plotOutput(page))).toBe(NONE);
+  });
+
   test('a solution folds closed under its exercise, and opens on its label', async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto('/ch-two/');

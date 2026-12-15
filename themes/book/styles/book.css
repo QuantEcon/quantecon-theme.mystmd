@@ -1289,6 +1289,17 @@ details.qb-env[open] > summary::after {
   margin-inline: auto;
   max-width: 100%;
   height: auto;
+}
+/* Every image in the content sits on the figure ground, white in dark mode:
+   a figure's, the bare <img> of an `{image}` directive or a markdown image,
+   and a notebook's plot outputs (an SVG output is drawn as an <img> too).
+   They are drawn for a white page, and one with a transparent background, a
+   tikzcd diagram or a plot saved with `transparent=True`, loses its black
+   lines on the dark paper. Each <img> in the article is content: the theme's
+   own images (the masthead logo, the cover art, the colophon's QuantEcon
+   logo) are outside it, and its icons, the magnifier among them, are inline
+   SVG. The hover cards' images are below ("Hover cards"). */
+.qb-article img {
   background: var(--qb-figure-bg);
   border-radius: 2px;
 }
@@ -2457,6 +2468,11 @@ html.qb-zoom-open {
   width: auto !important;
   max-width: 100%;
   margin-inline: auto;
+}
+/* Any image a card previews is content, on the figure ground as in the
+   article ("Figures"). A link's card, which shows the linked page's
+   thumbnail, is not a `.hover-document`, so its image keeps its own. */
+.qb-body .hover-document img {
   background: var(--qb-figure-bg);
   border-radius: 2px;
 }
