@@ -20,6 +20,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.0-rc.1] - 2026-12-15
+
+> **A release candidate for 4.0.0.** It is published as a GitHub pre-release,
+> never marked latest, so a site can pin its URL to test it while
+> `/releases/latest` stays v3.2.1. The `site.template` examples in the READMEs
+> still name v3.2.1 until 4.0.0.
+>
 > Headline: the theme runs on React Router 8 and Vite with `@myst-theme/*` 2.1.1,
 > off Remix v1 at last. Consumers need **mystmd 1.11.0 or later** (QuantEcon/mystmd
 > from `qe-v11`) for `myst build --html`, and **Node 22.22 or later**.
@@ -1339,7 +1346,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Initial version of the QuantEcon MyST theme: Remix + `@myst-theme` book theme with QuantEcon branding, toolbar (home, search, fullscreen, font scaling, dark mode, downloads, Colab/JupyterHub launch, edit-on-GitHub), content-driven site footer, and bundled brand assets.
 
-[Unreleased]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/v3.2.1...HEAD
+[Unreleased]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/v4.0.0-rc.1...HEAD
+[4.0.0-rc.1]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/v3.2.1...v4.0.0-rc.1
 [3.2.1]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/v3.2.0...v3.2.1
 [3.2.0]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/v3.0.0...v3.1.0
