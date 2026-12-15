@@ -11,7 +11,7 @@ It is `@quantecon/book-theme`, a React Router app on the shared
 ```yaml
 # myst.yml
 site:
-  template: https://github.com/QuantEcon/quantecon-theme.mystmd/releases/download/book-v0.1.0/quantecon-theme-book.zip
+  template: https://github.com/QuantEcon/quantecon-theme.mystmd/releases/download/book-v0.1.1/quantecon-theme-book.zip
 ```
 
 Pin a release: each is on the repository's

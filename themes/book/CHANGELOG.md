@@ -7,6 +7,12 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-15
+
+> A small release: a book with no `favicon` of its own builds without
+> reaching mystmd.org, and shows QuantEcon's icon, and the colophon credits
+> MyST as well as QuantEcon.
+
 ### Added
 
 - The colophon credits MyST as well as QuantEcon: "A theme by QuantEcon ·
@@ -298,5 +304,6 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   equations scrolled at 1360px, and none do
   ([#421](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/421)).
 
-[Unreleased]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/book-v0.1.0...HEAD
+[Unreleased]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/book-v0.1.1...HEAD
+[0.1.1]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/book-v0.1.0...book-v0.1.1
 [0.1.0]: https://github.com/QuantEcon/quantecon-theme.mystmd/releases/tag/book-v0.1.0
