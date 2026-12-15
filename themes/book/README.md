@@ -11,11 +11,14 @@ It is `@quantecon/book-theme`, a React Router app on the shared
 ```yaml
 # myst.yml
 site:
-  template: https://github.com/QuantEcon/quantecon-theme.mystmd/releases/download/book-vX.Y.Z/quantecon-theme-book.zip
+  template: https://github.com/QuantEcon/quantecon-theme.mystmd/releases/download/book-v0.1.1/quantecon-theme-book.zip
 ```
 
-No release has been cut yet; to try a local build, run `make build-book` at
-the repository root and point `site.template` at `.deploy/quantecon-theme-book`.
+Pin a release: each is on the repository's
+[releases page](https://github.com/QuantEcon/quantecon-theme.mystmd/releases)
+under its `book-vX.Y.Z` tag. To try a build of `main` instead, run
+`make build-book` at the repository root and point `site.template` at
+`.deploy/quantecon-theme-book`.
 
 The theme is built for the QuantEcon mystmd fork's book mode (`numbering.book`,
 chapter enumerators, the `(i)`/`(a)` list parser), which the converted editions
@@ -120,8 +123,8 @@ Copied maths pastes once, as its TeX, as it does from the lecture theme: see
 Declared in [`template.yml`](./template.yml) (the CLI drops anything else):
 `default_color_scheme`, `masthead_title`, `series`, `license_label`, `style`
 (a stylesheet of the book's own), `numbered_references`, the meta options
-`twitter`, `site_url`, `og_logo_url`, `twitter_logo_url`, `favicon`, the
-analytics keys and `hide_search`.
+`twitter`, `site_url`, `og_logo_url`, `twitter_logo_url`, `favicon` (QuantEcon's
+icon, built into the theme, when unset), the analytics keys and `hide_search`.
 
 ## Design tokens
 
@@ -152,9 +155,9 @@ also takes full-page pixel snapshots of the four page types, light and dark
 (`tests/e2e/snapshots.spec.ts`). And it builds the fixture for a base URL
 (`/some/base`), as the previews are, serves it under that path, and checks
 that every link to a page carries the base once, and that the icon under
-the base is served. The pull-request preview publishes the same fixture, with
-the pull request's theme, at `pr-preview/pr-<n>/book-test/`, beside a real
-book at `pr-preview/pr-<n>/book/`:
+the base is served. On a pull request that changes the book theme or code it
+shares, the preview publishes the same fixture, with the pull request's
+theme, at `pr-preview/pr-<n>/book-test/`:
 
 ```sh
 make build-book

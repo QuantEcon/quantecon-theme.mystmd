@@ -7,8 +7,66 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-15
+
+> A small release: a book with no `favicon` of its own builds without
+> reaching mystmd.org, and shows QuantEcon's icon, and the colophon credits
+> MyST as well as QuantEcon.
+
 ### Added
 
+- The colophon credits MyST as well as QuantEcon: "A theme by QuantEcon ·
+  Made with MyST", the second a plain text link, in the credit's muted
+  colour and size, to the MyST project's page for that credit
+  (https://mystmd.org/made-with-myst), opening in a new tab, after a middot
+  in the faint grey. The credits now go under the book's text below 720px,
+  not 600px, so the text keeps the colophon's width where the two would have
+  shared it; below 600px MyST's goes on a line of its own under QuantEcon's.
+  The link comes from the shared package
+  (`packages/common/components/MadeWithMyst.tsx`), for the other themes'
+  footers too.
+
+### Fixed
+
+- A book that sets no `favicon` gets QuantEcon's icon, the lecture theme's,
+  built into the theme as the lecture and manual themes' defaults are. With
+  no default, the theme fetched mystmd.org's icon while `myst build --html`
+  ran, so the tab showed mystmd's icon, and a static build failed outright
+  whenever mystmd.org could not be reached ("Invalid response for resource
+  route …/favicon.ico: 404"). The `favicon` option still wins.
+
+## [0.1.0] - 2026-12-14
+
+> The first release of the book theme, for QuantEcon's books in the
+> Manuscript direction. It runs on React Router 8 and Vite with
+> `@myst-theme/*` 2.1.1, as the lecture theme does. A book needs **mystmd
+> 1.11.0 or later** (QuantEcon/mystmd from `qe-v11`) for `myst build --html`,
+> and **Node 22.22 or later**.
+
+### Added
+
+- The book theme in the Manuscript direction: Newsreader and IBM Plex Mono,
+  self-hosted; warm paper in light and dark; the cover, contents, chapter and
+  code page types; a Part › Chapter › Section breadcrumb over a contents
+  drawer; a right gutter for margin notes; understated theorem environments.
+- Proof headers take the kind's numbering template ("Fact 2.2.1"), as
+  QuantEcon/myst-theme `qe-v1` does (see QuantEcon/mystmd#149).
+- Fancy ordered lists ((a), (i), iv.) rendered natively, so a book needs no
+  fancy-lists plugin.
+- `default_color_scheme` (`light` by default), replacing the converted
+  editions' `light_default.py` rewrite of the built pages.
+- `citation_*` meta for Google Scholar and reference managers.
+- Copied maths pastes once, as its TeX, with the lecture theme's copy handler
+  from `packages/common`: inline maths as `$…$`, display maths as `$$…$$`
+  ([#247](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/247),
+  [#364](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/364)).
+- The cover's drawn book takes the project's `thumbnail` as its cover art.
+- PR previews build *Economic Networks* with the book theme, at
+  `pr-preview/pr-<n>/book/` beside the lecture preview
+  ([#271](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/271)).
+- Chapters written as notebooks: their stored outputs render, and a
+  `{figure}` can embed one. Live compute is off
+  ([#271](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/271)).
 - Full-page pixel snapshots of the cover, contents, chapter and code
   chapter, light and dark, with `chromium-linux` baselines. On CI a page may
   differ by at most 100 pixels, so a change to the layout, a surface or a
@@ -46,6 +104,23 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 
 ### Changed
 
+- The bundle is two self-contained builds, `server/` for `myst start` and
+  `renderer/` for `myst build --html`, with every dependency compiled in, so
+  there is nothing to install and no lockfile in the zip.
+- The reader's colour choice is kept in `localStorage` on every kind of site;
+  the theme cookie and its `/api/theme` route are gone, as upstream's are.
+- A block that scrolls sideways (display maths, a code card, a table, a
+  notebook output; in the text, a margin note, a card or a hover card) shows
+  a thin bar in the book's own greys in place of the browser's default: a
+  6px rounded thumb in a pale grey that clears 3:1 on every surface
+  (`--qb-scroll-thumb`) on a clear track, the muted grey under the pointer
+  and when the reader asks for more contrast. Chromium and Safari on the
+  desktop draw it whenever the block overflows, as the cue that the line
+  goes on; Firefox draws its own thin bar in the same colours. A wide
+  table's bar sits right under it, and printed pages have none. A table
+  that ends an admonition, an environment, a solution or a margin note no
+  longer leaves a paragraph's space below it, as a paragraph there doesn't
+  ([#427](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/427)).
 - The colophon's right-hand label, "QuantEcon Book Theme" in small
   monospace, is the manual theme's credit: "A theme by" and QuantEcon's
   logo, small and muted, one link to [quantecon.org](https://quantecon.org)
@@ -63,8 +138,7 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   `actions/download-artifact` and `softprops/action-gh-release` pinned to a
   commit SHA. Before anything is published, the release now also fails if the
   tagged commit is not on `main`, or if the version's changelog heading has no
-  date, so the `## [0.1.0] - unreleased` heading below needs its date before
-  `book-v0.1.0` is tagged. A tag runs the workflow of the commit it names, so
+  date. A tag runs the workflow of the commit it names, so
   all of this applies to tags on commits that include this change; a tag on an
   older commit runs the old workflow (CONTRIBUTING.md, "What the `main` check
   covers")
@@ -230,41 +304,6 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   equations scrolled at 1360px, and none do
   ([#421](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/421)).
 
-## [0.1.0] - unreleased
-
-> The theme runs on React Router 8 and Vite with `@myst-theme/*` 2.1.1, as the
-> lecture theme does. A book needs **mystmd 1.11.0 or later** (QuantEcon/mystmd
-> from `qe-v11`) for `myst build --html`, and **Node 22.22 or later**.
-
-### Changed
-
-- The bundle is two self-contained builds, `server/` for `myst start` and
-  `renderer/` for `myst build --html`, with every dependency compiled in, so
-  there is nothing to install and no lockfile in the zip.
-- The reader's colour choice is kept in `localStorage` on every kind of site;
-  the theme cookie and its `/api/theme` route are gone, as upstream's are.
-
-### Added
-
-- The book theme in the Manuscript direction: Newsreader and IBM Plex Mono,
-  self-hosted; warm paper in light and dark; the cover, contents, chapter and
-  code page types; a Part › Chapter › Section breadcrumb over a contents
-  drawer; a right gutter for margin notes; understated theorem environments.
-- Proof headers take the kind's numbering template ("Fact 2.2.1"), as
-  QuantEcon/myst-theme `qe-v1` does (see QuantEcon/mystmd#149).
-- Fancy ordered lists ((a), (i), iv.) rendered natively, so a book needs no
-  fancy-lists plugin.
-- `default_color_scheme` (`light` by default), replacing the converted
-  editions' `light_default.py` rewrite of the built pages.
-- `citation_*` meta for Google Scholar and reference managers.
-- Copied maths pastes once, as its TeX, with the lecture theme's copy handler
-  from `packages/common`: inline maths as `$…$`, display maths as `$$…$$`
-  ([#247](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/247),
-  [#364](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/364)).
-- The cover's drawn book takes the project's `thumbnail` as its cover art.
-- PR previews build *Economic Networks* with the book theme, at
-  `pr-preview/pr-<n>/book/` beside the lecture preview
-  ([#271](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/271)).
-- Chapters written as notebooks: their stored outputs render, and a
-  `{figure}` can embed one. Live compute is off
-  ([#271](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/271)).
+[Unreleased]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/book-v0.1.1...HEAD
+[0.1.1]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/book-v0.1.0...book-v0.1.1
+[0.1.0]: https://github.com/QuantEcon/quantecon-theme.mystmd/releases/tag/book-v0.1.0

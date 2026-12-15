@@ -527,6 +527,94 @@ body.qb-body {
   --qb-room: 0px;
 }
 
+/* ---------- Scrollbars ----------
+   A block that scrolls in the article or a hover card (display maths, a
+   code card, a table, a notebook output; in the text, a margin note or a
+   card) shows a thin bar, as the cue that the line goes on: a 6px rounded
+   thumb inset in a 10px clear track, in --qb-scroll-thumb (the faint grey,
+   in light a shade darker, so it clears 3:1 on every surface a block
+   scrolls on; manuscript.css), and
+   the muted grey under the pointer. Not the hairlines' --qb-rule, which at
+   about 1.3:1 on the paper is too pale to see. Chromium and Safari on the
+   desktop draw it with the ::-webkit-scrollbar pseudo-elements, whenever
+   the block overflows, also where the system would hide its own until the
+   reader scrolls. Firefox, which has none, takes the standard properties
+   (thin, the same colours, no colour under the pointer) and keeps the
+   system's showing and hiding; they are kept from Chromium, where they
+   would switch the pseudo-elements off. Touch browsers draw their own. */
+.qb-article *::-webkit-scrollbar,
+.qb-body .hover-document::-webkit-scrollbar,
+.qb-body .hover-document *::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.qb-article *::-webkit-scrollbar-track,
+.qb-body .hover-document::-webkit-scrollbar-track,
+.qb-body .hover-document *::-webkit-scrollbar-track,
+.qb-article *::-webkit-scrollbar-corner,
+.qb-body .hover-document::-webkit-scrollbar-corner,
+.qb-body .hover-document *::-webkit-scrollbar-corner {
+  background: transparent;
+}
+.qb-article *::-webkit-scrollbar-thumb,
+.qb-body .hover-document::-webkit-scrollbar-thumb,
+.qb-body .hover-document *::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 5px;
+  background-clip: padding-box;
+  background-color: var(--qb-scroll-thumb);
+}
+.qb-article *::-webkit-scrollbar-thumb:hover,
+.qb-body .hover-document::-webkit-scrollbar-thumb:hover,
+.qb-body .hover-document *::-webkit-scrollbar-thumb:hover {
+  background-color: var(--qb-muted);
+}
+@supports not selector(::-webkit-scrollbar) {
+  .qb-article *,
+  .qb-body .hover-document,
+  .qb-body .hover-document * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--qb-scroll-thumb) transparent;
+  }
+}
+/* A reader who asks for more contrast gets the muted grey at rest. */
+@media (prefers-contrast: more) {
+  .qb-article *::-webkit-scrollbar-thumb,
+  .qb-body .hover-document::-webkit-scrollbar-thumb,
+  .qb-body .hover-document *::-webkit-scrollbar-thumb {
+    background-color: var(--qb-muted);
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    .qb-article *,
+    .qb-body .hover-document,
+    .qb-body .hover-document * {
+      scrollbar-color: var(--qb-muted) transparent;
+    }
+  }
+}
+/* On paper a bar is no use. */
+@media print {
+  .qb-article *::-webkit-scrollbar {
+    display: none;
+  }
+  .qb-article * {
+    scrollbar-width: none;
+  }
+}
+/* A wide table scrolls in upstream's wrapper (div.overflow-auto), so the
+   table's own space below would sit inside the scroller, between the table
+   and its bar. The space goes on the wrapper instead (the table's 1.1em at
+   its 0.92em size), and the bar sits under the table. A table that ends an
+   admonition, an environment, a solution or a margin note now loses that
+   space, as a paragraph there does: those boxes zero their last child's
+   margin, which is now the wrapper. */
+.qb-article div:has(> table) {
+  margin-bottom: 1.012em;
+}
+.qb-article div:has(> table) > table {
+  margin-bottom: 0;
+}
+
 /* ---------- Article typography ---------- */
 /* Thebe's stylesheet (app/root.tsx) sets every `pre`, `code`, `kbd`, `samp`
    and `tt` from JupyterLab's code variables (13px, in its own monospace
@@ -1661,10 +1749,11 @@ html.qb-zoom-open {
 }
 
 /* ---------- Colophon ---------- */
-/* The book's own text on the left and the theme's credit on the right, the
-   credit's words on the text's first line, as the manual theme's footer has
-   them; below 600px the credit goes under the text, at its left edge. The
-   text's paragraphs stack in one column. */
+/* The book's own text on the left and the credits on the right, their words
+   on the text's first line, as the manual theme's footer has them; below
+   720px, where the credits (about 325px) would leave the text a narrow
+   column, they go under the text, at its left edge. The text's paragraphs
+   stack in one column. */
 .qb-colophon {
   border-top: 1px solid var(--qb-rule);
   margin-top: 40px;
@@ -1686,7 +1775,7 @@ html.qb-zoom-open {
   margin: 0;
   max-width: 50rem;
 }
-@media (max-width: 599px) {
+@media (max-width: 719px) {
   .qb-colophon {
     flex-direction: column;
     align-items: flex-start;
@@ -1697,6 +1786,45 @@ html.qb-zoom-open {
 }
 .qb-colophon a {
   color: var(--qb-muted);
+}
+/* The credits: the theme's, then "· Made with MyST", on one line. Below
+   600px there is no room for both on a phone's line, so MyST's goes on a
+   line of its own under the theme's, without the middot. */
+.qb-colophon__credits {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.6rem;
+}
+@media (max-width: 599px) {
+  .qb-colophon__credits {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+  .qb-colophon__sep {
+    display: none;
+  }
+}
+/* The middot is decoration, so it takes faint, as the breadcrumb's
+   separators do (QuantEcon/workspace-themes#48). */
+.qb-colophon__sep {
+  color: var(--qb-faint);
+}
+/* "Made with MyST" (packages/common/components/MadeWithMyst.tsx): plain text
+   in the credit's words' size and muted colour, the text colour and an
+   underline under the pointer, 24px tall like the credit (WCAG 2.5.8). */
+.qb-colophon .qb-colophon__myst {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  color: var(--qb-muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.qb-colophon .qb-colophon__myst:hover {
+  color: var(--qb-ink);
+  text-decoration: underline;
 }
 /* The theme's credit (app/components/BookShell.tsx): "A theme by" and
    QuantEcon's logo, 22px tall, one link, at the colophon's right; below

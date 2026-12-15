@@ -16,7 +16,8 @@ const DRAWER_BELOW = 900;
 const OUTLINE_FROM = 1200;
 /**
  * Below this width the header's manual icon is smaller, and the footer's
- * credit goes under its text rather than at its right.
+ * MyST credit goes on a line of its own (its credits are under its text from
+ * FOOTER_STACKS_BELOW, further down).
  */
 const SMALL_BELOW = 600;
 /** The manual icon's size, in px, from SMALL_BELOW and below it (styles/shell.css). */
@@ -64,6 +65,11 @@ const wordmarkFills = (svg: Locator) =>
 /** The footer's credit, "A theme by" and QuantEcon's logo: a link to quantecon.org, by its accessible name. */
 const credit = (page: Page) =>
   page.getByRole('contentinfo').getByRole('link', { name: 'A theme by QuantEcon (opens in a new tab)', exact: true });
+/** MyST's credit after it, "Made with MyST", by its accessible name. */
+const madeWithMyst = (page: Page) =>
+  page.getByRole('contentinfo').getByRole('link', { name: 'Made with MyST (opens in a new tab)', exact: true });
+/** Below this width the footer's credits go under its text (styles/shell.css). */
+const FOOTER_STACKS_BELOW = 720;
 
 /**
  * Opens a page and waits for React to hydrate it (tests/e2e/hydrated.ts), so
@@ -428,7 +434,7 @@ for (const width of WIDTHS) {
       await expect(footer.getByRole('link', { name: '@mmcky' })).toHaveAttribute('href', 'https://github.com/mmcky');
     });
 
-    test("the footer's credit, A theme by and QuantEcon's logo, links to quantecon.org in a new tab", async ({
+    test("the footer's credits, A theme by QuantEcon and Made with MyST, link out in a new tab", async ({
       page,
     }) => {
       await open(page, '/review-round/');
@@ -454,14 +460,36 @@ for (const width of WIDTHS) {
       await link.hover();
       await expect.poll(() => wordmarkFills(svg)).toEqual([FG.light]);
       await expect(words).toHaveCSS('color', FG.light);
-      // The manual's own text leads, on the left. The credit is at the
-      // right, its words' top edge level with the text's first line (the
-      // same font and line height, so the same baseline); on a phone it is
-      // under the text, at its left edge.
+      // Then MyST's credit: plain text after a middot, a link to MyST's page
+      // for it in a new tab, the words' muted colour and size with no
+      // underline, the text colour and an underline under the pointer, no
+      // logo, 24px or more tall.
+      const made = madeWithMyst(page);
+      await expect(made).toHaveAttribute('href', 'https://mystmd.org/made-with-myst');
+      await expect(made).toHaveAttribute('target', '_blank');
+      await expect(made).toHaveAttribute('rel', 'noreferrer');
+      await expect(made.locator('svg, img')).toHaveCount(0);
+      await expect(page.locator('.qm-footer__sep')).toHaveAttribute('aria-hidden', 'true');
+      await expect(page.locator('.qm-footer__sep')).toHaveText('·');
+      await page.mouse.move(0, 0);
+      await expect(made).toHaveCSS('color', MUTED.light);
+      await expect(made).toHaveCSS('text-decoration-line', 'none');
+      await expect(made).toHaveCSS('font-size', await words.evaluate((el) => getComputedStyle(el).fontSize));
+      await made.hover();
+      await expect(made).toHaveCSS('color', FG.light);
+      await expect(made).toHaveCSS('text-decoration-line', 'underline');
+      expect((await made.boundingBox())!.height).toBeGreaterThanOrEqual(24);
+      expect((await made.locator('.sr-only').boundingBox())?.width ?? 0).toBeLessThanOrEqual(1);
+      // The manual's own text leads, on the left. The credits are at the
+      // right, the words' top edge level with the text's first line (the
+      // same font and line height, so the same baseline), MyST's at the
+      // right edge and level with QuantEcon's; on a phone they are under the
+      // text, at its left edge, MyST's on a line of its own.
       const inner = page.locator('.qm-footer__inner');
       const padding = await inner.evaluate((el) => parseFloat(getComputedStyle(el).paddingRight));
-      const [box, text, w, frame] = [
+      const [box, myst, text, w, frame] = [
         (await link.boundingBox())!,
+        (await made.boundingBox())!,
         (await page.locator('.qm-footer__text').boundingBox())!,
         (await words.boundingBox())!,
         (await inner.boundingBox())!,
@@ -469,14 +497,43 @@ for (const width of WIDTHS) {
       if (width < SMALL_BELOW) {
         expect(box.y).toBeGreaterThanOrEqual(text.y + text.height);
         expect(box.x).toBeCloseTo(text.x, 0);
+        expect(myst.y).toBeGreaterThanOrEqual(box.y + box.height - 1);
+        expect(myst.x).toBeCloseTo(text.x, 0);
+        await expect(page.locator('.qm-footer__sep')).toBeHidden();
       } else {
+        expect(width).toBeGreaterThanOrEqual(FOOTER_STACKS_BELOW);
         expect(box.x).toBeGreaterThanOrEqual(text.x + text.width);
-        expect(box.x + box.width).toBeCloseTo(frame.x + frame.width - padding, 0);
+        expect(myst.x).toBeGreaterThan(box.x + box.width);
+        expect(myst.x + myst.width).toBeCloseTo(frame.x + frame.width - padding, 0);
+        expect(Math.abs(myst.y + myst.height / 2 - (box.y + box.height / 2))).toBeLessThan(1);
         expect(w.y).toBeCloseTo(text.y, 0);
+        await expect(page.locator('.qm-footer__sep')).toBeVisible();
       }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     });
   });
 }
+
+// Between 600 and 720px the credits would leave the manual's own text a
+// narrow column, so they go under it there, on one line with the middot.
+test("at 660px the footer's credits go under its text, on one line", async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 660, height: 900 } });
+  const page = await ctx.newPage();
+  await open(page, '/review-round/');
+  await page.evaluate(() => document.fonts.ready);
+  const [box, myst, text] = [
+    (await credit(page).boundingBox())!,
+    (await madeWithMyst(page).boundingBox())!,
+    (await page.locator('.qm-footer__text').boundingBox())!,
+  ];
+  expect(box.y).toBeGreaterThanOrEqual(text.y + text.height);
+  expect(box.x).toBeCloseTo(text.x, 0);
+  expect(myst.x).toBeGreaterThan(box.x + box.width);
+  expect(Math.abs(myst.y + myst.height / 2 - (box.y + box.height / 2))).toBeLessThan(1);
+  await expect(page.locator('.qm-footer__sep')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await ctx.close();
+});
 
 test('a toc url is a link out of the site in the rail, opening in a new tab, which the pager skips', async ({
   page,
@@ -545,8 +602,11 @@ test("in dark mode the manual icon is the dark accent, the credit's logo keeps t
   const svg = credit(page).locator('svg');
   expect(await barFills(svg)).toEqual(BRAND);
   expect(await wordmarkFills(svg)).toEqual([MUTED.dark]);
+  await expect(madeWithMyst(page)).toHaveCSS('color', MUTED.dark);
   await credit(page).hover();
   await expect.poll(() => wordmarkFills(svg)).toEqual([FG.dark]);
+  await madeWithMyst(page).hover();
+  await expect(madeWithMyst(page)).toHaveCSS('color', FG.dark);
 });
 
 // The narrowest phone, and the width from which the manual icon is full
