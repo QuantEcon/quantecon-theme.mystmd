@@ -29,12 +29,14 @@ these settings.
 
 ## Licence footer
 
-**Nothing to do.** The theme renders the CC BY-SA 4.0 badge, the licence
-sentence and "A theme by QuantEcon" on every page by default, as the Sphinx
-theme did.
+**Nothing to do.** The theme renders the CC BY-SA 4.0 badge and the licence
+sentence on every page by default, as the Sphinx theme did, and the theme's
+credit, "A theme by" and QuantEcon's logo, then "· Made with MyST", below
+them.
 
 Only a repository whose content is under other terms adds a footer file, which
-replaces the whole default — credit included:
+replaces the licence notice; the credit still follows it, so the file leaves
+out any "A theme by QuantEcon" line of its own:
 
 ```yaml
 site:

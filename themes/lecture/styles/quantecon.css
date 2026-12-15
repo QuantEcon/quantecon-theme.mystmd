@@ -750,6 +750,84 @@
     color: #93c5fd;
   }
 
+  /* The theme's credit (app/components/SiteFooter.tsx): "A theme by" and
+     QuantEcon's logo, 22px tall, one link, as the manual and book themes
+     draw it. The words and the wordmark take the footer's text colour, not
+     its link colour, so the credit reads as part of the footer's quiet text
+     and the bars are what catch the eye; under the pointer it takes the link
+     colour. The bars keep the brand's colours, faded with the rest of the
+     footer, as the licence badge is. It keeps the footer's weight too, where
+     a link in dark mode turns 600 (`.dark .article :where(a)`). (0,3,1),
+     after the link rules above, so it outranks them in both modes. The 1px
+     above and below makes the link 24px tall, a pointer target's minimum
+     (WCAG 2.5.8). */
+  .article .qe-site-footer a.qe-site-footer__credit {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding-block: 1px;
+    color: inherit;
+    font-weight: inherit;
+    white-space: nowrap;
+  }
+  .article .qe-site-footer a.qe-site-footer__credit:hover {
+    color: #00436f;
+  }
+  .dark .article .qe-site-footer a.qe-site-footer__credit:hover {
+    color: #93c5fd;
+  }
+  /* The credit's line: the theme's credit, then "· Made with MyST", level,
+     at the page's alignment (the right in a right-to-left edition); below
+     600px MyST's goes on a line of its own, without the middot. The line is
+     its own grid item, and margins do not collapse across grid items:
+     without `margin-top: 0` its paragraph's top margin would add to the
+     bottom margin of the paragraph above, twice the footer's 14.4px between
+     paragraphs. (0,3,1) beats `.article .qe-site-footer p`. */
+  .article .qe-site-footer .qe-site-footer__credit-line > p {
+    margin-top: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 0.6rem;
+  }
+  @media (max-width: 599px) {
+    .article .qe-site-footer .qe-site-footer__credit-line > p {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+    }
+    .article .qe-site-footer .qe-site-footer__sep {
+      display: none;
+    }
+  }
+  /* "Made with MyST" (packages/common/components/MadeWithMyst.tsx): plain
+     text in the footer's text colour and weight, as the credit's words are,
+     the footer's link colour and an underline under the pointer, 24px tall
+     like the credit (WCAG 2.5.8). (0,3,1), after the link rules above, so it
+     outranks them in both modes. */
+  .article .qe-site-footer a.qe-site-footer__myst {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    color: inherit;
+    font-weight: inherit;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .article .qe-site-footer a.qe-site-footer__myst:hover {
+    color: #00436f;
+    text-decoration: underline;
+  }
+  .dark .article .qe-site-footer a.qe-site-footer__myst:hover {
+    color: #93c5fd;
+  }
+  .article .qe-site-footer .qe-site-footer__credit svg {
+    display: block;
+    flex: none;
+    width: 123px;
+    height: 22px;
+  }
+
   /* The licence badge is wrapped `a.link > span > picture > img`; prose styles
      make the picture a block and centre the image with auto margins. */
   .article .qe-site-footer :is(img, picture) {

@@ -128,10 +128,19 @@ A "↑ Top" link in the margin column, visible after 80px of scrolling, as a pla
 ## Footer
 
 With no `site.parts.footer` declared, the theme renders a default footer: the
-CC BY-SA 4.0 badge, the sentence "Creative Commons License – This work is
-licensed under a Creative Commons Attribution-ShareAlike 4.0 International.",
-and "A theme by QuantEcon". This is the Sphinx sites' footer block, which every
-site carried without configuring anything.
+CC BY-SA 4.0 badge and the sentence "Creative Commons License – This work is
+licensed under a Creative Commons Attribution-ShareAlike 4.0 International.".
+This is the Sphinx sites' licence notice, which every site carried without
+configuring anything.
+
+Below it, on every site, is the theme's credit: "A theme by" and QuantEcon's
+logo, one link to [quantecon.org](https://quantecon.org) that opens in a new
+tab, then "· Made with MyST", a text link to
+[MyST's page for that credit](https://mystmd.org/made-with-myst) that opens in
+a new tab too, as the manual and book themes have them. Below 600px MyST's
+goes on a line of its own. They
+follow the site's own footer part too, so a footer part doesn't carry a credit
+of its own.
 
 The footer renders at 14.4px, faded to 70% as the Sphinx footer is. Its text
 and link colours are darker than the Sphinx values so that what the reader
@@ -139,7 +148,7 @@ sees, the colour composited at that opacity, clears WCAG AA on the white page
 and on the `#222` dark panel.
 
 `site.parts.footer` names a Markdown file that **replaces** the default
-outright — licence notice and theme credit included. Set it only to state
+licence notice; the theme's credit still follows it. Set it only to state
 different terms:
 
 ```yaml
