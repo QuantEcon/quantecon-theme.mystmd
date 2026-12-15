@@ -1,7 +1,10 @@
-/** citation_* meta (app/citation.ts). Requires Node 22.18+ or 23.6+ (type stripping). */
+/**
+ * citation_* meta and the book's PDF (app/citation.ts). Requires Node 22.18+
+ * or 23.6+ (type stripping).
+ */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { citationMeta } from '../../app/citation.ts';
+import { bookPdf, citationMeta } from '../../app/citation.ts';
 
 const project = {
   title: 'Economic Networks: Theory and Computation',
@@ -34,4 +37,23 @@ test('a chapter cites itself in the book', () => {
 
 test('nothing without a title', () => {
   assert.deepEqual(citationMeta({ project: {} }), []);
+});
+
+// The cover's button, the masthead's and the drawer's links and
+// citation_pdf_url all take the PDF from bookPdf, so a book without one
+// shows no Download PDF anywhere.
+test("the book's PDF: the first PDF download, by its format or its URL", () => {
+  const byFormat = { url: '/_public/book-1a2b', format: 'pdf', filename: 'book.pdf' };
+  const byUrl = { url: '/_public/book-1a2b.PDF' };
+  assert.equal(bookPdf({ downloads: [{ url: '/data.zip', format: 'zip' }, byFormat, byUrl] }), byFormat);
+  assert.equal(bookPdf({ downloads: [{ url: '/data.zip' }, byUrl] }), byUrl);
+});
+
+test("no PDF download, no book's PDF", () => {
+  assert.equal(bookPdf(undefined), undefined);
+  assert.equal(bookPdf(null), undefined);
+  assert.equal(bookPdf({}), undefined);
+  assert.equal(bookPdf({ downloads: [] }), undefined);
+  assert.equal(bookPdf({ downloads: [{ url: '/data.zip', format: 'zip' }, { title: 'Slides' }] }), undefined);
+  assert.ok(!pairs(citationMeta({ project: { title: 'A book' } })).some((t) => t.startsWith('citation_pdf_url')));
 });

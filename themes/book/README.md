@@ -35,9 +35,14 @@ use, and runs on any mystmd that runs the lecture theme.
 
 Around every page: a masthead with a burger for the contents drawer, the
 breadcrumb Part ▾ › Chapter ▾ › Section ▾ (each a menu of its siblings, the
-section crumb following the reading position), search and the light/dark
-toggle. The drawer opens with a link to the contents page (or, without one,
-the cover's list of chapters). Search is a field, as the design draws it, with
+section crumb following the reading position), search, *Download PDF* and
+*Source* as icons (a download arrow and the GitHub mark, with tooltips), and
+the light/dark toggle. The PDF is the first PDF in the project's `downloads`
+and downloads under its own file name; Source opens the project's `github`
+in a new tab; a book without one shows nothing for it. The drawer opens with
+a link to the contents page (or, without one, the cover's list of chapters);
+below 600px the masthead drops the PDF and Source icons and the drawer lists
+them under that link instead. Search is a field, as the design draws it, with
 the shortcut that opens it: ⌘K on a Mac, Ctrl K elsewhere. The design's `/`
 key is not bound, because a single-key shortcut would need a reader setting to
 turn it off (WCAG 2.1.4). Below 980px search is an icon. On wide screens the
@@ -143,21 +148,22 @@ npm run test:unit -w themes/book
 ```
 
 The unit tests cover the book structure (`app/bookNav.ts`, in both the
-QuantEcon fork's and upstream mystmd's manifest shapes) and the citation meta
-(`app/citation.ts`).
+QuantEcon fork's and upstream mystmd's manifest shapes), the citation meta
+and the choice of the book's PDF (`app/citation.ts`).
 
 The browser suite builds the fixture book in `tests/fixture` with the
 `myst` on `PATH` and checks each page type, the breadcrumb, the drawer, the
+masthead's PDF and Source links (in the drawer below 600px), the
 environments, the code cards, the colour-scheme default, a copy of inline
 maths, a clean hydration, and each element of the reading furniture: present,
 styled by the book's rules, its hover card opening, and no page errors. It
 also takes full-page pixel snapshots of the four page types, light and dark
 (`tests/e2e/snapshots.spec.ts`). And it builds the fixture for a base URL
 (`/some/base`), as the previews are, serves it under that path, and checks
-that every link to a page carries the base once, and that the icon under
-the base is served. On a pull request that changes the book theme or code it
-shares, the preview publishes the same fixture, with the pull request's
-theme, at `pr-preview/pr-<n>/book-test/`:
+that every link to a page carries the base once, and that the PDF and the
+icon under the base are served. On a pull request that changes the book
+theme or code it shares, the preview publishes the same fixture, with the
+pull request's theme, at `pr-preview/pr-<n>/book-test/`:
 
 ```sh
 make build-book
