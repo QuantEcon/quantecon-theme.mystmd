@@ -18,7 +18,8 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
   `packages/common/components/MadeWithMyst.tsx`). The credits now go under
   the footer's text below 720px, not 600px, so the text keeps the footer's
   width where the two would have shared it; below 600px MyST's goes on a line
-  of its own under QuantEcon's.
+  of its own under QuantEcon's
+  ([#434](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/434)).
 
 ## [0.2.1] - 2026-12-13
 

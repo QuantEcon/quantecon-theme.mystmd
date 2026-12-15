@@ -16,7 +16,8 @@ const DRAWER_BELOW = 900;
 const OUTLINE_FROM = 1200;
 /**
  * Below this width the header's manual icon is smaller, and the footer's
- * credit goes under its text rather than at its right.
+ * MyST credit goes on a line of its own (its credits are under its text from
+ * FOOTER_STACKS_BELOW, further down).
  */
 const SMALL_BELOW = 600;
 /** The manual icon's size, in px, from SMALL_BELOW and below it (styles/shell.css). */
@@ -433,7 +434,7 @@ for (const width of WIDTHS) {
       await expect(footer.getByRole('link', { name: '@mmcky' })).toHaveAttribute('href', 'https://github.com/mmcky');
     });
 
-    test("the footer's credit, A theme by and QuantEcon's logo, links to quantecon.org in a new tab", async ({
+    test("the footer's credits, A theme by QuantEcon and Made with MyST, link out in a new tab", async ({
       page,
     }) => {
       await open(page, '/review-round/');
@@ -469,6 +470,7 @@ for (const width of WIDTHS) {
       await expect(made).toHaveAttribute('rel', 'noreferrer');
       await expect(made.locator('svg, img')).toHaveCount(0);
       await expect(page.locator('.qm-footer__sep')).toHaveAttribute('aria-hidden', 'true');
+      await expect(page.locator('.qm-footer__sep')).toHaveText('·');
       await page.mouse.move(0, 0);
       await expect(made).toHaveCSS('color', MUTED.light);
       await expect(made).toHaveCSS('text-decoration-line', 'none');
@@ -507,6 +509,7 @@ for (const width of WIDTHS) {
         expect(w.y).toBeCloseTo(text.y, 0);
         await expect(page.locator('.qm-footer__sep')).toBeVisible();
       }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     });
   });
 }
@@ -517,6 +520,7 @@ test("at 660px the footer's credits go under its text, on one line", async ({ br
   const ctx = await browser.newContext({ viewport: { width: 660, height: 900 } });
   const page = await ctx.newPage();
   await open(page, '/review-round/');
+  await page.evaluate(() => document.fonts.ready);
   const [box, myst, text] = [
     (await credit(page).boundingBox())!,
     (await madeWithMyst(page).boundingBox())!,
@@ -598,8 +602,11 @@ test("in dark mode the manual icon is the dark accent, the credit's logo keeps t
   const svg = credit(page).locator('svg');
   expect(await barFills(svg)).toEqual(BRAND);
   expect(await wordmarkFills(svg)).toEqual([MUTED.dark]);
+  await expect(madeWithMyst(page)).toHaveCSS('color', MUTED.dark);
   await credit(page).hover();
   await expect.poll(() => wordmarkFills(svg)).toEqual([FG.dark]);
+  await madeWithMyst(page).hover();
+  await expect(madeWithMyst(page)).toHaveCSS('color', FG.dark);
 });
 
 // The narrowest phone, and the width from which the manual icon is full
