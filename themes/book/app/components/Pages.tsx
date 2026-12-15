@@ -301,10 +301,13 @@ function Cover({ page }: { page: PageLoader }) {
                   Download PDF
                 </a>
               )}
+              {/* The source leaves the book, so it opens in a new tab and
+                  says so in its name, as every link off the site does. */}
               {github && (
-                <a className="qb-btn qb-btn--ghost" href={github}>
+                <a className="qb-btn qb-btn--ghost" href={github} target="_blank" rel="noreferrer">
                   <Icon d={SOURCE_ICON} />
                   Source
+                  <span className="sr-only"> (opens in a new tab)</span>
                 </a>
               )}
             </div>

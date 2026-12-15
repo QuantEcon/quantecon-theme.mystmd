@@ -18,9 +18,11 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   "Download PDF" and "Source" links in the contents drawer, under its
   Contents link, so a phone's masthead stays uncluttered. A book with no PDF
   in `downloads`, or no `github`, shows nothing for it. The cover keeps its
-  buttons. Readers deep in a chapter had no way to either, as the old book
-  theme's menu at the top of every page had given them (see
-  QuantEcon/book-networks.mystmd#20;
+  buttons, and its Source button now opens a new tab too, with the same
+  hidden "(opens in a new tab)", as every link off the site does. Readers
+  deep in a chapter had no way to reach either, as the old book theme's menu
+  at the top of every page had given them (see
+  QuantEcon/book-networks.myst#20;
   [#440](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/440)).
 
 ## [0.1.1] - 2026-12-15

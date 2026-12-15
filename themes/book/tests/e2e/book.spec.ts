@@ -33,10 +33,11 @@ test.describe('cover', () => {
       'download',
       'fixture-book.pdf',
     );
-    await expect(actions.getByRole('link', { name: 'Source', exact: true })).toHaveAttribute(
-      'href',
-      'https://github.com/QuantEcon/quantecon-theme.mystmd',
-    );
+    // The source leaves the book: a new tab, and its name says so.
+    const source = actions.getByRole('link', { name: 'Source (opens in a new tab)', exact: true });
+    await expect(source).toHaveAttribute('href', 'https://github.com/QuantEcon/quantecon-theme.mystmd');
+    await expect(source).toHaveAttribute('target', '_blank');
+    await expect(source).toHaveAttribute('rel', /\bnoreferrer\b/);
     await expect(page.locator('meta[name="citation_title"]')).toHaveAttribute('content', /A Fixture Book/);
     await expect(page.locator('meta[name="citation_doi"]')).toHaveAttribute('content', '10.0000/fixture');
     expect(errors).toEqual([]);
@@ -836,7 +837,9 @@ test.describe("the book's PDF and source", () => {
     const button = actions.getByRole('link', { name: 'Download PDF', exact: true });
     await expect(pdfIn(bar)).toHaveAttribute('href', (await button.getAttribute('href'))!);
     await expect(sourceIn(bar)).toHaveAttribute('href', SOURCE);
-    await expect(actions.getByRole('link', { name: 'Source', exact: true })).toBeVisible();
+    // The cover's Source button opens a new tab too, and says so.
+    await expect(sourceIn(actions)).toHaveAttribute('href', SOURCE);
+    await expect(sourceIn(actions)).toHaveAttribute('target', '_blank');
   });
 
   test('below 600px they leave the masthead for the drawer, under its contents link', async ({ page }) => {
@@ -880,6 +883,12 @@ test.describe("the book's PDF and source", () => {
     // The keyboard reaches them after the contents link.
     await contents.focus();
     await page.keyboard.press('Tab');
+    await expect(pdf).toBeFocused();
+    // The PDF downloads under its own name, and the page stays as it was:
+    // the drawer open, the focus on the link.
+    const [download] = await Promise.all([page.waitForEvent('download'), page.keyboard.press('Enter')]);
+    expect(download.suggestedFilename()).toBe('fixture-book.pdf');
+    await expect(drawer).toHaveAttribute('data-open', '');
     await expect(pdf).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(source).toBeFocused();

@@ -116,7 +116,8 @@ function MastheadLinks({ pdf, github }: { pdf?: Download; github?: string }) {
  * opens with a link to the contents page (or, without one, the cover's
  * list), the book's one full table of contents. Below 600px, where the
  * masthead leaves them out to keep a phone's masthead uncluttered, the
- * book's PDF and source follow it.
+ * book's PDF and source follow it. Neither changes the page, so following
+ * one leaves the drawer open, with the focus on that link.
  */
 function Drawer({
   book,
@@ -159,13 +160,13 @@ function Drawer({
         {(pdf || github) && (
           <div className="qb-drawer__more">
             {pdf && (
-              <a className="qb-drawer__link" href={pdf.url} download={pdf.filename} onClick={onClose}>
+              <a className="qb-drawer__link" href={pdf.url} download={pdf.filename}>
                 <Icon className="qb-num" d={PDF_ICON} />
                 <span>Download PDF</span>
               </a>
             )}
             {github && (
-              <a className="qb-drawer__link" href={github} target="_blank" rel="noreferrer" onClick={onClose}>
+              <a className="qb-drawer__link" href={github} target="_blank" rel="noreferrer">
                 <Icon className="qb-num" d={SOURCE_ICON} />
                 <span>
                   Source<span className="sr-only"> (opens in a new tab)</span>
