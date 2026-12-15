@@ -1,7 +1,7 @@
 jtex: v1
 title: QuantEcon Manual Theme
 description: The QuantEcon manual theme for MyST, for manuals that readers follow step by step
-version: 0.2.1
+version: 0.2.2
 license: MIT
 source: https://github.com/QuantEcon/quantecon-theme.mystmd
 authors:

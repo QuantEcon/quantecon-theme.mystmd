@@ -8,6 +8,11 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-15
+
+> A small release: the footer credits MyST as well as QuantEcon, as the book
+> theme's colophon does from book-v0.1.1.
+
 ### Added
 
 - The footer credits MyST as well as QuantEcon: "A theme by QuantEcon · Made
@@ -278,7 +283,8 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
   element, its design tokens, and its accessibility
   ([#360](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/360)).
 
-[Unreleased]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/manual-v0.2.1...HEAD
+[Unreleased]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/manual-v0.2.2...HEAD
+[0.2.2]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/manual-v0.2.1...manual-v0.2.2
 [0.2.1]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/manual-v0.2.0...manual-v0.2.1
 [0.2.0]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/manual-v0.1.0...manual-v0.2.0
 [0.1.0]: https://github.com/QuantEcon/quantecon-theme.mystmd/releases/tag/manual-v0.1.0
