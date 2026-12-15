@@ -7,6 +7,12 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-15
+
+> A small release: *Download PDF* and *Source* are in the masthead on every
+> page, not only on the cover, and an image outside a figure sits on white in
+> dark mode and in the text column, with a paragraph's space below it.
+
 ### Added
 
 - *Download PDF* and *Source* on every page, not only on the cover: two icons
@@ -343,6 +349,7 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   equations scrolled at 1360px, and none do
   ([#421](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/421)).
 
-[Unreleased]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/book-v0.1.1...HEAD
+[Unreleased]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/book-v0.1.2...HEAD
+[0.1.2]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/book-v0.1.1...book-v0.1.2
 [0.1.1]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/book-v0.1.0...book-v0.1.1
 [0.1.0]: https://github.com/QuantEcon/quantecon-theme.mystmd/releases/tag/book-v0.1.0
