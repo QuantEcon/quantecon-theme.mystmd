@@ -9,7 +9,12 @@ project:
     - name: Ada Example
       affiliations:
         - Example University
+  # The cover's buttons, and the masthead's and the drawer's links, on every
+  # page (tests/e2e: "the book's PDF and source").
   github: https://github.com/QuantEcon/quantecon-theme.mystmd
+  downloads:
+    - file: fixture-book.pdf
+      title: PDF edition
   doi: 10.0000/fixture
   venue:
     title: QuantEcon

@@ -7,6 +7,7 @@ import { Search } from '@quantecon/theme-common/components/Search';
 import { MadeWithMyst } from '@quantecon/theme-common/components/MadeWithMyst';
 import { QuantEconLogo } from '@quantecon/theme-common/components/QuantEconLogo';
 import { buildBook, hasContentsPage, CONTENTS_SLUG, type Book } from '~/bookNav';
+import { bookPdf, type Download } from '~/citation';
 import type { BookOptions } from '~/types';
 import { Breadcrumbs, type Section } from './Breadcrumbs';
 
@@ -32,6 +33,40 @@ export function useContentsHref() {
   return hasContentsPage(project as any) ? `/${CONTENTS_SLUG}` : '/#contents';
 }
 
+/** A 16px line icon, drawn from one path in a 24px box, in the text colour. */
+export function Icon({ d, className }: { d: string; className?: string }) {
+  return (
+    <svg
+      className={className}
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      aria-hidden="true"
+    >
+      <path d={d} />
+    </svg>
+  );
+}
+
+/** A download arrow, for the book's PDF. */
+export const PDF_ICON = 'M12 3v12M7 11l5 5 5-5M5 21h14';
+/** The GitHub mark, for the book's source. */
+export const SOURCE_ICON =
+  'M9 19c-5 1.5-5-2.5-7-3m14 6v-3.9a3.4 3.4 0 0 0-.9-2.6c3-.3 6.2-1.5 6.2-6.7A5.2 5.2 0 0 0 20 4.8 4.9 4.9 0 0 0 19.9 1S18.7.6 16 2.5a13.4 13.4 0 0 0-7 0C6.3.6 5.1 1 5.1 1A4.9 4.9 0 0 0 5 4.8 5.2 5.2 0 0 0 3.7 8.4c0 5.2 3.2 6.4 6.2 6.7a3.4 3.4 0 0 0-.9 2.6V22';
+
+/**
+ * The book's PDF and its repository (`downloads` and `github` in myst.yml),
+ * which the cover offers as buttons and every page's masthead as icons. Either
+ * is undefined when the book has none, and then nothing links to it.
+ */
+export function useBookLinks(): { pdf?: Download; github?: string } {
+  const project: any = useProjectManifest();
+  return { pdf: bookPdf(project), github: project?.github || undefined };
+}
+
 function ThemeToggle() {
   const { nextTheme } = useThemeSwitcher();
   // Both icons are rendered and CSS shows the right one (`.dark` on <html>):
@@ -51,11 +86,54 @@ function ThemeToggle() {
 }
 
 /**
+ * The masthead's links to the book's PDF and its source, beside the theme
+ * toggle: icons the toggle's size, each with a tooltip and a name. The PDF
+ * downloads under its own file name, as the cover's button does; the source
+ * leaves the book, so it opens in a new tab and says so in its name, "Source
+ * (opens in a new tab)". Below 600px they give way to the drawer's links.
+ */
+function MastheadLinks({ pdf, github }: { pdf?: Download; github?: string }) {
+  return (
+    <>
+      {pdf && (
+        <a className="qb-icon qb-masthead__link" href={pdf.url} download={pdf.filename} title="Download PDF">
+          <Icon d={PDF_ICON} />
+          <span className="sr-only">Download PDF</span>
+        </a>
+      )}
+      {github && (
+        <a className="qb-icon qb-masthead__link" href={github} target="_blank" rel="noreferrer" title="Source">
+          <Icon d={SOURCE_ICON} />
+          <span className="sr-only">Source (opens in a new tab)</span>
+        </a>
+      )}
+    </>
+  );
+}
+
+/**
  * The contents drawer: the whole book, opened from the masthead's burger. It
  * opens with a link to the contents page (or, without one, the cover's
- * list), the book's one full table of contents.
+ * list), the book's one full table of contents. Below 600px, where the
+ * masthead leaves them out to keep a phone's masthead uncluttered, the
+ * book's PDF and source follow it. Neither changes the page, so following
+ * one leaves the drawer open, with the focus on that link.
  */
-function Drawer({ book, slug, open, onClose }: { book: Book; slug?: string; open: boolean; onClose: () => void }) {
+function Drawer({
+  book,
+  slug,
+  open,
+  onClose,
+  pdf,
+  github,
+}: {
+  book: Book;
+  slug?: string;
+  open: boolean;
+  onClose: () => void;
+  pdf?: Download;
+  github?: string;
+}) {
   const Link = useLinkProvider();
   const contentsHref = useContentsHref();
   return (
@@ -79,6 +157,24 @@ function Drawer({ book, slug, open, onClose }: { book: Book; slug?: string; open
           </svg>
           <span>Contents</span>
         </Link>
+        {(pdf || github) && (
+          <div className="qb-drawer__more">
+            {pdf && (
+              <a className="qb-drawer__link" href={pdf.url} download={pdf.filename}>
+                <Icon className="qb-num" d={PDF_ICON} />
+                <span>Download PDF</span>
+              </a>
+            )}
+            {github && (
+              <a className="qb-drawer__link" href={github} target="_blank" rel="noreferrer">
+                <Icon className="qb-num" d={SOURCE_ICON} />
+                <span>
+                  Source<span className="sr-only"> (opens in a new tab)</span>
+                </span>
+              </a>
+            )}
+          </div>
+        )}
         {book.groups.map((group) => (
           <div className="qb-drawer__group" key={group.id}>
             {(group.label || group.title) && (
@@ -121,9 +217,9 @@ function Drawer({ book, slug, open, onClose }: { book: Book; slug?: string; open
 
 /**
  * The page frame shared by every page type: the masthead (burger, title,
- * breadcrumb, search, theme toggle), the contents drawer, the page itself
- * and the colophon. The contents page is reached from the drawer's first
- * link and from the cover.
+ * breadcrumb, search, the book's PDF and source, theme toggle), the contents
+ * drawer, the page itself and the colophon. The contents page is reached
+ * from the drawer's first link and from the cover.
  */
 export function BookShell({
   type,
@@ -140,6 +236,7 @@ export function BookShell({
   const project = useProjectManifest();
   const options: BookOptions = ((config as any)?.options ?? {}) as BookOptions;
   const book = useBook();
+  const { pdf, github } = useBookLinks();
   const Link = useLinkProvider();
   const location = useLocation();
   const [open, setOpen] = useState(false);
@@ -195,9 +292,10 @@ export function BookShell({
             <Search trigger="field" />
           </div>
         )}
+        <MastheadLinks pdf={pdf} github={github} />
         <ThemeToggle />
       </header>
-      <Drawer book={book} slug={slug} open={open} onClose={() => setOpen(false)} />
+      <Drawer book={book} slug={slug} open={open} onClose={() => setOpen(false)} pdf={pdf} github={github} />
       <div className="qb-page">{children}</div>
       <footer className="qb-colophon">
         <div className="qb-colophon__text">{footer ? <MyST ast={footer} /> : <p>{project?.title}</p>}</div>

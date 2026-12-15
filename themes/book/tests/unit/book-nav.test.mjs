@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { buildBook, hasContentsPage, fileSlug, groupKind, locate, neighbours, toRoman } from '../../app/bookNav.ts';
 
-// The shape of Economic Networks' manifest (QuantEcon/book-networks.mystmd),
+// The shape of Economic Networks' manifest (QuantEcon/book-networks.myst),
 // trimmed to the fields the module reads.
 const networks = {
   index: 'index',

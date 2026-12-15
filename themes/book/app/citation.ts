@@ -10,15 +10,28 @@ import type { MetaDescriptor } from 'react-router';
  * Only fields the project actually has are emitted.
  */
 type Author = { name?: string; affiliations?: unknown[] };
+/** One of the project's `downloads`, as mystmd gives it in the site manifest. */
+export type Download = { url?: string; format?: string; filename?: string; title?: string };
 type ProjectLike = {
   title?: string;
   authors?: Author[];
   doi?: string;
   date?: string;
   venue?: { title?: string };
-  downloads?: { url?: string; format?: string }[];
+  downloads?: Download[];
   keywords?: string[];
 };
+
+/**
+ * The book's PDF: the first of the project's `downloads` that is a PDF, by
+ * its format or its URL's extension. Undefined for a book with none. The
+ * cover's Download PDF button, the masthead's and the drawer's Download PDF
+ * links (app/components/BookShell.tsx) and `citation_pdf_url` below all take
+ * it from here.
+ */
+export function bookPdf(project?: { downloads?: Download[] } | null): Download | undefined {
+  return (project?.downloads ?? []).find((d) => d.format === 'pdf' || /\.pdf$/i.test(d.url ?? ''));
+}
 
 export function citationMeta({
   project,
@@ -49,7 +62,7 @@ export function citationMeta({
   if (project.date) add('citation_publication_date', project.date.slice(0, 10).replace(/-/g, '/'));
   add('citation_doi', project.doi);
   if (url) add('citation_public_url', url);
-  const pdf = (project.downloads ?? []).find((d) => d.format === 'pdf' || /\.pdf$/i.test(d.url ?? ''));
+  const pdf = bookPdf(project);
   if (pdf?.url) add('citation_pdf_url', /^https?:/.test(pdf.url) || !origin ? pdf.url : `${origin}${pdf.url}`);
   if (project.keywords?.length) add('citation_keywords', project.keywords.join('; '));
   return tags;

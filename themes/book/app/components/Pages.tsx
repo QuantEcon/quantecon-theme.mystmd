@@ -24,7 +24,7 @@ import { copyNode, slugToUrl, toText, type GenericNode, type GenericParent } fro
 import { PageProvider } from '@quantecon/theme-common/components/PageProvider';
 import { CONTENTS_SLUG, hasContentsPage, locate, neighbours, type Book, type BookChapter } from '~/bookNav';
 import type { BookOptions } from '~/types';
-import { BookShell, useBook, useContentsHref } from './BookShell';
+import { BookShell, Icon, PDF_ICON, SOURCE_ICON, useBook, useBookLinks, useContentsHref } from './BookShell';
 import type { Section } from './Breadcrumbs';
 
 type ManifestProject = Required<SiteManifest>['projects'][0];
@@ -232,14 +232,6 @@ function affiliationNames(project: any, author: any): string[] {
   });
 }
 
-function Icon({ d }: { d: string }) {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-      <path d={d} />
-    </svg>
-  );
-}
-
 function Cover({ page }: { page: PageLoader }) {
   const book = useBook();
   const config = useSiteManifest();
@@ -249,11 +241,12 @@ function Cover({ page }: { page: PageLoader }) {
   const contentsHref = useContentsHref();
   const hasContents = hasContentsPage(project);
   const tree = useMemo(() => copyNode(page.mdast) as GenericParent, [page]);
+  // The same PDF and repository the masthead links to on every page.
+  const { pdf, github } = useBookLinks();
 
   const [main, ...rest] = String(project?.title ?? config?.title ?? '').split(':');
   const subtitle = rest.join(':').trim() || project?.subtitle;
   const authors: any[] = project?.authors ?? [];
-  const pdf = (project?.downloads ?? []).find((d: any) => d.format === 'pdf' || /\.pdf$/i.test(d.url ?? ''));
   const series = options.series ?? project?.venue?.title ?? 'QuantEcon';
   const chapters = book.groups.filter((g) => g.kind === 'part').reduce((n, g) => n + g.chapters.length, 0);
   const license = project?.license?.content?.name ?? project?.license?.content?.id ?? options.license_label;
@@ -304,14 +297,17 @@ function Cover({ page }: { page: PageLoader }) {
               </Link>
               {pdf && (
                 <a className="qb-btn qb-btn--ghost" href={pdf.url} download={pdf.filename}>
-                  <Icon d="M12 3v12M7 11l5 5 5-5M5 21h14" />
+                  <Icon d={PDF_ICON} />
                   Download PDF
                 </a>
               )}
-              {project?.github && (
-                <a className="qb-btn qb-btn--ghost" href={project.github}>
-                  <Icon d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.9a3.4 3.4 0 0 0-.9-2.6c3-.3 6.2-1.5 6.2-6.7A5.2 5.2 0 0 0 20 4.8 4.9 4.9 0 0 0 19.9 1S18.7.6 16 2.5a13.4 13.4 0 0 0-7 0C6.3.6 5.1 1 5.1 1A4.9 4.9 0 0 0 5 4.8 5.2 5.2 0 0 0 3.7 8.4c0 5.2 3.2 6.4 6.2 6.7a3.4 3.4 0 0 0-.9 2.6V22" />
+              {/* The source leaves the book, so it opens in a new tab and
+                  says so in its name, as every link off the site does. */}
+              {github && (
+                <a className="qb-btn qb-btn--ghost" href={github} target="_blank" rel="noreferrer">
+                  <Icon d={SOURCE_ICON} />
                   Source
+                  <span className="sr-only"> (opens in a new tab)</span>
                 </a>
               )}
             </div>
