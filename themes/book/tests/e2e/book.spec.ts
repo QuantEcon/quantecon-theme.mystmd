@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 
 /** Fails the test on any uncaught error, including React hydration errors (#418/#423). */
 function watchErrors(page: Page) {
@@ -26,9 +26,18 @@ test.describe('cover', () => {
     await expect(page.locator('.qb-hero__vol')).toHaveText('Theory and Practice');
     await expect(page.locator('.qb-hero__author')).toContainText('Example University');
     await expect(page.getByRole('link', { name: 'Read online' })).toHaveAttribute('href', /\/contents\/?$/);
-    await expect(page.getByRole('link', { name: 'Source' })).toBeVisible();
-    // No PDF in the fixture's downloads: no button.
-    await expect(page.getByRole('link', { name: 'Download PDF' })).toHaveCount(0);
+    // The fixture's PDF and repository (the masthead links them too: "the
+    // book's PDF and source").
+    const actions = page.locator('.qb-hero__actions');
+    await expect(actions.getByRole('link', { name: 'Download PDF', exact: true })).toHaveAttribute(
+      'download',
+      'fixture-book.pdf',
+    );
+    // The source leaves the book: a new tab, and its name says so.
+    const source = actions.getByRole('link', { name: 'Source (opens in a new tab)', exact: true });
+    await expect(source).toHaveAttribute('href', 'https://github.com/QuantEcon/quantecon-theme.mystmd');
+    await expect(source).toHaveAttribute('target', '_blank');
+    await expect(source).toHaveAttribute('rel', /\bnoreferrer\b/);
     await expect(page.locator('meta[name="citation_title"]')).toHaveAttribute('content', /A Fixture Book/);
     await expect(page.locator('meta[name="citation_doi"]')).toHaveAttribute('content', '10.0000/fixture');
     expect(errors).toEqual([]);
@@ -213,11 +222,15 @@ test.describe('chapter', () => {
     await expect(drawer).toHaveAttribute('data-open', '');
     await expect(drawer.locator('[aria-current="page"]')).toContainText('Operators');
     // The contents page is the drawer's first link; the masthead has no
-    // link of its own to it, only the theme toggle beside search.
+    // link of its own to it: its icon links are the book's PDF and source.
     const contents = drawer.locator('a').first();
     await expect(contents).toHaveText('Contents');
     await expect(contents).toHaveAttribute('href', /\/contents\/?$/);
-    await expect(page.locator('.qb-masthead a.qb-icon')).toHaveCount(0);
+    const icons = page.locator('.qb-masthead a.qb-icon');
+    await expect(icons).toHaveCount(2);
+    for (const href of await icons.evaluateAll((as) => as.map((a) => a.getAttribute('href') ?? ''))) {
+      expect(href).not.toMatch(/\/contents\/?$/);
+    }
     await expect(page.locator('.qb-masthead').getByRole('link', { name: 'Contents' })).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(drawer).not.toHaveAttribute('data-open', '');
@@ -686,9 +699,9 @@ test.describe('masthead search', () => {
     const box = (await icon.boundingBox())!;
     expect(box.width).toBe(34);
     expect(box.height).toBe(34);
-    // The same size and ground as the theme toggle beside it.
+    // The same size and ground as the theme toggle.
     expect(await css(page, trigger, 'background-color')).toBe(
-      await css(page, '.qb-masthead .qb-icon', 'background-color'),
+      await css(page, '.qb-masthead button.qb-icon', 'background-color'),
     );
     const dialog = page.locator('.myst-search-dialog');
     await expect(async () => {
@@ -741,6 +754,161 @@ test.describe('masthead search', () => {
     expect(boxes.toField).toBeGreaterThanOrEqual(0);
     // The chapter and section labels are cut short; the part's is whole.
     expect(boxes.truncated).toEqual([false, true, true]);
+  });
+});
+
+/**
+ * The book's PDF and its source (`downloads` and `github` in myst.yml) on
+ * every page, not only on the cover: two icons in the masthead, before the
+ * theme toggle, the toggle's size, each with a tooltip and a name; below
+ * 600px two links in the drawer, under its contents link, instead. The
+ * fixture has both (tests/fixture/myst.yml.in); that a book without one
+ * shows nothing for it is `bookPdf`'s unit test (tests/unit).
+ */
+test.describe("the book's PDF and source", () => {
+  const SOURCE = 'https://github.com/QuantEcon/quantecon-theme.mystmd';
+  /** The PDF link in a part of the page, by its accessible name. */
+  const pdfIn = (scope: Locator) => scope.getByRole('link', { name: 'Download PDF', exact: true });
+  /** The source link in a part of the page: it opens in a new tab, and its name says so. */
+  const sourceIn = (scope: Locator) => scope.getByRole('link', { name: 'Source (opens in a new tab)', exact: true });
+  /** A computed style of an element. */
+  const style = (l: Locator, prop: string) => l.evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), prop);
+
+  test('a chapter: the masthead links the PDF and the source, before the theme toggle', async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto('/ch-one/');
+    await hydrated(page);
+    const bar = page.locator('.qb-masthead');
+    const pdf = pdfIn(bar);
+    const source = sourceIn(bar);
+    const toggle = bar.getByRole('button', { name: 'Toggle dark mode' });
+
+    // The PDF downloads under its own file name, and the site serves it.
+    await expect(pdf).toBeVisible();
+    await expect(pdf).toHaveAttribute('href', /\/fixture-book[^/]*\.pdf$/);
+    await expect(pdf).toHaveAttribute('download', 'fixture-book.pdf');
+    await expect(pdf).toHaveAttribute('title', 'Download PDF');
+    const file = await page.request.get(new URL((await pdf.getAttribute('href'))!, page.url()).href);
+    expect(file.status()).toBe(200);
+    expect((await file.body()).subarray(0, 5).toString()).toBe('%PDF-');
+    // The source leaves the book: a new tab.
+    await expect(source).toBeVisible();
+    await expect(source).toHaveAttribute('href', SOURCE);
+    await expect(source).toHaveAttribute('target', '_blank');
+    await expect(source).toHaveAttribute('rel', /\bnoreferrer\b/);
+    await expect(source).toHaveAttribute('title', 'Source');
+
+    // The toggle's 34px box, ground and colour, in the order PDF, source,
+    // toggle, at the masthead's right.
+    const boxes = await Promise.all([pdf, source, toggle].map(async (l) => (await l.boundingBox())!));
+    for (const box of boxes) {
+      expect(box.width).toBe(34);
+      expect(box.height).toBe(34);
+    }
+    expect(boxes[0].x).toBeLessThan(boxes[1].x);
+    expect(boxes[1].x).toBeLessThan(boxes[2].x);
+    for (const prop of ['background-color', 'color', 'border-top-color']) {
+      expect(await style(pdf, prop), prop).toBe(await style(toggle, prop));
+      expect(await style(source, prop), prop).toBe(await style(toggle, prop));
+    }
+
+    // The keyboard reaches both after search, and then the toggle, each with
+    // the focus ring.
+    await bar.locator('.qb-masthead__search .myst-search-bar').focus();
+    for (const link of [pdf, source, toggle]) {
+      await page.keyboard.press('Tab');
+      await expect(link).toBeFocused();
+      expect(await style(link, 'outline-style')).toBe('solid');
+    }
+
+    // At this width the drawer does not repeat them.
+    await page.locator('.qb-burger').click();
+    const drawer = page.locator('#qb-drawer');
+    await expect(drawer).toHaveAttribute('data-open', '');
+    await expect(pdfIn(drawer)).toHaveCount(0);
+    await expect(sourceIn(drawer)).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
+  test('the cover: the masthead links the PDF its button does, and the same source', async ({ page }) => {
+    await page.goto('/');
+    const bar = page.locator('.qb-masthead');
+    const actions = page.locator('.qb-hero__actions');
+    const button = actions.getByRole('link', { name: 'Download PDF', exact: true });
+    await expect(pdfIn(bar)).toHaveAttribute('href', (await button.getAttribute('href'))!);
+    await expect(sourceIn(bar)).toHaveAttribute('href', SOURCE);
+    // The cover's Source button opens a new tab too, and says so.
+    await expect(sourceIn(actions)).toHaveAttribute('href', SOURCE);
+    await expect(sourceIn(actions)).toHaveAttribute('target', '_blank');
+  });
+
+  test('below 600px they leave the masthead for the drawer, under its contents link', async ({ page }) => {
+    const errors = watchErrors(page);
+    // At 600px the masthead still has them.
+    await page.setViewportSize({ width: 600, height: 800 });
+    await page.goto('/ch-one/');
+    await hydrated(page);
+    const bar = page.locator('.qb-masthead');
+    await expect(pdfIn(bar)).toBeVisible();
+    await expect(sourceIn(bar)).toBeVisible();
+
+    // On a phone, only search and the toggle stay at the masthead's right.
+    await page.setViewportSize({ width: 390, height: 800 });
+    await expect(bar.locator('a[download]')).toBeHidden();
+    await expect(bar.locator(`a[href="${SOURCE}"]`)).toBeHidden();
+    await expect(bar.getByRole('button', { name: 'Toggle dark mode' })).toBeVisible();
+
+    await page.locator('.qb-burger').click();
+    const drawer = page.locator('#qb-drawer');
+    await expect(drawer).toHaveAttribute('data-open', '');
+    const contents = drawer.locator('a.qb-drawer__contents');
+    const pdf = pdfIn(drawer);
+    const source = sourceIn(drawer);
+    await expect(pdf).toBeVisible();
+    await expect(pdf).toHaveAttribute('href', /\/fixture-book[^/]*\.pdf$/);
+    await expect(pdf).toHaveAttribute('download', 'fixture-book.pdf');
+    await expect(source).toBeVisible();
+    await expect(source).toHaveAttribute('href', SOURCE);
+    await expect(source).toHaveAttribute('target', '_blank');
+    // The words "Download PDF" and "Source"; "(opens in a new tab)" is hidden text.
+    await expect(pdf).toHaveText('Download PDF');
+    expect((await source.locator('.sr-only').boundingBox())?.width ?? 0).toBeLessThanOrEqual(1);
+
+    // Under the contents link and above the parts, in the drawer's link style.
+    const first = drawer.locator('.qb-drawer__group .qb-drawer__link').first();
+    const ys = await Promise.all([contents, pdf, source, first].map(async (l) => (await l.boundingBox())!.y));
+    expect(ys).toEqual([...ys].sort((a, b) => a - b));
+    for (const prop of ['font-size', 'color']) expect(await style(pdf, prop), prop).toBe(await style(first, prop));
+
+    // The keyboard reaches them after the contents link.
+    await contents.focus();
+    await page.keyboard.press('Tab');
+    await expect(pdf).toBeFocused();
+    // The PDF downloads under its own name, and the page stays as it was:
+    // the drawer open, the focus on the link.
+    const [download] = await Promise.all([page.waitForEvent('download'), page.keyboard.press('Enter')]);
+    expect(download.suggestedFilename()).toBe('fixture-book.pdf');
+    await expect(drawer).toHaveAttribute('data-open', '');
+    await expect(pdf).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(source).toBeFocused();
+    expect(errors).toEqual([]);
+  });
+
+  test('in a right-to-left edition the masthead mirrors and keeps the order', async ({ page }) => {
+    await page.goto('/ch-one/');
+    await hydrated(page);
+    // As `htmlDir` sets it for an RTL edition (app/root.tsx).
+    await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'));
+    const bar = page.locator('.qb-masthead');
+    const xs = await Promise.all(
+      [pdfIn(bar), sourceIn(bar), bar.getByRole('button', { name: 'Toggle dark mode' })].map(
+        async (l) => (await l.boundingBox())!.x,
+      ),
+    );
+    // Read from the right: PDF, source, then the toggle at the far left.
+    expect(xs[0]).toBeGreaterThan(xs[1]);
+    expect(xs[1]).toBeGreaterThan(xs[2]);
   });
 });
 

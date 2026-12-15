@@ -103,6 +103,13 @@ body.qb-body {
   background: var(--qb-paper-3);
   color: var(--qb-ink);
 }
+/* The book's PDF and source (app/components/BookShell.tsx), links drawn as
+   the theme toggle is drawn: its 34px box, ground, colours and focus ring.
+   Below 600px they move into the drawer (Contents drawer). */
+a.qb-icon,
+a.qb-icon:hover {
+  text-decoration: none;
+}
 .qb-masthead__title {
   font-weight: 650;
   font-size: 15px;
@@ -415,10 +422,36 @@ body.qb-body {
   font-weight: 600;
   box-shadow: 0 9px 0 -8px var(--qb-rule);
 }
-.qb-drawer__contents .qb-num {
+.qb-drawer__contents .qb-num,
+.qb-drawer__more .qb-num {
   min-width: 0;
   width: 1.6em;
   flex: none;
+}
+/* The book's PDF and source, as drawer links under the contents link, their
+   icons in the numbers' column. Only below 600px, where the masthead drops
+   its icons for them to keep a phone's masthead uncluttered; the hairline
+   then moves under them, so the three links to the whole book sit together
+   above the parts. */
+.qb-drawer__more {
+  display: none;
+}
+.qb-drawer__more .qb-drawer__link {
+  align-items: center;
+}
+@media (max-width: 599px) {
+  .qb-masthead__link {
+    display: none;
+  }
+  .qb-drawer__more {
+    display: block;
+    margin-bottom: 18px;
+    box-shadow: 0 9px 0 -8px var(--qb-rule);
+  }
+  .qb-drawer__contents:has(+ .qb-drawer__more) {
+    margin-bottom: 0;
+    box-shadow: none;
+  }
 }
 .qb-drawer__sub {
   margin: 2px 0 0 !important;

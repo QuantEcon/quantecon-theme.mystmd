@@ -7,7 +7,9 @@ import { BASE_PATH, BASE_SITE, PAGES } from './sites';
  * links to the book's pages carry the base URL once and lead to their pages.
  * Those are the links in the masthead, the breadcrumb's menus, the drawer,
  * the contents, the cover and previous / next, and the search's results.
- * The shared Document links the icon under the base URL, and it is served.
+ * The book's PDF, which the cover, the masthead and the drawer link, is
+ * linked under the base URL, and it is served there. The shared Document
+ * links the icon under the base URL, and it is served.
  *
  * A static build follows its links with a full page load, which the client
  * hydrates and then draws, so the links are checked after hydration on every
@@ -42,7 +44,7 @@ async function hydrated(page: Page) {
   await page.waitForFunction(() => history.scrollRestoration === 'manual');
 }
 
-/** The theme's own links to the book's pages. */
+/** The theme's own links: to the book's pages, and to its PDF (`a[download]`, expectPdfUnderBase). */
 const SHELL = '.qb-masthead a, #qb-drawer a, .qb-chap-nav a, .qb-toc a, .qb-hero__actions a, .qb-ov-card';
 
 /**
@@ -56,12 +58,32 @@ async function expectLinksUnderBase(page: Page, path: string) {
     expect(href.startsWith(`${BASE_PATH}/`), `${href} on ${path}`).toBe(true);
     expect(href.slice(BASE_PATH.length).startsWith(`${BASE_PATH}/`), `${href} on ${path}`).toBe(false);
   }
-  const shell = await page.locator(SHELL).evaluateAll((as) => as.map((a) => a.getAttribute('href') ?? ''));
+  const shell = await page
+    .locator(SHELL)
+    .evaluateAll((as) => as.filter((a) => !a.hasAttribute('download')).map((a) => a.getAttribute('href') ?? ''));
   const internal = shell.filter((href) => !/^[a-z]+:/i.test(href) && !href.startsWith('#'));
   expect(internal.length, `the theme's links on ${path}`).toBeGreaterThan(2);
   for (const href of internal) expect(PAGES, `${href} on ${path} names a page`).toContain(below(href));
   expect(below((await page.locator('.qb-masthead__title').getAttribute('href'))!)).toBe('/');
   expect(below((await page.locator('#qb-drawer a.qb-drawer__contents').getAttribute('href'))!)).toBe('/contents/');
+  await expectPdfUnderBase(page, path);
+}
+
+/**
+ * The book's PDF: every page links it from the masthead and the drawer (and
+ * the cover from its button too), under the base URL once, and the server
+ * has it there.
+ */
+async function expectPdfUnderBase(page: Page, path: string) {
+  const hrefs = await page
+    .locator('.qb-masthead a[download], #qb-drawer a[download], .qb-hero__actions a[download]')
+    .evaluateAll((as) => as.map((a) => a.getAttribute('href') ?? ''));
+  expect(hrefs.length, `PDF links on ${path}`).toBeGreaterThanOrEqual(2);
+  for (const href of new Set(hrefs)) {
+    expect(href.startsWith(`${BASE_PATH}/`), `${href} on ${path}`).toBe(true);
+    expect(href.slice(BASE_PATH.length).startsWith(`${BASE_PATH}/`), `${href} on ${path}`).toBe(false);
+    expect((await page.request.get(new URL(href, page.url()).href)).status(), `PDF ${href}`).toBe(200);
+  }
 }
 
 /** The page links the icon under the base URL, and the server has it there. */

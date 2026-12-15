@@ -7,6 +7,24 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 
 ## [Unreleased]
 
+### Added
+
+- *Download PDF* and *Source* on every page, not only on the cover: two icons
+  in the masthead, a download arrow and the GitHub mark, before the
+  light/dark toggle, at its size and in its colours, each with a tooltip and
+  an accessible name ("Download PDF"; "Source (opens in a new tab)"). The PDF
+  downloads under its own file name, as the cover's button does; Source opens
+  the book's repository in a new tab. Below 600px the icons give way to
+  "Download PDF" and "Source" links in the contents drawer, under its
+  Contents link, so a phone's masthead stays uncluttered. A book with no PDF
+  in `downloads`, or no `github`, shows nothing for it. The cover keeps its
+  buttons, and its Source button now opens a new tab too, with the same
+  hidden "(opens in a new tab)", as every link off the site does. Readers
+  deep in a chapter had no way to reach either, as the old book theme's menu
+  at the top of every page had given them (see
+  QuantEcon/book-networks.myst#20;
+  [#440](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/440)).
+
 ## [0.1.1] - 2026-12-15
 
 > A small release: a book with no `favicon` of its own builds without
