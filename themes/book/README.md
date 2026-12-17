@@ -49,6 +49,28 @@ turn it off (WCAG 2.1.4). Below 980px search is an icon. On wide screens the
 text column has a 16rem right gutter, where MyST `margin`/`aside` content
 sits.
 
+A book with two or more PDFs in `downloads`, such as a translation, offers
+them all: the cover's *Download PDF* button and the masthead's icon gain a
+chevron and open a menu of them, and the drawer lists each on its own line.
+A row shows the PDF's language as a short tag, its `title` and its size
+(read when the menu first opens; left out when the server does not give it).
+The language comes from the file's name, a BCP 47 code after its last
+hyphen: `economic-networks-zh.pdf` is Chinese, `book-pt-BR.pdf` Brazilian
+Portuguese. Only a code `Intl.DisplayNames` knows as a language counts, so
+`chapter-2.pdf` or `book-final.pdf` name none, and a PDF without one is in
+the book's own language (the page's `lang`, English unless set). The tag is the code in capitals for a language
+written in Latin script (EN, FR) and the language's own name otherwise
+(中文, 日本語). `citation_pdf_url` stays the first PDF.
+
+```yaml
+project:
+  downloads:
+    - file: economic-networks.pdf
+      title: PDF version
+    - file: economic-networks-zh.pdf
+      title: 中文版 PDF
+```
+
 The parts come from the `myst.yml` toc groups: a group whose title or
 `section:` says front or back matter is numbered in roman numerals, an
 appendix group in letters (unless the pages carry enumerators, as in book
@@ -149,11 +171,13 @@ npm run test:unit -w themes/book
 
 The unit tests cover the book structure (`app/bookNav.ts`, in both the
 QuantEcon fork's and upstream mystmd's manifest shapes), the citation meta
-and the choice of the book's PDF (`app/citation.ts`).
+and the choice of the book's PDFs (`app/citation.ts`), and the PDF menu's
+languages, tags and file sizes (`app/pdfMenu.ts`).
 
 The browser suite builds the fixture book in `tests/fixture` with the
 `myst` on `PATH` and checks each page type, the breadcrumb, the drawer, the
-masthead's PDF and Source links (in the drawer below 600px), the
+masthead's PDF and Source links (in the drawer below 600px), the PDF menu
+(its rows, sizes, keyboard, Escape, outside press, placement and RTL), the
 environments, the code cards, the colour-scheme default, a copy of inline
 maths, a clean hydration, and each element of the reading furniture: present,
 styled by the book's rules, its hover card opening, and no page errors. It

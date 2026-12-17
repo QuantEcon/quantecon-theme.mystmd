@@ -10,11 +10,15 @@ project:
       affiliations:
         - Example University
   # The cover's buttons, and the masthead's and the drawer's links, on every
-  # page (tests/e2e: "the book's PDF and source").
+  # page (tests/e2e: "the book's PDF and source"). Two PDFs, the second in
+  # Chinese by its `-zh` name, so Download PDF is a menu of them (tests/e2e:
+  # "the PDF menu"); one PDF's direct link is `bookPdfs`' unit test.
   github: https://github.com/QuantEcon/quantecon-theme.mystmd
   downloads:
     - file: fixture-book.pdf
       title: PDF edition
+    - file: fixture-book-zh.pdf
+      title: 中文版 PDF
   doi: 10.0000/fixture
   venue:
     title: QuantEcon
