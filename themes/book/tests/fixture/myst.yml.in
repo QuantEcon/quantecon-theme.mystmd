@@ -9,6 +9,10 @@ project:
     - name: Ada Example
       affiliations:
         - Example University
+    # A second author, beyond ASCII, and the date, for the Cite menu
+    # (tests/e2e/cite.spec.ts).
+    - name: Bea Núñez
+  date: 2024-05-17
   # The cover's buttons, and the masthead's and the drawer's links, on every
   # page (tests/e2e: "the book's PDF and source"). Two PDFs, the second in
   # Chinese by its `-zh` name, so Download PDF is a menu of them (tests/e2e:
@@ -58,6 +62,17 @@ project:
         - file: notebook.ipynb
 site:
   template: __THEME__
+  options:
+    # The "Report it" box on every chapter and the contents page, and the
+    # cover's line (tests/e2e/report-error.spec.ts), as Economic Networks
+    # links its GitHub issue form.
+    report_error_url: https://github.com/example/fixture-book/issues/new?template=erratum.yml&page={url}&title=Error:%20{title}
+    site_url: https://example.org/fixture
+    # The Cite menu's publisher (tests/e2e/cite.spec.ts). The base-URL site
+    # also serves the book's own BibTeX file in the BibTeX tab: tests/serve.sh
+    # uncomments the line below when CITATION_BIB is set.
+    publisher: Example University Press
+    # citation_bib: citation.bib
   parts:
     # The cover's print-edition card, as Economic Networks has it: a bold
     # publisher and year, the series and the DOI, and two buy links
@@ -80,9 +95,3 @@ site:
       - [Jupyter notebooks](https://github.com/QuantEcon/book-networks.companion/tree/main/ipynb): The book's code, on GitHub
       - [Python package](https://pypi.org/project/quantecon-book-networks/): `quantecon-book-networks`
     # The end of the code part.
-  options:
-    # The "Report it" box on every chapter and the contents page, and the
-    # cover's line (tests/e2e/report-error.spec.ts), as Economic Networks
-    # links its GitHub issue form.
-    report_error_url: https://github.com/example/fixture-book/issues/new?template=erratum.yml&page={url}&title=Error:%20{title}
-    site_url: https://example.org/fixture

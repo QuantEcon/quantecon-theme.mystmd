@@ -94,6 +94,53 @@ project:
       title: 中文版 PDF
 ```
 
+Every page offers the book's citation: a *Cite ▾* button on the cover, after
+*Download PDF*; a quotation-mark icon in the masthead, after the PDF icon;
+and below 600px "Cite this book" in the drawer, which opens the panel in
+place. The panel has tabs for APA 7, Chicago (18th ed.; notes-bibliography,
+the bibliography entry) and BibTeX over the citation, then *Copy*, which
+puts the selected style on the clipboard as plain text, and *Download .bib*
+and *.ris*, files named from the title (`economic-networks.bib`). The
+citation is generated from the project's metadata
+([`app/cite.ts`](./app/cite.ts)): `title`, whose subtitle is `subtitle` or
+else the part after its first colon; `authors`; the year of `date`; `doi`;
+and the publisher, the `publisher` site option or else `venue.title`, which
+`citation_publisher` uses too. mystmd 1.15.0 takes `date` as a full date or
+a quoted year (`2024-01-01`, `"2024"`) and drops an unquoted `2024`; without
+a date the citation has no year (APA's "n.d."). A book that has its
+publisher's BibTeX file can name it in `citation_bib`: the BibTeX tab shows
+it and *Download .bib* serves it as it is, while APA, Chicago and RIS still
+come from the metadata. A book without a title has no Cite control.
+
+- **APA's sentence case.** A title already in sentence case is kept as
+  written, its proper nouns with it ("Dynamic programming with Python"). A
+  title in title case has each word that is only capitalised put in lower
+  case, keeping acronyms and words with a capital inside them ("GDP",
+  "iPhone", "McKay"), so a proper noun in it is lowercased too: "Dynamic
+  Programming with Python" gives "Dynamic programming with python". Write
+  such a title in sentence case to keep it. A proper noun all in lower case
+  ("pandas") makes a title read as sentence case, and it is kept as written.
+- **Chicago** lists up to six authors, and for more the first three and "et
+  al.", and gives no place of publication, as its 18th edition allows.
+- **Names with a suffix.** Write a suffix after the name ("Martin Luther King
+  Jr.", "Henry Ford III") or in BibTeX's order, "King, Jr., Martin Luther".
+  Each style puts it in its place: APA "King, M. L., Jr.", Chicago "King,
+  Martin Luther, Jr.", BibTeX "King, Jr., Martin Luther".
+
+```yaml
+project:
+  title: 'Economic Networks: Theory and Computation'
+  authors:
+    - name: Thomas J. Sargent
+    - name: John Stachurski
+  date: 2024-01-01
+  doi: 10.1017/9781009456340
+site:
+  options:
+    publisher: Cambridge University Press
+    citation_bib: citation.bib
+```
+
 A book whose code lives elsewhere, such as notebooks in a companion
 repository or a package on PyPI, lists it in a `code` site part: a markdown
 list, one link per item, with a short description after it. The cover's
@@ -204,7 +251,9 @@ Declared in [`template.yml`](./template.yml) (the CLI drops anything else):
 (a stylesheet of the book's own), `numbered_references`, the meta options
 `twitter`, `site_url`, `og_logo_url`, `twitter_logo_url`, `favicon` (QuantEcon's
 icon, built into the theme, when unset), the analytics keys, `hide_search`,
-`report_error_url` and `print_edition_label` (below).
+`report_error_url` and `print_edition_label` (below), and the Cite menu's
+`publisher` (the book's publisher; the venue title when unset) and
+`citation_bib` (a BibTeX file of the book's own).
 Its site parts (`site.parts`, markdown): `footer`, the colophon, `code`, the
 Code menu's links, and `print_edition`, the printed book (below).
 
@@ -273,7 +322,8 @@ npm run test:unit -w themes/book
 The unit tests cover the book structure (`app/bookNav.ts`, in both the
 QuantEcon fork's and upstream mystmd's manifest shapes), the citation meta
 and the choice of the book's PDFs (`app/citation.ts`), the PDF menu's
-languages, tags and file sizes (`app/pdfMenu.ts`), and the Code menu's links,
+languages, tags and file sizes (`app/pdfMenu.ts`), the Cite menu's
+citations in each style (`app/cite.ts`), and the Code menu's links,
 descriptions and icons from the `code` part (`app/codeMenu.ts`).
 
 The browser suite builds the fixture book in `tests/fixture` with the
@@ -281,8 +331,10 @@ The browser suite builds the fixture book in `tests/fixture` with the
 masthead's PDF and Source links (in the drawer below 600px), the PDF menu
 (its rows, sizes, keyboard, Escape, outside press, one menu at a time,
 placement, the shift back inside the screen, and RTL) and, on a fixture with
-one PDF, the direct link a book with one keeps, the Code menu (its rows,
-keyboard, new tabs, the drawer's links, dark mode and RTL), the
+one PDF, the direct link a book with one keeps, the Cite menu (its tabs by
+keyboard, Copy and its announcement, the downloads, the drawer, dark mode, a
+phone and RTL, and `citation_bib` on the base-URL site), the Code menu (its
+rows, keyboard, new tabs, the drawer's links, dark mode and RTL), the
 environments, the code cards, the colour-scheme default, a copy of inline
 maths, a clean hydration, and each element of the reading furniture: present,
 styled by the book's rules, its hover card opening, and no page errors. It

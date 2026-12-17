@@ -35,6 +35,14 @@ test('a chapter cites itself in the book', () => {
   assert.ok(tags.includes('citation_pdf_url=/economic-networks.pdf'));
 });
 
+test("citation_publisher is the `publisher` option's when set, else the venue's", () => {
+  const publisher = (opts) => pairs(citationMeta({ project, ...opts })).find((t) => t.startsWith('citation_publisher='));
+  assert.equal(publisher({ publisher: 'Cambridge University Press' }), 'citation_publisher=Cambridge University Press');
+  assert.equal(publisher({}), 'citation_publisher=QuantEcon');
+  assert.equal(publisher({ publisher: ' ' }), 'citation_publisher=QuantEcon');
+  assert.equal(publisher({ project: { ...project, venue: undefined } }), undefined);
+});
+
 test('nothing without a title', () => {
   assert.deepEqual(citationMeta({ project: {} }), []);
 });

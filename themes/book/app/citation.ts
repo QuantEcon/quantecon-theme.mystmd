@@ -49,9 +49,12 @@ export function citationMeta({
   chapterTitle,
   url,
   origin,
+  publisher,
 }: {
   project?: ProjectLike;
   chapterTitle?: string;
+  /** The `publisher` site option: the book's publisher, over `venue.title`. */
+  publisher?: string;
   /** The page's public URL, when the site sets `site_url`. */
   url?: string;
   /** The site origin, for an absolute PDF URL. */
@@ -69,7 +72,8 @@ export function citationMeta({
     add('citation_title', project.title);
   }
   for (const a of project.authors ?? []) add('citation_author', a.name);
-  add('citation_publisher', project.venue?.title);
+  // The Cite menu's publisher too (app/cite.ts): the site option, else the venue.
+  add('citation_publisher', publisher?.trim() || project.venue?.title);
   if (project.date) add('citation_publication_date', project.date.slice(0, 10).replace(/-/g, '/'));
   add('citation_doi', project.doi);
   if (url) add('citation_public_url', url);

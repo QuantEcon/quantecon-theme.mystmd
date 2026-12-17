@@ -24,7 +24,9 @@
  *   "start"`, the cover) or its end (`"end"`, the masthead): logical sides,
  *   so a right-to-left edition mirrors. When that would cross the viewport's
  *   edge, it is shifted back inside, 12px clear of the edge, and fitted again
- *   when the window or the panel's content changes size.
+ *   when the window or the panel's content changes size. A panel the
+ *   stylesheet puts in the flow (`position: static`, as the drawer's Cite
+ *   panel is) stays where its container puts it.
  *
  * Props:
  *   look        'button' | 'icon'. 'button': a cover button (`qb-btn
@@ -42,6 +44,10 @@
  *   className   string. More classes on the wrapper, such as
  *               `qb-masthead__link`, which hides a masthead control below
  *               600px.
+ *   triggerClassName  string. The trigger's classes in place of its look's
+ *               (`qb-btn qb-btn--ghost`, `qb-icon`), such as
+ *               `qb-drawer__link` for a drawer's row (the Cite menu's, in
+ *               CiteMenu.tsx); `qb-disclosure__trigger` stays.
  *   panelClassName  string. More classes on the panel, such as one that sets
  *               its width.
  *   panelLabel  string. The panel's accessible name, when it needs one other
@@ -74,6 +80,7 @@ export type DisclosureProps = {
   chevron?: boolean;
   align?: 'start' | 'end';
   className?: string;
+  triggerClassName?: string;
   panelClassName?: string;
   panelLabel?: string;
   closeOnLink?: boolean;
@@ -124,6 +131,7 @@ export function Disclosure({
   chevron = false,
   align,
   className,
+  triggerClassName,
   panelClassName,
   panelLabel,
   closeOnLink = false,
@@ -196,6 +204,10 @@ export function Disclosure({
     if (!open || !el) return;
     const fit = () => {
       el.style.translate = '';
+      // A panel the stylesheet puts in the flow (the drawer's Cite panel,
+      // under its row) sits inside its container, which may still be moving
+      // (the drawer sliding in): it is not fitted.
+      if (getComputedStyle(el).position === 'static') return;
       const box = el.getBoundingClientRect();
       const width = document.documentElement.clientWidth;
       let dx = 0;
@@ -216,8 +228,9 @@ export function Disclosure({
 
   const side = align ?? (look === 'icon' ? 'end' : 'start');
   const iconNode = typeof icon === 'string' ? <Icon d={icon} /> : icon;
-  const triggerClass =
-    look === 'icon'
+  const triggerClass = triggerClassName
+    ? `${triggerClassName} qb-disclosure__trigger`
+    : look === 'icon'
       ? `qb-icon qb-disclosure__trigger${chevron ? ' qb-icon--chevron' : ''}`
       : 'qb-btn qb-btn--ghost qb-disclosure__trigger';
 

@@ -68,7 +68,8 @@ export default defineConfig({
       timeout,
     },
     {
-      command: `PORT=${BASE_PORT} BASE_URL=${BASE_PATH} bash tests/serve.sh`,
+      // With the book's own BibTeX file too (tests/e2e/cite.spec.ts).
+      command: `PORT=${BASE_PORT} BASE_URL=${BASE_PATH} CITATION_BIB=1 bash tests/serve.sh`,
       url: `${BASE_SITE}${BASE_PATH}/contents/`,
       reuseExistingServer: !process.env.CI,
       timeout,

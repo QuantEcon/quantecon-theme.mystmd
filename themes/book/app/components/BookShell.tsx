@@ -12,6 +12,7 @@ import type { BookOptions } from '~/types';
 import { Breadcrumbs, type Section } from './Breadcrumbs';
 import { CodeDrawerLinks, CodeMenu, useCodeLinks } from './CodeMenu';
 import { PdfDrawerLinks, PdfMenu, usePdfItems } from './PdfMenu';
+import { CiteDrawerItem, CiteMenu, useBookCite } from './CiteMenu';
 
 /** The masthead's height in px: the scroll offset for anchors (`top`). */
 export const MASTHEAD_HEIGHT = 58;
@@ -92,7 +93,9 @@ function ThemeToggle() {
  * toggle: icons the toggle's size, each with a tooltip and a name. The PDF
  * downloads under its own file name, as the cover's button does; the source
  * leaves the book, so it opens in a new tab and says so in its name, "Source
- * (opens in a new tab)". Below 600px they give way to the drawer's links.
+ * (opens in a new tab)". Between them, the Cite menu's quotation-mark icon;
+ * with a `code` part, the Code menu stands in for the source. Below 600px
+ * they give way to the drawer's links.
  */
 function MastheadLinks({ pdf, github }: { pdf?: Download; github?: string }) {
   // Two or more PDFs: the icon opens a menu of them (PdfMenu.tsx).
@@ -111,6 +114,8 @@ function MastheadLinks({ pdf, github }: { pdf?: Download; github?: string }) {
           </a>
         )
       )}
+      {/* The Cite menu, for a book with a title (CiteMenu.tsx). */}
+      <CiteMenu look="icon" />
       {code.length > 0 ? (
         <CodeMenu look="icon" links={code} github={github} />
       ) : (
@@ -130,8 +135,9 @@ function MastheadLinks({ pdf, github }: { pdf?: Download; github?: string }) {
  * opens with a link to the contents page (or, without one, the cover's
  * list), the book's one full table of contents. Below 600px, where the
  * masthead leaves them out to keep a phone's masthead uncluttered, the
- * book's PDF and source follow it. Neither changes the page, so following
- * one leaves the drawer open, with the focus on that link.
+ * book's PDF, "Cite this book" and the source (or the `code` part's links)
+ * follow it. None changes the page, so following one leaves the drawer
+ * open, with the focus on it.
  */
 function Drawer({
   book,
@@ -151,6 +157,7 @@ function Drawer({
   const Link = useLinkProvider();
   const contentsHref = useContentsHref();
   const pdfs = usePdfItems();
+  const cite = useBookCite();
   const code = useCodeLinks();
   return (
     <>
@@ -173,7 +180,7 @@ function Drawer({
           </svg>
           <span>Contents</span>
         </Link>
-        {(pdf || github || code.length > 0) && (
+        {(pdf || cite || github || code.length > 0) && (
           <div className="qb-drawer__more">
             {/* Two or more PDFs: each on its own line, with its language. */}
             {pdfs.length > 1 ? (
@@ -186,6 +193,8 @@ function Drawer({
                 </a>
               )
             )}
+            {/* "Cite this book": the Cite panel opens under it (CiteMenu.tsx). */}
+            {cite && <CiteDrawerItem data={cite} />}
             {/* A `code` part: its links, then the website's source. */}
             {code.length > 0 ? (
               <CodeDrawerLinks links={code} github={github} />
@@ -267,11 +276,13 @@ export function BookShell({
   const location = useLocation();
   const [open, setOpen] = useState(false);
 
-  // Close the drawer on navigation and on Escape.
+  // Close the drawer on navigation and on Escape. An Escape in an open menu
+  // in the drawer (the Cite panel) closes that menu alone.
   useEffect(() => setOpen(false), [location.pathname]);
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    const onKey = (e: KeyboardEvent) =>
+      e.key === 'Escape' && !(e.target as Element | null)?.closest?.('.qb-disclosure[data-open]') && setOpen(false);
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);

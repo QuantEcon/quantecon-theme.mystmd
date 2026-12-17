@@ -11,8 +11,9 @@ import type { MetaArgs } from 'react-router';
 import '~/styles/app.css';
 import 'thebe-core/dist/lib/thebe-core.css';
 import '~/links';
-import { getConfig } from '@quantecon/theme-common/backend/loaders.server';
+import { getCDNUrl, getConfig } from '@quantecon/theme-common/backend/loaders.server';
 import type { SiteLoader } from '@myst-theme/common';
+import type { SiteManifest } from 'myst-config';
 import {
   responseNoSite,
   getMetaTagsForSite,
@@ -35,7 +36,8 @@ import { htmlDir, htmlLang } from '@quantecon/theme-common/i18n';
 import { normalizeBaseurl } from '@quantecon/theme-common/seo';
 import { BOOK_RENDERERS } from './renderers';
 import { MASTHEAD_HEIGHT } from './components/BookShell';
-import type { BookOptions } from './types';
+import type { BookOptions, BookSiteLoader } from './types';
+import { readCitationBibOnce } from './cite';
 import { ErrorBoundary as SharedErrorBoundary } from '@quantecon/theme-common/components/ErrorBoundary';
 export { shouldRevalidate } from '@quantecon/theme-common/revalidate';
 
@@ -75,7 +77,7 @@ const CRITICAL_CSS = `
 // of the file), and the shared Document emits the icon and `/myst-theme.css`
 // under the base URL, on error pages too.
 
-export async function loader(): Promise<SiteLoader> {
+export async function loader(): Promise<BookSiteLoader> {
   const baseURL = normalizeBaseurl(process.env.BASE_URL);
   const config = await getConfig().catch(() => null);
   if (!config) throw responseNoSite();
@@ -86,7 +88,25 @@ export async function loader(): Promise<SiteLoader> {
     // `npm run build:renderer` builds with VITE_BUILD_HTML set.
     STATIC_BUILD: !!import.meta.env.VITE_BUILD_HTML,
     BASE_URL: baseURL,
+    CITATION_BIB: await citationBib(config),
   };
+}
+
+/**
+ * The text of the book's own BibTeX file (the `citation_bib` site option),
+ * for the Cite menu on every page, read here on the server so the menu needs
+ * no request of its own. mystmd copies a `file` option's file into the
+ * site's public files and gives its path there (`/citation-<hash>.bib`).
+ * The shared loader points only the options it knows (logo, favicon, style)
+ * at the content server, so this one is still that path, and the file is
+ * read from the content server, as the `style` option's stylesheet is: once
+ * per file, not for every page, within a time limit and up to a size
+ * (app/cite.ts).
+ */
+async function citationBib(config: SiteManifest): Promise<string | undefined> {
+  const path = (config.options as BookOptions | undefined)?.citation_bib;
+  if (typeof path !== 'string' || !path) return undefined;
+  return readCitationBibOnce(/^https?:\/\//.test(path) ? path : getCDNUrl(path.replace(/^\/+/, '')));
 }
 
 function createSearch(index: MystSearchIndex): ISearch {

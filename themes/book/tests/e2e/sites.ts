@@ -12,6 +12,9 @@
  *                 served from the host's root: a book whose Download PDF is
  *                 a direct link
  *
+ * BASE_SITE sets one option more: `citation_bib`, the book's own BibTeX file
+ * (tests/fixture/citation.bib; CITATION_BIB in tests/serve.sh).
+ *
  * BASE_PORT defaults to PORT + 2: PORT + 1 is the colour-scheme harness's
  * (HARNESS_PORT in playwright.config.ts). NO_CODE_PORT defaults to PORT + 3
  * and ONE_PDF_PORT to PORT + 4.

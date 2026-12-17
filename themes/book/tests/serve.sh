@@ -14,6 +14,8 @@
 #                    GitHub icon
 #   ONE_PDF          if set, the fixture with one PDF in its downloads, not
 #                    two: a book whose Download PDF is a direct link
+#   CITATION_BIB     if set, the site serves the fixture's citation.bib as
+#                    the book's own BibTeX file (`citation_bib`)
 #
 # The fixture is copied into tests/.fixture-build first, or
 # tests/.fixture-build-base for a base URL (tests/.fixture-build-nocode
@@ -43,6 +45,16 @@ if [ -n "${ONE_PDF:-}" ]; then
   rm "$work/myst.yml.bak"
   if grep -q 'fixture-book-zh.pdf' "$work/myst.yml"; then
     echo "serve.sh: the second PDF is still in $work/myst.yml" >&2
+    exit 1
+  fi
+fi
+# CITATION_BIB: the book's own BibTeX file, `citation_bib` (the base-URL
+# site's; tests/e2e/cite.spec.ts).
+if [ -n "${CITATION_BIB:-}" ]; then
+  sed -i.bak 's|^    # citation_bib: |    citation_bib: |' "$work/myst.yml"
+  rm "$work/myst.yml.bak"
+  if ! grep -q '^    citation_bib: ' "$work/myst.yml"; then
+    echo "serve.sh: no citation_bib in $work/myst.yml" >&2
     exit 1
   fi
 fi
