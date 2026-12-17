@@ -4,7 +4,7 @@
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { pagePath, reportErrorHref } from '../../app/reportError.ts';
+import { pagePath, pageUrlInput, reportErrorHref } from '../../app/reportError.ts';
 import { pageUrl } from '../../../../packages/common/seo.ts';
 
 // Economic Networks' template, for its GitHub issue form (`erratum.yml`,
@@ -97,25 +97,72 @@ test("a page's path comes from its slug", () => {
 
 // What the "Report it" link does with the page's path (ReportError.tsx):
 // `pageUrl`, as the canonical link is built, on `site_url`'s origin or,
-// without one, the browser's. The path is the slug's, never the address the
-// reader arrived at (`/ch-one`, `/ch-one/`, `/ch-one/index.html`), so every
-// report of a page names it the same way, in the canonical link's shape.
+// without one, the browser's, given `pageUrlInput`. The path is the slug's,
+// never the address the reader arrived at (`/ch-one`, `/ch-one/`,
+// `/ch-one/index.html`), so every report of a page names it the same way, in
+// the canonical link's shape.
+const urlOf = (origin, input) => pageUrl({ origin, ...pageUrlInput(input) });
+
 test("the page's URL, on the browser's origin as on site_url's, has the canonical link's shape", () => {
-  const site = { indexSlug: 'index' };
   for (const origin of ['https://example.org', 'https://reader.example:8080']) {
-    assert.equal(pageUrl({ origin, pathname: pagePath('ch-one'), ...site }), `${origin}/ch-one/`);
-    assert.equal(pageUrl({ origin, pathname: pagePath('index'), ...site }), `${origin}/`);
-    assert.equal(
-      pageUrl({ origin, pathname: pagePath('ch-one'), baseurl: '/some/base/', ...site }),
-      `${origin}/some/base/ch-one/`,
-    );
-    assert.equal(pageUrl({ origin, pathname: pagePath('index'), baseurl: '/some/base', ...site }), `${origin}/some/base/`);
+    assert.equal(urlOf(origin, { slug: 'ch-one', indexSlug: 'index' }), `${origin}/ch-one/`);
+    assert.equal(urlOf(origin, { slug: 'index', indexSlug: 'index' }), `${origin}/`);
+    assert.equal(urlOf(origin, { slug: 'ch-one', baseurl: '/some/base', indexSlug: 'index' }), `${origin}/some/base/ch-one/`);
+    assert.equal(urlOf(origin, { slug: 'index', baseurl: '/some/base', indexSlug: 'index' }), `${origin}/some/base/`);
   }
   // No origin yet (no site_url, before the page has hydrated): no URL, so
   // {url} is left empty.
-  assert.equal(pageUrl({ pathname: pagePath('ch-one'), ...site }), undefined);
+  const none = pageUrl({ ...pageUrlInput({ slug: 'ch-one', indexSlug: 'index' }) });
+  assert.equal(none, undefined);
   assert.equal(
-    reportErrorHref(NETWORKS, { url: pageUrl({ pathname: pagePath('ch-one'), ...site }), title: 'Operators' }),
+    reportErrorHref(NETWORKS, { url: none, title: 'Operators' }),
     'https://github.com/QuantEcon/book-networks.myst/issues/new?template=erratum.yml&page=&title=Error:%20Operators',
   );
+});
+
+// `pageUrl` strips a leading base from the path it is given. The path carries
+// the base in front, so only the base comes off, never a page's own first
+// segment that happens to equal it.
+test("a page whose first segment equals the base URL's keeps it", () => {
+  const origin = 'https://example.org';
+  assert.deepEqual(pageUrlInput({ slug: 'part.ch-one', baseurl: '/part', indexSlug: 'index' }), {
+    pathname: '/part/part/ch-one',
+    baseurl: '/part',
+    projectSlug: undefined,
+    indexSlug: 'index',
+  });
+  assert.equal(urlOf(origin, { slug: 'part.ch-one', baseurl: '/part', indexSlug: 'index' }), `${origin}/part/part/ch-one/`);
+  assert.equal(urlOf(origin, { slug: 'ch-one', baseurl: '/part', indexSlug: 'index' }), `${origin}/part/ch-one/`);
+  assert.equal(urlOf(origin, { slug: 'part', baseurl: '/part', indexSlug: 'index' }), `${origin}/part/part/`);
+  assert.equal(urlOf(origin, { slug: 'index', baseurl: '/part', indexSlug: 'index' }), `${origin}/part/`);
+  // A base given with a trailing slash comes off the same way.
+  assert.equal(urlOf(origin, { slug: 'part.ch-one', baseurl: '/part/', indexSlug: 'index' }), `${origin}/part/part/ch-one/`);
+  // No base: the path as it is.
+  assert.equal(urlOf(origin, { slug: 'part.ch-one', indexSlug: 'index' }), `${origin}/part/ch-one/`);
+});
+
+// The index slug is compared in the path's form, so an index page in a
+// folder is the project's root, as the site serves it.
+test("an index page in a folder is the project's root", () => {
+  const origin = 'https://example.org';
+  assert.equal(pageUrlInput({ slug: 'frontmatter.intro', indexSlug: 'frontmatter.intro' }).indexSlug, 'frontmatter/intro');
+  assert.equal(urlOf(origin, { slug: 'frontmatter.intro', indexSlug: 'frontmatter.intro' }), `${origin}/`);
+  assert.equal(
+    urlOf(origin, { slug: 'frontmatter.intro', baseurl: '/some/base', indexSlug: 'frontmatter.intro' }),
+    `${origin}/some/base/`,
+  );
+  assert.equal(urlOf(origin, { slug: 'sec.index', indexSlug: 'sec.index' }), `${origin}/`);
+  // The book's other pages keep their own paths.
+  assert.equal(urlOf(origin, { slug: 'frontmatter.preface', indexSlug: 'frontmatter.intro' }), `${origin}/frontmatter/preface/`);
+  assert.equal(urlOf(origin, { slug: 'ch-one', indexSlug: 'sec.index' }), `${origin}/ch-one/`);
+  // Under a project's slug the root is the project's.
+  assert.equal(
+    urlOf(origin, { slug: 'frontmatter.intro', projectSlug: 'networks', indexSlug: 'frontmatter.intro' }),
+    `${origin}/networks/`,
+  );
+  // The canonical link's own call (the routes' `meta`) is unchanged: it
+  // passes the router's path and the raw index slug, and the cover is served
+  // at the root, which is the root whatever the index slug.
+  assert.equal(pageUrl({ origin, pathname: '/', indexSlug: 'frontmatter.intro' }), `${origin}/`);
+  assert.equal(pageUrl({ origin, pathname: '/ch-one', baseurl: '/some/base', indexSlug: 'frontmatter.intro' }), `${origin}/some/base/ch-one/`);
 });

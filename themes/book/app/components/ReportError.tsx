@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useBaseurl, useProjectManifest, useSiteManifest } from '@myst-theme/providers';
 import { pageUrl, siteOrigin } from '@quantecon/theme-common/seo';
-import { pagePath, reportErrorHref } from '~/reportError';
+import { pageUrlInput, reportErrorHref } from '~/reportError';
 import type { BookOptions } from '~/types';
 import { Icon } from './BookShell';
 
@@ -14,14 +14,14 @@ const FLAG_ICON = 'M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 2
  * site sets none.
  *
  * `{url}` is the page's public URL, in the canonical link's shape: `pageUrl`,
- * as the routes' `meta` calls it, given the page's own path (`pagePath`), the
- * base URL and the project. The origin is `site_url`'s (`siteOrigin`, as the
- * canonical link takes it). Without `site_url` it is the browser's, read once
- * the page has hydrated: the server leaves `{url}` empty, and so does the
+ * as the routes' `meta` calls it, given the page's own path, the base URL and
+ * the project (`pageUrlInput`). The origin is `site_url`'s (`siteOrigin`, as
+ * the canonical link takes it). Without `site_url` it is the browser's, read
+ * once the page has hydrated: the server leaves `{url}` empty, and so does the
  * first render in the browser, which then matches the server's markup; the
- * effect completes the href before a reader can click, middle-click or copy
- * it. Without JavaScript it stays empty. Either way a page has one URL,
- * whichever address the reader arrived at.
+ * effect completes the href before a reader can click, middle-click or copy it.
+ * Without JavaScript it stays empty. Either way a page has one URL, whichever
+ * address the reader arrived at.
  */
 export function useReportErrorHref(title?: string, slug?: string): string | undefined {
   const config = useSiteManifest();
@@ -36,10 +36,7 @@ export function useReportErrorHref(title?: string, slug?: string): string | unde
   }, [template, siteUrlOrigin]);
   const url = pageUrl({
     origin: siteUrlOrigin ?? browserOrigin,
-    pathname: pagePath(slug, project?.slug),
-    baseurl,
-    projectSlug: project?.slug,
-    indexSlug: project?.index,
+    ...pageUrlInput({ slug, baseurl, projectSlug: project?.slug, indexSlug: project?.index }),
   });
   return reportErrorHref(template, { url, title });
 }

@@ -19,7 +19,7 @@ import { slugToUrl } from 'myst-common';
  * No template (unset, empty or blank), no link: undefined.
  *
  * Pure TypeScript with no React; tests/unit/report-error.test.mjs runs it and
- * `pagePath` below.
+ * the two helpers below.
  */
 export function reportErrorHref(
   template: string | undefined,
@@ -42,4 +42,39 @@ export function reportErrorHref(
  */
 export function pagePath(slug?: string, projectSlug?: string): string {
   return `/${[projectSlug, slug ? slugToUrl(slug) : ''].filter(Boolean).join('/')}`;
+}
+
+/**
+ * What `pageUrl` (packages/common/seo.ts) takes to make the public URL of the
+ * page with this slug, the same URL as its canonical link names when the
+ * reader is at the page's own address. Two things are put in the form
+ * `pageUrl` compares them in:
+ *
+ * - The path carries the base URL in front. `pageUrl` strips a leading base
+ *   from the path it is given, so without it a page whose own first segment
+ *   equals the base's (base `/part`, slug `part.ch-one`) would lose that
+ *   segment; with it, only the base comes off.
+ * - The index slug is a path too (`slugToUrl`): `frontmatter.intro` is
+ *   `frontmatter/intro` and `sec.index` is `sec`, as the page's path is, so
+ *   an index page in a folder is still the project's root.
+ *
+ * `baseurl` is the base URL as `useBaseurl()` gives it.
+ */
+export function pageUrlInput({
+  slug,
+  baseurl,
+  projectSlug,
+  indexSlug,
+}: {
+  slug?: string;
+  baseurl?: string;
+  projectSlug?: string;
+  indexSlug?: string;
+}): { pathname: string; baseurl?: string; projectSlug?: string; indexSlug?: string } {
+  return {
+    pathname: `${baseurl ?? ''}${pagePath(slug, projectSlug)}`,
+    baseurl,
+    projectSlug,
+    indexSlug: indexSlug ? slugToUrl(indexSlug) : undefined,
+  };
 }
