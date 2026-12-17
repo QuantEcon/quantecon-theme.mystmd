@@ -109,10 +109,11 @@ new tab. Below 600px the drawer lists the same links, by title, with the
 description in each link's name for a screen reader. A link may be in bold
 or italics. A link to a DOI (`https://doi.org/…`) counts too: mystmd turns
 it into a citation when doi.org answers during the build, and the menu reads
-the citation's URL and text, or `doi:…` when the text only repeated the DOI.
-An item that does not start with an http(s) link is left out, and so is a
-list inside an item. Without the part, *Source* and the GitHub icon link
-`github`, as before.
+the citation's URL and text. That text is the link's own, or, where the link
+text was only the DOI, the citation mystmd renders in its place ("Author
+(year)"); `doi:…` only when that rendering fails. An item that does not
+start with an http(s) link is left out, and so is a list inside an item.
+Without the part, *Source* and the GitHub icon link `github`, as before.
 
 ```yaml
 site:

@@ -151,7 +151,10 @@ function itemLink(item: Node): CodeLink | undefined {
   if (!link) return undefined;
   const url = httpUrl(link.url);
   if (!url) return undefined;
-  // A citation's text may be empty: mystmd drops text that only repeats the DOI.
+  // A citation's text: the link's own, or, where that only repeated the DOI,
+  // the narrative citation mystmd renders in its place ("Author (year)",
+  // transformCitations' addCitationChildren). Empty only when that rendering
+  // failed: then the DOI.
   const title = textOf(link).replace(/\s+/g, ' ').trim() || doiOf(url) || url;
   return { title, url, description: describe(inline.slice(start + 1)), icon: linkIcon(url) };
 }

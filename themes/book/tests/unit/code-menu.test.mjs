@@ -169,8 +169,9 @@ test('a link in bold or italics counts', () => {
         item(strong(link(NOTEBOOKS, text('Notebooks'))), text(': on GitHub')),
         item(emphasis(link(PACKAGE, text('Package')))),
         item(strong(emphasis(link(PACKAGE, text('Both'))))),
-        // Bold that holds more than the link is not a link.
+        // Bold that holds more than the link is not a link, before it or after.
         item(strong(text('See '), link(PACKAGE, text('this')))),
+        item(strong(link(PACKAGE, text('x')), text(': more'))),
       ),
     ),
   );
@@ -187,7 +188,8 @@ test('a link in bold or italics counts', () => {
 test('a link to a DOI that mystmd made a citation counts', () => {
   // As mystmd 1.15.0's transformLinkedDOIs leaves a link when doi.org
   // answers: the node becomes a `cite`, keeping its `url` and, unless they
-  // only repeat the DOI, its children.
+  // only repeat the DOI, its children; transformCitations then gives a cite
+  // with none the rendered citation ("Author (year)") as its children.
   const ZENODO = 'https://doi.org/10.5281/zenodo.1234567';
   const cite = (url, ...children) => ({
     type: 'cite',
@@ -204,7 +206,7 @@ test('a link to a DOI that mystmd made a citation counts', () => {
     description: [{ value: 'on Zenodo' }],
     icon: 'link',
   });
-  // Its text dropped: the DOI from the URL, decoded.
+  // No text, as when the citation failed to render: the DOI from the URL, decoded.
   const [bare] = codeLinks(part(list(item(cite(ZENODO)))));
   assert.equal(bare.title, 'doi:10.5281/zenodo.1234567');
   const [encoded] = codeLinks(part(list(item(cite('https://doi.org/10.1000%2Fabc?x=1')))));
