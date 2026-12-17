@@ -440,7 +440,10 @@ a.qb-icon:hover {
   align-items: center;
 }
 @media (max-width: 599px) {
-  .qb-masthead__link {
+  /* A masthead menu's wrapper too (app/components/Disclosure.tsx), whose own
+     rule, later in this file, would otherwise show it. */
+  .qb-masthead__link,
+  .qb-disclosure.qb-masthead__link {
     display: none;
   }
   .qb-drawer__more {
@@ -2035,6 +2038,151 @@ html.qb-zoom-open {
 .qb-btn--ghost:hover {
   background: var(--qb-paper-2);
   border-color: var(--qb-muted);
+}
+
+/* ---------- Disclosure menus ---------- */
+/* A button that shows a panel under it (app/components/Disclosure.tsx): the
+   PDF menu, on the cover and in the masthead. The trigger is a cover button
+   or a masthead icon, drawn as those are; a chevron after it turns up while
+   the panel is open, and the open trigger keeps its hover ground. The panel
+   opens 8px under it, at its start on the cover and its end in the masthead
+   (logical sides, so an RTL edition mirrors), as wide as its content within
+   380px and the viewport; the component shifts it back inside the viewport
+   if it would cross an edge. The cover's panel sits under the sticky
+   masthead (50), the drawer's scrim (55) and the drawer (60) as the page
+   scrolls; the masthead's opens over the page, as a breadcrumb's does. */
+.qb-disclosure {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+.qb-btn.qb-disclosure__trigger[aria-expanded='true'] {
+  background: var(--qb-paper-2);
+  border-color: var(--qb-muted);
+}
+.qb-icon.qb-disclosure__trigger[aria-expanded='true'] {
+  background: var(--qb-paper-3);
+  color: var(--qb-ink);
+}
+/* A masthead icon with a chevron: the icon's 34px height, a little wider. */
+.qb-icon--chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: auto;
+  min-width: 34px;
+  padding-block: 0;
+  padding-inline: 8px 6px;
+}
+.qb-icon--chevron .qb-disclosure__chevron {
+  width: 10px;
+  height: 10px;
+}
+.qb-disclosure__chevron {
+  flex-shrink: 0;
+  transition: transform 0.16s ease;
+}
+.qb-disclosure__trigger[aria-expanded='true'] .qb-disclosure__chevron {
+  transform: rotate(180deg);
+}
+.qb-disclosure__panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  z-index: 40;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: 260px;
+  max-width: min(380px, calc(100vw - 24px));
+  max-height: calc(100vh - var(--qb-masthead-h) - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+  background: var(--qb-paper);
+  border: 1px solid var(--qb-rule);
+  border-radius: 10px;
+  box-shadow: var(--qb-shadow);
+  font-family: var(--qb-font-head);
+  text-align: start;
+}
+.qb-masthead .qb-disclosure__panel {
+  z-index: 80;
+}
+.qb-disclosure__panel[hidden] {
+  display: none;
+}
+.qb-disclosure--start .qb-disclosure__panel {
+  inset-inline-start: 0;
+}
+.qb-disclosure--end .qb-disclosure__panel {
+  inset-inline-end: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .qb-disclosure__chevron {
+    transition: none;
+  }
+}
+
+/* A language tag (app/pdfMenu.ts): EN, 中文. The code in the mono face, in
+   the accent, on a small bordered ground. */
+.qb-chip {
+  flex: none;
+  box-sizing: border-box;
+  min-width: 34px;
+  padding: 3px 6px;
+  border: 1px solid var(--qb-rule);
+  border-radius: 5px;
+  background: var(--qb-paper);
+  color: var(--qb-blue);
+  font-family: var(--qb-font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* The PDF menu's rows (app/components/PdfMenu.tsx): the language tag, then
+   the PDF's title over "PDF · 7.1 MB", a 44px row. */
+.qb-pdf-menu {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.qb-pdf-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border-radius: 7px;
+  color: var(--qb-ink);
+  text-decoration: none;
+  line-height: 1.3;
+}
+.qb-pdf-menu__item:hover {
+  background: var(--qb-paper-2);
+  color: var(--qb-ink);
+  text-decoration: none;
+}
+.qb-pdf-menu__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.qb-pdf-menu__title {
+  font-size: 15px;
+  font-weight: 600;
+}
+.qb-pdf-menu__meta {
+  font-size: 13px;
+  color: var(--qb-muted);
+}
+/* In the drawer, below 600px: the tag at the row's end. */
+.qb-drawer__pdf .qb-chip {
+  margin-inline-start: auto;
 }
 .qb-bookwrap {
   display: grid;
