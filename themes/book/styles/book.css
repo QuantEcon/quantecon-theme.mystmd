@@ -2171,6 +2171,79 @@ html.qb-zoom-open {
   font-size: 13px;
   color: var(--qb-muted);
 }
+
+/* The Code menu (app/components/CodeMenu.tsx), 320px wide within the
+   viewport: a 44px row per link in the book's `code` part, its icon in the
+   accent, its title over a muted description, inline code in the mono face;
+   then the website's source, after a rule inset 8px, its icon muted. */
+.qb-disclosure__panel.qb-code-panel {
+  width: 320px;
+  min-width: 0;
+}
+.qb-code-menu {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.qb-code-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border-radius: 7px;
+  color: var(--qb-ink);
+  text-decoration: none;
+  line-height: 1.3;
+}
+.qb-code-menu__item:hover {
+  background: var(--qb-paper-2);
+  color: var(--qb-ink);
+  text-decoration: none;
+}
+.qb-code-menu__icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--qb-blue);
+}
+.qb-code-menu__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.qb-code-menu__title {
+  font-size: 15px;
+  font-weight: 600;
+}
+.qb-code-menu__desc {
+  font-size: 13px;
+  color: var(--qb-muted);
+  overflow-wrap: anywhere;
+}
+.qb-code-menu__code {
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-family: var(--qb-font-mono);
+  font-size: inherit;
+}
+.qb-code-menu__source {
+  position: relative;
+  margin-top: 9px;
+}
+.qb-code-menu__source::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  inset-inline: 8px;
+  height: 1px;
+  background: var(--qb-rule);
+}
+.qb-code-menu__source .qb-code-menu__icon {
+  color: var(--qb-muted);
+}
 /* In the drawer, below 600px: the tag at the row's end. */
 .qb-drawer__pdf .qb-chip {
   margin-inline-start: auto;

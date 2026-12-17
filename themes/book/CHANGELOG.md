@@ -27,6 +27,19 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   A second edition was reachable only from the book's own text (see
   QuantEcon/book-networks.myst#23;
   [#449](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/449)).
+- A Code menu, for a book whose code lives outside its website's repository:
+  a `code` site part, a markdown list of links, each with a description after
+  it, turns the cover's *Source* button into *Code* and the masthead's GitHub
+  icon into a `</>` icon, each with a chevron, opening a menu of the part's
+  links and then, after a rule, *This website's source*, the project's
+  `github`, described by its repository's name. A row shows an icon for the
+  link's host (notebooks, GitHub, PyPI, any other site), the link's text as
+  its title and the description under it, inline code in the mono face; every
+  link opens in a new tab and says so in its name. Below 600px the contents
+  drawer lists the same links. An item that does not start with an http(s)
+  link is left out. A book without the part keeps *Source* and the GitHub
+  icon as they were. The notebooks and the package were reachable only from
+  the book's own text (see QuantEcon/book-networks.myst#23).
 
 ## [0.1.2] - 2026-12-15
 

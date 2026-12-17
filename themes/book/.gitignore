@@ -11,10 +11,12 @@
 /app/styles/app.css
 
 # Playwright (tests/serve.sh builds the fixture into tests/.fixture-build, and
-# into tests/.fixture-build-base for a base URL)
+# into tests/.fixture-build-base for a base URL and tests/.fixture-build-nocode
+# without the code part)
 /playwright-report
 /test-results
 /tests/.fixture-build-base
+/tests/.fixture-build-nocode
 /tests/.fixture-build
 # The pull-request preview builds the fixture here (.github/workflows/preview.yml)
 /tests/.preview-build

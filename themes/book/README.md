@@ -71,6 +71,29 @@ project:
       title: 中文版 PDF
 ```
 
+A book whose code lives elsewhere, such as notebooks in a companion
+repository or a package on PyPI, lists it in a `code` site part: a markdown
+list, one link per item, with a short description after it. The cover's
+*Source* button then becomes *Code* and the masthead's GitHub icon a `</>`
+icon, each with a chevron, opening a menu of the part's links and then,
+after a rule, *This website's source*: the project's `github`, described by
+its repository's name ("book-networks.myst, on GitHub"). A row shows an icon
+for the link's host (a notebook for a link to notebooks, the GitHub mark for
+another GitHub link, a package for PyPI, a chain link otherwise), the link's
+text as its title and the description under it, where inline code stays
+code. Every link opens in a new tab. Below 600px the drawer lists the same
+links. An item that does not start with an http(s) link is left out, and so
+is a list inside an item. Without the part, *Source* and the GitHub icon
+link `github`, as before.
+
+```yaml
+site:
+  parts:
+    code: |
+      - [Jupyter notebooks](https://github.com/QuantEcon/book-networks.companion/tree/main/ipynb): The book's code, on GitHub
+      - [Python package](https://pypi.org/project/quantecon-book-networks/): `quantecon-book-networks`
+```
+
 The parts come from the `myst.yml` toc groups: a group whose title or
 `section:` says front or back matter is numbered in roman numerals, an
 appendix group in letters (unless the pages carry enumerators, as in book
@@ -152,6 +175,8 @@ Declared in [`template.yml`](./template.yml) (the CLI drops anything else):
 (a stylesheet of the book's own), `numbered_references`, the meta options
 `twitter`, `site_url`, `og_logo_url`, `twitter_logo_url`, `favicon` (QuantEcon's
 icon, built into the theme, when unset), the analytics keys and `hide_search`.
+Its site parts (`site.parts`, markdown): `footer`, the colophon, and `code`,
+the Code menu's links.
 
 ## Design tokens
 
@@ -171,21 +196,24 @@ npm run test:unit -w themes/book
 
 The unit tests cover the book structure (`app/bookNav.ts`, in both the
 QuantEcon fork's and upstream mystmd's manifest shapes), the citation meta
-and the choice of the book's PDFs (`app/citation.ts`), and the PDF menu's
-languages, tags and file sizes (`app/pdfMenu.ts`).
+and the choice of the book's PDFs (`app/citation.ts`), the PDF menu's
+languages, tags and file sizes (`app/pdfMenu.ts`), and the Code menu's links,
+descriptions and icons from the `code` part (`app/codeMenu.ts`).
 
 The browser suite builds the fixture book in `tests/fixture` with the
 `myst` on `PATH` and checks each page type, the breadcrumb, the drawer, the
 masthead's PDF and Source links (in the drawer below 600px), the PDF menu
 (its rows, sizes, keyboard, Escape, outside press, placement and RTL), the
-environments, the code cards, the colour-scheme default, a copy of inline
+Code menu (its rows, keyboard, new tabs, the drawer's links, dark mode and
+RTL), the environments, the code cards, the colour-scheme default, a copy of inline
 maths, a clean hydration, and each element of the reading furniture: present,
 styled by the book's rules, its hover card opening, and no page errors. It
 also takes full-page pixel snapshots of the four page types, light and dark
 (`tests/e2e/snapshots.spec.ts`). And it builds the fixture for a base URL
 (`/some/base`), as the previews are, serves it under that path, and checks
 that every link to a page carries the base once, and that the PDF and the
-icon under the base are served. On a pull request that changes the book
+icon under the base are served. It builds the fixture once more without its
+`code` part, for the Source button and GitHub icon a book without one keeps. On a pull request that changes the book
 theme or code it shares, the preview publishes the same fixture, with the
 pull request's theme, at `pr-preview/pr-<n>/book-test/`:
 
