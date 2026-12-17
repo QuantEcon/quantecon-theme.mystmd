@@ -2216,7 +2216,10 @@ html.qb-zoom-open {
 .qb-print__text ul {
   list-style: disc;
 }
-.qb-print__text ol {
+/* As the article's: a bare element selector's specificity, so the fancy-list
+   styles (packages/common/styles/lists.css) keep an `a.`, `iv.` or `(i)`
+   list's own markers. */
+:where(.qb-print__text) ol:where(:not([class*='delimiter-'])) {
   list-style: decimal;
 }
 .qb-print__text li > p {

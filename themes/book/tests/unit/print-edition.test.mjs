@@ -178,6 +178,20 @@ test('a DOI in a publisher URL, escaped or not, is the text', () => {
   }
 });
 
+test('an escaped ? or # inside a DOI stays part of it; a real query or fragment ends it', () => {
+  for (const [url, expected] of [
+    ['https://doi.org/10.1000/a%23b', 'doi:10.1000/a#b'],
+    ['https://doi.org/10.1000/a%3Fb?via=card', 'doi:10.1000/a?b'],
+    ['https://doi.org/10.1000/ab#page=3', 'doi:10.1000/ab'],
+  ]) {
+    const made = p({ ...resolved([text('Someone (2024)')]), url, identifier: url });
+    const [line] = splitPrintEdition(part(made)).prose;
+    assert.deepEqual(line.children[0].children, [text(expected)], url);
+    // The link keeps its URL as written.
+    assert.equal(line.children[0].url, url);
+  }
+});
+
 test("a DOI mystmd made a citation keeps the author's own words", () => {
   const made = p(resolved([text('Cambridge Core', 3)]));
   const [line] = splitPrintEdition(part(made)).prose;

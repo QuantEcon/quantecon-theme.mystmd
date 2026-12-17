@@ -49,8 +49,13 @@ function soleLink(item: GenericNode): GenericNode | undefined {
   return nodes.length === 1 && link.type === 'link' && WEB_URL.test(String(link.url ?? '')) ? link : undefined;
 }
 
-/** A DOI in a URL, as doi.org's path or a publisher's page has it. */
-const DOI_IN_URL = /10\.\d{4,9}\/[^\s?#]+/i;
+/**
+ * A DOI in a URL, as doi.org's path or a publisher's page has it, matched in
+ * the URL as written: its slash may be escaped (`%2F`), and a query or a
+ * fragment ends it. Only the match is decoded, so an escaped `?` or `#` in
+ * the DOI itself (`%3F`, `%23`) stays part of it.
+ */
+const DOI_IN_URL = /10\.\d{4,9}(?:\/|%2F)[^\s?#]+/i;
 
 /**
  * A link to a DOI, as written, where mystmd has made it a citation.
@@ -73,7 +78,8 @@ function asWritten(node: GenericNode): GenericNode {
     const own = children.some((n) => n.position);
     let doi: string | undefined;
     try {
-      doi = decodeURIComponent(node.url).match(DOI_IN_URL)?.[0];
+      const found = node.url.match(DOI_IN_URL)?.[0];
+      doi = found && decodeURIComponent(found);
     } catch {
       // A malformed escape: keep mystmd's text.
     }
