@@ -68,12 +68,22 @@ as its whole name (`economic-networks.pdf`) or with a code of its own
 (`book-en.pdf` beside `book-zh.pdf`). So `book-vol-i.pdf` and
 `book-vol-ii.pdf` name no language, and nor do `chapter-2.pdf` or
 `book-final.pdf`. A PDF without a language is in the book's own (the page's
-`lang`, English unless set). A book whose PDF names end in a hyphen and two
-letters that mean something else should rename them: `book-sm.pdf` and
-`book-lg.pdf` share a stem, and `sm` and `lg` are codes (Samoan and Ganda),
-so they read as languages. The tag is the code in capitals for a language
-written in Latin script (EN, FR) and the language's own name otherwise (中文,
-日本語), never naming the region.
+`lang`, English unless set).
+
+A book whose PDF names end in a hyphen and two letters that mean something
+else should rename them, since the rule cannot tell them from a language:
+`book-sm.pdf` and `book-lg.pdf` share a stem, and `sm` and `lg` are codes
+(Samoan and Ganda); `book.pdf` beside `book-uk.pdf`, a UK edition, reads as
+Ukrainian; and a set of six or more volumes numbered in roman numerals
+(`book-i.pdf` to `book-vi.pdf`) shares a stem, so `-ii` and `-vi` read as
+Sichuan Yi and Vietnamese. A code that has a current form of its own is
+refused: `-tl` (Tagalog) is now `fil`, and a three-letter code such as
+`-fil` is refused too, so a Tagalog or Filipino edition reads as the
+book's own language.
+
+The tag is the code in capitals for a language written in Latin script (EN,
+FR) and the language's own name otherwise (中文, 日本語), never naming the
+region.
 
 ```yaml
 project:

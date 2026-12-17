@@ -1,13 +1,16 @@
 /**
  * The fixture sites playwright.config.ts starts (tests/serve.sh):
  *
- *   SITE        the fixture built by `myst build --html` and served from the
- *               host's root
- *   BASE_SITE   the same, built for the base URL BASE_PATH, as the previews
- *               are, and served under it
+ *   SITE          the fixture built by `myst build --html` and served from
+ *                 the host's root
+ *   BASE_SITE     the same, built for the base URL BASE_PATH, as the
+ *                 previews are, and served under it
+ *   ONE_PDF_SITE  the fixture with one PDF in its downloads (ONE_PDF),
+ *                 served from the host's root: a book whose Download PDF is
+ *                 a direct link
  *
  * BASE_PORT defaults to PORT + 2: PORT + 1 is the colour-scheme harness's
- * (HARNESS_PORT in playwright.config.ts).
+ * (HARNESS_PORT in playwright.config.ts). ONE_PDF_PORT defaults to PORT + 4.
  */
 export const PORT = process.env.PORT || '3121';
 export const BASE_PORT = process.env.BASE_PORT || String(Number(PORT) + 2);

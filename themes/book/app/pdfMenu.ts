@@ -143,7 +143,11 @@ const CASED_SCRIPTS = new Set(['Armn', 'Cyrl', 'Grek']);
  * language's own name for itself, from `Intl.DisplayNames` (`中文`, `日本語`,
  * `Русский`): the language and any script, never the region, so `zh-CN` is
  * `中文`. The code in capitals too when the runtime has no data for the
- * language, so the server and a browser cannot disagree on it.
+ * language. That does not keep the server and a browser from disagreeing:
+ * Node with full ICU data and a browser with a trimmed set can name a
+ * language differently (`bo` is བོད་སྐད་ on one and BO on the other), so the
+ * chips carry `suppressHydrationWarning` (app/components/PdfMenu.tsx) and
+ * keep the server's text.
  */
 export function languageChip(tag: string): string {
   const code = tag.toUpperCase();
