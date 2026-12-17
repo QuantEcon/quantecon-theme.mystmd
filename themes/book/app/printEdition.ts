@@ -2,21 +2,17 @@ import type { GenericNode, GenericParent } from 'myst-common';
 
 /**
  * The printed book, a card under the cover's buttons
- * (app/components/PrintEdition.tsx), from the site part `print_edition`:
- *
- *   site:
- *     parts:
- *       print_edition: |
- *         **Cambridge University Press, 2024**
- *
- *         Structural Analysis in the Social Sciences · [doi:10.1017/9781009456340](https://doi.org/10.1017/9781009456340)
- *
- *         - [Buy from Cambridge](https://www.cambridge.org/…)
- *         - [Buy on Amazon](https://www.amazon.com/…)
+ * (app/components/PrintEdition.tsx), from the site part `print_edition`,
+ * written in myst.yml as markdown. For Economic Networks: a bold line
+ * "Cambridge University Press, 2024"; a line "Structural Analysis in the
+ * Social Sciences · doi:10.1017/9781009456340", the DOI linked to doi.org;
+ * then a list of two links, "Buy from Cambridge" and "Buy on Amazon" (the
+ * book's README has the markdown).
  *
  * The part's prose shows as written. A list at its end whose every item is a
- * single link becomes the card's buy buttons, the first filled; a list that
- * is not all links stays a list. No part, no card.
+ * single link to an absolute http(s) URL becomes the card's buy buttons, the
+ * first filled; any other list stays a list. Comments and blank text around
+ * it do not count. No part, no card.
  *
  * Plain data in, plain data out, so it is unit-tested without React
  * (tests/unit/print-edition.test.mjs).
@@ -36,21 +32,28 @@ export function printEditionLabel(option?: unknown): string {
   return typeof option === 'string' && option.trim() ? option.trim() : PRINT_EDITION_LABEL;
 }
 
-/** Whitespace a parser can leave between nodes. */
-const blank = (node: GenericNode) => node.type === 'text' && !String(node.value ?? '').trim();
+/** Nodes that show nothing: whitespace a parser leaves between nodes, and `%` comments. */
+const silent = (node: GenericNode) =>
+  node.type === 'comment' || (node.type === 'text' && !String(node.value ?? '').trim());
 
-/** A list item's one link, alone or as its paragraph's whole content; else undefined. */
+/** A buy button's URL: absolute and on the web, so it can open in a new tab as written. */
+const WEB_URL = /^https?:\/\//i;
+
+/** A list item's one link to a web URL, alone or as its paragraph's whole content; else undefined. */
 function soleLink(item: GenericNode): GenericNode | undefined {
-  let nodes = (item.children ?? []).filter((n) => !blank(n));
+  let nodes = (item.children ?? []).filter((n) => !silent(n));
   if (nodes.length === 1 && nodes[0].type === 'paragraph') {
-    nodes = (nodes[0].children ?? []).filter((n) => !blank(n));
+    nodes = (nodes[0].children ?? []).filter((n) => !silent(n));
   }
   const [link] = nodes;
-  return nodes.length === 1 && link.type === 'link' && link.url ? link : undefined;
+  return nodes.length === 1 && link.type === 'link' && WEB_URL.test(String(link.url ?? '')) ? link : undefined;
 }
 
+/** A DOI in a URL, as doi.org's path or a publisher's page has it. */
+const DOI_IN_URL = /10\.\d{4,9}\/[^\s?#]+/i;
+
 /**
- * A link to doi.org, as written, where mystmd has made it a citation.
+ * A link to a DOI, as written, where mystmd has made it a citation.
  *
  * When doi.org knows a linked DOI, mystmd turns the link into a narrative
  * `cite` (myst-cli's `transformLinkedDOIs`), keeping its `url`. If the
@@ -58,21 +61,25 @@ function soleLink(item: GenericNode): GenericNode | undefined {
  * the text and fills in the citation's, "Sargent & Stachurski (2024)"
  * (`transformCitations`). A part has no references for the citation to
  * resolve against, so it would show that text with no link. The card shows
- * the link instead: the author's own text when mystmd kept it (text from the
- * source has a `position`; text mystmd makes up has none), else `doi:` and
- * the DOI.
+ * the link instead: the author's own text when mystmd kept it, else `doi:`
+ * and the DOI in its URL, else (no DOI to be found in the URL) mystmd's
+ * text. Text from the source is told by its `position`, which text mystmd
+ * makes up lacks; so does a link written as raw HTML, whose words mystmd's
+ * HTML conversion leaves without one, and which then shows its DOI.
  */
 function asWritten(node: GenericNode): GenericNode {
   if (node.type === 'cite' && typeof node.url === 'string') {
-    const own = (node.children ?? []).some((n) => n.position);
-    let doi = '';
+    const children = node.children ?? [];
+    const own = children.some((n) => n.position);
+    let doi: string | undefined;
     try {
-      doi = decodeURIComponent(new URL(node.url).pathname.replace(/^\//, ''));
+      doi = decodeURIComponent(node.url).match(DOI_IN_URL)?.[0];
     } catch {
-      // Not a URL: keep the text mystmd gave it.
+      // A malformed escape: keep mystmd's text.
     }
-    const children = own || !doi ? (node.children ?? []) : [{ type: 'text', value: `doi:${doi}` }];
-    return { type: 'link', url: node.url, children };
+    const key = node.key;
+    const text = doi && !own ? [{ type: 'text', value: `doi:${doi}`, ...(key ? { key: `${key}-doi` } : {}) }] : children;
+    return { type: 'link', url: node.url, children: text, ...(key ? { key } : {}) };
   }
   return node.children ? { ...node, children: node.children.map(asWritten) } : node;
 }
@@ -86,10 +93,10 @@ function asWritten(node: GenericNode): GenericNode {
 export function splitPrintEdition(mdast?: GenericParent | GenericNode): PrintEdition | undefined {
   let nodes = mdast?.children ?? [];
   if (nodes.length === 1 && nodes[0].type === 'block') nodes = nodes[0].children ?? [];
-  nodes = nodes.filter((n) => !blank(n)).map(asWritten);
+  nodes = nodes.filter((n) => !silent(n)).map(asWritten);
   if (nodes.length === 0) return undefined;
   const last = nodes[nodes.length - 1];
-  const links = last.type === 'list' ? (last.children ?? []).map(soleLink) : [];
+  const links = last.type === 'list' ? (last.children ?? []).filter((n) => !silent(n)).map(soleLink) : [];
   if (links.length > 0 && links.every(Boolean)) {
     return {
       prose: nodes.slice(0, -1),

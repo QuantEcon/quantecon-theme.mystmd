@@ -79,6 +79,29 @@ test('a list that is not all links stays a list in the prose', () => {
   }
 });
 
+test('a comment after the links, or between items, does not stop them being buttons', () => {
+  const comment = { type: 'comment', value: ' The Amazon link is the US store.' };
+  const links = list(item(link(CAMBRIDGE, 'Buy from Cambridge')), comment, item(link(AMAZON, 'Buy on Amazon')));
+  const card = splitPrintEdition(part(publisher, links, comment, text('\n')));
+  assert.deepEqual(card.prose, [publisher]);
+  assert.deepEqual(
+    card.links.map((l) => l.url),
+    [CAMBRIDGE, AMAZON],
+  );
+});
+
+test('a link that is not to an absolute http(s) URL leaves the list a list', () => {
+  for (const url of ['/contents/', 'ch-one.md', '#contents', 'mailto:sales@example.org', '//example.org/buy']) {
+    const trailing = list(item(link(CAMBRIDGE, 'Buy from Cambridge')), item(link(url, 'Elsewhere')));
+    const card = splitPrintEdition(part(publisher, trailing));
+    assert.deepEqual(card.links, [], url);
+    assert.deepEqual(card.prose, [publisher, trailing], url);
+  }
+  // http and https, in any case, are buttons.
+  const web = list(item(link('http://example.org/buy', 'Buy')), item(link('HTTPS://example.org/buy', 'Buy')));
+  assert.equal(splitPrintEdition(part(web)).links.length, 2);
+});
+
 test('only a list at the end becomes buttons', () => {
   const links = list(item(link(CAMBRIDGE, 'Buy from Cambridge')));
   const card = splitPrintEdition(part(links, publisher));
@@ -115,6 +138,39 @@ test('a DOI mystmd made a citation is the link again, with its DOI as the text',
   assert.deepEqual(line.children[1], { type: 'link', url: DOI, children: [text('doi:10.1017/9781009456340')] });
   // Its first child is untouched.
   assert.deepEqual(line.children[0], made.children[0]);
+});
+
+test('the link mystmd made a citation keeps its key, and its DOI text has one', () => {
+  const made = p({ ...resolved([text('Sargent & Stachurski (2024)')]), key: 'q0UyThrRAk' });
+  const [line] = splitPrintEdition(part(made)).prose;
+  assert.equal(line.children[0].key, 'q0UyThrRAk');
+  assert.equal(line.children[0].children[0].key, 'q0UyThrRAk-doi');
+});
+
+test('a link written as raw HTML, its words without a position, shows its DOI', () => {
+  const made = p(resolved([text('doi:10.1017/9781009456340')]));
+  const [line] = splitPrintEdition(part(made)).prose;
+  assert.deepEqual(line.children[0].children, [text('doi:10.1017/9781009456340')]);
+});
+
+test("with no DOI in its URL, a link mystmd made a citation keeps mystmd's text", () => {
+  // With `infer_dois_from_urls`, mystmd can find a DOI behind a publisher's
+  // page whose URL does not show it.
+  const page = 'https://www.cambridge.org/core/books/economic-networks/2684D7986C7E48A82A762DFEEEA49B46';
+  const made = p({ ...resolved([text('Sargent & Stachurski (2024)')]), url: page, identifier: page });
+  const [line] = splitPrintEdition(part(made)).prose;
+  assert.deepEqual(line.children[0], { type: 'link', url: page, children: [text('Sargent & Stachurski (2024)')] });
+});
+
+test('a DOI in a publisher URL, escaped or not, is the text', () => {
+  for (const url of [
+    'https://www.cambridge.org/core/product/identifier/10.1017%2F9781009456340',
+    'https://dx.doi.org/10.1017/9781009456340?via=card',
+  ]) {
+    const made = p({ ...resolved([text('Sargent & Stachurski (2024)')]), url, identifier: url });
+    const [line] = splitPrintEdition(part(made)).prose;
+    assert.deepEqual(line.children[0].children, [text('doi:10.1017/9781009456340')], url);
+  }
 });
 
 test("a DOI mystmd made a citation keeps the author's own words", () => {

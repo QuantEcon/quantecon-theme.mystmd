@@ -136,8 +136,10 @@ Site parts, in markdown: `footer`, the colophon at the foot of every page,
 and `print_edition`, the printed book. A book that is also in print gets a
 card under the cover's buttons, labelled "The printed book" (or the
 `print_edition_label` option). The part's prose shows as written; a list at
-its end whose every item is a single link becomes buy buttons, the first
-filled, each opening in a new tab. Without the part there is no card.
+its end whose every item is a single link to an absolute `http://` or
+`https://` URL becomes buy buttons, the first filled, each opening in a new
+tab. Any other list stays a list, including one with a relative link or a
+link to a page of the book. Without the part there is no card.
 
 ```yaml
 # myst.yml

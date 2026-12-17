@@ -50,8 +50,6 @@ project:
         - file: notebook.ipynb
 site:
   template: __THEME__
-  options:
-    site_url: https://example.org/fixture
   parts:
     # The cover's print-edition card, as Economic Networks has it: a bold
     # publisher and year, the series and the DOI, and two buy links
@@ -65,3 +63,5 @@ site:
 
       - [Buy from the publisher](https://example.org/buy/publisher)
       - [Buy from a bookshop](https://example.org/buy/bookshop)
+  options:
+    site_url: https://example.org/fixture

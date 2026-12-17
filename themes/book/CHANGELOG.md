@@ -15,11 +15,13 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   and the series and DOI, and a list of links at the part's end becomes buy
   buttons, the first filled in ink and the rest outlined, each opening in a
   new tab and saying so to a screen reader ("Buy from Cambridge (opens in a
-  new tab)"). A list that is not all links stays a list. The site option
-  `print_edition_label` changes the label. The card is on the raised paper,
-  in light and dark, and its buttons wrap on a phone. A book without the part
-  shows no card. Where mystmd makes a link to doi.org a citation, the card
-  shows the link as written instead (see QuantEcon/book-networks.myst#23;
+  new tab)"). Only links to absolute `http(s)` URLs become buttons; any other
+  list stays a list. The site option `print_edition_label` changes the label.
+  The card is on the raised paper, in light and dark, and its buttons wrap on
+  a phone. A book without the part shows no card. Where mystmd makes a link
+  to a DOI a citation, the card keeps it a link to the DOI: with the link's
+  own words, or, where the words were the DOI itself, `doi:` and the DOI (see
+  QuantEcon/book-networks.myst#23;
   [#448](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/448)).
 
 ## [0.1.2] - 2026-12-15

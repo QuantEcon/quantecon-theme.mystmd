@@ -2206,6 +2206,22 @@ html.qb-zoom-open {
 .qb-print__text p:last-child {
   margin-bottom: 0;
 }
+/* A list that is not buy links stays a list, with its markers, which the
+   base styles take off every list outside the article. */
+.qb-print__text ul,
+.qb-print__text ol {
+  margin: 4px 0;
+  padding-inline-start: 1.25em;
+}
+.qb-print__text ul {
+  list-style: disc;
+}
+.qb-print__text ol {
+  list-style: decimal;
+}
+.qb-print__text li > p {
+  margin: 0;
+}
 /* The first line is the lead: the publisher and year, in the design. */
 .qb-print__text > p:first-child {
   font-size: 18px;

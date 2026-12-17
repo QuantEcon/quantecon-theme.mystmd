@@ -24,9 +24,9 @@ import { copyNode, slugToUrl, toText, type GenericNode, type GenericParent } fro
 import { PageProvider } from '@quantecon/theme-common/components/PageProvider';
 import { CONTENTS_SLUG, hasContentsPage, locate, neighbours, type Book, type BookChapter } from '~/bookNav';
 import type { BookOptions } from '~/types';
+import { PrintEdition } from './PrintEdition';
 import { BookShell, Icon, PDF_ICON, SOURCE_ICON, useBook, useBookLinks, useContentsHref } from './BookShell';
 import type { Section } from './Breadcrumbs';
-import { PrintEdition } from './PrintEdition';
 
 type ManifestProject = Required<SiteManifest>['projects'][0];
 type LoaderData = { page: PageLoader; project: ManifestProject; config: SiteManifest };
