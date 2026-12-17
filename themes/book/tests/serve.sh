@@ -9,18 +9,30 @@
 #   BASE_URL         if set, the path the site is built for and served under
 #                    (`/some/base`), as a site deployed below a host's root
 #                    is, like the previews
+#   ONE_PDF          if set, the fixture with one PDF in its downloads, not
+#                    two: a book whose Download PDF is a direct link
 #
 # The fixture is copied into tests/.fixture-build first, or
-# tests/.fixture-build-base for a base URL, so the build output stays out of
-# the fixture itself and both servers can run at once.
+# tests/.fixture-build-base for a base URL (tests/.fixture-build-onepdf with
+# one PDF), so the build output stays out of the fixture itself and the
+# servers can run at once.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 : "${THEME_TEMPLATE:?set THEME_TEMPLATE to a local book theme build dir or a zip URL}"
-work="$here/.fixture-build${BASE_URL:+-base}"
+work="$here/.fixture-build${BASE_URL:+-base}${ONE_PDF:+-onepdf}"
 rm -rf "$work" && mkdir -p "$work"
 cp -R "$here/fixture/." "$work/"
 esc=$(printf '%s' "$THEME_TEMPLATE" | sed 's/[\\&|]/\\&/g')
 sed "s|__THEME__|${esc}|" "$work/myst.yml.in" > "$work/myst.yml"
+if [ -n "${ONE_PDF:-}" ]; then
+  # The second PDF, from its comment to its end line (tests/fixture/myst.yml.in).
+  sed -i.bak "/^    # The second PDF\./,/^    # The end of the second PDF/d" "$work/myst.yml"
+  rm "$work/myst.yml.bak"
+  if grep -q 'fixture-book-zh.pdf' "$work/myst.yml"; then
+    echo "serve.sh: the second PDF is still in $work/myst.yml" >&2
+    exit 1
+  fi
+fi
 cd "$work"
 # mystmd reads BASE_URL from the environment.
 myst build --html

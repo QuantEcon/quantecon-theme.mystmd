@@ -10,6 +10,7 @@ import { buildBook, hasContentsPage, CONTENTS_SLUG, type Book } from '~/bookNav'
 import { bookPdf, type Download } from '~/citation';
 import type { BookOptions } from '~/types';
 import { Breadcrumbs, type Section } from './Breadcrumbs';
+import { PdfDrawerLinks, PdfMenu, usePdfItems } from './PdfMenu';
 
 /** The masthead's height in px: the scroll offset for anchors (`top`). */
 export const MASTHEAD_HEIGHT = 58;
@@ -93,13 +94,19 @@ function ThemeToggle() {
  * (opens in a new tab)". Below 600px they give way to the drawer's links.
  */
 function MastheadLinks({ pdf, github }: { pdf?: Download; github?: string }) {
+  // Two or more PDFs: the icon opens a menu of them (PdfMenu.tsx).
+  const pdfs = usePdfItems();
   return (
     <>
-      {pdf && (
-        <a className="qb-icon qb-masthead__link" href={pdf.url} download={pdf.filename} title="Download PDF">
-          <Icon d={PDF_ICON} />
-          <span className="sr-only">Download PDF</span>
-        </a>
+      {pdfs.length > 1 ? (
+        <PdfMenu look="icon" items={pdfs} />
+      ) : (
+        pdf && (
+          <a className="qb-icon qb-masthead__link" href={pdf.url} download={pdf.filename} title="Download PDF">
+            <Icon d={PDF_ICON} />
+            <span className="sr-only">Download PDF</span>
+          </a>
+        )
       )}
       {github && (
         <a className="qb-icon qb-masthead__link" href={github} target="_blank" rel="noreferrer" title="Source">
@@ -136,6 +143,7 @@ function Drawer({
 }) {
   const Link = useLinkProvider();
   const contentsHref = useContentsHref();
+  const pdfs = usePdfItems();
   return (
     <>
       <nav
@@ -159,11 +167,16 @@ function Drawer({
         </Link>
         {(pdf || github) && (
           <div className="qb-drawer__more">
-            {pdf && (
-              <a className="qb-drawer__link" href={pdf.url} download={pdf.filename}>
-                <Icon className="qb-num" d={PDF_ICON} />
-                <span>Download PDF</span>
-              </a>
+            {/* Two or more PDFs: each on its own line, with its language. */}
+            {pdfs.length > 1 ? (
+              <PdfDrawerLinks items={pdfs} />
+            ) : (
+              pdf && (
+                <a className="qb-drawer__link" href={pdf.url} download={pdf.filename}>
+                  <Icon className="qb-num" d={PDF_ICON} />
+                  <span>Download PDF</span>
+                </a>
+              )
             )}
             {github && (
               <a className="qb-drawer__link" href={github} target="_blank" rel="noreferrer">

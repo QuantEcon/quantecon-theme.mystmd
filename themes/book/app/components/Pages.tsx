@@ -27,6 +27,7 @@ import type { BookOptions } from '~/types';
 import { BookShell, Icon, PDF_ICON, SOURCE_ICON, useBook, useBookLinks, useContentsHref } from './BookShell';
 import { ReportErrorBox, ReportErrorLine } from './ReportError';
 import type { Section } from './Breadcrumbs';
+import { PdfMenu, usePdfItems } from './PdfMenu';
 
 type ManifestProject = Required<SiteManifest>['projects'][0];
 type LoaderData = { page: PageLoader; project: ManifestProject; config: SiteManifest };
@@ -246,6 +247,7 @@ function Cover({ page }: { page: PageLoader }) {
   const tree = useMemo(() => copyNode(page.mdast) as GenericParent, [page]);
   // The same PDF and repository the masthead links to on every page.
   const { pdf, github } = useBookLinks();
+  const pdfs = usePdfItems();
 
   const [main, ...rest] = String(project?.title ?? config?.title ?? '').split(':');
   const subtitle = rest.join(':').trim() || project?.subtitle;
@@ -298,11 +300,16 @@ function Cover({ page }: { page: PageLoader }) {
                 <Icon d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M4 19.5V5a2 2 0 0 1 2-2h14v14M6.5 17H20" />
                 Read online
               </Link>
-              {pdf && (
-                <a className="qb-btn qb-btn--ghost" href={pdf.url} download={pdf.filename}>
-                  <Icon d={PDF_ICON} />
-                  Download PDF
-                </a>
+              {/* Two or more PDFs: a menu of them (PdfMenu.tsx). */}
+              {pdfs.length > 1 ? (
+                <PdfMenu look="button" items={pdfs} />
+              ) : (
+                pdf && (
+                  <a className="qb-btn qb-btn--ghost" href={pdf.url} download={pdf.filename}>
+                    <Icon d={PDF_ICON} />
+                    Download PDF
+                  </a>
+                )
               )}
               {/* The source leaves the book, so it opens in a new tab and
                   says so in its name, as every link off the site does. */}
