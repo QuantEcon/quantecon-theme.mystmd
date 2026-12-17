@@ -10,6 +10,7 @@ import { buildBook, hasContentsPage, CONTENTS_SLUG, type Book } from '~/bookNav'
 import { bookPdf, type Download } from '~/citation';
 import type { BookOptions } from '~/types';
 import { Breadcrumbs, type Section } from './Breadcrumbs';
+import { CodeDrawerLinks, CodeMenu, useCodeLinks } from './CodeMenu';
 import { PdfDrawerLinks, PdfMenu, usePdfItems } from './PdfMenu';
 
 /** The masthead's height in px: the scroll offset for anchors (`top`). */
@@ -96,6 +97,8 @@ function ThemeToggle() {
 function MastheadLinks({ pdf, github }: { pdf?: Download; github?: string }) {
   // Two or more PDFs: the icon opens a menu of them (PdfMenu.tsx).
   const pdfs = usePdfItems();
+  // A `code` part: the Code menu in place of the source (CodeMenu.tsx).
+  const code = useCodeLinks();
   return (
     <>
       {pdfs.length > 1 ? (
@@ -108,11 +111,15 @@ function MastheadLinks({ pdf, github }: { pdf?: Download; github?: string }) {
           </a>
         )
       )}
-      {github && (
-        <a className="qb-icon qb-masthead__link" href={github} target="_blank" rel="noreferrer" title="Source">
-          <Icon d={SOURCE_ICON} />
-          <span className="sr-only">Source (opens in a new tab)</span>
-        </a>
+      {code.length > 0 ? (
+        <CodeMenu look="icon" links={code} github={github} />
+      ) : (
+        github && (
+          <a className="qb-icon qb-masthead__link" href={github} target="_blank" rel="noreferrer" title="Source">
+            <Icon d={SOURCE_ICON} />
+            <span className="sr-only">Source (opens in a new tab)</span>
+          </a>
+        )
       )}
     </>
   );
@@ -144,6 +151,7 @@ function Drawer({
   const Link = useLinkProvider();
   const contentsHref = useContentsHref();
   const pdfs = usePdfItems();
+  const code = useCodeLinks();
   return (
     <>
       <nav
@@ -165,7 +173,7 @@ function Drawer({
           </svg>
           <span>Contents</span>
         </Link>
-        {(pdf || github) && (
+        {(pdf || github || code.length > 0) && (
           <div className="qb-drawer__more">
             {/* Two or more PDFs: each on its own line, with its language. */}
             {pdfs.length > 1 ? (
@@ -178,13 +186,18 @@ function Drawer({
                 </a>
               )
             )}
-            {github && (
-              <a className="qb-drawer__link" href={github} target="_blank" rel="noreferrer">
-                <Icon className="qb-num" d={SOURCE_ICON} />
-                <span>
-                  Source<span className="sr-only"> (opens in a new tab)</span>
-                </span>
-              </a>
+            {/* A `code` part: its links, then the website's source. */}
+            {code.length > 0 ? (
+              <CodeDrawerLinks links={code} github={github} />
+            ) : (
+              github && (
+                <a className="qb-drawer__link" href={github} target="_blank" rel="noreferrer">
+                  <Icon className="qb-num" d={SOURCE_ICON} />
+                  <span>
+                    Source<span className="sr-only"> (opens in a new tab)</span>
+                  </span>
+                </a>
+              )
             )}
           </div>
         )}

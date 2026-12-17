@@ -1,5 +1,15 @@
 import { defineConfig, devices } from '@playwright/test';
-import { BASE_PATH, BASE_PORT, BASE_SITE, ONE_PDF_PORT, ONE_PDF_SITE, PORT, SITE } from './tests/e2e/sites';
+import {
+  BASE_PATH,
+  BASE_PORT,
+  BASE_SITE,
+  NO_CODE_PORT,
+  NO_CODE_SITE,
+  ONE_PDF_PORT,
+  ONE_PDF_SITE,
+  PORT,
+  SITE,
+} from './tests/e2e/sites';
 
 /**
  * Tests for the book theme: a static build of the fixture book
@@ -11,7 +21,9 @@ import { BASE_PATH, BASE_PORT, BASE_SITE, ONE_PDF_PORT, ONE_PDF_SITE, PORT, SITE
  *
  * Fixture servers (tests/e2e/sites.ts): the fixture built for the host's
  * root; the fixture built for a base URL and served under it, for the link
- * checks; and the fixture with one PDF, whose Download PDF is a direct link.
+ * checks; the fixture without its `code` part, for the Source button and
+ * GitHub icon a book without one keeps; and the fixture with one PDF, whose
+ * Download PDF is a direct link.
  *
  * The `harness` project tests the shared colour-scheme toggle with Auto on,
  * which no theme turns on yet, on a page of its own (tests/harness), served
@@ -58,6 +70,12 @@ export default defineConfig({
     {
       command: `PORT=${BASE_PORT} BASE_URL=${BASE_PATH} bash tests/serve.sh`,
       url: `${BASE_SITE}${BASE_PATH}/contents/`,
+      reuseExistingServer: !process.env.CI,
+      timeout,
+    },
+    {
+      command: `PORT=${NO_CODE_PORT} NO_CODE=1 bash tests/serve.sh`,
+      url: `${NO_CODE_SITE}/contents/`,
       reuseExistingServer: !process.env.CI,
       timeout,
     },

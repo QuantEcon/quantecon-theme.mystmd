@@ -64,3 +64,13 @@ site:
     # links its GitHub issue form.
     report_error_url: https://github.com/example/fixture-book/issues/new?template=erratum.yml&page={url}&title=Error:%20{title}
     site_url: https://example.org/fixture
+  parts:
+    # The Code menu's links, in place of the Source button and the GitHub
+    # icon (tests/e2e: "the Code menu"). For a book without them
+    # (NO_CODE_SITE), tests/serve.sh leaves out the lines from here to the
+    # part's end line, and the Source button and the GitHub icon stay
+    # (tests/e2e: "the book's PDF and source").
+    code: |
+      - [Jupyter notebooks](https://github.com/QuantEcon/book-networks.companion/tree/main/ipynb): The book's code, on GitHub
+      - [Python package](https://pypi.org/project/quantecon-book-networks/): `quantecon-book-networks`
+    # The end of the code part.
