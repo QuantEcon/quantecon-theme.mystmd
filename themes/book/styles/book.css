@@ -1822,6 +1822,79 @@ html.qb-zoom-open {
   color: var(--qb-ink);
 }
 
+/* ---------- Report an error ---------- */
+/* With `report_error_url` set (app/components/ReportError.tsx). At the end
+   of a chapter, before previous / next, and of the contents page: a quiet
+   box on the raised ground, with a hairline and corners half as round again
+   as a card's (9px), a flag, "Spotted an error on this page? Report it",
+   and under it, smaller and muted, what the link does. On the cover, one
+   muted line under the About text. The link is the article's link, the same
+   on every page, with a 24px pointer target (WCAG 2.5.8) from padding that
+   leaves the line's height alone. Flex rows, so a right-to-left edition
+   mirrors them. */
+.qb-report {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 3rem;
+  padding: 14px 18px;
+  background: var(--qb-paper-2);
+  border: 1px solid var(--qb-rule);
+  border-radius: calc(var(--qb-radius) * 1.5);
+  font-family: var(--qb-font-body);
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--qb-ink-soft);
+}
+.qb-report + .qb-chap-nav {
+  margin-top: 2rem;
+}
+/* On the contents page, after the list: the list's space below goes under
+   the box instead. */
+.qb-wrap > .qb-report {
+  max-width: var(--qb-measure);
+  margin: 0 0 100px;
+}
+.qb-toc:has(+ .qb-report) {
+  padding-bottom: 48px;
+}
+.qb-report__icon {
+  flex: none;
+  /* Level with the first line's text: (24px line - 16px icon) / 2. */
+  margin-top: 4px;
+  color: var(--qb-muted);
+}
+.qb-report .qb-report__line,
+.qb-report .qb-report__note {
+  margin: 0;
+}
+.qb-report .qb-report__note {
+  margin-top: 2px;
+  font-size: 13.5px;
+  color: var(--qb-muted);
+}
+.qb-report-line {
+  margin: 0;
+  font-size: 15px;
+  color: var(--qb-muted);
+}
+.qb-wrap > .qb-report-line {
+  margin-bottom: 56px;
+}
+.qb-report .qb-report__link,
+.qb-report-line .qb-report__link {
+  padding-block: 5px;
+  color: var(--qb-link);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+  text-decoration-color: color-mix(in oklab, var(--qb-link) 40%, transparent);
+}
+.qb-report .qb-report__link:hover,
+.qb-report-line .qb-report__link:hover {
+  text-decoration-color: var(--qb-link);
+}
+
 /* ---------- Colophon ---------- */
 /* The book's own text on the left and the credits on the right, their words
    on the text's first line, as the manual theme's footer has them; below

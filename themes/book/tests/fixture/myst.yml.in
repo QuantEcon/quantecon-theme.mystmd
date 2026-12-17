@@ -52,3 +52,7 @@ site:
   template: __THEME__
   options:
     site_url: https://example.org/fixture
+    # The "Report it" box on every chapter and the contents page, and the
+    # cover's line (tests/e2e/report-error.spec.ts), as Economic Networks
+    # links its GitHub issue form.
+    report_error_url: https://github.com/example/fixture-book/issues/new?template=erratum.yml&page={url}&title=Error:%20{title}
