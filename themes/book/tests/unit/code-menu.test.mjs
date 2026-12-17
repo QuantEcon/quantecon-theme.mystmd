@@ -75,6 +75,25 @@ test('inline code in the description stays code; other markup is its text', () =
     ),
   );
   assert.deepEqual(row.description, [{ value: 'quantecon-book-networks', code: true }, { value: ', on PyPI' }]);
+  // Code inside emphasis, bold or both stays code, the formatting flattened.
+  const [nested] = codeLinks(
+    part(
+      list(
+        item(
+          link(PACKAGE, text('Install')),
+          text(': '),
+          { type: 'emphasis', children: [code('pip install x')] },
+          text(' or '),
+          { type: 'strong', children: [text('run '), { type: 'emphasis', children: [code('x --help')] }] },
+        ),
+      ),
+    ),
+  );
+  assert.deepEqual(nested.description, [
+    { value: 'pip install x', code: true },
+    { value: ' or run ' },
+    { value: 'x --help', code: true },
+  ]);
   // A description that is only code.
   const [only] = codeLinks(part(list(item(link(PACKAGE, text('Python package')), text(': '), code('pip install x')))));
   assert.deepEqual(only.description, [{ value: 'pip install x', code: true }]);

@@ -77,22 +77,28 @@ export function linkIcon(url: string): CodeIcon {
 }
 
 /**
- * A description's runs from the nodes after the link: inline code stays code
- * and anything else is its plain text. Whitespace runs collapse to one space,
- * one leading separator (a colon, or a dash of one or two characters) and the
- * spaces around it go, and so do trailing spaces: `: --help shows usage`
- * keeps its `--help`.
+ * A description's runs from the nodes after the link: inline code stays code,
+ * also inside emphasis, bold or a link (`*`pip install x`*`), and anything
+ * else is its plain text. Whitespace runs collapse to one space, one leading
+ * separator (a colon, or a dash of one or two characters) and the spaces
+ * around it go, and so do trailing spaces: `: --help shows usage` keeps its
+ * `--help`.
  */
 function describe(nodes: Node[]): CodeText[] {
   const runs: CodeText[] = [];
-  for (const node of nodes) {
-    const run: CodeText =
-      node.type === 'inlineCode' ? { value: node.value ?? '', code: true } : { value: textOf(node) };
+  const add = (run: CodeText) => {
     if (!run.code) run.value = run.value.replace(/\s+/g, ' ');
     const last = runs[runs.length - 1];
     if (last && !last.code && !run.code) last.value += run.value;
     else runs.push(run);
-  }
+  };
+  // Formatting is flattened, all the way down, around any code it holds.
+  const walk = (node: Node) => {
+    if (node.type === 'inlineCode') add({ value: node.value ?? '', code: true });
+    else if (typeof node.value === 'string' || !node.children) add({ value: textOf(node) });
+    else node.children.forEach(walk);
+  };
+  nodes.forEach(walk);
   // The separator between the link and its description: `: `, ` - `, ` -- `,
   // ` — `. Text runs are merged, so the first is all the text before any code.
   if (runs.length && !runs[0].code) {
