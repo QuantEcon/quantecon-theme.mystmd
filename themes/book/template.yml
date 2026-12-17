@@ -91,8 +91,9 @@ options:
       the cover), each URL-encoded, such as a GitHub issue form's
       `.../issues/new?template=erratum.yml&page={url}&title=Error:%20{title}`.
       Shows a "Report it" link at the end of every chapter and the contents
-      page, and a line on the cover. `{url}` takes `site_url` when set, else
-      the page's address in the browser. Unset, no link.
+      page, and a line on the cover. `{url}` is on `site_url`'s origin when
+      set, else the browser's. The braces are literal (not `%7Burl%7D`).
+      Unset, no link.
 # How mystmd runs the theme, as the lecture theme does: two self-contained
 # bundles (every dependency compiled in), so the `install` step only has to
 # succeed. `start` is the server `myst start` runs; `render` is the

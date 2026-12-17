@@ -1,3 +1,5 @@
+import { slugToUrl } from 'myst-common';
+
 /**
  * The "Report an error" link's address (app/components/ReportError.tsx), from
  * the `report_error_url` site option: a URL with the placeholders `{url}`, the
@@ -16,7 +18,8 @@
  *
  * No template (unset, empty or blank), no link: undefined.
  *
- * Pure TypeScript with no React; tests/unit/report-error.test.mjs runs it.
+ * Pure TypeScript with no React; tests/unit/report-error.test.mjs runs it and
+ * `pagePath` below.
  */
 export function reportErrorHref(
   template: string | undefined,
@@ -26,4 +29,17 @@ export function reportErrorHref(
   if (!t) return undefined;
   // A replacer function, not a replacement string: a `$` in a title is text.
   return t.replace(/\{(url|title)\}/g, (_, key: 'url' | 'title') => encodeURIComponent(values[key] ?? ''));
+}
+
+/**
+ * The page's path below the base URL, from its slug, for `pageUrl`
+ * (packages/common/seo.ts), which makes it the page's public URL: `ch-one`
+ * is `/ch-one`, and `pageUrl` adds the origin, the base URL and the trailing
+ * slash, and makes the index page's slug the project's root. Taken from the
+ * slug, not the browser's address, so a reader who arrived at `/ch-one`,
+ * `/ch-one/` or `/ch-one/index.html` reports the same page, and the server
+ * and the browser build the same path.
+ */
+export function pagePath(slug?: string, projectSlug?: string): string {
+  return `/${[projectSlug, slug ? slugToUrl(slug) : ''].filter(Boolean).join('/')}`;
 }

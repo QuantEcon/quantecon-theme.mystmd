@@ -13,17 +13,19 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   chapter ends with a quiet box before the previous and next links: a flag,
   "Spotted an error on this page? Report it", and under it, smaller, "Opens a
   form with this page already filled in." The contents page ends with the
-  same box, and the cover has one line under its About text, "Spotted an
-  error? Report it". The option is a URL with two placeholders, `{url}` (the
-  page's public URL) and `{title}` (the page's title; the book's on the
-  cover), each URL-encoded, so one template serves a GitHub issue form
+  same box, and the cover has one line, "Spotted an error? Report it", under
+  its About text when it has some. The option is a URL with two
+  placeholders, `{url}` (the page's public URL) and `{title}` (the page's
+  title; the book's on the cover), each URL-encoded, so one template serves a
+  GitHub issue form
   (`…/issues/new?template=erratum.yml&page={url}&title=Error:%20{title}`) or
-  any form that takes query parameters. The page's URL is the one the
-  canonical link names when the site sets `site_url`; without it, the browser
-  fills it in from the page's address. "Report it" opens the form in a new
-  tab, and its accessible name says so. A book without the option shows no
-  link. Readers had no quick way to report an error from the page they found
-  it on (see QuantEcon/book-networks.myst#23;
+  any form that takes query parameters. The page's URL has the canonical
+  link's shape whichever address the reader arrived at, on `site_url`'s
+  origin, or without it on the browser's, filled in once the page has
+  loaded. "Report it" opens the form in a new tab, and its accessible name
+  says so; neither the box nor the line prints. A book without the option
+  shows no link. Readers had no quick way to report an error from the page
+  they found it on (see QuantEcon/book-networks.myst#23;
   [#447](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/447)).
 
 ## [0.1.2] - 2026-12-15

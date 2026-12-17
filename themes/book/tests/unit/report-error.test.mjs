@@ -4,7 +4,8 @@
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { reportErrorHref } from '../../app/reportError.ts';
+import { pagePath, reportErrorHref } from '../../app/reportError.ts';
+import { pageUrl } from '../../../../packages/common/seo.ts';
 
 // Economic Networks' template, for its GitHub issue form (`erratum.yml`,
 // whose fields are `page`, `edition` and `what`).
@@ -82,4 +83,37 @@ test('no option, no link', () => {
 
 test('surrounding space is trimmed', () => {
   assert.equal(reportErrorHref('  https://example.org/?p={url}\n', { url: '/a' }), 'https://example.org/?p=%2Fa');
+});
+
+test("a page's path comes from its slug", () => {
+  assert.equal(pagePath('ch-one'), '/ch-one');
+  assert.equal(pagePath('part.ch-one'), '/part/ch-one');
+  assert.equal(pagePath('index'), '/index');
+  assert.equal(pagePath('ch-one', 'networks'), '/networks/ch-one');
+  assert.equal(pagePath(undefined), '/');
+});
+
+// What the "Report it" link does with the page's path (ReportError.tsx):
+// `pageUrl`, as the canonical link is built, on `site_url`'s origin or,
+// without one, the browser's. The path is the slug's, never the address the
+// reader arrived at (`/ch-one`, `/ch-one/`, `/ch-one/index.html`), so every
+// report of a page names it the same way, in the canonical link's shape.
+test("the page's URL, on the browser's origin as on site_url's, has the canonical link's shape", () => {
+  const site = { indexSlug: 'index' };
+  for (const origin of ['https://example.org', 'https://reader.example:8080']) {
+    assert.equal(pageUrl({ origin, pathname: pagePath('ch-one'), ...site }), `${origin}/ch-one/`);
+    assert.equal(pageUrl({ origin, pathname: pagePath('index'), ...site }), `${origin}/`);
+    assert.equal(
+      pageUrl({ origin, pathname: pagePath('ch-one'), baseurl: '/some/base/', ...site }),
+      `${origin}/some/base/ch-one/`,
+    );
+    assert.equal(pageUrl({ origin, pathname: pagePath('index'), baseurl: '/some/base', ...site }), `${origin}/some/base/`);
+  }
+  // No origin yet (no site_url, before the page has hydrated): no URL, so
+  // {url} is left empty.
+  assert.equal(pageUrl({ pathname: pagePath('ch-one'), ...site }), undefined);
+  assert.equal(
+    reportErrorHref(NETWORKS, { url: pageUrl({ pathname: pagePath('ch-one'), ...site }), title: 'Operators' }),
+    'https://github.com/QuantEcon/book-networks.myst/issues/new?template=erratum.yml&page=&title=Error:%20Operators',
+  );
 });

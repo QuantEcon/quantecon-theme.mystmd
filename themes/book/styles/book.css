@@ -1828,10 +1828,11 @@ html.qb-zoom-open {
    box on the raised ground, with a hairline and corners half as round again
    as a card's (9px), a flag, "Spotted an error on this page? Report it",
    and under it, smaller and muted, what the link does. On the cover, one
-   muted line under the About text. The link is the article's link, the same
-   on every page, with a 24px pointer target (WCAG 2.5.8) from padding that
-   leaves the line's height alone. Flex rows, so a right-to-left edition
-   mirrors them. */
+   muted line, under the About text when there is one. The link is the
+   article's link, the same on every page, with a 24px pointer target (WCAG
+   2.5.8) from padding that leaves the line's height alone. Flex rows, so a
+   right-to-left edition mirrors them. On paper a link is no use, so neither
+   prints. */
 .qb-report {
   display: flex;
   align-items: flex-start;
@@ -1849,11 +1850,13 @@ html.qb-zoom-open {
 .qb-report + .qb-chap-nav {
   margin-top: 2rem;
 }
-/* On the contents page, after the list: the list's space below goes under
-   the box instead. */
+/* On the contents page, after the list: the space the page has below the
+   list goes under the box instead. That is the list's 100px and the
+   colophon's 40px top margin; the box's bottom margin collapses into the
+   colophon's, so it takes both. */
 .qb-wrap > .qb-report {
   max-width: var(--qb-measure);
-  margin: 0 0 100px;
+  margin: 0 0 140px;
 }
 .qb-toc:has(+ .qb-report) {
   padding-bottom: 48px;
@@ -1893,6 +1896,12 @@ html.qb-zoom-open {
 .qb-report .qb-report__link:hover,
 .qb-report-line .qb-report__link:hover {
   text-decoration-color: var(--qb-link);
+}
+@media print {
+  .qb-report,
+  .qb-report-line {
+    display: none;
+  }
 }
 
 /* ---------- Colophon ---------- */

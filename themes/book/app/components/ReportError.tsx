@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { useLocation } from 'react-router';
 import { useBaseurl, useProjectManifest, useSiteManifest } from '@myst-theme/providers';
 import { pageUrl, siteOrigin } from '@quantecon/theme-common/seo';
-import { reportErrorHref } from '~/reportError';
+import { pagePath, reportErrorHref } from '~/reportError';
 import type { BookOptions } from '~/types';
 import { Icon } from './BookShell';
 
@@ -10,40 +9,39 @@ import { Icon } from './BookShell';
 const FLAG_ICON = 'M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7';
 
 /**
- * The "Report it" link's href for this page, from the `report_error_url` site
- * option (app/reportError.ts), or undefined when the site sets none.
+ * The "Report it" link's href for the page with this slug, from the
+ * `report_error_url` site option (app/reportError.ts), or undefined when the
+ * site sets none.
  *
- * `{url}` is the page's public URL. With `site_url` set it is the URL the
- * canonical link and og:url name (the routes' `meta`): the same `pageUrl` and
- * `siteOrigin`, given the same path, base URL and project, so the server and
- * the browser agree on it. Without one, the server leaves `{url}` empty and
- * the browser fills it in once the page has hydrated, from its own address
- * (origin and path, not the fragment). Done in an effect, the first render
- * matches the server's markup, and the href is complete before a reader can
- * click, middle-click or copy it. Without JavaScript it stays empty.
+ * `{url}` is the page's public URL, in the canonical link's shape: `pageUrl`,
+ * as the routes' `meta` calls it, given the page's own path (`pagePath`), the
+ * base URL and the project. The origin is `site_url`'s (`siteOrigin`, as the
+ * canonical link takes it). Without `site_url` it is the browser's, read once
+ * the page has hydrated: the server leaves `{url}` empty, and so does the
+ * first render in the browser, which then matches the server's markup; the
+ * effect completes the href before a reader can click, middle-click or copy
+ * it. Without JavaScript it stays empty. Either way a page has one URL,
+ * whichever address the reader arrived at.
  */
-export function useReportErrorHref(title?: string): string | undefined {
+export function useReportErrorHref(title?: string, slug?: string): string | undefined {
   const config = useSiteManifest();
   const project = useProjectManifest();
   const baseurl = useBaseurl();
-  const { pathname } = useLocation();
   const options = ((config as any)?.options ?? {}) as BookOptions;
   const template = options.report_error_url;
+  const siteUrlOrigin = siteOrigin(options.site_url, (config as any)?.domains);
+  const [browserOrigin, setBrowserOrigin] = useState<string>();
+  useEffect(() => {
+    if (template && !siteUrlOrigin) setBrowserOrigin(window.location.origin);
+  }, [template, siteUrlOrigin]);
   const url = pageUrl({
-    origin: siteOrigin(options.site_url, (config as any)?.domains),
-    pathname,
+    origin: siteUrlOrigin ?? browserOrigin,
+    pathname: pagePath(slug, project?.slug),
     baseurl,
     projectSlug: project?.slug,
     indexSlug: project?.index,
   });
-  // The browser's own address, kept with the path it was read on, so a
-  // client-side navigation never shows the previous page's for a render.
-  const [here, setHere] = useState<{ pathname: string; url: string }>();
-  useEffect(() => {
-    if (!template || url) return;
-    setHere({ pathname, url: `${window.location.origin}${window.location.pathname}` });
-  }, [template, url, pathname]);
-  return reportErrorHref(template, { url: url ?? (here?.pathname === pathname ? here.url : ''), title });
+  return reportErrorHref(template, { url, title });
 }
 
 /**
@@ -64,8 +62,8 @@ function ReportLink({ href }: { href: string }) {
  * Report it", and under it, smaller, what the link does. Nothing without the
  * `report_error_url` option.
  */
-export function ReportErrorBox({ title }: { title?: string }) {
-  const href = useReportErrorHref(title);
+export function ReportErrorBox({ title, slug }: { title?: string; slug?: string }) {
+  const href = useReportErrorHref(title, slug);
   if (!href) return null;
   return (
     <div className="qb-report">
@@ -84,8 +82,8 @@ export function ReportErrorBox({ title }: { title?: string }) {
  * The cover's one quiet line, "Spotted an error? Report it", with the cover's
  * URL and the book's title. Nothing without the `report_error_url` option.
  */
-export function ReportErrorLine({ title }: { title?: string }) {
-  const href = useReportErrorHref(title);
+export function ReportErrorLine({ title, slug }: { title?: string; slug?: string }) {
+  const href = useReportErrorHref(title, slug);
   if (!href) return null;
   return (
     <p className="qb-report-line">

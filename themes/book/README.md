@@ -129,15 +129,19 @@ Declared in [`template.yml`](./template.yml) (the CLI drops anything else):
 `default_color_scheme`, `masthead_title`, `series`, `license_label`, `style`
 (a stylesheet of the book's own), `numbered_references`, the meta options
 `twitter`, `site_url`, `og_logo_url`, `twitter_logo_url`, `favicon` (QuantEcon's
-icon, built into the theme, when unset), the analytics keys and `hide_search`.
+icon, built into the theme, when unset), the analytics keys, `hide_search`
+and `report_error_url` (below).
 
 `report_error_url` adds a "Report it" link for readers who find an error: a
 box at the end of every chapter (before previous / next) and of the contents
-page, "Spotted an error on this page? Report it", and a line on the cover
-under the About text, "Spotted an error? Report it". The value is a URL with
-the placeholders `{url}` (the page's public URL) and `{title}` (the page's
-title; the book's on the cover). Each value is URL-encoded before it goes in;
-the rest of the URL is left as written. For a GitHub issue form:
+page, "Spotted an error on this page? Report it", and a line on the cover,
+"Spotted an error? Report it", under the About text when the cover has some.
+The value is a URL with the placeholders `{url}` (the page's public URL) and
+`{title}` (the page's title; the book's on the cover). Each value is
+URL-encoded before it goes in; the rest of the URL is left as written. The
+braces must be written as braces: a template copied from a browser's address
+bar, where they read `%7Burl%7D` and `%7Btitle%7D`, is not filled. For a
+GitHub issue form:
 
 ```yaml
 site:
@@ -145,10 +149,11 @@ site:
     report_error_url: https://github.com/QuantEcon/book-networks.myst/issues/new?template=erratum.yml&page={url}&title=Error:%20{title}
 ```
 
-`{url}` is the URL the canonical link names, from `site_url` and the base
-URL. A site without `site_url` gets it from the reader's browser, so it is
-empty without JavaScript. The link opens the form in a new tab. Unset, no page
-shows it.
+`{url}` has the canonical link's shape, the origin, the base URL and the
+page's path with a trailing slash, whichever address the reader arrived at.
+The origin is `site_url`'s; a site without `site_url` takes the reader's
+browser's, so `{url}` is empty without JavaScript. The link opens the form in
+a new tab, and none of it prints. Unset, no page shows it.
 
 ## Design tokens
 
