@@ -18,6 +18,8 @@
 /tests/.fixture-build-base
 /tests/.fixture-build-nocode
 /tests/.fixture-build
+# and into tests/.fixture-build-onepdf for the fixture with one PDF
+/tests/.fixture-build-onepdf
 # The pull-request preview builds the fixture here (.github/workflows/preview.yml)
 /tests/.preview-build
 # tests/harness/serve.mjs builds the colour-scheme harness here

@@ -12,13 +12,19 @@
  *
  * Behaviour:
  * - Enter, Space or a click on the trigger opens and closes the panel.
- * - Escape closes it and puts the focus back on the trigger.
+ * - Escape closes it, unless something else has already handled that
+ *   Escape (`defaultPrevented`, as a dialog does), and puts the focus back
+ *   on the trigger if the focus was in the disclosure or nowhere.
  * - A press outside it, or the focus moving to anything outside it, closes it.
+ *   "Outside" is outside the wrapper's DOM: content a child renders into a
+ *   portal counts as outside, and a press on it closes the panel. No menu
+ *   needs a portal today; one that does would add a way to name it inside.
  * - Opening one panel closes any other that is open.
  * - The panel opens under the trigger, aligned with its start (`align
  *   "start"`, the cover) or its end (`"end"`, the masthead): logical sides,
  *   so a right-to-left edition mirrors. When that would cross the viewport's
- *   edge, it is shifted back inside, 12px clear of the edge.
+ *   edge, it is shifted back inside, 12px clear of the edge, and fitted again
+ *   when the window or the panel's content changes size.
  *
  * Props:
  *   look        'button' | 'icon'. 'button': a cover button (`qb-btn
@@ -163,9 +169,12 @@ export function Disclosure({
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
       e.preventDefault();
-      close(true);
+      // Back to the trigger only from inside the disclosure or from nowhere:
+      // never away from whatever else has the focus.
+      const focused = document.activeElement;
+      close(!focused || focused === document.body || !!wrapper.current?.contains(focused));
     };
     const onPress = (e: PointerEvent) => {
       if (!wrapper.current?.contains(e.target as Node)) close(false);
@@ -179,7 +188,9 @@ export function Disclosure({
   }, [open, close]);
 
   // Keep the open panel inside the viewport: measure it where the stylesheet
-  // puts it, and shift it back by any overlap with either edge.
+  // puts it, and shift it back by any overlap with either edge. Again when
+  // the window changes size, and when the panel does (a file size arriving,
+  // another tab, a font swapped in); the shift itself changes no size.
   useClientLayoutEffect(() => {
     const el = panel.current;
     if (!open || !el) return;
@@ -194,8 +205,11 @@ export function Disclosure({
     };
     fit();
     window.addEventListener('resize', fit);
+    const resized = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(fit);
+    resized?.observe(el);
     return () => {
       window.removeEventListener('resize', fit);
+      resized?.disconnect();
       el.style.translate = '';
     };
   }, [open]);

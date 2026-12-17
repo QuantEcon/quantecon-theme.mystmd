@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { NO_CODE_SITE } from './sites';
+import { NO_CODE_SITE, ONE_PDF_SITE } from './sites';
 
 /** Fails the test on any uncaught error, including React hydration errors (#418/#423). */
 function watchErrors(page: Page) {
@@ -884,17 +884,20 @@ test.describe("the book's PDF and source", () => {
     await expect(en).toHaveAttribute('href', /\/fixture-book-[0-9a-f]+\.pdf$/);
     await expect(en).toHaveAttribute('download', 'fixture-book.pdf');
     await expect(en).toHaveAttribute('lang', 'en');
-    await expect(en.locator('span').first()).toHaveText('PDF edition');
+    await expect(en.locator('.qb-drawer__pdf-title')).toHaveText('PDF edition');
+    // Its name says what it does, whatever the title says.
+    await expect(en).toHaveAccessibleName(/^Download PDF: PDF edition/);
     await expect(en.locator('.qb-chip')).toHaveText('EN');
     await expect(zh).toBeVisible();
     await expect(zh).toHaveAttribute('href', /\/fixture-book-zh-[0-9a-f]+\.pdf$/);
     await expect(zh).toHaveAttribute('download', 'fixture-book-zh.pdf');
     await expect(zh).toHaveAttribute('lang', 'zh');
-    await expect(zh.locator('span').first()).toHaveText('中文版 PDF');
+    await expect(zh.locator('.qb-drawer__pdf-title')).toHaveText('中文版 PDF');
+    await expect(zh).toHaveAccessibleName(/^Download PDF: 中文版 PDF/);
     await expect(zh.locator('.qb-chip')).toHaveText('中文');
     // The tag at the row's end, after the title.
     for (const row of [en, zh]) {
-      const title = (await row.locator('span').first().boundingBox())!;
+      const title = (await row.locator('.qb-drawer__pdf-title').boundingBox())!;
       const chip = (await row.locator('.qb-chip').boundingBox())!;
       expect(chip.x).toBeGreaterThan(title.x + title.width);
     }
@@ -995,6 +998,11 @@ test.describe('the PDF menu', () => {
     const panel = await panelOf(page, button);
     // Nothing is fetched until the menu opens.
     expect(heads).toEqual([]);
+    // citation_pdf_url keeps the first PDF.
+    await expect(page.locator('meta[name="citation_pdf_url"]')).toHaveAttribute(
+      'content',
+      /\/fixture-book-[0-9a-f]+\.pdf$/,
+    );
 
     await button.click();
     await expect(button).toHaveAttribute('aria-expanded', 'true');
@@ -1050,11 +1058,36 @@ test.describe('the PDF menu', () => {
     await expect(button).toHaveAttribute('aria-expanded', 'false');
     await expect(button).toBeFocused();
 
+    // An Escape something else has handled (a dialog, say) leaves it open.
+    await button.click();
+    await expect(panel).toBeVisible();
+    await page.evaluate(() =>
+      document.addEventListener('keydown', (e) => e.key === 'Escape' && e.preventDefault(), {
+        capture: true,
+        once: true,
+      }),
+    );
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+
     // A press outside closes it.
     await button.click();
     await expect(panel).toBeVisible();
     await page.locator('.qb-hero h1').click();
     await expect(panel).toBeHidden();
+
+    // So does a press on a breadcrumb, whose click goes no further than its
+    // own menu: the press is caught on its way down.
+    await button.click();
+    await expect(panel).toBeVisible();
+    const crumb = page.locator('.qb-crumbs .qb-crumb__btn').first();
+    await crumb.click();
+    await expect(crumb).toHaveAttribute('aria-expanded', 'true');
+    await expect(panel).toBeHidden();
+    await page.keyboard.press('Escape');
+    await expect(crumb).toHaveAttribute('aria-expanded', 'false');
 
     // By keyboard: Enter opens it, Tab walks its rows, and the focus moving
     // past the last closes it.
@@ -1072,6 +1105,14 @@ test.describe('the PDF menu', () => {
     const next = page.locator('.qb-hero__actions .qb-disclosure__trigger').nth(1);
     await expect(next).not.toHaveAttribute('aria-controls', (await button.getAttribute('aria-controls'))!);
     await expect(next).toBeFocused();
+
+    // And Shift-Tab back past its button closes it too.
+    await button.focus();
+    await page.keyboard.press('Enter');
+    await expect(panel).toBeVisible();
+    await page.keyboard.press('Shift+Tab');
+    await expect(panel).toBeHidden();
+    await expect(page.locator('.qb-hero__actions').getByRole('link', { name: 'Read online' })).toBeFocused();
   });
 
   test('a row downloads its file under its own name, and the menu closes', async ({ page }) => {
@@ -1102,8 +1143,10 @@ test.describe('the PDF menu', () => {
     expect(Math.abs(p.x - b.x)).toBeLessThanOrEqual(1);
     expect(p.y).toBeGreaterThan(b.y + b.height);
 
-    // Opening the masthead's closes the cover's.
-    await masthead.click();
+    // Opening the masthead's closes the cover's. The click is dispatched,
+    // with no press before it, so what closes the cover's is the rule that
+    // one menu is open at a time, not the press outside.
+    await masthead.dispatchEvent('click');
     await expect(mastheadPanel).toBeVisible();
     await expect(coverPanel).toBeHidden();
     await expect(cover).toHaveAttribute('aria-expanded', 'false');
@@ -1136,6 +1179,34 @@ test.describe('the PDF menu', () => {
     }
   });
 
+  test("a panel that would cross the screen's edge is shifted back inside it", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto('/');
+    await hydrated(page);
+    // The cover's button, on a line of its own and moved 150px towards the
+    // right edge, leaves its panel, at the button's start, too little room.
+    await page.addStyleTag({
+      content:
+        '.qb-hero__actions { flex-direction: column; align-items: flex-start; } .qb-hero__actions .qb-disclosure { left: 150px; }',
+    });
+    const button = coverButton(page);
+    const panel = await panelOf(page, button);
+    await button.click();
+    await expect(panel).toBeVisible();
+    const width = await page.evaluate(() => document.documentElement.clientWidth);
+    const b = (await button.boundingBox())!;
+    const p = (await panel.boundingBox())!;
+    expect(b.x + p.width).toBeGreaterThan(width - 12);
+    // Shifted back: its end 12px clear of the edge, its start still on screen.
+    expect(Math.abs(p.x + p.width - (width - 12))).toBeLessThanOrEqual(1);
+    expect(p.x).toBeGreaterThanOrEqual(11);
+    // With room again, it returns to its button's start.
+    await page.setViewportSize({ width: 1360, height: 900 });
+    await expect
+      .poll(async () => Math.abs((await panel.boundingBox())!.x - (await button.boundingBox())!.x))
+      .toBeLessThanOrEqual(1);
+  });
+
   test('in a right-to-left edition the menus open to the other side', async ({ page }) => {
     await page.goto('/');
     await hydrated(page);
@@ -1157,6 +1228,81 @@ test.describe('the PDF menu', () => {
     p = (await mastheadPanel.boundingBox())!;
     expect(Math.abs(p.x - b.x)).toBeLessThanOrEqual(1);
     expect(p.x + p.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  });
+});
+
+/**
+ * A book with one PDF (ONE_PDF_SITE: the fixture without its second PDF),
+ * as every book was before the PDF menu: the cover's button, the masthead's
+ * icon and, below 600px, the drawer's link download it straight away under
+ * its own name, as in book-v0.1.2. No menu, no chevron, no size request.
+ */
+test.describe('a book with one PDF', () => {
+  test.use({ baseURL: ONE_PDF_SITE });
+  /** The PDF link in a part of the page, by its accessible name. */
+  const pdfIn = (scope: Locator) => scope.getByRole('link', { name: 'Download PDF', exact: true });
+
+  test('the cover and the masthead link the PDF, with no menu', async ({ page }) => {
+    const errors = watchErrors(page);
+    const heads: string[] = [];
+    page.on('request', (r) => {
+      if (r.method() === 'HEAD') heads.push(r.url());
+    });
+    await page.goto('/');
+    await hydrated(page);
+    const button = pdfIn(page.locator('.qb-hero__actions'));
+    const icon = pdfIn(page.locator('.qb-masthead'));
+    await expect(page.getByRole('button', { name: 'Download PDF' })).toHaveCount(0);
+    await expect(page.locator('.qb-pdf-menu')).toHaveCount(0);
+
+    // The cover's button and the masthead's icon link the same PDF, under
+    // its own name; the icon is the toggle's 34px square, with one icon and
+    // no chevron, and its tooltip.
+    await expect(button).toHaveAttribute('href', /\/fixture-book-[0-9a-f]+\.pdf$/);
+    await expect(button).toHaveAttribute('download', 'fixture-book.pdf');
+    const href = (await button.getAttribute('href'))!;
+    await expect(icon).toHaveAttribute('href', href);
+    await expect(icon).toHaveAttribute('download', 'fixture-book.pdf');
+    await expect(icon).toHaveAttribute('title', 'Download PDF');
+    await expect(icon.locator('svg')).toHaveCount(1);
+    await expect(button.locator('svg')).toHaveCount(1);
+    const box = (await icon.boundingBox())!;
+    expect(box.width).toBe(34);
+    expect(box.height).toBe(34);
+    const file = await page.request.get(new URL(href, page.url()).href);
+    expect(file.status()).toBe(200);
+    expect((await file.body()).subarray(0, 5).toString()).toBe('%PDF-');
+    await expect(page.locator('meta[name="citation_pdf_url"]')).toHaveAttribute('content', /\/fixture-book-[0-9a-f]+\.pdf$/);
+
+    // A press downloads it straight away.
+    const [download] = await Promise.all([page.waitForEvent('download'), button.click()]);
+    expect(download.suggestedFilename()).toBe('fixture-book.pdf');
+    expect(heads).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
+  test('below 600px the drawer links it, as "Download PDF", under its contents link', async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto('/ch-one/');
+    await hydrated(page);
+    await expect(pdfIn(page.locator('.qb-masthead'))).toBeHidden();
+    await page.locator('.qb-burger').click();
+    const drawer = page.locator('#qb-drawer');
+    await expect(drawer).toHaveAttribute('data-open', '');
+    const pdf = pdfIn(drawer);
+    await expect(pdf).toBeVisible();
+    await expect(pdf).toHaveText('Download PDF');
+    await expect(pdf).toHaveAttribute('download', 'fixture-book.pdf');
+    await expect(drawer.locator('a[download]')).toHaveCount(1);
+    await drawer.locator('a.qb-drawer__contents').focus();
+    await page.keyboard.press('Tab');
+    await expect(pdf).toBeFocused();
+    const [download] = await Promise.all([page.waitForEvent('download'), page.keyboard.press('Enter')]);
+    expect(download.suggestedFilename()).toBe('fixture-book.pdf');
+    await expect(drawer).toHaveAttribute('data-open', '');
+    await expect(pdf).toBeFocused();
+    expect(errors).toEqual([]);
   });
 });
 

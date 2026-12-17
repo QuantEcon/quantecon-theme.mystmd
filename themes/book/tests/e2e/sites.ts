@@ -20,6 +20,13 @@ export const NO_CODE_PORT = process.env.NO_CODE_PORT || String(Number(PORT) + 3)
 export const NO_CODE_SITE = `http://localhost:${NO_CODE_PORT}`;
 /** The base URL BASE_SITE is built for: every page is under it. */
 export const BASE_PATH = '/some/base';
+/**
+ * The fixture with one PDF in its downloads (ONE_PDF in tests/serve.sh),
+ * served from the host's root: a book whose Download PDF is a direct link,
+ * as every book was before the PDF menu. ONE_PDF_PORT defaults to PORT + 4.
+ */
+export const ONE_PDF_PORT = process.env.ONE_PDF_PORT || String(Number(PORT) + 4);
+export const ONE_PDF_SITE = `http://localhost:${ONE_PDF_PORT}`;
 
 /** Every page of the fixture book, in toc order (tests/fixture/myst.yml.in). */
 export const PAGES = ['/', '/contents/', '/preface/', '/ch-one/', '/ch-two/', '/notebook/'];

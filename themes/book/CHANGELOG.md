@@ -15,17 +15,21 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   600px the contents drawer lists each on its own line. A row shows the PDF's
   language as a short tag, the code in capitals for a language written in
   Latin script (EN, FR) and the language's own name otherwise (中文, 日本語),
-  then the download's `title`, in that language, and the file's size, read
-  when a menu first opens and left out when the server does not give it. The
-  language is a BCP 47 code after the last hyphen of the file's name
-  (`economic-networks-zh.pdf` is Chinese); a PDF without one is in the book's
-  own language. Each row downloads its file under its own name; following
-  one closes the menu. With one PDF, every control downloads it straight
-  away, as before, and `citation_pdf_url` stays the first PDF. The menu is a
+  then the download's `title`, marked as in that language, and the file's
+  size, read when a menu first opens and left out when the server does not
+  give it or the file is on another site. The language is a two-letter code,
+  with an optional script or region, at the end of the file's name
+  (`economic-networks-zh.pdf` is Chinese, `book-pt-BR.pdf` Brazilian
+  Portuguese), and counts only when another of the book's PDFs shares the
+  name it leaves (`economic-networks.pdf`), so `book-vol-i.pdf` and
+  `book-vol-ii.pdf` name none; a PDF without one is in the book's own
+  language. Each row downloads its file under its own name; following one
+  closes the menu. With one PDF, every control downloads it straight away,
+  as before, and `citation_pdf_url` stays the first PDF. The menu is a
   disclosure, a button and a panel of links, which closes on Escape (the
-  focus back on its button), on a press outside or when the focus moves on.
-  A second edition was reachable only from the book's own text (see
-  QuantEcon/book-networks.myst#23;
+  focus back on its button), on a press outside or when the focus moves on,
+  and is kept inside the screen. A second edition was reachable only from
+  the book's own text (see QuantEcon/book-networks.myst#23;
   [#449](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/449)).
 - A Code menu, for a book whose code lives outside its website's repository:
   a `code` site part, a markdown list of links, each with a description after
