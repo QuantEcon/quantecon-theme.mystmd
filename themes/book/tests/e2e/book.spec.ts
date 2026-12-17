@@ -970,7 +970,8 @@ test.describe('the PDF menu', () => {
     for (const tag of triggers) {
       expect(tag).toContain('aria-expanded="false"');
       const id = /aria-controls="([^"]+)"/.exec(tag)![1];
-      expect(html).toMatch(new RegExp(`<div id="${id}" class="qb-disclosure__panel" hidden=""`));
+      // A panel may carry more classes (the Code menu's `qb-code-panel`).
+      expect(html).toMatch(new RegExp(`<div id="${id}" class="qb-disclosure__panel(?: [^"]*)?" hidden=""`));
     }
     await page.goto('/');
     await hydrated(page);
