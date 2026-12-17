@@ -25,6 +25,7 @@ import { PageProvider } from '@quantecon/theme-common/components/PageProvider';
 import { CONTENTS_SLUG, hasContentsPage, locate, neighbours, type Book, type BookChapter } from '~/bookNav';
 import type { BookOptions } from '~/types';
 import { BookShell, Icon, PDF_ICON, SOURCE_ICON, useBook, useBookLinks, useContentsHref } from './BookShell';
+import { ReportErrorBox, ReportErrorLine } from './ReportError';
 import type { Section } from './Breadcrumbs';
 import { CodeMenu, useCodeLinks } from './CodeMenu';
 import { PdfMenu, usePdfItems } from './PdfMenu';
@@ -151,6 +152,7 @@ function Chapter({ page }: { page: PageLoader }) {
             <MyST ast={tree} />
             <Notes containerClassName="qb-notes qb-footnotes" />
             <References />
+            <ReportErrorBox title={fm.title} slug={page.slug} />
             <ChapterNav book={book} slug={page.slug} />
           </article>
         </Article>
@@ -219,6 +221,7 @@ function Contents({ page }: { page: PageLoader }) {
           </Article>
         )}
         <ContentsList book={book} />
+        <ReportErrorBox title={page.frontmatter?.title} slug={page.slug} />
       </main>
     </BookShell>
   );
@@ -394,9 +397,12 @@ function Cover({ page }: { page: PageLoader }) {
                 <Notes containerClassName="qb-notes qb-footnotes" />
                 <References />
               </div>
+              <ReportErrorLine title={project?.title ?? config?.title} slug={page.slug} />
             </section>
           </Article>
         )}
+        {/* Without About text the cover's line stands on its own there. */}
+        {(tree.children ?? []).length === 0 && <ReportErrorLine title={project?.title ?? config?.title} slug={page.slug} />}
 
         <section className="qb-overview" id="contents" aria-labelledby="qb-overview-title">
           <h2 id="qb-overview-title">Contents</h2>

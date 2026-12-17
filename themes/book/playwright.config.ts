@@ -38,7 +38,11 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   workers: 1,
-  reporter: [['list'], ['html', { open: 'never' }]],
+  // On CI, `github` too: each failure becomes an annotation on the check
+  // run, readable without the job's log or the uploaded report.
+  reporter: process.env.CI
+    ? [['list'], ['github'], ['html', { open: 'never' }]]
+    : [['list'], ['html', { open: 'never' }]],
   // Baselines are platform-suffixed, as the lecture theme's are: CI compares
   // against `chromium-linux`, rendered on its own ubuntu-24.04 image. A
   // missing baseline fails its test, without a retry, and its render is left
