@@ -30,4 +30,10 @@ export interface BookOptions {
   hide_search?: boolean;
   /** Citations as numbers, `[1]`; the references list is numbered to match. */
   numbered_references?: boolean;
+  /**
+   * Where "Report it" leads (app/reportError.ts): a URL with `{url}` (the
+   * page's public URL) and `{title}` (the page's title), each URL-encoded.
+   * Unset, no page shows the link.
+   */
+  report_error_url?: string;
 }
