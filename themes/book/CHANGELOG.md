@@ -10,7 +10,7 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 ## [0.2.0] - 2026-12-17
 
 > A feature release for a book that offers more than its pages: a PDF menu
-> by language, a Cite menu, a Code menu, a card for the printed book, and a
+> by language, a Cite menu, a card for the printed book, a Code menu, and a
 > *Report an error* link. The PDF menu appears when a book has two or more
 > PDFs and the Cite menu whenever it has a title; the Code menu, the card and
 > the error link appear only when a book sets their site part or option.
