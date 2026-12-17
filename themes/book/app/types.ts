@@ -35,6 +35,12 @@ export interface BookOptions {
   publisher?: string;
   /** A ready-made BibTeX file: its path among the site's public files. Its text is CITATION_BIB below. */
   citation_bib?: string;
+  /**
+   * Where "Report it" leads (app/reportError.ts): a URL with `{url}` (the
+   * page's public URL) and `{title}` (the page's title), each URL-encoded.
+   * Unset, no page shows the link.
+   */
+  report_error_url?: string;
 }
 
 /** The root loader's data (app/root.tsx): the site, and the book's own BibTeX, read on the server. */

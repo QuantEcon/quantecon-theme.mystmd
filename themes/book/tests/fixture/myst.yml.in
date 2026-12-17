@@ -63,6 +63,10 @@ project:
 site:
   template: __THEME__
   options:
+    # The "Report it" box on every chapter and the contents page, and the
+    # cover's line (tests/e2e/report-error.spec.ts), as Economic Networks
+    # links its GitHub issue form.
+    report_error_url: https://github.com/example/fixture-book/issues/new?template=erratum.yml&page={url}&title=Error:%20{title}
     site_url: https://example.org/fixture
     # The Cite menu's publisher (tests/e2e/cite.spec.ts). The base-URL site
     # also serves the book's own BibTeX file in the BibTeX tab: tests/serve.sh
