@@ -106,8 +106,11 @@ export function bareDoi(doi?: string | null): string | undefined {
 
 const PARTICLES = new Set(['da', 'das', 'de', 'del', 'della', 'der', 'den', 'di', 'do', 'dos', 'du', 'la', 'le', 'ten', 'ter', 'van', 'von', 'zu']);
 
-/** A generational suffix: Jr., Sr. (with or without the stop), II, III, IV. */
-const SUFFIX = /^(?:(?:jr|sr)\.?|ii|iii|iv)$/i;
+/**
+ * A generational suffix: Jr., Sr. (with or without the stop), II, III, IV.
+ * The numerals in capitals only: "Iv" is a name ("John Iv", "Petrov, Iv").
+ */
+const SUFFIX = /^(?:[JjSs]r\.?|II|III|IV)$/;
 const isSuffix = (s?: string) => !!s && SUFFIX.test(squash(s));
 
 /** An author's name parts: mystmd's `nameParsed`, or `name` split here. */
@@ -489,7 +492,52 @@ export const CITATION_BIB_TIMEOUT = 5000;
 type FetchLike = (
   url: string,
   init?: { signal?: AbortSignal },
-) => Promise<{ ok: boolean; status: number; headers?: { get(name: string): string | null }; text(): Promise<string> }>;
+) => Promise<{
+  ok: boolean;
+  status: number;
+  headers?: { get(name: string): string | null };
+  body?: { cancel(): Promise<void> } | null;
+  text(): Promise<string>;
+}>;
+
+/**
+ * A read of the `citation_bib` file: its text, if any, and whether that
+ * answer holds for as long as the file has this URL. A file read, empty or
+ * too large does; a failed request (an error status, the server down, the
+ * time limit) may not.
+ */
+type BibRead = { text?: string; lasting: boolean };
+
+async function readBib(
+  url: string,
+  fetchImpl: FetchLike,
+  { timeout = CITATION_BIB_TIMEOUT, maxBytes = CITATION_BIB_MAX_BYTES } = {},
+): Promise<BibRead> {
+  const tooLarge = (bytes: number): BibRead => {
+    console.warn(`The citation_bib file is ${bytes} bytes, over the ${maxBytes} the theme reads: the BibTeX is generated.`);
+    return { lasting: true };
+  };
+  try {
+    const response = await fetchImpl(url, { signal: AbortSignal.timeout(timeout) });
+    if (!response.ok) {
+      console.warn(`The citation_bib file could not be read (HTTP ${response.status}).`);
+      return { lasting: false };
+    }
+    const declared = Number(response.headers?.get('content-length'));
+    if (declared > maxBytes) {
+      // Not read: the connection is let go.
+      response.body?.cancel().catch(() => {});
+      return tooLarge(declared);
+    }
+    const text = await response.text();
+    const bytes = new TextEncoder().encode(text).length;
+    if (bytes > maxBytes) return tooLarge(bytes);
+    return { text: text.trim() ? text : undefined, lasting: true };
+  } catch (error) {
+    console.warn(`The citation_bib file could not be read: ${error instanceof Error ? error.message : String(error)}`);
+    return { lasting: false };
+  }
+}
 
 /**
  * The text of the book's own BibTeX file (the `citation_bib` site option),
@@ -497,52 +545,36 @@ type FetchLike = (
  * Undefined when the option is unset, or the file cannot be read within
  * CITATION_BIB_TIMEOUT, or it is larger than CITATION_BIB_MAX_BYTES (one
  * book's entry is a few hundred bytes); the BibTeX tab is then generated
- * from the metadata, as without the option, and the server says why.
+ * from the metadata, as without the option, and the server says why. A
+ * response without a Content-Length is measured once read; the time limit
+ * bounds its reading.
  */
 export async function readCitationBib(
   url: unknown,
   fetchImpl: FetchLike = fetch,
-  { timeout = CITATION_BIB_TIMEOUT, maxBytes = CITATION_BIB_MAX_BYTES } = {},
+  opts: { timeout?: number; maxBytes?: number } = {},
 ): Promise<string | undefined> {
   if (typeof url !== 'string' || !url) return undefined;
-  const tooLarge = (bytes: number) => {
-    console.warn(`The citation_bib file is ${bytes} bytes, over the ${maxBytes} the theme reads: the BibTeX is generated.`);
-    return undefined;
-  };
-  try {
-    const response = await fetchImpl(url, { signal: AbortSignal.timeout(timeout) });
-    if (!response.ok) {
-      console.warn(`The citation_bib file could not be read (HTTP ${response.status}).`);
-      return undefined;
-    }
-    const declared = Number(response.headers?.get('content-length'));
-    if (declared > maxBytes) return tooLarge(declared);
-    const text = await response.text();
-    const bytes = new TextEncoder().encode(text).length;
-    if (bytes > maxBytes) return tooLarge(bytes);
-    return text.trim() ? text : undefined;
-  } catch (error) {
-    console.warn(`The citation_bib file could not be read: ${error instanceof Error ? error.message : String(error)}`);
-    return undefined;
-  }
+  return (await readBib(url, fetchImpl, opts)).text;
 }
 
-const bibReads = new Map<string, Promise<string | undefined>>();
+const bibReads = new Map<string, Promise<BibRead>>();
 
 /**
  * `readCitationBib`, once per URL while the server runs, rather than for
  * every page it renders. mystmd names the copy it serves by a hash of the
  * file's path, modification time and size, so an edited file has a new URL.
- * A read that gave nothing is not kept, so it is tried again.
+ * A file too large stays too large at its URL, and is not read again; a
+ * failed request is not kept, so it is tried again.
  */
-export function readCitationBibOnce(url: string, fetchImpl?: FetchLike): Promise<string | undefined> {
+export async function readCitationBibOnce(url: string, fetchImpl: FetchLike = fetch): Promise<string | undefined> {
   let read = bibReads.get(url);
   if (!read) {
-    read = readCitationBib(url, fetchImpl);
+    read = readBib(url, fetchImpl);
     bibReads.set(url, read);
-    read.then((text) => {
-      if (text === undefined) bibReads.delete(url);
+    read.then((r) => {
+      if (!r.lasting) bibReads.delete(url);
     });
   }
-  return read;
+  return (await read).text;
 }

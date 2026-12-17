@@ -202,6 +202,14 @@ test('a suffix, after the name or after a comma, in either comma order', () => {
   assert.deepEqual(parseName('John Smith, Jr.'), { given: 'John', family: 'Smith', suffix: 'Jr.' });
   assert.deepEqual(parseName('King, Jr., Martin Luther'), { family: 'King', suffix: 'Jr.', given: 'Martin Luther' });
   assert.deepEqual(parseName('King, Martin Luther, Jr.'), { family: 'King', given: 'Martin Luther', suffix: 'Jr.' });
+  // A numeral is a suffix in capitals only: "Iv" is a name.
+  assert.deepEqual(parseName('John Iv'), { given: 'John', family: 'Iv' });
+  assert.deepEqual(parseName('Petrov, Iv'), { family: 'Petrov', given: 'Iv' });
+  assert.deepEqual(personName({ name: 'John Iv', nameParsed: { literal: 'John Iv', given: 'John', family: 'Iv' } }), {
+    given: 'John',
+    family: 'Iv',
+  });
+  assert.deepEqual(parseName('Jean Dupont jr'), { given: 'Jean', family: 'Dupont', suffix: 'jr' });
   // As mystmd 1.15.0 parses them: a suffix taken for the family or the
   // given name is put back.
   const mystmd = [
@@ -439,9 +447,18 @@ test('a citation_bib read has a time limit and a size limit', async () => {
     const big = 'x'.repeat(32 * 1024 + 1);
     const headers = (n) => ({ get: (h) => (h.toLowerCase() === 'content-length' ? String(n) : null) });
     let read = false;
-    const declared = async () => ({ ok: true, status: 200, headers: headers(40000), text: async () => ((read = true), big) });
+    let cancelled = false;
+    const declared = async () => ({
+      ok: true,
+      status: 200,
+      headers: headers(40000),
+      body: { cancel: async () => void (cancelled = true) },
+      text: async () => ((read = true), big),
+    });
     assert.equal(await readCitationBib('http://localhost:3100/x.bib', declared), undefined);
+    // Not read, and the connection let go.
     assert.equal(read, false);
+    assert.equal(cancelled, true);
     const undeclared = async () => ({ ok: true, status: 200, text: async () => big });
     assert.equal(await readCitationBib('http://localhost:3100/x.bib', undeclared), undefined);
     // Just under the limit, in bytes (ñ is two): read.
@@ -468,8 +485,23 @@ test('a citation_bib file is read once per URL, and a failed read is tried again
   // Another URL, as an edited file has: read.
   await readCitationBibOnce(`${url}?2`, served);
   assert.equal(calls, 2);
-  // A failed read is not kept.
+  // A file too large is not read again at its URL.
   const warn = console.warn;
+  console.warn = () => {};
+  let bigCalls = 0;
+  const big = async () => {
+    bigCalls++;
+    return { ok: true, status: 200, text: async () => 'x'.repeat(40000) };
+  };
+  try {
+    assert.equal(await readCitationBibOnce(`${url}?big`, big), undefined);
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(await readCitationBibOnce(`${url}?big`, big), undefined);
+  } finally {
+    console.warn = warn;
+  }
+  assert.equal(bigCalls, 1);
+  // A failed read is not kept.
   console.warn = () => {};
   let fails = 0;
   const down = async () => {

@@ -435,6 +435,8 @@ test.describe('the Cite menu', () => {
     await expect(drawer).toHaveAttribute('data-open', '');
     await item.focus();
     await expect(item).toBeFocused();
+    // Still sliding in as the panel opens, or this checks nothing.
+    expect(await drawer.evaluate((el) => el.getAnimations().length)).toBeGreaterThan(0);
     await page.keyboard.press('Enter');
     await expect(panel).toBeVisible();
     await drawer.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
