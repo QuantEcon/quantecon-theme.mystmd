@@ -39,7 +39,8 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   drawer lists the same links. An item that does not start with an http(s)
   link is left out. A book without the part keeps *Source* and the GitHub
   icon as they were. The notebooks and the package were reachable only from
-  the book's own text (see QuantEcon/book-networks.myst#23).
+  the book's own text (see QuantEcon/book-networks.myst#23;
+  [#450](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/450)).
 
 ## [0.1.2] - 2026-12-15
 
