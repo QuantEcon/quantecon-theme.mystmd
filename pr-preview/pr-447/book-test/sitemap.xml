@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="https://example.org/quantecon-theme.mystmd/pr-preview/pr-447/book-test/sitemap_style.xsl" ?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://example.org/quantecon-theme.mystmd/pr-preview/pr-447/book-test/</loc>
+  </url>
+  <url>
+    <loc>https://example.org/quantecon-theme.mystmd/pr-preview/pr-447/book-test/contents/</loc>
+  </url>
+  <url>
+    <loc>https://example.org/quantecon-theme.mystmd/pr-preview/pr-447/book-test/preface/</loc>
+  </url>
+  <url>
+    <loc>https://example.org/quantecon-theme.mystmd/pr-preview/pr-447/book-test/ch-one/</loc>
+  </url>
+  <url>
+    <loc>https://example.org/quantecon-theme.mystmd/pr-preview/pr-447/book-test/ch-two/</loc>
+  </url>
+  <url>
+    <loc>https://example.org/quantecon-theme.mystmd/pr-preview/pr-447/book-test/notebook/</loc>
+  </url>
+</urlset>
