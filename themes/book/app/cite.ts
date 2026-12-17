@@ -1,15 +1,18 @@
 /**
  * The Cite menu's citation of the book (app/components/CiteMenu.tsx): one
- * entry, for the book as a whole, in APA 7, Chicago 17 (notes-bibliography,
- * the bibliography entry), BibTeX and RIS, from the project's metadata. A
- * small formatter for one kind of entry, not a citation library.
+ * entry, for the book as a whole, in APA 7, Chicago (18th ed.;
+ * notes-bibliography, the bibliography entry), BibTeX and RIS, from the
+ * project's metadata. A small formatter for one kind of entry, not a
+ * citation library.
  *
  * - The title is `title` with `subtitle`, or else the parts of `title`
  *   either side of its first colon: "Economic Networks: Theory and
  *   Computation".
  * - The authors are the project's, as mystmd parses each name
  *   (`nameParsed`: given, family, particles, suffix), or split here from
- *   `name` when it has not.
+ *   `name` when it has not. A suffix after a name in its natural order
+ *   ("John Smith Jr.", "John Smith, Jr."), which mystmd 1.15.0 reads as the
+ *   family or given name, is put back as the suffix.
  * - The year is the first four digits of the project's `date`. mystmd 1.15.0
  *   passes a `date` as `YYYY-MM-DD`, a bare year included ("2024" becomes
  *   2024-01-01); an unquoted `date: 2024` is a number, which it rejects, so
@@ -103,6 +106,10 @@ export function bareDoi(doi?: string | null): string | undefined {
 
 const PARTICLES = new Set(['da', 'das', 'de', 'del', 'della', 'der', 'den', 'di', 'do', 'dos', 'du', 'la', 'le', 'ten', 'ter', 'van', 'von', 'zu']);
 
+/** A generational suffix: Jr., Sr. (with or without the stop), II, III, IV. */
+const SUFFIX = /^(?:(?:jr|sr)\.?|ii|iii|iv)$/i;
+const isSuffix = (s?: string) => !!s && SUFFIX.test(squash(s));
+
 /** An author's name parts: mystmd's `nameParsed`, or `name` split here. */
 export function personName(author?: { name?: string; nameParsed?: PersonName } | null): PersonName | undefined {
   const parsed = author?.nameParsed;
@@ -111,6 +118,13 @@ export function personName(author?: { name?: string; nameParsed?: PersonName } |
     for (const key of ['given', 'family', 'non_dropping_particle', 'dropping_particle', 'suffix'] as const) {
       const value = squash(parsed[key]);
       if (value) out[key] = value;
+    }
+    // mystmd 1.15.0 reads a suffix after a name in its natural order as the
+    // family name ("John Smith Jr.": family "Jr.") or, after a comma, as the
+    // given name ("John Smith, Jr."; "King, Martin Luther, Jr."): split the
+    // name as written again, here.
+    if ((out.given && isSuffix(out.family)) || isSuffix(out.given)) {
+      return parseName(parsed.literal || author?.name) ?? out;
     }
     return out;
   }
@@ -121,19 +135,40 @@ export function personName(author?: { name?: string; nameParsed?: PersonName } |
 }
 
 /**
- * A name split into its parts when mystmd has not: "Family, Given", or
- * "Given Family" with any lower-case particles before the family name
- * ("Ludwig van Beethoven"), or a single name ("Plato"), kept whole.
+ * A name split into its parts when mystmd has not:
+ *
+ * - "Family, Suffix, Given", BibTeX's order and mystmd's ("King, Jr., Martin
+ *   Luther"), or "Family, Given, Suffix" when only the last is a suffix
+ *   ("King, Martin Luther, Jr.");
+ * - "Family, Given" ("Stachurski, John"), or a name in its natural order and
+ *   a suffix ("John Smith, Jr.");
+ * - "Given Family", with any lower-case particles before the family name
+ *   ("Ludwig van Beethoven") and any suffix after it ("John Smith Jr.",
+ *   "Henry Ford III");
+ * - a single name ("Plato"), kept whole.
  */
 export function parseName(name?: string): PersonName | undefined {
   const s = squash(name);
   if (!s) return undefined;
-  if (s.includes(',')) {
-    const [family, given, suffix] = s.split(',').map(squash);
-    return { family, ...(given ? { given } : {}), ...(suffix ? { suffix } : {}) };
+  const parts = s.split(',').map(squash).filter(Boolean);
+  if (parts.length >= 3) {
+    const [family, a, b] = parts;
+    const [suffix, given] = isSuffix(b) && !isSuffix(a) ? [b, a] : [a, b];
+    return { family, given, suffix };
   }
+  if (parts.length === 2) {
+    if (isSuffix(parts[1])) return { ...naturalName(parts[0]), suffix: parts[1] };
+    return { family: parts[0], given: parts[1] };
+  }
+  return naturalName(s);
+}
+
+/** "Given Family", with particles before the family name and a suffix after it. */
+function naturalName(s: string): PersonName {
   const words = s.split(' ');
-  if (words.length === 1) return { family: s };
+  const suffix = words.length > 1 && isSuffix(words[words.length - 1]) ? words.pop() : undefined;
+  const withSuffix = suffix ? { suffix } : {};
+  if (words.length === 1) return { family: words[0], ...withSuffix };
   const family = words.pop()!;
   const particles: string[] = [];
   while (words.length > 1 && PARTICLES.has(words[words.length - 1])) particles.unshift(words.pop()!);
@@ -141,6 +176,7 @@ export function parseName(name?: string): PersonName | undefined {
     given: words.join(' '),
     family,
     ...(particles.length ? { non_dropping_particle: particles.join(' ') } : {}),
+    ...withSuffix,
   };
 }
 
@@ -180,10 +216,13 @@ const MINOR = new Set(
  * A title in sentence case, as APA sets titles: "Economic networks: Theory
  * and computation". Proper nouns cannot be told from other words, so:
  *
- * - A title that is already in sentence case (some word other than a minor
- *   word, or the first of the title or of the subtitle, is in lower case) is
- *   left as it is, its proper nouns with it ("Dynamic programming with
- *   Python"); only its first word and the subtitle's are capitalised.
+ * - A title that is already in sentence case is left as it is, its proper
+ *   nouns with it ("Dynamic programming with Python"); only its first word
+ *   and the subtitle's are capitalised. The evidence is a word all in lower
+ *   case other than a minor word ("programming"), and not the first of the
+ *   title or the subtitle; a word with a capital inside it ("iPhone") is no
+ *   evidence. A proper noun all in lower case ("pandas") is: "Data Science
+ *   with pandas" reads as sentence case and stays as it is.
  * - In a title in title case, a word that is only capitalised ("Networks")
  *   is put in lower case. Acronyms and words with other capitals ("GDP",
  *   "JAX", "McKay"), words with digits and single letters ("Plan A") keep
@@ -202,7 +241,7 @@ export function sentenceCase(title: string): string {
   const titleCase = !tokens.some((t, i) =>
     core(t)
       .split('-')
-      .some((part, j) => !(starts[i] && j === 0) && part.length > 1 && !MINOR.has(part) && /^\p{Ll}/u.test(part)),
+      .some((part, j) => !(starts[i] && j === 0) && part.length > 1 && !MINOR.has(part) && /^\p{Ll}+$/u.test(part)),
   );
   return tokens
     .map((t, i) => {
@@ -264,7 +303,7 @@ export function apa(c: BookCitation): Run[] {
   return runs;
 }
 
-// ----------------------------------------------------- Chicago 17 (N-B)
+// -------------------------------------------- Chicago, 18th edition (N-B)
 
 /** "Sargent, Thomas J."; "Beethoven, Ludwig van"; "King, Martin Luther, Jr." */
 function chicagoInverted(n: PersonName): string {
@@ -279,25 +318,28 @@ function chicagoNatural(n: PersonName): string {
 }
 
 /**
- * Chicago's author list: the first inverted, the rest in their natural order;
- * "A, and B" for two; up to ten all named, "and" before the last; for more
- * than ten the first seven and "et al.".
+ * Chicago's author list for a bibliography entry, in the 18th edition: the
+ * first inverted, the rest in their natural order; "A, and B" for two; up to
+ * six all named, "and" before the last; for more than six, the first three
+ * and "et al." (13.23 and 13.107, as "What's New in the 18th Edition" lists
+ * them: https://www.chicagomanualofstyle.org/help-tools/what-s-new.html).
  */
 function chicagoAuthors(authors: PersonName[]): string {
   const names = authors.map((n, i) => (i === 0 ? chicagoInverted(n) : chicagoNatural(n)));
   if (names.length <= 1) return names[0] ?? '';
-  if (names.length > 10) return `${names.slice(0, 7).join(', ')}, et al.`;
+  if (names.length > 6) return `${names.slice(0, 3).join(', ')}, et al.`;
   return `${names.slice(0, -1).join(', ')}, and ${names[names.length - 1]}`;
 }
 
 /**
- * Chicago 17, notes-bibliography style, a book's bibliography entry:
+ * Chicago, 18th edition, notes-bibliography style, a book's bibliography
+ * entry:
  * "Sargent, Thomas J., and John Stachurski. *Economic Networks: Theory and
  * Computation*. Cambridge University Press, 2024.
  * https://doi.org/10.1017/9781009456340." The title keeps the project's own
- * capitalisation (headline style). The project names no place of
- * publication, so there is none, as Chicago's 18th edition allows. Without a
- * year, "n.d.".
+ * capitalisation (headline style). There is no place of publication: the
+ * 18th edition no longer requires one in a book's citation (14.30), and the
+ * project names none. Without a year, "n.d.".
  */
 export function chicago(c: BookCitation): Run[] {
   const title = fullTitle(c);
@@ -375,15 +417,20 @@ export function bibtexKey(c: BookCitation): string {
   return `${asciiWord(c.authors[0]?.family)}${c.year ?? ''}${word ?? ''}` || 'book';
 }
 
-/** The book as a BibTeX `@book` entry, ending in a newline. */
+/**
+ * The book as a BibTeX `@book` entry, ending in a newline. The title is in
+ * a second pair of braces, so a style that sets titles in sentence case
+ * keeps its capitals. The DOI is written as it is (biblatex reads it
+ * verbatim, so a `_` is part of it), but for braces, which would unbalance
+ * the field and are percent-encoded, as a DOI's URL has them.
+ */
 export function bibtex(c: BookCitation): string {
   const fields: [string, string][] = [];
   if (c.authors.length) fields.push(['author', c.authors.map(bibtexName).join(' and ')]);
-  fields.push(['title', bibtexEscape(fullTitle(c))]);
+  fields.push(['title', `{${bibtexEscape(fullTitle(c))}}`]);
   if (c.publisher) fields.push(['publisher', bibtexEscape(c.publisher)]);
   if (c.year) fields.push(['year', c.year]);
-  // Verbatim in biblatex, so not escaped: a DOI's `_` is part of it.
-  if (c.doi) fields.push(['doi', c.doi]);
+  if (c.doi) fields.push(['doi', c.doi.replace(/[{}]/g, (ch) => (ch === '{' ? '%7B' : '%7D'))]);
   const width = Math.max(...fields.map(([k]) => k.length));
   const body = fields.map(([k, v]) => `  ${k.padEnd(width)} = {${v}}`).join(',\n');
   return `@book{${bibtexKey(c)},\n${body}\n}\n`;
@@ -434,27 +481,68 @@ export function citationFileStem(c: BookCitation): string {
   return stem || 'citation';
 }
 
+/** The largest `citation_bib` file the theme reads, in bytes. */
+export const CITATION_BIB_MAX_BYTES = 32 * 1024;
+/** How long the theme waits for the `citation_bib` file, in ms. */
+export const CITATION_BIB_TIMEOUT = 5000;
+
+type FetchLike = (
+  url: string,
+  init?: { signal?: AbortSignal },
+) => Promise<{ ok: boolean; status: number; headers?: { get(name: string): string | null }; text(): Promise<string> }>;
+
 /**
  * The text of the book's own BibTeX file (the `citation_bib` site option),
  * read when the page is rendered: `url` is where the content server has it.
- * Undefined when the option is unset or the file cannot be read; the BibTeX
- * tab is then generated from the metadata, as without the option.
+ * Undefined when the option is unset, or the file cannot be read within
+ * CITATION_BIB_TIMEOUT, or it is larger than CITATION_BIB_MAX_BYTES (one
+ * book's entry is a few hundred bytes); the BibTeX tab is then generated
+ * from the metadata, as without the option, and the server says why.
  */
 export async function readCitationBib(
   url: unknown,
-  fetchImpl: (url: string) => Promise<{ ok: boolean; status: number; text(): Promise<string> }> = fetch,
+  fetchImpl: FetchLike = fetch,
+  { timeout = CITATION_BIB_TIMEOUT, maxBytes = CITATION_BIB_MAX_BYTES } = {},
 ): Promise<string | undefined> {
   if (typeof url !== 'string' || !url) return undefined;
+  const tooLarge = (bytes: number) => {
+    console.warn(`The citation_bib file is ${bytes} bytes, over the ${maxBytes} the theme reads: the BibTeX is generated.`);
+    return undefined;
+  };
   try {
-    const response = await fetchImpl(url);
+    const response = await fetchImpl(url, { signal: AbortSignal.timeout(timeout) });
     if (!response.ok) {
       console.warn(`The citation_bib file could not be read (HTTP ${response.status}).`);
       return undefined;
     }
+    const declared = Number(response.headers?.get('content-length'));
+    if (declared > maxBytes) return tooLarge(declared);
     const text = await response.text();
+    const bytes = new TextEncoder().encode(text).length;
+    if (bytes > maxBytes) return tooLarge(bytes);
     return text.trim() ? text : undefined;
   } catch (error) {
     console.warn(`The citation_bib file could not be read: ${error instanceof Error ? error.message : String(error)}`);
     return undefined;
   }
+}
+
+const bibReads = new Map<string, Promise<string | undefined>>();
+
+/**
+ * `readCitationBib`, once per URL while the server runs, rather than for
+ * every page it renders. mystmd names the copy it serves by a hash of the
+ * file's path, modification time and size, so an edited file has a new URL.
+ * A read that gave nothing is not kept, so it is tried again.
+ */
+export function readCitationBibOnce(url: string, fetchImpl?: FetchLike): Promise<string | undefined> {
+  let read = bibReads.get(url);
+  if (!read) {
+    read = readCitationBib(url, fetchImpl);
+    bibReads.set(url, read);
+    read.then((text) => {
+      if (text === undefined) bibReads.delete(url);
+    });
+  }
+  return read;
 }

@@ -25,6 +25,7 @@ test.describe('cover', () => {
     await page.goto('/');
     await expect(page.locator('.qb-hero h1')).toContainText('A Fixture Book');
     await expect(page.locator('.qb-hero__vol')).toHaveText('Theory and Practice');
+    await expect(page.locator('.qb-hero__author')).toHaveCount(2);
     await expect(page.locator('.qb-hero__author').first()).toContainText('Example University');
     await expect(page.getByRole('link', { name: 'Read online' })).toHaveAttribute('href', /\/contents\/?$/);
     // The fixture's PDFs and repository (the masthead links them too: "the

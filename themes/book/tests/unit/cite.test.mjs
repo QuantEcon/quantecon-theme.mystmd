@@ -1,6 +1,6 @@
 /**
- * The Cite menu's citation of the book (app/cite.ts): APA 7, Chicago 17
- * (notes-bibliography, bibliography entry), BibTeX and RIS for one book,
+ * The Cite menu's citation of the book (app/cite.ts): APA 7, Chicago (18th
+ * ed.; notes-bibliography, bibliography entry), BibTeX and RIS for one book,
  * from the project's metadata, and the reading of a `citation_bib` file.
  * Requires Node 22.18+ or 23.6+ (type stripping).
  */
@@ -20,6 +20,7 @@ import {
   personName,
   plainText,
   readCitationBib,
+  readCitationBibOnce,
   ris,
   sentenceCase,
   yearOf,
@@ -59,7 +60,7 @@ test('Economic Networks in each style', () => {
     [
       '@book{sargent2024economic,',
       '  author    = {Sargent, Thomas J. and Stachurski, John},',
-      '  title     = {Economic Networks: Theory and Computation},',
+      '  title     = {{Economic Networks: Theory and Computation}},',
       '  publisher = {Cambridge University Press},',
       '  year      = {2024},',
       '  doi       = {10.1017/9781009456340}',
@@ -108,7 +109,7 @@ test('the subtitle is `subtitle` if set, else the part after the first colon', (
   // A `subtitle` wins, and the title is kept whole.
   const both = cite({ ...networks, title: 'Economic Networks', subtitle: 'Theory and Computation' });
   assert.deepEqual([both.title, both.subtitle], ['Economic Networks', 'Theory and Computation']);
-  assert.match(bibtex(both), /title {5}= \{Economic Networks: Theory and Computation\}/);
+  assert.match(bibtex(both), /title {5}= \{\{Economic Networks: Theory and Computation\}\}/);
   const colonAndSubtitle = cite({ ...networks, title: 'Networks: A Primer', subtitle: 'Second Edition' });
   assert.equal(colonAndSubtitle.title, 'Networks: A Primer');
   assert.match(ris(colonAndSubtitle), /TI {2}- Networks: A Primer: Second Edition\r\n/);
@@ -150,11 +151,11 @@ test('three authors, and more than APA or Chicago lists', () => {
   const apa21 = plainText(apa(many(21)));
   assert.match(apa21, /Family19, G\., \. \. \. Family21, G\. \(2024\)/);
   assert.doesNotMatch(apa21, /Family20/);
-  // Chicago names up to ten; for more, the first seven and "et al.".
-  assert.match(plainText(chicago(many(10))), /Given9 Family9, and Given10 Family10\. Economic/);
-  const chicago11 = plainText(chicago(many(11)));
-  assert.match(chicago11, /^Family1, Given1, Given2 Family2, .*Given7 Family7, et al\. Economic/);
-  assert.doesNotMatch(chicago11, /Family8/);
+  // Chicago (18th ed.) names up to six; for more, the first three and "et al.".
+  assert.match(plainText(chicago(many(6))), /^Family1, Given1, Given2 Family2, .*Given5 Family5, and Given6 Family6\. Economic/);
+  const chicago7 = plainText(chicago(many(7)));
+  assert.equal(chicago7.split('. Economic')[0], 'Family1, Given1, Given2 Family2, Given3 Family3, et al');
+  assert.doesNotMatch(chicago7, /Family4/);
   // BibTeX and RIS list everyone.
   assert.equal(bibtex(many(21)).split('\n')[1].match(/ and /g).length, 20);
   assert.equal(ris(many(21)).match(/^AU/gm).length, 21);
@@ -194,6 +195,48 @@ test("names: mystmd's parts, or split here; single names; particles and suffixes
   assert.match(plainText(chicago(cite(withAuthors('Plato')))), /^Plato\. Economic/);
 });
 
+test('a suffix, after the name or after a comma, in either comma order', () => {
+  // Split here, from `name`.
+  assert.deepEqual(parseName('John Smith Jr.'), { given: 'John', family: 'Smith', suffix: 'Jr.' });
+  assert.deepEqual(parseName('Henry Ford III'), { given: 'Henry', family: 'Ford', suffix: 'III' });
+  assert.deepEqual(parseName('John Smith, Jr.'), { given: 'John', family: 'Smith', suffix: 'Jr.' });
+  assert.deepEqual(parseName('King, Jr., Martin Luther'), { family: 'King', suffix: 'Jr.', given: 'Martin Luther' });
+  assert.deepEqual(parseName('King, Martin Luther, Jr.'), { family: 'King', given: 'Martin Luther', suffix: 'Jr.' });
+  // As mystmd 1.15.0 parses them: a suffix taken for the family or the
+  // given name is put back.
+  const mystmd = [
+    { name: 'John Smith Jr.', nameParsed: { literal: 'John Smith Jr.', given: 'John Smith', family: 'Jr.' } },
+    { name: 'John Smith, Jr.', nameParsed: { literal: 'John Smith, Jr.', given: 'Jr.', family: 'John Smith' } },
+    { name: 'Henry Ford III', nameParsed: { literal: 'Henry Ford III', given: 'Henry Ford', family: 'III' } },
+    {
+      name: 'King, Martin Luther, Jr.',
+      nameParsed: { literal: 'King, Martin Luther, Jr.', given: 'Jr.', family: 'King', suffix: 'Martin Luther' },
+    },
+  ];
+  assert.deepEqual(
+    mystmd.map(personName),
+    [
+      { given: 'John', family: 'Smith', suffix: 'Jr.' },
+      { given: 'John', family: 'Smith', suffix: 'Jr.' },
+      { given: 'Henry', family: 'Ford', suffix: 'III' },
+      { family: 'King', given: 'Martin Luther', suffix: 'Jr.' },
+    ],
+  );
+  // mystmd's reading of BibTeX's order is right, and kept.
+  assert.deepEqual(
+    personName({ name: 'King, Jr., Martin Luther', nameParsed: { given: 'Martin Luther', family: 'King', suffix: 'Jr.' } }),
+    { given: 'Martin Luther', family: 'King', suffix: 'Jr.' },
+  );
+  // In each style.
+  const c = cite({ ...networks, authors: [mystmd[0], { name: 'Jane Doe' }] });
+  assert.match(plainText(apa(c)), /^Smith, J\., Jr\., & Doe, J\. \(2024\)/);
+  assert.match(plainText(chicago(c)), /^Smith, John, Jr\., and Jane Doe\. Economic/);
+  assert.match(plainText(chicago(cite({ ...networks, authors: [{ name: 'Jane Doe' }, mystmd[0]] }))), /^Doe, Jane, and John Smith Jr\. Economic/);
+  assert.match(bibtex(c), /author {4}= \{Smith, Jr\., John and Doe, Jane\},/);
+  assert.match(ris(c), /AU {2}- Smith, John, Jr\.\r\nAU {2}- Doe, Jane\r\n/);
+  assert.equal(bibtexKey(c), 'smith2024economic');
+});
+
 test('the year is the date’s, and without one none is guessed', () => {
   assert.equal(yearOf('2024-01-01'), '2024');
   assert.equal(yearOf('2024'), '2024');
@@ -221,8 +264,10 @@ test('the DOI: as a doi.org link in APA and Chicago, bare in BibTeX and RIS, fro
   assert.doesNotMatch(bibtex(c), /doi/);
   assert.match(bibtex(c), /year {6}= \{2024\}\n\}\n$/);
   assert.doesNotMatch(ris(c), /DO {2}-/);
-  // A DOI's underscore is part of it: not escaped.
+  // A DOI's underscore is part of it: not escaped. Braces, which would
+  // unbalance the field, are percent-encoded.
   assert.match(bibtex(cite({ ...networks, doi: '10.1000/a_b' })), /doi {7}= \{10\.1000\/a_b\}/);
+  assert.match(bibtex(cite({ ...networks, doi: '10.1000/a{b}' })), /doi {7}= \{10\.1000\/a%7Bb%7D\}/);
 });
 
 test('the publisher: the option, else the venue, else none', () => {
@@ -242,7 +287,7 @@ test('the publisher: the option, else the venue, else none', () => {
   const bare = cite({ title: 'Networks' }, {});
   assert.equal(plainText(apa(bare)), 'Networks. (n.d.).');
   assert.equal(plainText(chicago(bare)), 'Networks. n.d.');
-  assert.equal(bibtex(bare), '@book{networks,\n  title = {Networks}\n}\n');
+  assert.equal(bibtex(bare), '@book{networks,\n  title = {{Networks}}\n}\n');
   assert.equal(ris(bare), 'TY  - BOOK\r\nTI  - Networks\r\nER  - \r\n');
 });
 
@@ -263,6 +308,12 @@ test('APA sets the title in sentence case, and keeps what it cannot tell is a co
   assert.equal(sentenceCase('Self-Organizing Maps'), 'Self-organizing maps');
   // A title already in sentence case keeps its proper nouns.
   assert.equal(sentenceCase('Dynamic programming with Python'), 'Dynamic programming with Python');
+  // Only a word all in lower case says a title is in sentence case: one
+  // with a capital inside it does not.
+  assert.equal(sentenceCase('A Primer on iPhone Markets'), 'A primer on iPhone markets');
+  // So a proper noun all in lower case reads as sentence case: the title is
+  // left as written.
+  assert.equal(sentenceCase('Data Science with pandas'), 'Data Science with pandas');
   assert.equal(sentenceCase('Networks: an introduction for Economists'), 'Networks: An introduction for Economists');
   // The known limit: a proper noun that is only capitalised, in a title in
   // title case, cannot be told from a common word.
@@ -295,7 +346,7 @@ test('BibTeX escapes TeX’s special characters, keeps braces balanced and lette
   }, { publisher: 'Smith & Sons' });
   const bib = bibtex(c);
   assert.match(bib, /author {4}= \{Martínez-Ruiz, Nicolás and Brontë, Zoë\},/);
-  assert.match(bib, /title {5}= \{Profit \\& Loss: 100\\% of \\textbraceleft\{\}Everything\\textbraceright\{\}\},/);
+  assert.match(bib, /title {5}= \{\{Profit \\& Loss: 100\\% of \\textbraceleft\{\}Everything\\textbraceright\{\}\}\},/);
   assert.match(bib, /publisher = \{Smith \\& Sons\},/);
   // Every field's braces balance, and so does the entry's.
   let depth = 0;
@@ -364,4 +415,74 @@ test("a citation_bib file is read as it is; one that can't be read is none", asy
   assert.equal(warnings.length, 2);
   assert.match(warnings[0], /HTTP 404/);
   assert.match(warnings[1], /fetch failed/);
+});
+
+test('a citation_bib read has a time limit and a size limit', async () => {
+  // The request carries a timeout signal.
+  let init;
+  await readCitationBib('http://localhost:3100/x.bib', async (_url, i) => {
+    init = i;
+    return { ok: true, status: 200, text: async () => '@book{a, title={A}}' };
+  });
+  assert.ok(init?.signal instanceof AbortSignal);
+  // A request that takes too long is given up.
+  const warn = console.warn;
+  const warnings = [];
+  console.warn = (m) => warnings.push(m);
+  try {
+    const slow = (_url, i) =>
+      new Promise((resolve, reject) => {
+        i.signal.addEventListener('abort', () => reject(i.signal.reason));
+      });
+    assert.equal(await readCitationBib('http://localhost:3100/x.bib', slow, { timeout: 20 }), undefined);
+    // Over 32 KB, by its Content-Length or by its text: none.
+    const big = 'x'.repeat(32 * 1024 + 1);
+    const headers = (n) => ({ get: (h) => (h.toLowerCase() === 'content-length' ? String(n) : null) });
+    let read = false;
+    const declared = async () => ({ ok: true, status: 200, headers: headers(40000), text: async () => ((read = true), big) });
+    assert.equal(await readCitationBib('http://localhost:3100/x.bib', declared), undefined);
+    assert.equal(read, false);
+    const undeclared = async () => ({ ok: true, status: 200, text: async () => big });
+    assert.equal(await readCitationBib('http://localhost:3100/x.bib', undeclared), undefined);
+    // Just under the limit, in bytes (ñ is two): read.
+    const near = 'ñ'.repeat(16 * 1024);
+    assert.equal(await readCitationBib('http://localhost:3100/x.bib', async () => ({ ok: true, status: 200, text: async () => near })), near);
+  } finally {
+    console.warn = warn;
+  }
+  assert.equal(warnings.length, 3);
+  assert.match(warnings[1], /40000 bytes/);
+  assert.match(warnings[2], /32769 bytes/);
+});
+
+test('a citation_bib file is read once per URL, and a failed read is tried again', async () => {
+  let calls = 0;
+  const served = async () => {
+    calls++;
+    return { ok: true, status: 200, text: async () => '@book{a, title={A}}' };
+  };
+  const url = `http://localhost:3100/once-${Date.now()}.bib`;
+  assert.equal(await readCitationBibOnce(url, served), '@book{a, title={A}}');
+  assert.equal(await readCitationBibOnce(url, served), '@book{a, title={A}}');
+  assert.equal(calls, 1);
+  // Another URL, as an edited file has: read.
+  await readCitationBibOnce(`${url}?2`, served);
+  assert.equal(calls, 2);
+  // A failed read is not kept.
+  const warn = console.warn;
+  console.warn = () => {};
+  let fails = 0;
+  const down = async () => {
+    fails++;
+    return { ok: false, status: 503, text: async () => '' };
+  };
+  const other = `${url}?down`;
+  try {
+    assert.equal(await readCitationBibOnce(other, down), undefined);
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(await readCitationBibOnce(other, down), undefined);
+  } finally {
+    console.warn = warn;
+  }
+  assert.equal(fails, 2);
 });

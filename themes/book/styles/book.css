@@ -2265,6 +2265,32 @@ html.qb-zoom-open {
   width: 14px;
   height: 14px;
 }
+/* Without the Clipboard API, the hint to copy the selected citation by
+   keyboard, shown under the buttons. */
+.qb-cite__hint {
+  margin: 0;
+  color: var(--qb-muted);
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+/* The cover's buttons on one row at desktop width, as the design draws them:
+   Read online, Download PDF, Cite and Source (or Code), each with its icon
+   and the menus with their chevron, in the text column's 512px. At 15px
+   they need about 500px with 12px either side of the label, 6px between
+   icon and label, 2px before a chevron and 8px between buttons; their
+   height, and so their hit area, is unchanged. The row wraps below about
+   1100px, until the cover stacks at 860px, and again below about 550px. */
+.qb-hero__actions {
+  column-gap: 8px;
+}
+.qb-hero__actions > .qb-btn,
+.qb-hero__actions > .qb-disclosure > .qb-btn {
+  gap: 6px;
+  padding-inline: 12px;
+}
+.qb-hero__actions > .qb-disclosure > .qb-btn .qb-disclosure__chevron {
+  margin-inline-start: -4px;
+}
 /* The drawer's "Cite this book", below 600px: a drawer row (a button drawn
    as the links are), and the panel in place under it, the drawer's width. */
 .qb-drawer__cite {

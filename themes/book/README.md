@@ -94,25 +94,38 @@ project:
       title: 中文版 PDF
 ```
 
-Every page offers the book's citation: a *Cite* button on the cover, after
+Every page offers the book's citation: a *Cite ▾* button on the cover, after
 *Download PDF*; a quotation-mark icon in the masthead, after the PDF icon;
 and below 600px "Cite this book" in the drawer, which opens the panel in
-place. The panel has tabs for APA 7, Chicago 17 (notes-bibliography, the
-bibliography entry) and BibTeX over the citation, then *Copy*, which puts
-the selected style on the clipboard as plain text, and *Download .bib* and
-*.ris*, files named from the title (`economic-networks.bib`). The citation
-is generated from the project's metadata ([`app/cite.ts`](./app/cite.ts)):
-`title`, whose subtitle is `subtitle` or else the part after its first colon
-(APA sets the title in sentence case, keeping acronyms and words with inner
-capitals, and leaves a title already in sentence case as it is); `authors`;
-the year of `date`; `doi`; and the publisher, the `publisher` site option or
-else `venue.title`, which `citation_publisher` uses too. mystmd 1.15.0 takes
-`date` as a full date or a quoted year (`2024-01-01`, `"2024"`) and drops an
-unquoted `2024`; without a date the citation has no year (APA's "n.d."). A
-book that has its publisher's BibTeX file can name it in `citation_bib`: the
-BibTeX tab shows it and *Download .bib* serves it as it is, while APA,
-Chicago and RIS still come from the metadata. A book without a title has no
-Cite control.
+place. The panel has tabs for APA 7, Chicago (18th ed.; notes-bibliography,
+the bibliography entry) and BibTeX over the citation, then *Copy*, which
+puts the selected style on the clipboard as plain text, and *Download .bib*
+and *.ris*, files named from the title (`economic-networks.bib`). The
+citation is generated from the project's metadata
+([`app/cite.ts`](./app/cite.ts)): `title`, whose subtitle is `subtitle` or
+else the part after its first colon; `authors`; the year of `date`; `doi`;
+and the publisher, the `publisher` site option or else `venue.title`, which
+`citation_publisher` uses too. mystmd 1.15.0 takes `date` as a full date or
+a quoted year (`2024-01-01`, `"2024"`) and drops an unquoted `2024`; without
+a date the citation has no year (APA's "n.d."). A book that has its
+publisher's BibTeX file can name it in `citation_bib`: the BibTeX tab shows
+it and *Download .bib* serves it as it is, while APA, Chicago and RIS still
+come from the metadata. A book without a title has no Cite control.
+
+- **APA's sentence case.** A title already in sentence case is kept as
+  written, its proper nouns with it ("Dynamic programming with Python"). A
+  title in title case has each word that is only capitalised put in lower
+  case, keeping acronyms and words with a capital inside them ("GDP",
+  "iPhone", "McKay"), so a proper noun in it is lowercased too: "Dynamic
+  Programming with Python" gives "Dynamic programming with python". Write
+  such a title in sentence case to keep it. A proper noun all in lower case
+  ("pandas") makes a title read as sentence case, and it is kept as written.
+- **Chicago** lists up to six authors, and for more the first three and "et
+  al.", and gives no place of publication, as its 18th edition allows.
+- **Names with a suffix.** Write a suffix after the name ("Martin Luther King
+  Jr.", "Henry Ford III") or in BibTeX's order, "King, Jr., Martin Luther".
+  Each style puts it in its place: APA "King, M. L., Jr.", Chicago "King,
+  Martin Luther, Jr.", BibTeX "King, Jr., Martin Luther".
 
 ```yaml
 project:

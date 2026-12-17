@@ -37,7 +37,7 @@ import { normalizeBaseurl } from '@quantecon/theme-common/seo';
 import { BOOK_RENDERERS } from './renderers';
 import { MASTHEAD_HEIGHT } from './components/BookShell';
 import type { BookOptions, BookSiteLoader } from './types';
-import { readCitationBib } from './cite';
+import { readCitationBibOnce } from './cite';
 import { ErrorBoundary as SharedErrorBoundary } from '@quantecon/theme-common/components/ErrorBoundary';
 export { shouldRevalidate } from '@quantecon/theme-common/revalidate';
 
@@ -99,12 +99,14 @@ export async function loader(): Promise<BookSiteLoader> {
  * site's public files and gives its path there (`/citation-<hash>.bib`).
  * The shared loader points only the options it knows (logo, favicon, style)
  * at the content server, so this one is still that path, and the file is
- * read from the content server, as the `style` option's stylesheet is.
+ * read from the content server, as the `style` option's stylesheet is: once
+ * per file, not for every page, within a time limit and up to a size
+ * (app/cite.ts).
  */
 async function citationBib(config: SiteManifest): Promise<string | undefined> {
   const path = (config.options as BookOptions | undefined)?.citation_bib;
   if (typeof path !== 'string' || !path) return undefined;
-  return readCitationBib(/^https?:\/\//.test(path) ? path : getCDNUrl(path.replace(/^\/+/, '')));
+  return readCitationBibOnce(/^https?:\/\//.test(path) ? path : getCDNUrl(path.replace(/^\/+/, '')));
 }
 
 function createSearch(index: MystSearchIndex): ISearch {

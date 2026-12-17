@@ -22,7 +22,7 @@ const CHICAGO =
 const BIBTEX = [
   '@book{example2024fixture,',
   '  author    = {Example, Ada and Núñez, Bea},',
-  '  title     = {A Fixture Book: Theory and Practice},',
+  '  title     = {{A Fixture Book: Theory and Practice}},',
   '  publisher = {Example University Press},',
   '  year      = {2024},',
   '  doi       = {10.0000/fixture}',
@@ -103,12 +103,12 @@ test.describe('the Cite menu', () => {
     await hydrated(page);
     const button = coverButton(page);
     const pdf = page.locator('.qb-hero__actions').getByRole('button', { name: 'Download PDF', exact: true });
-    // A cover button, after Download PDF, with the quotation-mark icon and
-    // no chevron: the panel is a tool, not a list.
+    // A cover button, after Download PDF, with the quotation-mark icon and a
+    // chevron, as the cover's other menus have.
     await expect(button).toHaveAttribute('aria-expanded', 'false');
     await expect(button).toHaveClass(/\bqb-btn\b/);
-    await expect(button.locator('svg path')).toHaveAttribute('d', /^M5 17c2-1/);
-    await expect(button.locator('.qb-disclosure__chevron')).toHaveCount(0);
+    await expect(button.locator('svg path').first()).toHaveAttribute('d', /^M5 17c2-1/);
+    await expect(button.locator('.qb-disclosure__chevron')).toBeVisible();
     const after = await button.evaluate(
       (b, p) => !!(p!.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING),
       await pdf.elementHandle(),
@@ -116,6 +116,15 @@ test.describe('the Cite menu', () => {
     expect(after).toBe(true);
     for (const prop of ['height', 'font-size', 'background-color']) {
       expect(await style(button, prop), prop).toBe(await style(pdf, prop));
+    }
+    // At this width the cover's buttons sit on one row, each 44px high or more.
+    const row = await page
+      .locator('.qb-hero__actions > *')
+      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((r) => ({ top: r.top, height: r.height })));
+    expect(row.length).toBeGreaterThanOrEqual(4);
+    for (const r of row) {
+      expect(Math.abs(r.top - row[0].top)).toBeLessThanOrEqual(1);
+      expect(r.height).toBeGreaterThanOrEqual(44);
     }
 
     const panel = await openCover(page);
@@ -196,6 +205,11 @@ test.describe('the Cite menu', () => {
     await expect(tab('APA')).toBeFocused();
     await expect(panel.locator('[role="tab"][tabindex="0"]')).toHaveCount(1);
 
+    // An arrow with Ctrl is the system's, not the tabs'.
+    await page.keyboard.press('Control+ArrowRight');
+    await expect(tab('APA')).toBeFocused();
+    await expect(tab('APA')).toHaveAttribute('aria-selected', 'true');
+
     const expectSelected = async (name: string) => {
       await expect(tab(name)).toBeFocused();
       await expect(tab(name)).toHaveAttribute('aria-selected', 'true');
@@ -272,6 +286,15 @@ test.describe('the Cite menu', () => {
     await copy.click();
     await expect(status).toHaveText(/^Selected: press (Ctrl\+C|⌘C) to copy$/);
     expect(await page.evaluate(() => window.getSelection()?.toString())).toBe(APA);
+    // Shown, not only announced, under the buttons, until the next tab.
+    await expect(status).toBeVisible();
+    const hint = (await status.boundingBox())!;
+    expect(hint.width).toBeGreaterThan(50);
+    expect(hint.y).toBeGreaterThan((await copy.boundingBox())!.y);
+    await page.waitForTimeout(2500);
+    await expect(status).toHaveText(/^Selected/);
+    await parts(panel).tab('Chicago').click();
+    await expect(status).toHaveText('');
   });
 
   test('Download .bib and .ris save the citation, made in the browser and named from the title', async ({ page }) => {
@@ -355,10 +378,11 @@ test.describe('the Cite menu', () => {
     await expect(drawer).toHaveAttribute('data-open', '');
     await expect(item).toBeVisible();
     await expect(item).toHaveAttribute('aria-expanded', 'false');
-    // After the PDFs and before the source, a drawer row like them.
+    // After the PDFs and before the drawer's next row, whatever that is, a
+    // drawer row like them.
     const pdfs = drawer.locator('a.qb-drawer__pdf');
-    const source = drawer.getByRole('link', { name: 'Source (opens in a new tab)', exact: true });
-    const ys = await Promise.all([pdfs.last(), item, source].map(async (l) => (await l.boundingBox())!.y));
+    const next = drawer.locator('.qb-drawer__cite ~ *, .qb-drawer__more ~ *').first();
+    const ys = await Promise.all([pdfs.last(), item, next].map(async (l) => (await l.boundingBox())!.y));
     expect(ys).toEqual([...ys].sort((a, b) => a - b));
     for (const prop of ['font-size', 'color', 'padding-left']) {
       expect(await style(item, prop), prop).toBe(await style(pdfs.first(), prop));
@@ -380,8 +404,8 @@ test.describe('the Cite menu', () => {
     expect(p.y).toBeGreaterThanOrEqual(i.y + i.height);
     expect(p.x).toBeGreaterThanOrEqual(d.x);
     expect(p.x + p.width).toBeLessThanOrEqual(d.x + d.width);
-    // The source follows the panel.
-    expect((await source.boundingBox())!.y).toBeGreaterThan(p.y + p.height - 1);
+    // The next row follows the panel.
+    expect((await next.boundingBox())!.y).toBeGreaterThan(p.y + p.height - 1);
     const { tab, text, copy, status } = parts(panel);
     await expect(text).toHaveText(APA);
     // The tabs and Copy work here too.
