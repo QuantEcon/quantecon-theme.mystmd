@@ -24,7 +24,7 @@ test.describe('cover', () => {
     await page.goto('/');
     await expect(page.locator('.qb-hero h1')).toContainText('A Fixture Book');
     await expect(page.locator('.qb-hero__vol')).toHaveText('Theory and Practice');
-    await expect(page.locator('.qb-hero__author')).toContainText('Example University');
+    await expect(page.locator('.qb-hero__author').first()).toContainText('Example University');
     await expect(page.getByRole('link', { name: 'Read online' })).toHaveAttribute('href', /\/contents\/?$/);
     // The fixture's PDFs and repository (the masthead links them too: "the
     // book's PDF and source"). It has two PDFs, so Download PDF opens a menu
@@ -812,10 +812,12 @@ test.describe("the book's PDF and source", () => {
       expect(await style(source, prop), prop).toBe(await style(toggle, prop));
     }
 
-    // The keyboard reaches both after search, and then the toggle, each with
-    // the focus ring; the closed menu's rows are not in the way.
+    // The keyboard reaches both after search, the Cite icon between them
+    // (tests/e2e/cite.spec.ts), and then the toggle, each with the focus
+    // ring; the closed menus' contents are not in the way.
     await bar.locator('.qb-masthead__search .myst-search-bar').focus();
-    for (const control of [pdf, source, toggle]) {
+    const cite = bar.getByRole('button', { name: 'Cite this book', exact: true });
+    for (const control of [pdf, cite, source, toggle]) {
       await page.keyboard.press('Tab');
       await expect(control).toBeFocused();
       expect(await style(control, 'outline-style')).toBe('solid');
@@ -837,7 +839,8 @@ test.describe("the book's PDF and source", () => {
     const actions = page.locator('.qb-hero__actions');
     const hrefs = async (scope: Locator) => {
       await pdfIn(scope).click();
-      const panel = scope.locator('.qb-disclosure__panel');
+      // The PDF menu's panel, by its button: the Cite menu has one too.
+      const panel = page.locator(`#${await pdfIn(scope).getAttribute('aria-controls')}`);
       await expect(panel).toBeVisible();
       const list = await panel.locator('a[download]').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
       await page.keyboard.press('Escape');
@@ -920,6 +923,9 @@ test.describe("the book's PDF and source", () => {
     await expect(en).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(zh).toBeFocused();
+    // Then "Cite this book" (tests/e2e/cite.spec.ts), and the source.
+    await page.keyboard.press('Tab');
+    await expect(drawer.getByRole('button', { name: 'Cite this book', exact: true })).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(source).toBeFocused();
     expect(errors).toEqual([]);
@@ -1066,7 +1072,8 @@ test.describe('the PDF menu', () => {
     await expect(rows.nth(1)).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(panel).toBeHidden();
-    await expect(page.locator('.qb-hero__actions').getByRole('link', { name: /^Source/ })).toBeFocused();
+    // On to the next button, Cite (tests/e2e/cite.spec.ts).
+    await expect(page.locator('.qb-hero__actions').getByRole('button', { name: 'Cite', exact: true })).toBeFocused();
   });
 
   test('a row downloads its file under its own name, and the menu closes', async ({ page }) => {

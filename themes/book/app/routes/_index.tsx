@@ -56,6 +56,7 @@ export function meta({ loaderData, matches, location }: MetaArgs<typeof loader>)
       project: project as any,
       url,
       origin: siteOrigin((config?.options as any)?.site_url, config?.domains),
+      publisher: (config?.options as any)?.publisher,
     }),
     // hreflang alternates for the translated editions.
     ...hreflangLinks(config?.options, location.pathname, baseurl),

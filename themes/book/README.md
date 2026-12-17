@@ -71,6 +71,40 @@ project:
       title: 中文版 PDF
 ```
 
+Every page offers the book's citation: a *Cite* button on the cover, after
+*Download PDF*; a quotation-mark icon in the masthead, after the PDF icon;
+and below 600px "Cite this book" in the drawer, which opens the panel in
+place. The panel has tabs for APA 7, Chicago 17 (notes-bibliography, the
+bibliography entry) and BibTeX over the citation, then *Copy*, which puts
+the selected style on the clipboard as plain text, and *Download .bib* and
+*.ris*, files named from the title (`economic-networks.bib`). The citation
+is generated from the project's metadata ([`app/cite.ts`](./app/cite.ts)):
+`title`, whose subtitle is `subtitle` or else the part after its first colon
+(APA sets the title in sentence case, keeping acronyms and words with inner
+capitals, and leaves a title already in sentence case as it is); `authors`;
+the year of `date`; `doi`; and the publisher, the `publisher` site option or
+else `venue.title`, which `citation_publisher` uses too. mystmd 1.15.0 takes
+`date` as a full date or a quoted year (`2024-01-01`, `"2024"`) and drops an
+unquoted `2024`; without a date the citation has no year (APA's "n.d."). A
+book that has its publisher's BibTeX file can name it in `citation_bib`: the
+BibTeX tab shows it and *Download .bib* serves it as it is, while APA,
+Chicago and RIS still come from the metadata. A book without a title has no
+Cite control.
+
+```yaml
+project:
+  title: 'Economic Networks: Theory and Computation'
+  authors:
+    - name: Thomas J. Sargent
+    - name: John Stachurski
+  date: 2024-01-01
+  doi: 10.1017/9781009456340
+site:
+  options:
+    publisher: Cambridge University Press
+    citation_bib: citation.bib
+```
+
 The parts come from the `myst.yml` toc groups: a group whose title or
 `section:` says front or back matter is numbered in roman numerals, an
 appendix group in letters (unless the pages carry enumerators, as in book
@@ -151,7 +185,9 @@ Declared in [`template.yml`](./template.yml) (the CLI drops anything else):
 `default_color_scheme`, `masthead_title`, `series`, `license_label`, `style`
 (a stylesheet of the book's own), `numbered_references`, the meta options
 `twitter`, `site_url`, `og_logo_url`, `twitter_logo_url`, `favicon` (QuantEcon's
-icon, built into the theme, when unset), the analytics keys and `hide_search`.
+icon, built into the theme, when unset), the analytics keys, `hide_search`,
+and the Cite menu's `publisher` (the book's publisher; the venue title when
+unset) and `citation_bib` (a BibTeX file of the book's own).
 
 ## Design tokens
 
@@ -171,13 +207,17 @@ npm run test:unit -w themes/book
 
 The unit tests cover the book structure (`app/bookNav.ts`, in both the
 QuantEcon fork's and upstream mystmd's manifest shapes), the citation meta
-and the choice of the book's PDFs (`app/citation.ts`), and the PDF menu's
-languages, tags and file sizes (`app/pdfMenu.ts`).
+and the choice of the book's PDFs (`app/citation.ts`), the PDF menu's
+languages, tags and file sizes (`app/pdfMenu.ts`), and the Cite menu's
+citations in each style (`app/cite.ts`).
 
 The browser suite builds the fixture book in `tests/fixture` with the
 `myst` on `PATH` and checks each page type, the breadcrumb, the drawer, the
 masthead's PDF and Source links (in the drawer below 600px), the PDF menu
 (its rows, sizes, keyboard, Escape, outside press, placement and RTL), the
+Cite menu (its tabs by keyboard, Copy and its announcement, the downloads,
+the drawer, dark mode, a phone and RTL, and `citation_bib` on the base-URL
+site), the
 environments, the code cards, the colour-scheme default, a copy of inline
 maths, a clean hydration, and each element of the reading furniture: present,
 styled by the book's rules, its hover card opening, and no page errors. It

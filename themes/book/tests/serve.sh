@@ -9,6 +9,8 @@
 #   BASE_URL         if set, the path the site is built for and served under
 #                    (`/some/base`), as a site deployed below a host's root
 #                    is, like the previews
+#   CITATION_BIB     if set, the site serves the fixture's citation.bib as
+#                    the book's own BibTeX file (`citation_bib`)
 #
 # The fixture is copied into tests/.fixture-build first, or
 # tests/.fixture-build-base for a base URL, so the build output stays out of
@@ -21,6 +23,11 @@ rm -rf "$work" && mkdir -p "$work"
 cp -R "$here/fixture/." "$work/"
 esc=$(printf '%s' "$THEME_TEMPLATE" | sed 's/[\\&|]/\\&/g')
 sed "s|__THEME__|${esc}|" "$work/myst.yml.in" > "$work/myst.yml"
+# CITATION_BIB: the book's own BibTeX file, `citation_bib` (the base-URL
+# site's; tests/e2e/cite.spec.ts).
+if [ -n "${CITATION_BIB:-}" ]; then
+  sed -i.bak 's|^    # citation_bib: |    citation_bib: |' "$work/myst.yml" && rm "$work/myst.yml.bak"
+fi
 cd "$work"
 # mystmd reads BASE_URL from the environment.
 myst build --html

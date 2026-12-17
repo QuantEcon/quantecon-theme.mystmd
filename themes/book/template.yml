@@ -83,6 +83,18 @@ options:
   - id: hide_search
     type: boolean
     description: Hide the search control.
+  # The Cite menu (app/components/CiteMenu.tsx).
+  - id: publisher
+    type: string
+    description: >
+      The book's publisher, for the Cite menu's citations and the
+      citation_publisher meta tag. Defaults to the venue title.
+  - id: citation_bib
+    type: file
+    description: >
+      A ready-made BibTeX file, relative to myst.yml. The Cite menu's BibTeX
+      tab shows it and its Download .bib serves it as it is; APA, Chicago and
+      RIS still come from the project's metadata.
 # How mystmd runs the theme, as the lecture theme does: two self-contained
 # bundles (every dependency compiled in), so the `install` step only has to
 # succeed. `start` is the server `myst start` runs; `render` is the

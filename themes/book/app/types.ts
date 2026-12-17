@@ -1,3 +1,5 @@
+import type { SiteLoader } from '@myst-theme/common';
+
 /**
  * The site options the book theme reads. Every key is declared in
  * template.yml: the MyST CLI drops any `site.options` key the template does
@@ -28,4 +30,15 @@ export interface BookOptions {
   hide_search?: boolean;
   /** Citations as numbers, `[1]`; the references list is numbered to match. */
   numbered_references?: boolean;
+  // The Cite menu (app/components/CiteMenu.tsx).
+  /** The book's publisher, for the citation and citation_publisher; defaults to the venue title. */
+  publisher?: string;
+  /** A ready-made BibTeX file: its path among the site's public files. Its text is CITATION_BIB below. */
+  citation_bib?: string;
 }
+
+/** The root loader's data (app/root.tsx): the site, and the book's own BibTeX, read on the server. */
+export type BookSiteLoader = SiteLoader & {
+  /** The text of the `citation_bib` file, when the book sets one and it could be read. */
+  CITATION_BIB?: string;
+};

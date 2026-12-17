@@ -4,7 +4,8 @@
  *   SITE        the fixture built by `myst build --html` and served from the
  *               host's root
  *   BASE_SITE   the same, built for the base URL BASE_PATH, as the previews
- *               are, and served under it
+ *               are, and served under it, with one option more: the book's
+ *               own BibTeX file, `citation_bib` (tests/fixture/citation.bib)
  *
  * BASE_PORT defaults to PORT + 2: PORT + 1 is the colour-scheme harness's
  * (HARNESS_PORT in playwright.config.ts).

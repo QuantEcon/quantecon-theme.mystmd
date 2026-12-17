@@ -36,6 +36,10 @@
  *   className   string. More classes on the wrapper, such as
  *               `qb-masthead__link`, which hides a masthead control below
  *               600px.
+ *   triggerClassName  string. The trigger's classes in place of its look's
+ *               (`qb-btn qb-btn--ghost`, `qb-icon`), such as
+ *               `qb-drawer__link` for a drawer's row (the Cite menu's, in
+ *               CiteMenu.tsx); `qb-disclosure__trigger` stays.
  *   panelClassName  string. More classes on the panel, such as one that sets
  *               its width.
  *   panelLabel  string. The panel's accessible name, when it needs one other
@@ -68,6 +72,7 @@ export type DisclosureProps = {
   chevron?: boolean;
   align?: 'start' | 'end';
   className?: string;
+  triggerClassName?: string;
   panelClassName?: string;
   panelLabel?: string;
   closeOnLink?: boolean;
@@ -118,6 +123,7 @@ export function Disclosure({
   chevron = false,
   align,
   className,
+  triggerClassName,
   panelClassName,
   panelLabel,
   closeOnLink = false,
@@ -202,8 +208,9 @@ export function Disclosure({
 
   const side = align ?? (look === 'icon' ? 'end' : 'start');
   const iconNode = typeof icon === 'string' ? <Icon d={icon} /> : icon;
-  const triggerClass =
-    look === 'icon'
+  const triggerClass = triggerClassName
+    ? `${triggerClassName} qb-disclosure__trigger`
+    : look === 'icon'
       ? `qb-icon qb-disclosure__trigger${chevron ? ' qb-icon--chevron' : ''}`
       : 'qb-btn qb-btn--ghost qb-disclosure__trigger';
 

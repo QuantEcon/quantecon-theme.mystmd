@@ -27,6 +27,22 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   A second edition was reachable only from the book's own text (see
   QuantEcon/book-networks.myst#23;
   [#449](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/449)).
+- A Cite menu: a *Cite* button on the cover after *Download PDF*, a
+  quotation-mark icon in the masthead after the PDF icon, and below 600px
+  "Cite this book" in the contents drawer, which opens the panel in place.
+  The panel has tabs for APA 7, Chicago 17 and BibTeX over the book's
+  citation, the selected tab underlined in the accent; *Copy* puts the
+  selected style on the clipboard as plain text, and a live region says
+  "Copied" (without the Clipboard API the citation is selected instead); and
+  *Download .bib* and *.ris* save files named from the title, made in the
+  browser. The citation comes from the project's `title` (with `subtitle`, or
+  the part after the colon), `authors`, the year of `date`, `doi` and the
+  publisher. Two new site options: `publisher`, the book's publisher, which
+  `citation_publisher` now uses too, with `venue.title` as before when it is
+  unset; and `citation_bib`, a BibTeX file of the book's own, which the
+  BibTeX tab shows and *Download .bib* serves as it is, read when the page is
+  rendered. A book without a title has no Cite control. Readers asked how to
+  cite the book (see QuantEcon/book-networks.myst#23).
 
 ## [0.1.2] - 2026-12-15
 

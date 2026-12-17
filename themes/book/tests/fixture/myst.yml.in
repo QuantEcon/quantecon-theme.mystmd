@@ -9,6 +9,10 @@ project:
     - name: Ada Example
       affiliations:
         - Example University
+    # A second author, beyond ASCII, and the date, for the Cite menu
+    # (tests/e2e/cite.spec.ts).
+    - name: Bea Núñez
+  date: 2024-05-17
   # The cover's buttons, and the masthead's and the drawer's links, on every
   # page (tests/e2e: "the book's PDF and source"). Two PDFs, the second in
   # Chinese by its `-zh` name, so Download PDF is a menu of them (tests/e2e:
@@ -56,3 +60,8 @@ site:
   template: __THEME__
   options:
     site_url: https://example.org/fixture
+    # The Cite menu's publisher (tests/e2e/cite.spec.ts). The base-URL site
+    # also serves the book's own BibTeX file in the BibTeX tab: tests/serve.sh
+    # uncomments the line below when CITATION_BIB is set.
+    publisher: Example University Press
+    # citation_bib: citation.bib

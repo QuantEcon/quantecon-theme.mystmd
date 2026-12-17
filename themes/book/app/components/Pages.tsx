@@ -27,6 +27,7 @@ import type { BookOptions } from '~/types';
 import { BookShell, Icon, PDF_ICON, SOURCE_ICON, useBook, useBookLinks, useContentsHref } from './BookShell';
 import type { Section } from './Breadcrumbs';
 import { PdfMenu, usePdfItems } from './PdfMenu';
+import { CiteMenu } from './CiteMenu';
 
 type ManifestProject = Required<SiteManifest>['projects'][0];
 type LoaderData = { page: PageLoader; project: ManifestProject; config: SiteManifest };
@@ -308,6 +309,8 @@ function Cover({ page }: { page: PageLoader }) {
                   </a>
                 )
               )}
+              {/* Cite: the book's citation, to copy or download (CiteMenu.tsx). */}
+              <CiteMenu look="button" />
               {/* The source leaves the book, so it opens in a new tab and
                   says so in its name, as every link off the site does. */}
               {github && (
