@@ -94,6 +94,35 @@ project:
       title: 中文版 PDF
 ```
 
+A book whose code lives elsewhere, such as notebooks in a companion
+repository or a package on PyPI, lists it in a `code` site part: a markdown
+list, one link per item, with a short description after it. The cover's
+*Source* button then becomes *Code* and the masthead's GitHub icon a `</>`
+icon, each with a chevron, opening a menu of the part's links and then,
+after a rule, *This website's source*: the project's `github`, described by
+its repository's name ("book-networks.myst, on GitHub"). A row shows an icon
+for the link (a notebook for a link whose path names notebooks, `ipynb` or
+`notebook`, on any host; the GitHub mark for another GitHub link; a package
+for PyPI; a chain link otherwise), the link's text as its title and the
+description under it, where inline code stays code. Every link opens in a
+new tab. Below 600px the drawer lists the same links, by title, with the
+description in each link's name for a screen reader. A link may be in bold
+or italics. A link to a DOI (`https://doi.org/…`) counts too: mystmd turns
+it into a citation when doi.org answers during the build, and the menu reads
+the citation's URL and text. That text is the link's own, or, where the link
+text was only the DOI, the citation mystmd renders in its place ("Author
+(year)"); `doi:…` only when that rendering fails. An item that does not
+start with an http(s) link is left out, and so is a list inside an item.
+Without the part, *Source* and the GitHub icon link `github`, as before.
+
+```yaml
+site:
+  parts:
+    code: |
+      - [Jupyter notebooks](https://github.com/QuantEcon/book-networks.companion/tree/main/ipynb): The book's code, on GitHub
+      - [Python package](https://pypi.org/project/quantecon-book-networks/): `quantecon-book-networks`
+```
+
 The parts come from the `myst.yml` toc groups: a group whose title or
 `section:` says front or back matter is numbered in roman numerals, an
 appendix group in letters (unless the pages carry enumerators, as in book
@@ -176,6 +205,8 @@ Declared in [`template.yml`](./template.yml) (the CLI drops anything else):
 `twitter`, `site_url`, `og_logo_url`, `twitter_logo_url`, `favicon` (QuantEcon's
 icon, built into the theme, when unset), the analytics keys, `hide_search`,
 `report_error_url` and `print_edition_label` (below).
+Its site parts (`site.parts`, markdown): `footer`, the colophon, `code`, the
+Code menu's links, and `print_edition`, the printed book (below).
 
 `report_error_url` adds a "Report it" link for readers who find an error: a
 box at the end of every chapter (before previous / next) and of the contents
@@ -200,9 +231,8 @@ The origin is `site_url`'s; a site without `site_url` takes the reader's
 browser's, so `{url}` is empty without JavaScript. The link opens the form in
 a new tab, and none of it prints. Unset, no page shows it.
 
-Site parts, in markdown: `footer`, the colophon at the foot of every page,
-and `print_edition`, the printed book. A book that is also in print gets a
-card under the cover's buttons, labelled "The printed book" (or the
+The site part `print_edition` is the printed book. A book that is also in
+print gets a card under the cover's buttons, labelled "The printed book" (or the
 `print_edition_label` option). The part's prose shows as written; a list at
 its end whose every item is a single link to an absolute `http://` or
 `https://` URL becomes buy buttons, the first filled, each opening in a new
@@ -242,15 +272,17 @@ npm run test:unit -w themes/book
 
 The unit tests cover the book structure (`app/bookNav.ts`, in both the
 QuantEcon fork's and upstream mystmd's manifest shapes), the citation meta
-and the choice of the book's PDFs (`app/citation.ts`), and the PDF menu's
-languages, tags and file sizes (`app/pdfMenu.ts`).
+and the choice of the book's PDFs (`app/citation.ts`), the PDF menu's
+languages, tags and file sizes (`app/pdfMenu.ts`), and the Code menu's links,
+descriptions and icons from the `code` part (`app/codeMenu.ts`).
 
 The browser suite builds the fixture book in `tests/fixture` with the
 `myst` on `PATH` and checks each page type, the breadcrumb, the drawer, the
 masthead's PDF and Source links (in the drawer below 600px), the PDF menu
 (its rows, sizes, keyboard, Escape, outside press, one menu at a time,
 placement, the shift back inside the screen, and RTL) and, on a fixture with
-one PDF, the direct link a book with one keeps, the
+one PDF, the direct link a book with one keeps, the Code menu (its rows,
+keyboard, new tabs, the drawer's links, dark mode and RTL), the
 environments, the code cards, the colour-scheme default, a copy of inline
 maths, a clean hydration, and each element of the reading furniture: present,
 styled by the book's rules, its hover card opening, and no page errors. It
@@ -258,9 +290,11 @@ also takes full-page pixel snapshots of the four page types, light and dark
 (`tests/e2e/snapshots.spec.ts`). And it builds the fixture for a base URL
 (`/some/base`), as the previews are, serves it under that path, and checks
 that every link to a page carries the base once, and that the PDF and the
-icon under the base are served. On a pull request that changes the book
-theme or code it shares, the preview publishes the same fixture, with the
-pull request's theme, at `pr-preview/pr-<n>/book-test/`:
+icon under the base are served. It builds the fixture once more without its
+`code` part, for the Source button and GitHub icon a book without one keeps.
+On a pull request that changes the book theme or code it shares, the preview
+publishes the same fixture, with the pull request's theme, at
+`pr-preview/pr-<n>/book-test/`:
 
 ```sh
 make build-book

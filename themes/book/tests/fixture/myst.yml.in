@@ -71,6 +71,15 @@ site:
 
       - [Buy from the publisher](https://example.org/buy/publisher)
       - [Buy from a bookshop](https://example.org/buy/bookshop)
+    # The Code menu's links, in place of the Source button and the GitHub
+    # icon (tests/e2e: "the Code menu"). For a book without them
+    # (NO_CODE_SITE), tests/serve.sh leaves out the lines from here to the
+    # part's end line, and the Source button and the GitHub icon stay
+    # (tests/e2e: "the book's PDF and source").
+    code: |
+      - [Jupyter notebooks](https://github.com/QuantEcon/book-networks.companion/tree/main/ipynb): The book's code, on GitHub
+      - [Python package](https://pypi.org/project/quantecon-book-networks/): `quantecon-book-networks`
+    # The end of the code part.
   options:
     # The "Report it" box on every chapter and the contents page, and the
     # cover's line (tests/e2e/report-error.spec.ts), as Economic Networks

@@ -147,8 +147,10 @@ test.describe('the printed book', () => {
     expect(first.x).toBeLessThan(second.x);
 
     // The keyboard reaches the DOI and the buttons after the cover's own
-    // buttons, each with the focus ring.
-    await page.locator('.qb-hero__actions a').last().focus();
+    // buttons, each with the focus ring. The row's last control may be a
+    // link (Source) or a menu's button (Code ▾), whose closed panel's links
+    // are hidden: start from the last one a reader can reach.
+    await page.locator('.qb-hero__actions').locator('a:visible, button:visible').last().focus();
     for (const link of [doi, ...BUY.map((b) => buy(region, b.name))]) {
       await page.keyboard.press('Tab');
       await expect(link).toBeFocused();

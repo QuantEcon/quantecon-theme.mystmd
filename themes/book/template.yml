@@ -19,6 +19,13 @@ parts:
       The printed book, in a card under the cover's buttons: its prose as
       written, and a list of links at its end as buy buttons, the first
       filled. No part, no card.
+  - id: code
+    description: >
+      The Code menu's links, on the cover and in the masthead: a markdown
+      list, one link per item, its description after it
+      (`- [Jupyter notebooks](https://…): The book's code, on GitHub`).
+      The website's source, `project.github`, follows them. Without it, the
+      Source button and the GitHub icon link `project.github` alone.
 # Site options (`site.options` in myst.yml). The CLI validates against this
 # list and drops any key not declared here, so every option the theme reads
 # is declared below. No `default:` on any option: a declared default is
