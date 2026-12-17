@@ -229,3 +229,36 @@ upstream_candidates:
       contrib/copy-tex is the nearest prior art; the handler's doc comment
       says how it differs. #247 (option C) says the theme's handler goes
       once upstream has one.
+
+  - id: site-part-citations
+    title: A citation in a site part loses its link (parts drop their references)
+    description: |
+      mystmd keeps only `{mdast, frontmatter}` for a site part
+      (myst-cli's `resolveFrontmatterParts`), so the citation `references`
+      a part's processing builds are dropped. When doi.org knows a DOI
+      linked in a part, `transformLinkedDOIs` makes the link a narrative
+      `cite` (keeping its `url`) and, if the link's text was the DOI,
+      `transformCitations` replaces the text with the citation's
+      ("Sargent & Stachurski (2024)"). myst-to-react's `Cite` then finds no
+      reference for the label and ignores the node's `url`, so the part
+      shows that text with no link. The book theme's print-edition card
+      turns such a `cite` back into a link to its URL, with `doi:` and the
+      DOI as its text where the source's words are gone
+      (themes/book/app/printEdition.ts, `asWritten`). The footer part has
+      the same latent problem, unhandled.
+    status: pending
+    target: jupyter-book/mystmd (part references) or jupyter-book/myst-theme (Cite)
+    provenance:
+      - local_pr: 448
+        note: |
+          The theme-side workaround and its unit tests
+          (themes/book/tests/unit/print-edition.test.mjs); confirmed in a
+          real build by seeding mystmd's DOI cache offline.
+    upstream:
+      pr: null
+    notes: |
+      Either fix upstream suffices: mystmd keeping a part's `references`
+      in the site manifest (and the theme providing them to the part's
+      renderer), or myst-to-react's `Cite` linking to the node's `url` when
+      it has no reference for the label. The theme's helper can go once
+      either lands. No upstream issue filed at the time of writing.

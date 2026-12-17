@@ -74,6 +74,18 @@ site:
     publisher: Example University Press
     # citation_bib: citation.bib
   parts:
+    # The cover's print-edition card, as Economic Networks has it: a bold
+    # publisher and year, the series and the DOI, and two buy links
+    # (tests/e2e/print-edition.spec.ts). The DOI's link is not to doi.org,
+    # which mystmd would ask over the network to make it a citation; the unit
+    # test covers that case (tests/unit/print-edition.test.mjs).
+    print_edition: |
+      **Example University Press, 2024**
+
+      Examples in Theory and Practice · [doi:10.0000/fixture](https://example.org/doi/10.0000/fixture)
+
+      - [Buy from the publisher](https://example.org/buy/publisher)
+      - [Buy from a bookshop](https://example.org/buy/bookshop)
     # The Code menu's links, in place of the Source button and the GitHub
     # icon (tests/e2e: "the Code menu"). For a book without them
     # (NO_CODE_SITE), tests/serve.sh leaves out the lines from here to the

@@ -19,6 +19,8 @@ export interface BookOptions {
   series?: string;
   /** Licence line for the cover and colophon, when the project sets none. */
   license_label?: string;
+  /** The label above the cover's print-edition card (the `print_edition` part); "The printed book" when unset. */
+  print_edition_label?: string;
   // Meta / SEO and analytics, as in the lecture theme.
   twitter?: string;
   site_url?: string;
