@@ -83,6 +83,16 @@ test.describe('the printed book', () => {
     expect(Math.abs(box.x - actions.x)).toBeLessThan(1);
     expect(box.y + box.height).toBeLessThan((await page.locator('.qb-metastrip').boundingBox())!.y);
 
+    // With the card, the strip of facts drops its "Print edition" cell, the
+    // project's `doi` (Matt, 2026-12-17: "Hide it with the card"); the DOI
+    // stays in the citation meta. Without the part the cell stays: the unit
+    // test of showsPrintEditionCell.
+    const strip = page.locator('.qb-metastrip');
+    await expect(strip.locator('dt')).not.toHaveCount(0);
+    await expect(strip.locator('dt', { hasText: 'Print edition' })).toHaveCount(0);
+    await expect(strip).not.toContainText('10.0000/fixture');
+    await expect(page.locator('meta[name="citation_doi"]')).toHaveAttribute('content', '10.0000/fixture');
+
     // The raised paper, a rule-coloured hairline, a 10px radius.
     expect(await style(region, 'background-color')).toBe(await token(page, '--qb-paper-2'));
     expect(await style(region, 'border-top-color')).toBe(await token(page, '--qb-rule'));

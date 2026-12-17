@@ -105,3 +105,13 @@ export function splitPrintEdition(mdast?: GenericParent | GenericNode): PrintEdi
   }
   return { prose: nodes, links: [] };
 }
+
+/**
+ * Whether the cover's strip of facts shows the project's `doi` as its
+ * "Print edition" cell: not when the card shows the printed book, which
+ * carries the edition itself (Matt, 2026-12-17: "Hide it with the card").
+ * `project.doi` is used as before everywhere else, `citation_doi` included.
+ */
+export function showsPrintEditionCell(doi: unknown, part?: GenericParent | GenericNode): boolean {
+  return !!doi && !splitPrintEdition(part);
+}

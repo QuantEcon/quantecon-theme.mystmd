@@ -4,7 +4,12 @@
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { PRINT_EDITION_LABEL, printEditionLabel, splitPrintEdition } from '../../app/printEdition.ts';
+import {
+  PRINT_EDITION_LABEL,
+  printEditionLabel,
+  showsPrintEditionCell,
+  splitPrintEdition,
+} from '../../app/printEdition.ts';
 
 const at = (line) => ({ start: { line, column: 1 }, end: { line, column: 1 } });
 const text = (value, line) => ({ type: 'text', value, ...(line ? { position: at(line) } : {}) });
@@ -191,4 +196,16 @@ test("the label: the site's option, else the theme's", () => {
   assert.equal(printEditionLabel('  '), 'The printed book');
   assert.equal(printEditionLabel('In print'), 'In print');
   assert.equal(printEditionLabel(' Print edition '), 'Print edition');
+});
+
+test("the facts strip's Print edition cell: the DOI without the card, not with it", () => {
+  const doi = '10.1017/9781009456340';
+  // No part, or an empty one: no card, so the strip keeps the DOI (book-v0.1.2).
+  assert.equal(showsPrintEditionCell(doi, undefined), true);
+  assert.equal(showsPrintEditionCell(doi, part()), true);
+  // The card carries the edition: the strip drops the cell (Matt, 2026-12-17).
+  assert.equal(showsPrintEditionCell(doi, networks), false);
+  // No DOI, no cell, either way.
+  assert.equal(showsPrintEditionCell(undefined, undefined), false);
+  assert.equal(showsPrintEditionCell('', networks), false);
 });

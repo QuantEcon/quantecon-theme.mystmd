@@ -25,6 +25,7 @@ import { PageProvider } from '@quantecon/theme-common/components/PageProvider';
 import { CONTENTS_SLUG, hasContentsPage, locate, neighbours, type Book, type BookChapter } from '~/bookNav';
 import type { BookOptions } from '~/types';
 import { PrintEdition } from './PrintEdition';
+import { showsPrintEditionCell } from '~/printEdition';
 import { BookShell, Icon, PDF_ICON, SOURCE_ICON, useBook, useBookLinks, useContentsHref } from './BookShell';
 import type { Section } from './Breadcrumbs';
 
@@ -252,6 +253,8 @@ function Cover({ page }: { page: PageLoader }) {
   const chapters = book.groups.filter((g) => g.kind === 'part').reduce((n, g) => n + g.chapters.length, 0);
   const license = project?.license?.content?.name ?? project?.license?.content?.id ?? options.license_label;
   const doi = project?.doi;
+  // The printed book's card (site part `print_edition`), under the buttons.
+  const printPart = (config as any)?.parts?.print_edition?.mdast;
   const first = book.order[0];
   // The project's thumbnail, when it has one, is the art on the drawn book.
   const art: string | undefined = project?.thumbnailOptimized || project?.thumbnail || undefined;
@@ -313,7 +316,7 @@ function Cover({ page }: { page: PageLoader }) {
               )}
             </div>
             {/* The printed book, under the buttons: nothing without the part. */}
-            <PrintEdition part={(config as any)?.parts?.print_edition?.mdast} label={options.print_edition_label} />
+            <PrintEdition part={printPart} label={options.print_edition_label} />
           </div>
           <div className="qb-bookwrap" aria-hidden="true">
             <div className="qb-bookcover">
@@ -352,7 +355,8 @@ function Cover({ page }: { page: PageLoader }) {
               <dd>{project.venue.title}</dd>
             </div>
           )}
-          {doi && (
+          {/* Not with the printed book's card, which carries the edition. */}
+          {showsPrintEditionCell(doi, printPart) && (
             <div>
               <dt>Print edition</dt>
               <dd>

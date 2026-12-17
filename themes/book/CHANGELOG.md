@@ -20,7 +20,10 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   The card is on the raised paper, in light and dark, and its buttons wrap on
   a phone. A book without the part shows no card. Where mystmd makes a link
   to a DOI a citation, the card keeps it a link to the DOI: with the link's
-  own words, or, where the words were the DOI itself, `doi:` and the DOI (see
+  own words, or, where the words were the DOI itself, `doi:` and the DOI.
+  With the card, the cover's strip of facts drops its "Print edition" cell
+  (the project's `doi`), which the card carries; the DOI stays in the
+  citation meta, and a book without the part keeps the cell (see
   QuantEcon/book-networks.myst#23;
   [#448](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/448)).
 
