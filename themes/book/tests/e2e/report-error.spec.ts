@@ -169,8 +169,13 @@ test.describe('report an error', () => {
     await hydrated(page);
     const box = page.locator('main > .qb-report');
     await expect(box).toHaveCount(1);
-    const toc = (await page.locator('.qb-toc').boundingBox())!;
-    expect((await box.boundingBox())!.y).toBeGreaterThan(toc.y + toc.height);
+    // Directly under the list's box, whose padding keeps it clear of the
+    // last chapter's line.
+    const [toc, last, b] = await Promise.all(
+      [page.locator('.qb-toc'), page.locator('.qb-toc__item').last(), box].map(async (l) => (await l.boundingBox())!),
+    );
+    expect(b.y).toBeGreaterThanOrEqual(toc.y + toc.height);
+    expect(b.y).toBeGreaterThan(last.y + last.height + 24);
     const href = (await reportIn(box).getAttribute('href'))!;
     expect(asForm(href)).toMatchObject({ form: FORM, page: 'https://example.org/contents/', title: 'Error: Contents' });
   });
