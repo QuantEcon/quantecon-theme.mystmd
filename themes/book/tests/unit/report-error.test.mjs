@@ -88,6 +88,8 @@ test('surrounding space is trimmed', () => {
 test("a page's path comes from its slug", () => {
   assert.equal(pagePath('ch-one'), '/ch-one');
   assert.equal(pagePath('part.ch-one'), '/part/ch-one');
+  // A folder's index page is served at the folder (`slugToUrl` drops `.index`).
+  assert.equal(pagePath('sec.index'), '/sec');
   assert.equal(pagePath('index'), '/index');
   assert.equal(pagePath('ch-one', 'networks'), '/networks/ch-one');
   assert.equal(pagePath(undefined), '/');
