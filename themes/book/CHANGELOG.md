@@ -7,6 +7,20 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 
 ## [Unreleased]
 
+### Added
+
+- The printed book, on the cover: a card under the cover's buttons, labelled
+  "The printed book", for a book that is also in print. It shows the site
+  part `print_edition` as written, typically the publisher and year in bold
+  and the series and DOI, and a list of links at the part's end becomes buy
+  buttons, the first filled in ink and the rest outlined, each opening in a
+  new tab and saying so to a screen reader ("Buy from Cambridge (opens in a
+  new tab)"). A list that is not all links stays a list. The site option
+  `print_edition_label` changes the label. The card is on the raised paper,
+  in light and dark, and its buttons wrap on a phone. A book without the part
+  shows no card. Where mystmd makes a link to doi.org a citation, the card
+  shows the link as written instead (see QuantEcon/book-networks.myst#23).
+
 ## [0.1.2] - 2026-12-15
 
 > A small release: *Download PDF* and *Source* are in the masthead on every

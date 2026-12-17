@@ -2173,6 +2173,94 @@ html.qb-zoom-open {
   font-weight: 400;
   color: var(--qb-muted);
 }
+/* The printed book (app/components/PrintEdition.tsx): a card under the
+   cover's buttons, on the raised paper, with the eyebrow's label, the part's
+   prose and its buy buttons, the first filled in ink and the rest outlined.
+   The buttons wrap, as the cover's do, and a long line breaks rather than
+   pushing the page wider. */
+.qb-print {
+  margin-top: 28px;
+  padding: 18px 22px 20px;
+  background: var(--qb-paper-2);
+  border: 1px solid var(--qb-rule);
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.qb-print .qb-print__label {
+  font-family: var(--qb-font-mono);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0.16em;
+  color: var(--qb-muted);
+  margin: 0 0 6px;
+}
+.qb-print__text {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--qb-ink-soft);
+}
+.qb-print__text p {
+  margin: 0 0 4px;
+}
+.qb-print__text p:last-child {
+  margin-bottom: 0;
+}
+/* The first line is the lead: the publisher and year, in the design. */
+.qb-print__text > p:first-child {
+  font-size: 18px;
+  color: var(--qb-ink);
+}
+.qb-print__text strong {
+  font-weight: 650;
+  color: var(--qb-ink);
+}
+.qb-print__text a {
+  color: var(--qb-link);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+  text-decoration-color: color-mix(in oklab, var(--qb-link) 40%, transparent);
+}
+/* Over upstream's `.link:hover` colour, as the article's links are. */
+.qb-print__text a:hover {
+  color: var(--qb-link);
+  text-decoration-color: var(--qb-link);
+}
+.qb-print__buy {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.qb-print__buy li {
+  margin: 0;
+  max-width: 100%;
+}
+.qb-print__buy .qb-btn {
+  max-width: 100%;
+}
+.qb-print__buy .qb-btn svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.qb-btn--ink {
+  background: var(--qb-ink);
+  border-color: var(--qb-ink);
+  color: var(--qb-paper);
+}
+.qb-btn--ink:hover {
+  background: var(--qb-ink-soft);
+  border-color: var(--qb-ink-soft);
+}
+/* On the card's raised paper the outlined button's hover takes the next
+   shade, so it does not sink into the card. */
+.qb-print .qb-btn--ghost:hover {
+  background: var(--qb-paper-3);
+}
 .qb-about {
   max-width: var(--qb-measure);
   margin-bottom: 56px;

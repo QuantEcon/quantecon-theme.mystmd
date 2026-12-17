@@ -129,7 +129,28 @@ Declared in [`template.yml`](./template.yml) (the CLI drops anything else):
 `default_color_scheme`, `masthead_title`, `series`, `license_label`, `style`
 (a stylesheet of the book's own), `numbered_references`, the meta options
 `twitter`, `site_url`, `og_logo_url`, `twitter_logo_url`, `favicon` (QuantEcon's
-icon, built into the theme, when unset), the analytics keys and `hide_search`.
+icon, built into the theme, when unset), the analytics keys, `hide_search` and
+`print_edition_label` (below).
+
+Site parts, in markdown: `footer`, the colophon at the foot of every page,
+and `print_edition`, the printed book. A book that is also in print gets a
+card under the cover's buttons, labelled "The printed book" (or the
+`print_edition_label` option). The part's prose shows as written; a list at
+its end whose every item is a single link becomes buy buttons, the first
+filled, each opening in a new tab. Without the part there is no card.
+
+```yaml
+# myst.yml
+site:
+  parts:
+    print_edition: |
+      **Cambridge University Press, 2024**
+
+      Structural Analysis in the Social Sciences · [doi:10.1017/9781009456340](https://doi.org/10.1017/9781009456340)
+
+      - [Buy from Cambridge](https://www.cambridge.org/core/books/economic-networks/2684D7986C7E48A82A762DFEEEA49B46)
+      - [Buy on Amazon](https://www.amazon.com/Economic-Networks-Theory-Computation-53/dp/1009456369/)
+```
 
 ## Design tokens
 

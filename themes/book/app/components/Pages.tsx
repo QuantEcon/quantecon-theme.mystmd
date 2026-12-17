@@ -26,6 +26,7 @@ import { CONTENTS_SLUG, hasContentsPage, locate, neighbours, type Book, type Boo
 import type { BookOptions } from '~/types';
 import { BookShell, Icon, PDF_ICON, SOURCE_ICON, useBook, useBookLinks, useContentsHref } from './BookShell';
 import type { Section } from './Breadcrumbs';
+import { PrintEdition } from './PrintEdition';
 
 type ManifestProject = Required<SiteManifest>['projects'][0];
 type LoaderData = { page: PageLoader; project: ManifestProject; config: SiteManifest };
@@ -311,6 +312,8 @@ function Cover({ page }: { page: PageLoader }) {
                 </a>
               )}
             </div>
+            {/* The printed book, under the buttons: nothing without the part. */}
+            <PrintEdition part={(config as any)?.parts?.print_edition?.mdast} label={options.print_edition_label} />
           </div>
           <div className="qb-bookwrap" aria-hidden="true">
             <div className="qb-bookcover">
