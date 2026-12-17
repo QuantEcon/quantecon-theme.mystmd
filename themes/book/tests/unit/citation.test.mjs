@@ -4,7 +4,7 @@
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bookPdf, citationMeta } from '../../app/citation.ts';
+import { bookPdf, bookPdfs, citationMeta } from '../../app/citation.ts';
 
 const project = {
   title: 'Economic Networks: Theory and Computation',
@@ -47,6 +47,25 @@ test("the book's PDF: the first PDF download, by its format or its URL", () => {
   const byUrl = { url: '/_public/book-1a2b.PDF' };
   assert.equal(bookPdf({ downloads: [{ url: '/data.zip', format: 'zip' }, byFormat, byUrl] }), byFormat);
   assert.equal(bookPdf({ downloads: [{ url: '/data.zip' }, byUrl] }), byUrl);
+});
+
+// With two or more PDFs, Download PDF is a menu of them (PdfMenu.tsx); with
+// one, every control downloads it straight away, as book-v0.1.2 does, and
+// with none, there is no Download PDF. citation_pdf_url keeps the first.
+test("the book's PDFs: every PDF download, in order, the book's PDF first", () => {
+  const en = { url: '/build/economic-networks.pdf', format: 'pdf', filename: 'economic-networks.pdf' };
+  const zh = { url: '/build/economic-networks-zh.pdf', filename: 'economic-networks-zh.pdf', title: '中文版 PDF' };
+  const two = { title: 'Economic Networks', downloads: [{ url: '/data.zip', format: 'zip' }, en, zh] };
+  assert.deepEqual(bookPdfs(two), [en, zh]);
+  assert.equal(bookPdf(two), en);
+  assert.ok(pairs(citationMeta({ project: two })).includes('citation_pdf_url=/build/economic-networks.pdf'));
+});
+
+test('one PDF download: a list of one, so Download PDF stays a direct link', () => {
+  const one = { url: '/build/economic-networks.pdf', format: 'pdf', filename: 'economic-networks.pdf' };
+  assert.deepEqual(bookPdfs({ downloads: [{ url: '/data.zip', format: 'zip' }, one] }), [one]);
+  assert.deepEqual(bookPdfs(undefined), []);
+  assert.deepEqual(bookPdfs({ downloads: [{ url: '/data.zip', format: 'zip' }] }), []);
 });
 
 test("no PDF download, no book's PDF", () => {

@@ -27,10 +27,21 @@ type ProjectLike = {
  * its format or its URL's extension. Undefined for a book with none. The
  * cover's Download PDF button, the masthead's and the drawer's Download PDF
  * links (app/components/BookShell.tsx) and `citation_pdf_url` below all take
- * it from here.
+ * it from here; a book with several PDFs offers them all (`bookPdfs`), and
+ * `citation_pdf_url` keeps this one.
  */
 export function bookPdf(project?: { downloads?: Download[] } | null): Download | undefined {
-  return (project?.downloads ?? []).find((d) => d.format === 'pdf' || /\.pdf$/i.test(d.url ?? ''));
+  return bookPdfs(project)[0];
+}
+
+/**
+ * Every PDF among the project's `downloads`, in their order: the book's PDF
+ * first. With two or more, the cover's Download PDF button and the
+ * masthead's icon open a menu of them, and the drawer lists each
+ * (app/components/PdfMenu.tsx); with one, they download it.
+ */
+export function bookPdfs(project?: { downloads?: Download[] } | null): Download[] {
+  return (project?.downloads ?? []).filter((d) => d.format === 'pdf' || /\.pdf$/i.test(d.url ?? ''));
 }
 
 export function citationMeta({
