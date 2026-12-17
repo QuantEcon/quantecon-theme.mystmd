@@ -19,7 +19,8 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   `print_edition_label` changes the label. The card is on the raised paper,
   in light and dark, and its buttons wrap on a phone. A book without the part
   shows no card. Where mystmd makes a link to doi.org a citation, the card
-  shows the link as written instead (see QuantEcon/book-networks.myst#23).
+  shows the link as written instead (see QuantEcon/book-networks.myst#23;
+  [#448](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/448)).
 
 ## [0.1.2] - 2026-12-15
 
