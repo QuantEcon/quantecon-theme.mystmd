@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { ONE_PDF_SITE } from './sites';
+import { NO_CODE_SITE, ONE_PDF_SITE } from './sites';
 
 /** Fails the test on any uncaught error, including React hydration errors (#418/#423). */
 function watchErrors(page: Page) {
@@ -28,19 +28,17 @@ test.describe('cover', () => {
     await expect(page.locator('.qb-hero__author')).toHaveCount(2);
     await expect(page.locator('.qb-hero__author').first()).toContainText('Example University');
     await expect(page.getByRole('link', { name: 'Read online' })).toHaveAttribute('href', /\/contents\/?$/);
-    // The fixture's PDFs and repository (the masthead links them too: "the
-    // book's PDF and source"). It has two PDFs, so Download PDF opens a menu
-    // of them ("the PDF menu").
+    // The fixture's PDFs and code links (the masthead has them too: "the
+    // book's PDF and source", "the Code menu"). It has two PDFs, so Download
+    // PDF opens a menu of them ("the PDF menu"), and a `code` part, so Code
+    // opens a menu of its links in place of the Source button.
     const actions = page.locator('.qb-hero__actions');
     await expect(actions.getByRole('button', { name: 'Download PDF', exact: true })).toHaveAttribute(
       'aria-expanded',
       'false',
     );
-    // The source leaves the book: a new tab, and its name says so.
-    const source = actions.getByRole('link', { name: 'Source (opens in a new tab)', exact: true });
-    await expect(source).toHaveAttribute('href', 'https://github.com/QuantEcon/quantecon-theme.mystmd');
-    await expect(source).toHaveAttribute('target', '_blank');
-    await expect(source).toHaveAttribute('rel', /\bnoreferrer\b/);
+    await expect(actions.getByRole('button', { name: 'Code', exact: true })).toHaveAttribute('aria-expanded', 'false');
+    await expect(actions.getByRole('link', { name: /^Source/ })).toHaveCount(0);
     await expect(page.locator('meta[name="citation_title"]')).toHaveAttribute('content', /A Fixture Book/);
     await expect(page.locator('meta[name="citation_doi"]')).toHaveAttribute('content', '10.0000/fixture');
     expect(errors).toEqual([]);
@@ -225,16 +223,12 @@ test.describe('chapter', () => {
     await expect(drawer).toHaveAttribute('data-open', '');
     await expect(drawer.locator('[aria-current="page"]')).toContainText('Operators');
     // The contents page is the drawer's first link; the masthead has no
-    // link of its own to it: its icon link is the book's source, and its
-    // PDF icon, with the fixture's two PDFs, opens a menu of them.
+    // link of its own to it: with the fixture's two PDFs and its `code` part,
+    // its PDF and Code icons open menus, and it has no icon link.
     const contents = drawer.locator('a').first();
     await expect(contents).toHaveText('Contents');
     await expect(contents).toHaveAttribute('href', /\/contents\/?$/);
-    const icons = page.locator('.qb-masthead a.qb-icon');
-    await expect(icons).toHaveCount(1);
-    for (const href of await icons.evaluateAll((as) => as.map((a) => a.getAttribute('href') ?? ''))) {
-      expect(href).not.toMatch(/\/contents\/?$/);
-    }
+    await expect(page.locator('.qb-masthead a.qb-icon')).toHaveCount(0);
     await expect(page.locator('.qb-masthead').getByRole('link', { name: 'Contents' })).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(drawer).not.toHaveAttribute('data-open', '');
@@ -768,9 +762,11 @@ test.describe('masthead search', () => {
  * drawer, under its contents link, instead. The fixture has two PDFs, so the
  * PDF icon opens a menu of them ("the PDF menu", below); a book with one has
  * a direct link, which is `bookPdfs`' unit test (tests/unit), as is a book
- * with none.
+ * with none. On NO_CODE_SITE, the fixture without its `code` part: a book
+ * with one has the Code menu in place of the source ("the Code menu").
  */
 test.describe("the book's PDF and source", () => {
+  test.use({ baseURL: NO_CODE_SITE });
   const SOURCE = 'https://github.com/QuantEcon/quantecon-theme.mystmd';
   /** The PDF menu's button in a part of the page, by its accessible name. */
   const pdfIn = (scope: Locator) => scope.getByRole('button', { name: 'Download PDF', exact: true });
@@ -1108,8 +1104,10 @@ test.describe('the PDF menu', () => {
     await expect(rows.nth(1)).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(panel).toBeHidden();
-    // On to the next button, Cite (tests/e2e/cite.spec.ts).
-    await expect(page.locator('.qb-hero__actions').getByRole('button', { name: 'Cite', exact: true })).toBeFocused();
+    // On to the cover's next menu button (Cite, then Code, in the fixture).
+    const next = page.locator('.qb-hero__actions .qb-disclosure__trigger').nth(1);
+    await expect(next).not.toHaveAttribute('aria-controls', (await button.getAttribute('aria-controls'))!);
+    await expect(next).toBeFocused();
 
     // And Shift-Tab back past its button closes it too.
     await button.focus();
@@ -1521,5 +1519,349 @@ test.describe('the faint grey', () => {
     });
     expect(numeral.color, 'the opener numeral').toBe(faint);
     expect(numeral.size, 'the numeral is large text').toBeGreaterThanOrEqual(24);
+  });
+});
+
+/**
+ * The Code menu (app/components/CodeMenu.tsx, on the shared Disclosure): a
+ * book with a `code` site part has a Code button on the cover and a `</>`
+ * icon in the masthead in place of the Source button and the GitHub icon.
+ * Each opens the part's links, then the website's source (`project.github`)
+ * after a rule. A row has its icon by host in the accent (the source's
+ * muted), its title over its description, inline code in the mono face, and
+ * opens in a new tab. Below 600px the drawer lists the same links. The
+ * fixture's part has two links (tests/fixture/myst.yml.in); NO_CODE_SITE, the
+ * fixture without it, keeps book-v0.1.2's Source ("the book's PDF and
+ * source").
+ */
+test.describe('the Code menu', () => {
+  const NOTEBOOKS = 'https://github.com/QuantEcon/book-networks.companion/tree/main/ipynb';
+  const PACKAGE = 'https://pypi.org/project/quantecon-book-networks/';
+  const SOURCE = 'https://github.com/QuantEcon/quantecon-theme.mystmd';
+  /** Each row: its title, link, description and icon (app/components/CodeMenu.tsx). */
+  const ROWS = [
+    {
+      title: 'Jupyter notebooks',
+      href: NOTEBOOKS,
+      desc: 'The book’s code, on GitHub',
+      icon: 'M4 4h16v16H4zM4 9h16M9 9v11',
+    },
+    {
+      title: 'Python package',
+      href: PACKAGE,
+      desc: 'quantecon-book-networks',
+      icon: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5',
+    },
+    {
+      title: 'This website’s source',
+      href: SOURCE,
+      desc: 'quantecon-theme.mystmd, on GitHub',
+      icon: 'M8 6l-6 6 6 6M16 6l6 6-6 6',
+    },
+  ];
+  const coverButton = (page: Page) =>
+    page.locator('.qb-hero__actions').getByRole('button', { name: 'Code', exact: true });
+  const mastheadButton = (page: Page) =>
+    page.locator('.qb-masthead').getByRole('button', { name: 'Code', exact: true });
+  /** The panel a disclosure button controls. */
+  const panelOf = async (page: Page, button: Locator) => page.locator(`#${await button.getAttribute('aria-controls')}`);
+  /** A theme token's computed value, as a colour the browser reports. */
+  const token = (page: Page, name: string) =>
+    page.evaluate((n) => {
+      const probe = document.createElement('span');
+      probe.style.color = `var(${n})`;
+      document.body.appendChild(probe);
+      const value = getComputedStyle(probe).color;
+      probe.remove();
+      return value;
+    }, name);
+  /** A computed style of an element, or of its `pseudo` element. */
+  const style = (l: Locator, prop: string, pseudo?: string) =>
+    l.evaluate((el, [p, ps]) => getComputedStyle(el, ps ?? null).getPropertyValue(p!), [prop, pseudo] as const);
+
+  /** The rows of an open panel are the part's links, then the source, each in a new tab. */
+  async function expectRows(page: Page, panel: Locator) {
+    const rows = panel.getByRole('link');
+    await expect(rows).toHaveCount(ROWS.length);
+    const blue = await token(page, '--qb-blue');
+    const muted = await token(page, '--qb-muted');
+    for (const [i, want] of ROWS.entries()) {
+      const row = rows.nth(i);
+      await expect(row).toHaveAttribute('href', want.href);
+      await expect(row).toHaveAttribute('target', '_blank');
+      await expect(row).toHaveAttribute('rel', /\bnoreferrer\b/);
+      await expect(row.locator('.qb-code-menu__title')).toHaveText(want.title);
+      await expect(row.locator('.qb-code-menu__desc')).toHaveText(want.desc);
+      // Its name: the title, the description, and that it opens a new tab.
+      await expect(row).toHaveAccessibleName(`${want.title} ${want.desc} (opens in a new tab)`);
+      await expect(row.locator('svg path')).toHaveAttribute('d', want.icon);
+      // The icon in the accent; the website's source's muted.
+      expect(await style(row.locator('svg'), 'color'), want.title).toBe(i < 2 ? blue : muted);
+      // A finger's 44px.
+      expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+    // The package's name is code, in the mono face.
+    const code = rows.nth(1).locator('code');
+    await expect(code).toHaveText('quantecon-book-networks');
+    expect(await style(code, 'font-family')).toContain('IBM Plex Mono');
+    expect(await style(rows.nth(0).locator('.qb-code-menu__desc'), 'font-family')).not.toContain('IBM Plex Mono');
+    // A rule before the website's source, between the two groups.
+    const source = panel.locator('li.qb-code-menu__source');
+    await expect(source).toHaveCount(1);
+    expect(await style(source, 'height', '::before')).toBe('1px');
+    expect(await style(source, 'background-color', '::before')).toBe(await token(page, '--qb-rule'));
+    // A disclosure of links, not an ARIA menu.
+    await expect(page.locator('[role="menu"], [role="menuitem"]')).toHaveCount(0);
+  }
+
+  test('the cover and the masthead have Code in place of Source, after the PDF menu', async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto('/');
+    await hydrated(page);
+    const actions = page.locator('.qb-hero__actions');
+    const bar = page.locator('.qb-masthead');
+    // No Source button or GitHub icon: the website's source is the menu's last row.
+    await expect(actions.getByRole('link', { name: /^Source/ })).toHaveCount(0);
+    await expect(bar.getByRole('link', { name: /^Source/ })).toHaveCount(0);
+    for (const link of await page
+      .locator(`.qb-hero__actions a[href="${SOURCE}"], .qb-masthead a[href="${SOURCE}"]`)
+      .all()) {
+      await expect(link).toBeHidden();
+    }
+
+    // The cover's button: the `</>` icon, "Code" and a chevron, closed.
+    const cover = coverButton(page);
+    await expect(cover).toBeVisible();
+    await expect(cover).toHaveText('Code');
+    await expect(cover).toHaveAttribute('aria-expanded', 'false');
+    await expect(cover.locator('svg:not(.qb-disclosure__chevron) path')).toHaveAttribute('d', ROWS[2].icon);
+    await expect(cover.locator('.qb-disclosure__chevron')).toBeVisible();
+    await expect(await panelOf(page, cover)).toBeHidden();
+    // After Download PDF, in the cover buttons' style.
+    const pdf = actions.getByRole('button', { name: 'Download PDF', exact: true });
+    expect((await cover.boundingBox())!.x).toBeGreaterThan((await pdf.boundingBox())!.x);
+    for (const prop of ['height', 'border-top-color', 'font-size']) {
+      expect(await style(cover, prop), prop).toBe(await style(pdf, prop));
+    }
+
+    // The masthead's icon: `</>` and a chevron, its tooltip and name "Code",
+    // after the PDF icon and before the theme toggle, the toggle's height.
+    const icon = mastheadButton(page);
+    await expect(icon).toBeVisible();
+    await expect(icon).toHaveAttribute('title', 'Code');
+    await expect(icon).toHaveAttribute('aria-expanded', 'false');
+    await expect(icon.locator('.qb-disclosure__chevron')).toBeVisible();
+    const toggle = bar.getByRole('button', { name: 'Toggle dark mode' });
+    const boxes = await Promise.all(
+      [bar.getByRole('button', { name: 'Download PDF', exact: true }), icon, toggle].map(
+        async (l) => (await l.boundingBox())!,
+      ),
+    );
+    expect(boxes[0].x).toBeLessThan(boxes[1].x);
+    expect(boxes[1].x).toBeLessThan(boxes[2].x);
+    expect(boxes[1].height).toBe(34);
+    expect(boxes[1].width).toBe(boxes[0].width);
+    // The keyboard reaches it just before the theme toggle, with the focus
+    // ring (whatever sits between it and the PDF icon).
+    await toggle.focus();
+    await page.keyboard.press('Shift+Tab');
+    await expect(icon).toBeFocused();
+    expect(await style(icon, 'outline-style')).toBe('solid');
+    expect(errors).toEqual([]);
+  });
+
+  test("the cover's Code lists the part's links, then the website's source", async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto('/');
+    await hydrated(page);
+    const button = coverButton(page);
+    const panel = await panelOf(page, button);
+    await button.click();
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    await expect(panel).toBeVisible();
+    await expectRows(page, panel);
+    // 320px wide, at the button's start.
+    const p = (await panel.boundingBox())!;
+    const b = (await button.boundingBox())!;
+    expect(p.width).toBe(320);
+    expect(Math.abs(p.x - b.x)).toBeLessThanOrEqual(1);
+    expect(p.y).toBeGreaterThan(b.y + b.height);
+    expect(errors).toEqual([]);
+  });
+
+  test("a chapter's masthead icon opens the same menu, at its end", async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto('/ch-one/');
+    await hydrated(page);
+    const button = mastheadButton(page);
+    const panel = await panelOf(page, button);
+    await button.click();
+    await expect(panel).toBeVisible();
+    await expectRows(page, panel);
+    const p = (await panel.boundingBox())!;
+    const b = (await button.boundingBox())!;
+    expect(Math.abs(p.x + p.width - (b.x + b.width))).toBeLessThanOrEqual(1);
+    expect(errors).toEqual([]);
+  });
+
+  test('by keyboard: Enter opens it, Tab walks its rows, Escape closes it', async ({ page }) => {
+    await page.goto('/');
+    await hydrated(page);
+    for (const button of [coverButton(page), mastheadButton(page)]) {
+      const panel = await panelOf(page, button);
+      await button.focus();
+      await page.keyboard.press('Enter');
+      await expect(panel).toBeVisible();
+      await expect(button).toHaveAttribute('aria-expanded', 'true');
+      const rows = panel.getByRole('link');
+      for (let i = 0; i < ROWS.length; i++) {
+        await page.keyboard.press('Tab');
+        await expect(rows.nth(i)).toBeFocused();
+        expect(await style(rows.nth(i), 'outline-style')).toBe('solid');
+      }
+      // Escape closes it, the focus back on its button.
+      await page.keyboard.press('Escape');
+      await expect(panel).toBeHidden();
+      await expect(button).toHaveAttribute('aria-expanded', 'false');
+      await expect(button).toBeFocused();
+    }
+  });
+
+  test('a row opens its link in a new tab, and the menu closes', async ({ page, context }) => {
+    // Answer the links' sites here: the test reaches no other host.
+    await context.route(/^https:\/\/(github\.com|pypi\.org)\//, (route) =>
+      route.fulfill({ status: 200, contentType: 'text/html', body: '<title>stub</title>' }),
+    );
+    await page.goto('/');
+    await hydrated(page);
+    const button = coverButton(page);
+    const panel = await panelOf(page, button);
+    await button.click();
+    const [tab] = await Promise.all([context.waitForEvent('page'), panel.getByRole('link').nth(1).click()]);
+    await tab.waitForLoadState();
+    expect(tab.url()).toBe(PACKAGE);
+    await tab.close();
+    await expect(panel).toBeHidden();
+    await expect(button).toBeFocused();
+    await expect(page).toHaveURL(/\/$/);
+  });
+
+  test('on a phone the drawer lists the links, and the menus stay inside the screen', async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto('/');
+    await hydrated(page);
+    // The cover's menu fits the screen.
+    const button = coverButton(page);
+    const panel = await panelOf(page, button);
+    await button.click();
+    await expect(panel).toBeVisible();
+    const p = (await panel.boundingBox())!;
+    expect(p.x).toBeGreaterThanOrEqual(11);
+    expect(p.x + p.width).toBeLessThanOrEqual(390 - 11);
+    await page.keyboard.press('Escape');
+
+    // The masthead's icon gives way to the drawer, which lists the same
+    // links under the PDFs, each in a new tab.
+    await expect(mastheadButton(page)).toBeHidden();
+    await page.locator('.qb-burger').click();
+    const drawer = page.locator('#qb-drawer');
+    await expect(drawer).toHaveAttribute('data-open', '');
+    const links = drawer.locator('a.qb-drawer__code');
+    await expect(links).toHaveCount(ROWS.length);
+    for (const [i, want] of ROWS.entries()) {
+      const link = links.nth(i);
+      await expect(link).toBeVisible();
+      await expect(link).toHaveAttribute('href', want.href);
+      await expect(link).toHaveAttribute('target', '_blank');
+      await expect(link).toHaveAttribute('rel', /\bnoreferrer\b/);
+      // The row shows the title; its name has the description too, as the
+      // menu's has, in hidden text.
+      await expect(link).toHaveAccessibleName(`${want.title} ${want.desc} (opens in a new tab)`);
+      const hidden = link.locator('.sr-only');
+      await expect(hidden).toHaveCount(2);
+      for (const span of await hidden.all()) expect((await span.boundingBox())?.width ?? 0).toBeLessThanOrEqual(1);
+      await expect(link.locator('svg path')).toHaveAttribute('d', want.icon);
+    }
+    await expect(drawer.getByRole('link', { name: /^Source/ })).toHaveCount(0);
+    // Under the PDFs and above the parts.
+    const pdfs = drawer.locator('a.qb-drawer__pdf');
+    const first = drawer.locator('.qb-drawer__group .qb-drawer__link').first();
+    const ys = await Promise.all(
+      [pdfs.last(), links.first(), links.last(), first].map(async (l) => (await l.boundingBox())!.y),
+    );
+    expect(ys).toEqual([...ys].sort((a, b) => a - b));
+    // The keyboard walks them in order.
+    await links.first().focus();
+    for (let i = 1; i < ROWS.length; i++) {
+      await page.keyboard.press('Tab');
+      await expect(links.nth(i)).toBeFocused();
+    }
+    expect(errors).toEqual([]);
+  });
+
+  test('in dark mode the panel takes the dark tokens', async ({ page }) => {
+    await page.goto('/');
+    await hydrated(page);
+    const light = await token(page, '--qb-blue');
+    await page.getByRole('button', { name: 'Toggle dark mode' }).click();
+    await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+    const button = coverButton(page);
+    const panel = await panelOf(page, button);
+    await button.click();
+    await expect(panel).toBeVisible();
+    // The dark paper, ink and accent, and the rows still read.
+    expect(await style(panel, 'background-color')).toBe(await token(page, '--qb-paper'));
+    const blue = await token(page, '--qb-blue');
+    expect(blue).not.toBe(light);
+    await expectRows(page, panel);
+    const row = panel.getByRole('link').first();
+    expect(await style(row.locator('.qb-code-menu__title'), 'color')).toBe(await token(page, '--qb-ink'));
+    expect(await style(row.locator('.qb-code-menu__desc'), 'color')).toBe(await token(page, '--qb-muted'));
+  });
+
+  test('in a right-to-left edition the rows and the menus mirror', async ({ page }) => {
+    await page.goto('/');
+    await hydrated(page);
+    await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'));
+    const button = coverButton(page);
+    const panel = await panelOf(page, button);
+    await button.click();
+    await expect(panel).toBeVisible();
+    const p = (await panel.boundingBox())!;
+    const b = (await button.boundingBox())!;
+    expect(Math.abs(p.x + p.width - (b.x + b.width))).toBeLessThanOrEqual(1);
+    // A row's icon at its right, the text to its left.
+    const row = panel.getByRole('link').first();
+    const icon = (await row.locator('svg').boundingBox())!;
+    const title = (await row.locator('.qb-code-menu__title').boundingBox())!;
+    expect(icon.x).toBeGreaterThan(title.x + title.width);
+  });
+
+  test("a book without a code part keeps book-v0.1.2's Source button, icon and drawer link", async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto(`${NO_CODE_SITE}/`);
+    await hydrated(page);
+    await expect(page.getByRole('button', { name: 'Code', exact: true })).toHaveCount(0);
+    await expect(page.locator('.qb-code-menu, .qb-drawer__code')).toHaveCount(0);
+    const source = page
+      .locator('.qb-hero__actions')
+      .getByRole('link', { name: 'Source (opens in a new tab)', exact: true });
+    await expect(source).toHaveAttribute('href', SOURCE);
+    await expect(source).toHaveAttribute('target', '_blank');
+    await expect(source).toHaveAttribute('rel', /\bnoreferrer\b/);
+    await expect(
+      page.locator('.qb-masthead').getByRole('link', { name: 'Source (opens in a new tab)', exact: true }),
+    ).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.locator('.qb-burger').click();
+    const drawerSource = page
+      .locator('#qb-drawer')
+      .getByRole('link', { name: 'Source (opens in a new tab)', exact: true });
+    await expect(drawerSource).toBeVisible();
+    await expect(drawerSource).toHaveAttribute('href', SOURCE);
+    await expect(drawerSource).toHaveAttribute('target', '_blank');
+    await expect(drawerSource).toHaveAttribute('rel', /\bnoreferrer\b/);
+    expect(errors).toEqual([]);
   });
 });

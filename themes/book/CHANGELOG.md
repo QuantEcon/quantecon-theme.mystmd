@@ -50,6 +50,23 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   are a little tighter, so the four of them fit on one row at desktop width.
   Readers asked how to cite the book (see QuantEcon/book-networks.myst#23;
   [#451](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/451)).
+- A Code menu, for a book whose code lives outside its website's repository:
+  a `code` site part, a markdown list of links, each with a description after
+  it, turns the cover's *Source* button into *Code* and the masthead's GitHub
+  icon into a `</>` icon, each with a chevron, opening a menu of the part's
+  links and then, after a rule, *This website's source*, the project's
+  `github`, described by its repository's name. A row shows an icon for the
+  link (a notebook for a link whose path names notebooks, on any host;
+  GitHub; PyPI; any other site), the link's text as its title and the
+  description under it, inline code in the mono face; every link opens in a
+  new tab and says so in its name. Below 600px the contents drawer lists the
+  same links, the description in each link's name. A link may be in bold or
+  italics, and a link to a DOI counts whether or not mystmd has made it a
+  citation. An item that does not start with an http(s) link is left out. A
+  book without the part keeps *Source* and the GitHub icon as they were. The
+  notebooks and the package were reachable only from the book's own text (see
+  QuantEcon/book-networks.myst#23;
+  [#450](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/450)).
 
 - *Report an error*: with the new site option `report_error_url`, every
   chapter ends with a quiet box before the previous and next links: a flag,

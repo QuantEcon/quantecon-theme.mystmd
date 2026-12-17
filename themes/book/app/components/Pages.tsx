@@ -27,6 +27,7 @@ import type { BookOptions } from '~/types';
 import { BookShell, Icon, PDF_ICON, SOURCE_ICON, useBook, useBookLinks, useContentsHref } from './BookShell';
 import { ReportErrorBox, ReportErrorLine } from './ReportError';
 import type { Section } from './Breadcrumbs';
+import { CodeMenu, useCodeLinks } from './CodeMenu';
 import { PdfMenu, usePdfItems } from './PdfMenu';
 import { CiteMenu } from './CiteMenu';
 
@@ -249,6 +250,7 @@ function Cover({ page }: { page: PageLoader }) {
   // The same PDF and repository the masthead links to on every page.
   const { pdf, github } = useBookLinks();
   const pdfs = usePdfItems();
+  const code = useCodeLinks();
 
   const [main, ...rest] = String(project?.title ?? config?.title ?? '').split(':');
   const subtitle = rest.join(':').trim() || project?.subtitle;
@@ -316,12 +318,17 @@ function Cover({ page }: { page: PageLoader }) {
               <CiteMenu look="button" />
               {/* The source leaves the book, so it opens in a new tab and
                   says so in its name, as every link off the site does. */}
-              {github && (
-                <a className="qb-btn qb-btn--ghost" href={github} target="_blank" rel="noreferrer">
-                  <Icon d={SOURCE_ICON} />
-                  Source
-                  <span className="sr-only"> (opens in a new tab)</span>
-                </a>
+              {/* A `code` part: the Code menu in its place (CodeMenu.tsx). */}
+              {code.length > 0 ? (
+                <CodeMenu look="button" links={code} github={github} />
+              ) : (
+                github && (
+                  <a className="qb-btn qb-btn--ghost" href={github} target="_blank" rel="noreferrer">
+                    <Icon d={SOURCE_ICON} />
+                    Source
+                    <span className="sr-only"> (opens in a new tab)</span>
+                  </a>
+                )
               )}
             </div>
           </div>
