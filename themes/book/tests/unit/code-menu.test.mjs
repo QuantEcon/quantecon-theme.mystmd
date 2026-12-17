@@ -39,6 +39,14 @@ test('the separator may be a dash, and spaces and line breaks collapse', () => {
     const [row] = codeLinks(part(list(item(link(NOTEBOOKS, text('Notebooks')), text(`${sep}On\n  GitHub  `)))));
     assert.deepEqual(row.description, [{ value: 'On GitHub' }], JSON.stringify(sep));
   }
+  // One separator goes, not a run of them: the description keeps its own dashes.
+  const [cli] = codeLinks(part(list(item(link(PACKAGE, text('CLI')), text(': --help shows usage')))));
+  assert.deepEqual(cli.description, [{ value: '--help shows usage' }]);
+  const [dashes] = codeLinks(part(list(item(link(PACKAGE, text('CLI')), text(' - -v for more')))));
+  assert.deepEqual(dashes.description, [{ value: '-v for more' }]);
+  // No separator: only the space goes.
+  const [plain] = codeLinks(part(list(item(link(PACKAGE, text('CLI')), text(' on PyPI')))));
+  assert.deepEqual(plain.description, [{ value: 'on PyPI' }]);
 });
 
 test('a link without a description has none', () => {
@@ -133,6 +141,62 @@ test('a link with no text is titled by its URL', () => {
   assert.equal(row.title, PACKAGE);
 });
 
+test('a link in bold or italics counts', () => {
+  const strong = (...children) => ({ type: 'strong', children });
+  const emphasis = (...children) => ({ type: 'emphasis', children });
+  const links = codeLinks(
+    part(
+      list(
+        item(strong(link(NOTEBOOKS, text('Notebooks'))), text(': on GitHub')),
+        item(emphasis(link(PACKAGE, text('Package')))),
+        item(strong(emphasis(link(PACKAGE, text('Both'))))),
+        // Bold that holds more than the link is not a link.
+        item(strong(text('See '), link(PACKAGE, text('this')))),
+      ),
+    ),
+  );
+  assert.deepEqual(
+    links.map((l) => [l.title, l.url, l.description]),
+    [
+      ['Notebooks', NOTEBOOKS, [{ value: 'on GitHub' }]],
+      ['Package', PACKAGE, []],
+      ['Both', PACKAGE, []],
+    ],
+  );
+});
+
+test('a link to a DOI that mystmd made a citation counts', () => {
+  // As mystmd 1.15.0's transformLinkedDOIs leaves a link when doi.org
+  // answers: the node becomes a `cite`, keeping its `url` and, unless they
+  // only repeat the DOI, its children.
+  const ZENODO = 'https://doi.org/10.5281/zenodo.1234567';
+  const cite = (url, ...children) => ({
+    type: 'cite',
+    kind: 'narrative',
+    label: 'https://doi.org/10.5281/zenodo.1234567',
+    identifier: url,
+    url,
+    children,
+  });
+  const [named] = codeLinks(part(list(item(cite(ZENODO, text('Archived code')), text(': on Zenodo')))));
+  assert.deepEqual(named, {
+    title: 'Archived code',
+    url: ZENODO,
+    description: [{ value: 'on Zenodo' }],
+    icon: 'link',
+  });
+  // Its text dropped: the DOI from the URL, decoded.
+  const [bare] = codeLinks(part(list(item(cite(ZENODO)))));
+  assert.equal(bare.title, 'doi:10.5281/zenodo.1234567');
+  const [encoded] = codeLinks(part(list(item(cite('https://doi.org/10.1000%2Fabc?x=1')))));
+  assert.equal(encoded.title, 'doi:10.1000/abc');
+  // No DOI in it: the URL.
+  const [other] = codeLinks(part(list(item(cite('https://example.org/x')))));
+  assert.equal(other.title, 'https://example.org/x');
+  // A citation by key, with no URL, is not a link.
+  assert.deepEqual(codeLinks(part(list(item({ type: 'cite', label: 'smith2020', children: [text('Smith')] })))), []);
+});
+
 test('the icon by host: a package for PyPI, a notebook for notebooks, GitHub, else a link', () => {
   assert.equal(linkIcon(PACKAGE), 'package');
   assert.equal(linkIcon('https://test.pypi.org/project/x/'), 'package');
@@ -156,7 +220,8 @@ test("the website's source: described by its repository", () => {
     sourceDescription('https://github.com/QuantEcon/quantecon-theme.mystmd/tree/main/themes/book'),
     'quantecon-theme.mystmd, on GitHub',
   );
-  assert.equal(sourceDescription('https://gitlab.com/group/book'), 'book, on GitLab');
+  // mystmd accepts only a `github` that names GitHub; any other host is named as it is.
+  assert.equal(sourceDescription('https://gitlab.com/group/book'), 'book, on gitlab.com');
   assert.equal(sourceDescription('https://codeberg.org/someone/book'), 'book, on codeberg.org');
   assert.equal(sourceDescription('https://github.com/'), 'On GitHub');
   assert.equal(sourceDescription('nonsense'), '');

@@ -117,7 +117,10 @@ export function CodeMenu({ look, links, github }: { look: 'button' | 'icon'; lin
 /**
  * The drawer's code links, below 600px: each on its own line, a drawer link
  * with its icon and title, opening in a new tab, so none hides behind a
- * second tap. The website's source comes last, as in the menu.
+ * second tap. The row shows the title alone; its description is hidden text
+ * in its name, as the menu's row has it ("Python package
+ * quantecon-book-networks (opens in a new tab)"). The website's source comes
+ * last, as in the menu.
  */
 export function CodeDrawerLinks({ links, github }: { links: CodeLink[]; github?: string }) {
   return (
@@ -133,6 +136,9 @@ export function CodeDrawerLinks({ links, github }: { links: CodeLink[]; github?:
           <Icon className="qb-num" d={iconPath(link.icon)} />
           <span>
             {link.title}
+            {link.description.length > 0 && (
+              <span className="sr-only"> {link.description.map((run) => run.value).join('')}</span>
+            )}
             <span className="sr-only"> (opens in a new tab)</span>
           </span>
         </a>

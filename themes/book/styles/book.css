@@ -2180,11 +2180,16 @@ html.qb-zoom-open {
   font-size: 13px;
   color: var(--qb-muted);
 }
+/* In the drawer, below 600px: the tag at the row's end. */
+.qb-drawer__pdf .qb-chip {
+  margin-inline-start: auto;
+}
 
 /* The Code menu (app/components/CodeMenu.tsx), 320px wide within the
    viewport: a 44px row per link in the book's `code` part, its icon in the
    accent, its title over a muted description, inline code in the mono face;
-   then the website's source, after a rule inset 8px, its icon muted. */
+   then the website's source, after a rule inset 8px, its icon muted. A long
+   word or bare URL breaks rather than widen the panel. */
 .qb-disclosure__panel.qb-code-panel {
   width: 320px;
   min-width: 0;
@@ -2221,6 +2226,7 @@ html.qb-zoom-open {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 .qb-code-menu__title {
   font-size: 15px;
@@ -2229,7 +2235,6 @@ html.qb-zoom-open {
 .qb-code-menu__desc {
   font-size: 13px;
   color: var(--qb-muted);
-  overflow-wrap: anywhere;
 }
 .qb-code-menu__code {
   padding: 0;
@@ -2252,10 +2257,6 @@ html.qb-zoom-open {
 }
 .qb-code-menu__source .qb-code-menu__icon {
   color: var(--qb-muted);
-}
-/* In the drawer, below 600px: the tag at the row's end. */
-.qb-drawer__pdf .qb-chip {
-  margin-inline-start: auto;
 }
 .qb-bookwrap {
   display: grid;

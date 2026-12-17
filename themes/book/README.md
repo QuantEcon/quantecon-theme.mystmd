@@ -91,13 +91,18 @@ list, one link per item, with a short description after it. The cover's
 icon, each with a chevron, opening a menu of the part's links and then,
 after a rule, *This website's source*: the project's `github`, described by
 its repository's name ("book-networks.myst, on GitHub"). A row shows an icon
-for the link's host (a notebook for a link to notebooks, the GitHub mark for
-another GitHub link, a package for PyPI, a chain link otherwise), the link's
-text as its title and the description under it, where inline code stays
-code. Every link opens in a new tab. Below 600px the drawer lists the same
-links. An item that does not start with an http(s) link is left out, and so
-is a list inside an item. Without the part, *Source* and the GitHub icon
-link `github`, as before.
+for the link (a notebook for a link whose path names notebooks, `ipynb` or
+`notebook`, on any host; the GitHub mark for another GitHub link; a package
+for PyPI; a chain link otherwise), the link's text as its title and the
+description under it, where inline code stays code. Every link opens in a
+new tab. Below 600px the drawer lists the same links, by title, with the
+description in each link's name for a screen reader. A link may be in bold
+or italics. A link to a DOI (`https://doi.org/…`) counts too: mystmd turns
+it into a citation when doi.org answers during the build, and the menu reads
+the citation's URL and text, or `doi:…` when the text only repeated the DOI.
+An item that does not start with an http(s) link is left out, and so is a
+list inside an item. Without the part, *Source* and the GitHub icon link
+`github`, as before.
 
 ```yaml
 site:

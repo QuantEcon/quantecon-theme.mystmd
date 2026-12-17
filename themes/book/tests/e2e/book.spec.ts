@@ -227,11 +227,7 @@ test.describe('chapter', () => {
     const contents = drawer.locator('a').first();
     await expect(contents).toHaveText('Contents');
     await expect(contents).toHaveAttribute('href', /\/contents\/?$/);
-    const icons = page.locator('.qb-masthead a.qb-icon');
-    await expect(icons).toHaveCount(0);
-    for (const href of await icons.evaluateAll((as) => as.map((a) => a.getAttribute('href') ?? ''))) {
-      expect(href).not.toMatch(/\/contents\/?$/);
-    }
+    await expect(page.locator('.qb-masthead a.qb-icon')).toHaveCount(0);
     await expect(page.locator('.qb-masthead').getByRole('link', { name: 'Contents' })).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(drawer).not.toHaveAttribute('data-open', '');
@@ -1658,9 +1654,10 @@ test.describe('the Code menu', () => {
     expect(boxes[1].x).toBeLessThan(boxes[2].x);
     expect(boxes[1].height).toBe(34);
     expect(boxes[1].width).toBe(boxes[0].width);
-    // The keyboard reaches it after the PDF icon, with the focus ring.
-    await bar.getByRole('button', { name: 'Download PDF', exact: true }).focus();
-    await page.keyboard.press('Tab');
+    // The keyboard reaches it just before the theme toggle, with the focus
+    // ring (whatever sits between it and the PDF icon).
+    await toggle.focus();
+    await page.keyboard.press('Shift+Tab');
     await expect(icon).toBeFocused();
     expect(await style(icon, 'outline-style')).toBe('solid');
     expect(errors).toEqual([]);
@@ -1738,6 +1735,7 @@ test.describe('the Code menu', () => {
     expect(tab.url()).toBe(PACKAGE);
     await tab.close();
     await expect(panel).toBeHidden();
+    await expect(button).toBeFocused();
     await expect(page).toHaveURL(/\/$/);
   });
 
@@ -1770,7 +1768,12 @@ test.describe('the Code menu', () => {
       await expect(link).toHaveAttribute('href', want.href);
       await expect(link).toHaveAttribute('target', '_blank');
       await expect(link).toHaveAttribute('rel', /\bnoreferrer\b/);
-      await expect(link).toHaveAccessibleName(`${want.title} (opens in a new tab)`);
+      // The row shows the title; its name has the description too, as the
+      // menu's has, in hidden text.
+      await expect(link).toHaveAccessibleName(`${want.title} ${want.desc} (opens in a new tab)`);
+      const hidden = link.locator('.sr-only');
+      await expect(hidden).toHaveCount(2);
+      for (const span of await hidden.all()) expect((await span.boundingBox())?.width ?? 0).toBeLessThanOrEqual(1);
       await expect(link.locator('svg path')).toHaveAttribute('d', want.icon);
     }
     await expect(drawer.getByRole('link', { name: /^Source/ })).toHaveCount(0);
@@ -1781,10 +1784,12 @@ test.describe('the Code menu', () => {
       [pdfs.last(), links.first(), links.last(), first].map(async (l) => (await l.boundingBox())!.y),
     );
     expect(ys).toEqual([...ys].sort((a, b) => a - b));
-    // The keyboard reaches them after the PDFs.
-    await pdfs.last().focus();
-    await page.keyboard.press('Tab');
-    await expect(links.first()).toBeFocused();
+    // The keyboard walks them in order.
+    await links.first().focus();
+    for (let i = 1; i < ROWS.length; i++) {
+      await page.keyboard.press('Tab');
+      await expect(links.nth(i)).toBeFocused();
+    }
     expect(errors).toEqual([]);
   });
 
@@ -1836,14 +1841,20 @@ test.describe('the Code menu', () => {
       .locator('.qb-hero__actions')
       .getByRole('link', { name: 'Source (opens in a new tab)', exact: true });
     await expect(source).toHaveAttribute('href', SOURCE);
+    await expect(source).toHaveAttribute('target', '_blank');
+    await expect(source).toHaveAttribute('rel', /\bnoreferrer\b/);
     await expect(
       page.locator('.qb-masthead').getByRole('link', { name: 'Source (opens in a new tab)', exact: true }),
     ).toBeVisible();
     await page.setViewportSize({ width: 390, height: 800 });
     await page.locator('.qb-burger').click();
-    await expect(
-      page.locator('#qb-drawer').getByRole('link', { name: 'Source (opens in a new tab)', exact: true }),
-    ).toBeVisible();
+    const drawerSource = page
+      .locator('#qb-drawer')
+      .getByRole('link', { name: 'Source (opens in a new tab)', exact: true });
+    await expect(drawerSource).toBeVisible();
+    await expect(drawerSource).toHaveAttribute('href', SOURCE);
+    await expect(drawerSource).toHaveAttribute('target', '_blank');
+    await expect(drawerSource).toHaveAttribute('rel', /\bnoreferrer\b/);
     expect(errors).toEqual([]);
   });
 });

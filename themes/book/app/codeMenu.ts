@@ -12,9 +12,11 @@
  *
  * An item's link text is the row's title, its URL the target, and the text
  * after it, less a leading colon or dash, the description; inline code in
- * the description stays code. An item that does not start with a link to an
- * http(s) URL is skipped, and so is a list inside an item: the menu has one
- * level.
+ * the description stays code. A link in bold or italics counts, and so does
+ * a link to a DOI that mystmd has made a citation (`cite`), which it does
+ * whenever doi.org answers during the build. An item that does not start
+ * with a link to an http(s) URL is skipped, and so is a list inside an item:
+ * the menu has one level.
  */
 
 /** A run of a row's description: plain text, or inline code (drawn in the mono face). */
@@ -77,8 +79,9 @@ export function linkIcon(url: string): CodeIcon {
 /**
  * A description's runs from the nodes after the link: inline code stays code
  * and anything else is its plain text. Whitespace runs collapse to one space,
- * a leading colon or dash and the spaces around it go, and so do trailing
- * spaces.
+ * one leading separator (a colon, or a dash of one or two characters) and the
+ * spaces around it go, and so do trailing spaces: `: --help shows usage`
+ * keeps its `--help`.
  */
 function describe(nodes: Node[]): CodeText[] {
   const runs: CodeText[] = [];
@@ -90,11 +93,11 @@ function describe(nodes: Node[]): CodeText[] {
     if (last && !last.code && !run.code) last.value += run.value;
     else runs.push(run);
   }
-  // The separator between the link and its description: `: `, ` - `, ` — `.
-  while (runs.length && !runs[0].code) {
-    runs[0].value = runs[0].value.replace(/^[\s:\-–—]+/, '');
-    if (runs[0].value) break;
-    runs.shift();
+  // The separator between the link and its description: `: `, ` - `, ` -- `,
+  // ` — `. Text runs are merged, so the first is all the text before any code.
+  if (runs.length && !runs[0].code) {
+    runs[0].value = runs[0].value.replace(/^\s*(?::|[-–—]{1,2})\s*/, '').trimStart();
+    if (!runs[0].value) runs.shift();
   }
   while (runs.length && !runs[runs.length - 1].code) {
     const last = runs[runs.length - 1];
@@ -105,17 +108,45 @@ function describe(nodes: Node[]): CodeText[] {
   return runs.filter((run) => run.value);
 }
 
+/**
+ * The DOI a URL names, as `doi:10.5281/zenodo.123`, or undefined: the title
+ * of a link to a DOI that has no text of its own.
+ */
+function doiOf(url: string): string | undefined {
+  let decoded = url;
+  try {
+    decoded = decodeURIComponent(url);
+  } catch {
+    // Not percent-encoded as a whole: read it as it is.
+  }
+  const match = /10\.\d{4,9}\/[^\s?#]+/i.exec(decoded);
+  return match ? `doi:${match[0]}` : undefined;
+}
+
+/**
+ * The link a node is: a `link`, or a `cite` that mystmd made of a link to a
+ * DOI (it keeps the `url`), unwrapped from bold or italics that hold it
+ * alone. Undefined for anything else.
+ */
+function linkNode(node?: Node): Node | undefined {
+  while (node && (node.type === 'strong' || node.type === 'emphasis') && node.children?.length === 1) {
+    node = node.children[0];
+  }
+  return node && (node.type === 'link' || node.type === 'cite') ? node : undefined;
+}
+
 /** The row a list item gives, or undefined when it does not start with a link. */
 function itemLink(item: Node): CodeLink | undefined {
   // A list item holds a paragraph; take its inline content.
   const first = item.children?.[0];
   const inline = first?.type === 'paragraph' ? (first.children ?? []) : (item.children ?? []);
   const start = inline.findIndex((n) => !(n.type === 'text' && !(n.value ?? '').trim()));
-  const link = inline[start];
-  if (!link || link.type !== 'link') return undefined;
+  const link = linkNode(inline[start]);
+  if (!link) return undefined;
   const url = httpUrl(link.url);
   if (!url) return undefined;
-  const title = textOf(link).replace(/\s+/g, ' ').trim() || url;
+  // A citation's text may be empty: mystmd drops text that only repeats the DOI.
+  const title = textOf(link).replace(/\s+/g, ' ').trim() || doiOf(url) || url;
   return { title, url, description: describe(inline.slice(start + 1)), icon: linkIcon(url) };
 }
 
@@ -140,11 +171,12 @@ export function codeLinks(mdast?: unknown): CodeLink[] {
   return links;
 }
 
-/** The name of a code host, for the source row: GitHub, GitLab, else the host itself. */
+/**
+ * The name of a code host, for the source row: GitHub, else the host itself.
+ * mystmd accepts only a `project.github` that names GitHub.
+ */
 function hostName(host: string): string {
-  if (host === 'github.com') return 'GitHub';
-  if (host === 'gitlab.com') return 'GitLab';
-  return host;
+  return host === 'github.com' ? 'GitHub' : host;
 }
 
 /**
