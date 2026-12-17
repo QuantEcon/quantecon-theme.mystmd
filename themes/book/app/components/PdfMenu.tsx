@@ -2,14 +2,14 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useProjectManifest, useSiteManifest } from '@myst-theme/providers';
 import { htmlLang } from '@quantecon/theme-common/i18n';
 import { bookPdfs } from '~/citation';
-import { formatFileSize, pdfItems, sizeFromHead, type PdfItem } from '~/pdfMenu';
+import { canonicalLang, formatFileSize, pdfItems, sameOrigin, sizeFromHead, type PdfItem } from '~/pdfMenu';
 import { Icon, PDF_ICON } from './BookShell';
 import { Disclosure } from './Disclosure';
 
-/** The book's own language: the page's `lang`, as app/root.tsx sets it. */
+/** The book's own language: the page's `lang`, as app/root.tsx sets it, in canonical form. */
 function useBookLang(): string {
   const config = useSiteManifest();
-  return htmlLang((config as any)?.options);
+  return canonicalLang(htmlLang((config as any)?.options));
 }
 
 /**
@@ -28,13 +28,17 @@ export function usePdfItems(): PdfItem[] {
  * Each file's size, once asked for: a `HEAD` request per URL, made once per
  * page load and shared by every menu, so the cover's menu and the masthead's
  * ask once between them. A file whose size cannot be read (no
- * `Content-Length`, another origin without CORS, a network error) has none.
+ * `Content-Length`, a network error) has none, and so does a file on another
+ * origin, which is not asked for: without CORS the browser would report the
+ * refused request as an error.
  */
 const sizeRequests = new Map<string, Promise<number | undefined>>();
 function fileSize(url: string): Promise<number | undefined> {
   let request = sizeRequests.get(url);
   if (!request) {
-    request = fetch(url, { method: 'HEAD' }).then(sizeFromHead, () => undefined);
+    request = sameOrigin(url, window.location.href)
+      ? fetch(url, { method: 'HEAD' }).then(sizeFromHead, () => undefined)
+      : Promise.resolve(undefined);
     sizeRequests.set(url, request);
   }
   return request;
@@ -110,9 +114,12 @@ export function PdfMenu({ look, items }: { look: 'button' | 'icon'; items: PdfIt
 /**
  * The drawer's PDFs, below 600px, for a book with two or more: each on its
  * own line, a drawer link with the download arrow, the PDF's title and its
- * language tag, so none hides behind a second tap.
+ * language tag, so none hides behind a second tap. Its name begins with the
+ * hidden words "Download PDF:", so a title that does not say PDF still says
+ * what the link does.
  */
 export function PdfDrawerLinks({ items }: { items: PdfItem[] }) {
+  const bookLang = useBookLang();
   return (
     <>
       {items.map((item, i) => (
@@ -124,7 +131,10 @@ export function PdfDrawerLinks({ items }: { items: PdfItem[] }) {
           lang={item.lang}
         >
           <Icon className="qb-num" d={PDF_ICON} />
-          <span>{item.label}</span>
+          <span className="sr-only" lang={item.lang === bookLang ? undefined : bookLang}>
+            Download PDF:{' '}
+          </span>
+          <span className="qb-drawer__pdf-title">{item.label}</span>
           <span className="qb-chip">{item.chip}</span>
         </a>
       ))}

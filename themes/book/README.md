@@ -52,15 +52,28 @@ sits.
 A book with two or more PDFs in `downloads`, such as a translation, offers
 them all: the cover's *Download PDF* button and the masthead's icon gain a
 chevron and open a menu of them, and the drawer lists each on its own line.
-A row shows the PDF's language as a short tag, its `title` and its size
-(read when the menu first opens; left out when the server does not give it).
-The language comes from the file's name, a BCP 47 code after its last
-hyphen: `economic-networks-zh.pdf` is Chinese, `book-pt-BR.pdf` Brazilian
-Portuguese. Only a code `Intl.DisplayNames` knows as a language counts, so
-`chapter-2.pdf` or `book-final.pdf` name none, and a PDF without one is in
-the book's own language (the page's `lang`, English unless set). The tag is the code in capitals for a language
-written in Latin script (EN, FR) and the language's own name otherwise
-(中文, 日本語). `citation_pdf_url` stays the first PDF.
+A row shows the PDF's language as a short tag, then its `title`, marked as
+being in that language, and its size (read when the menu first opens; left
+out when the server does not give it, or the file is on another site). A
+book with one PDF keeps a direct link, as before, and `citation_pdf_url` is
+always the first PDF.
+
+The language comes from the file's name: a language code at its end, after
+a hyphen. `economic-networks-zh.pdf` is Chinese and `book-pt-BR.pdf`
+Brazilian Portuguese: the code is two letters, optionally followed by a
+script (`zh-Hant`) or a region (`pt-BR`), written in its current form (not
+`in`, `iw` or `sh`), and `Intl.DisplayNames` must know it. It counts only
+when taking it off leaves a name another of the book's PDFs shares, either
+as its whole name (`economic-networks.pdf`) or with a code of its own
+(`book-en.pdf` beside `book-zh.pdf`). So `book-vol-i.pdf` and
+`book-vol-ii.pdf` name no language, and nor do `chapter-2.pdf` or
+`book-final.pdf`. A PDF without a language is in the book's own (the page's
+`lang`, English unless set). A book whose PDF names end in a hyphen and two
+letters that mean something else should rename them: `book-sm.pdf` and
+`book-lg.pdf` share a stem, and `sm` and `lg` are codes (Samoan and Ganda),
+so they read as languages. The tag is the code in capitals for a language
+written in Latin script (EN, FR) and the language's own name otherwise (中文,
+日本語), never naming the region.
 
 ```yaml
 project:
@@ -177,7 +190,9 @@ languages, tags and file sizes (`app/pdfMenu.ts`).
 The browser suite builds the fixture book in `tests/fixture` with the
 `myst` on `PATH` and checks each page type, the breadcrumb, the drawer, the
 masthead's PDF and Source links (in the drawer below 600px), the PDF menu
-(its rows, sizes, keyboard, Escape, outside press, placement and RTL), the
+(its rows, sizes, keyboard, Escape, outside press, one menu at a time,
+placement, the shift back inside the screen, and RTL) and, on a fixture with
+one PDF, the direct link a book with one keeps, the
 environments, the code cards, the colour-scheme default, a copy of inline
 maths, a clean hydration, and each element of the reading furniture: present,
 styled by the book's rules, its hover card opening, and no page errors. It
