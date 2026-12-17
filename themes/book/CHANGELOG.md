@@ -25,7 +25,8 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   disclosure, a button and a panel of links, which closes on Escape (the
   focus back on its button), on a press outside or when the focus moves on.
   A second edition was reachable only from the book's own text (see
-  QuantEcon/book-networks.myst#23).
+  QuantEcon/book-networks.myst#23;
+  [#449](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/449)).
 
 ## [0.1.2] - 2026-12-15
 
