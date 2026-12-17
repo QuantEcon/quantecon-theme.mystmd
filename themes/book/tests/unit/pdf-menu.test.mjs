@@ -11,6 +11,7 @@ import {
   languageCandidates,
   languageChip,
   pdfItems,
+  pdfLabel,
   pdfLanguages,
   pdfStem,
   sameOrigin,
@@ -132,6 +133,21 @@ test("the menu's rows: one per PDF, in order, titled by the download", () => {
       ['en', 'EN', 'appendix.pdf'],
     ],
   );
+});
+
+test("a row's text: the title, the file name, then the URL's file, decoded", () => {
+  assert.equal(pdfLabel({ url: '/book.pdf', filename: 'book.pdf', title: 'PDF version' }), 'PDF version');
+  assert.equal(pdfLabel({ url: '/_public/book-956f67323664fd3783cfae4648e73fc5.pdf', filename: 'book.pdf' }), 'book.pdf');
+  // A download with a URL alone: its file's name, so two such read apart.
+  assert.equal(pdfLabel({ url: '/book.pdf' }), 'book');
+  assert.equal(pdfLabel({ url: '/appendix.pdf' }), 'appendix');
+  assert.equal(pdfLabel({ url: '/_public/appendix-956f67323664fd3783cfae4648e73fc5.pdf' }), 'appendix');
+  assert.equal(pdfLabel({ url: 'https://example.org/files/%E4%B8%AD%E6%96%87%20edition.PDF?dl=1' }), '中文 edition');
+  // A malformed escape is shown as written.
+  assert.equal(pdfLabel({ url: '/book%E4.pdf' }), 'book%E4');
+  // A URL that names no file: the generic label.
+  assert.equal(pdfLabel({ url: 'https://example.org/' }), 'PDF');
+  assert.equal(pdfLabel({}), 'PDF');
 });
 
 test('a file size in decimal units, and none for a size that is not one', () => {
