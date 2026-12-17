@@ -24,7 +24,7 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   tab, and its accessible name says so. A book without the option shows no
   link. Readers had no quick way to report an error from the page they found
   it on (see QuantEcon/book-networks.myst#23;
-  [#NNN](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/NNN)).
+  [#447](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/447)).
 
 ## [0.1.2] - 2026-12-15
 
