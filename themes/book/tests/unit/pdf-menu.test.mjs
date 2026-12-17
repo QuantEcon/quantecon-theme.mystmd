@@ -6,61 +6,100 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  canonicalLang,
   formatFileSize,
+  languageCandidates,
   languageChip,
-  languageFromName,
   pdfItems,
-  pdfLanguage,
+  pdfLanguages,
+  pdfStem,
+  sameOrigin,
   sizeFromHead,
 } from '../../app/pdfMenu.ts';
 
-test('the language is the BCP 47 tag after the last hyphen before .pdf', () => {
-  assert.equal(languageFromName('economic-networks-zh.pdf'), 'zh');
-  assert.equal(languageFromName('economic-networks-ja.PDF'), 'ja');
-  assert.equal(languageFromName('book-fr.pdf'), 'fr');
-  // Only the last path segment counts, and a query is ignored.
-  assert.equal(languageFromName('/some/base/build/economic-networks-zh.pdf?v=2'), 'zh');
-  // So is the content hash on the name of a file mystmd serves.
-  assert.equal(languageFromName('/_public/economic-networks-zh-956f67323664fd3783cfae4648e73fc5.pdf'), 'zh');
-  assert.equal(languageFromName('/_public/economic-networks-b30f3be116690b3f74d46172364e08a8.pdf'), undefined);
-  // The tag comes back in canonical case.
-  assert.equal(languageFromName('book-ZH.pdf'), 'zh');
+/** The languages of PDFs by these file names, served as mystmd serves them. */
+const langs = (names, bookLang) =>
+  pdfLanguages(
+    names.map((filename) => ({ url: `/_public/${filename.replace(/\.pdf$/, '')}-956f67323664fd3783cfae4648e73fc5.pdf`, filename })),
+    bookLang,
+  );
+
+test("a file name's stem: no path, query, content hash or .pdf", () => {
+  assert.equal(pdfStem('economic-networks-zh.pdf'), 'economic-networks-zh');
+  assert.equal(pdfStem('/some/base/build/economic-networks-zh.PDF?v=2'), 'economic-networks-zh');
+  assert.equal(pdfStem('/_public/economic-networks-zh-956f67323664fd3783cfae4648e73fc5.pdf'), 'economic-networks-zh');
+  assert.equal(pdfStem('book-zh.txt'), undefined);
+  assert.equal(pdfStem('/_public/book-1a2b3c'), undefined);
+  assert.equal(pdfStem(''), undefined);
+  assert.equal(pdfStem(undefined), undefined);
 });
 
-test('a two-part tag, a language with its region or script, is read whole', () => {
-  assert.equal(languageFromName('book-pt-BR.pdf'), 'pt-BR');
-  assert.equal(languageFromName('book-zh-hant.pdf'), 'zh-Hant');
-  assert.equal(languageFromName('book-es-419.pdf'), 'es-419');
-  // A region with no language before it is the language alone: `de`, not `art-DE`.
-  assert.equal(languageFromName('the-art-de.pdf'), 'de');
+test('the codes a name may end in: two letters, with a script or region, canonical', () => {
+  assert.deepEqual(languageCandidates('economic-networks-zh.pdf'), [{ tag: 'zh', stem: 'economic-networks' }]);
+  // A two-part code first, then the last part alone if that is a code too
+  // (`BR` is Breton's `br`); which counts is the stems' to say.
+  assert.deepEqual(languageCandidates('book-pt-BR.pdf'), [
+    { tag: 'pt-BR', stem: 'book' },
+    { tag: 'br', stem: 'book-pt' },
+  ]);
+  assert.deepEqual(languageCandidates('book-zh-hant.pdf'), [{ tag: 'zh-Hant', stem: 'book' }]);
+  assert.deepEqual(languageCandidates('book-es-419.pdf'), [{ tag: 'es-419', stem: 'book' }]);
+  assert.deepEqual(languageCandidates('book-zh-tw.pdf'), [
+    { tag: 'zh-TW', stem: 'book' },
+    { tag: 'tw', stem: 'book-zh' },
+  ]);
+  // No hyphen, no code.
+  assert.deepEqual(languageCandidates('zh.pdf'), []);
 });
 
-test('a name with no language tag names no language', () => {
-  for (const name of [
-    'economic-networks.pdf',
-    'chapter-2.pdf',
-    'book-final.pdf',
-    'book-print.pdf',
-    'book-web.pdf',
-    'book-v2.pdf',
-    'book-2024.pdf',
-    'zh.pdf',
-    'book-und.pdf',
-    'book-zxx.pdf',
-    'book-zh.txt',
-    '/_public/book-1a2b3c',
-    '',
-    undefined,
-  ]) {
-    assert.equal(languageFromName(name), undefined, String(name));
+test('a deprecated code, a three-letter one or a word is never a language', () => {
+  // The review's list: codes that stand for others, three-letter codes
+  // that are English words, and words that are no code at all.
+  for (const word of ['in', 'iw', 'sh', 'per', 'may', 'mar', 'cat', 'new', 'alt', 'min', 'sat', 'nov', 'fin', 'und', 'zxx']) {
+    assert.deepEqual(languageCandidates(`book-${word}.pdf`), [], word);
+    // Even beside a PDF that shares the stem.
+    assert.deepEqual(langs(['book.pdf', `book-${word}.pdf`]), ['en', 'en'], word);
+  }
+  for (const word of ['2', 'final', 'print', 'web', 'v2', '2024', 'i']) {
+    assert.deepEqual(langs(['book.pdf', `book-${word}.pdf`]), ['en', 'en'], word);
   }
 });
 
-test("a PDF's language: its file name, then its URL, then the book's own", () => {
-  assert.equal(pdfLanguage({ url: '/build/x-1a2b.pdf', filename: 'economic-networks-zh.pdf' }), 'zh');
-  assert.equal(pdfLanguage({ url: '/build/economic-networks-zh.pdf' }), 'zh');
-  assert.equal(pdfLanguage({ url: '/build/economic-networks.pdf', filename: 'economic-networks.pdf' }), 'en');
-  assert.equal(pdfLanguage({ url: '/build/economic-networks.pdf' }, 'fr'), 'fr');
+test('a code counts only where another PDF shares the stem it leaves', () => {
+  // The review's two-letter codes, which are languages: on their own, beside
+  // a PDF of another name, they name none.
+  for (const code of ['ii', 'vi', 'uk', 'sm', 'lg', 'hi', 'lo', 'id', 'se', 'ch', 'tw', 'kr', 'ms']) {
+    assert.deepEqual(langs([`book-${code}.pdf`, 'other.pdf']), ['en', 'en'], code);
+  }
+  // Two volumes: `book-vol` and `book-vol-i` differ, so `ii` is no language.
+  assert.deepEqual(langs(['book-vol-i.pdf', 'book-vol-ii.pdf']), ['en', 'en']);
+  // The stem shared as another PDF's whole name.
+  assert.deepEqual(langs(['economic-networks.pdf', 'economic-networks-zh.pdf']), ['en', 'zh']);
+  assert.deepEqual(langs(['book-pt-BR.pdf', 'book.pdf']), ['pt-BR', 'en']);
+  assert.deepEqual(langs(['book.pdf', 'book-zh-Hant.pdf']), ['en', 'zh-Hant']);
+  // Or as the stem of its own code: both read.
+  assert.deepEqual(langs(['book-en.pdf', 'book-zh.pdf']), ['en', 'zh']);
+  assert.deepEqual(langs(['book-zh.pdf', 'book-zh-tw.pdf']), ['zh', 'zh-TW']);
+  assert.deepEqual(langs(['book-pt.pdf', 'book-pt-BR.pdf']), ['pt', 'pt-BR']);
+  // The edge the README warns of: two-letter edition words that are also
+  // languages, sharing a stem, read as languages (Samoan, Ganda).
+  assert.deepEqual(langs(['book-sm.pdf', 'book-lg.pdf']), ['sm', 'lg']);
+});
+
+test("a PDF without a language is in the book's own, and the URL serves when the file name does not", () => {
+  assert.deepEqual(langs(['book.pdf', 'book-print.pdf'], 'fr'), ['fr', 'fr']);
+  assert.deepEqual(langs(['book.pdf', 'book-zh.pdf'], 'zh-hans'), ['zh-Hans', 'zh']);
+  // No file name: the URL, without mystmd's hash.
+  assert.deepEqual(
+    pdfLanguages([
+      { url: '/_public/economic-networks-b30f3be116690b3f74d46172364e08a8.pdf' },
+      { url: '/_public/economic-networks-zh-956f67323664fd3783cfae4648e73fc5.pdf' },
+    ]),
+    ['en', 'zh'],
+  );
+  assert.equal(canonicalLang('EN'), 'en');
+  assert.equal(canonicalLang(''), 'en');
+  assert.equal(canonicalLang('not a tag'), 'en');
 });
 
 test('the tag: capitals for a Latin-script language, its own name otherwise', () => {
@@ -70,8 +109,12 @@ test('the tag: capitals for a Latin-script language, its own name otherwise', ()
   assert.equal(languageChip('zh'), '中文');
   assert.equal(languageChip('ja'), '日本語');
   assert.equal(languageChip('ar'), 'العربية');
-  // A first capital where the script has capitals.
+  // The language and its script, never its region.
+  assert.equal(languageChip('zh-CN'), '中文');
+  assert.equal(languageChip('zh-Hant'), '繁體中文');
+  // A first capital only where the script has case: Cyrillic, not Georgian.
   assert.equal(languageChip('ru'), 'Русский');
+  assert.equal(languageChip('ka'), 'ქართული');
 });
 
 test("the menu's rows: one per PDF, in order, titled by the download", () => {
@@ -98,6 +141,8 @@ test('a file size in decimal units, and none for a size that is not one', () => 
   assert.equal(formatFileSize(7_100_000), '7.1 MB');
   assert.equal(formatFileSize(6_049_999), '6 MB');
   assert.equal(formatFileSize(12_345_678), '12.3 MB');
+  assert.equal(formatFileSize(999_960_000), '1 GB');
+  assert.equal(formatFileSize(2_500_000_000), '2.5 GB');
   for (const bad of [undefined, 0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
     assert.equal(formatFileSize(bad), undefined, String(bad));
   }
@@ -111,4 +156,12 @@ test("a HEAD response's size: its Content-Length, unless it failed or is compres
   assert.equal(sizeFromHead(res(true, {})), undefined);
   assert.equal(sizeFromHead(res(true, { 'content-length': '0' })), undefined);
   assert.equal(sizeFromHead(res(true, { 'content-length': '2100', 'content-encoding': 'gzip' })), undefined);
+});
+
+test("a size is asked for only on the page's own origin", () => {
+  const page = 'https://networks.quantecon.org/ch-production/';
+  assert.equal(sameOrigin('/_public/economic-networks.pdf', page), true);
+  assert.equal(sameOrigin('https://networks.quantecon.org/a.pdf', page), true);
+  assert.equal(sameOrigin('https://github.com/QuantEcon/x/releases/download/v1/a.pdf', page), false);
+  assert.equal(sameOrigin('http://networks.quantecon.org/a.pdf', page), false);
 });

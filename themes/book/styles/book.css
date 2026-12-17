@@ -440,7 +440,10 @@ a.qb-icon:hover {
   align-items: center;
 }
 @media (max-width: 599px) {
-  .qb-masthead__link {
+  /* A masthead menu's wrapper too (app/components/Disclosure.tsx), whose own
+     rule, later in this file, would otherwise show it. */
+  .qb-masthead__link,
+  .qb-disclosure.qb-masthead__link {
     display: none;
   }
   .qb-drawer__more {
@@ -2045,7 +2048,9 @@ html.qb-zoom-open {
    opens 8px under it, at its start on the cover and its end in the masthead
    (logical sides, so an RTL edition mirrors), as wide as its content within
    380px and the viewport; the component shifts it back inside the viewport
-   if it would cross an edge. */
+   if it would cross an edge. The cover's panel sits under the sticky
+   masthead (50), the drawer's scrim (55) and the drawer (60) as the page
+   scrolls; the masthead's opens over the page, as a breadcrumb's does. */
 .qb-disclosure {
   position: relative;
   display: inline-flex;
@@ -2067,7 +2072,8 @@ html.qb-zoom-open {
   gap: 2px;
   width: auto;
   min-width: 34px;
-  padding: 0 6px 0 8px;
+  padding-block: 0;
+  padding-inline: 8px 6px;
 }
 .qb-icon--chevron .qb-disclosure__chevron {
   width: 10px;
@@ -2083,7 +2089,7 @@ html.qb-zoom-open {
 .qb-disclosure__panel {
   position: absolute;
   top: calc(100% + 8px);
-  z-index: 80;
+  z-index: 40;
   box-sizing: border-box;
   width: max-content;
   min-width: 260px;
@@ -2098,6 +2104,9 @@ html.qb-zoom-open {
   box-shadow: var(--qb-shadow);
   font-family: var(--qb-font-head);
   text-align: start;
+}
+.qb-masthead .qb-disclosure__panel {
+  z-index: 80;
 }
 .qb-disclosure__panel[hidden] {
   display: none;
@@ -2255,15 +2264,6 @@ html.qb-zoom-open {
 .qb-cite__btn svg {
   width: 14px;
   height: 14px;
-}
-/* Below 600px a masthead disclosure (the PDF and Cite icons) gives way to
-   the drawer, as the masthead's links do. `.qb-masthead__link`'s
-   `display: none` comes earlier in this file than `.qb-disclosure`'s
-   `display`, at the same specificity, so it is restated here. */
-@media (max-width: 599px) {
-  .qb-disclosure.qb-masthead__link {
-    display: none;
-  }
 }
 /* The drawer's "Cite this book", below 600px: a drawer row (a button drawn
    as the links are), and the panel in place under it, the drawer's width. */

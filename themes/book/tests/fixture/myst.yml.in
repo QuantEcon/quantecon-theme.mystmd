@@ -16,13 +16,17 @@ project:
   # The cover's buttons, and the masthead's and the drawer's links, on every
   # page (tests/e2e: "the book's PDF and source"). Two PDFs, the second in
   # Chinese by its `-zh` name, so Download PDF is a menu of them (tests/e2e:
-  # "the PDF menu"); one PDF's direct link is `bookPdfs`' unit test.
+  # "the PDF menu").
   github: https://github.com/QuantEcon/quantecon-theme.mystmd
   downloads:
     - file: fixture-book.pdf
       title: PDF edition
+    # The second PDF. For a book with one (ONE_PDF_SITE), tests/serve.sh
+    # leaves out the lines from here to the second PDF's end line, and
+    # Download PDF is a direct link (tests/e2e: "a book with one PDF").
     - file: fixture-book-zh.pdf
       title: 中文版 PDF
+    # The end of the second PDF.
   doi: 10.0000/fixture
   venue:
     title: QuantEcon

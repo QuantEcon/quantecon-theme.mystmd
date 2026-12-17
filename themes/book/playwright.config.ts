@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-import { BASE_PATH, BASE_PORT, BASE_SITE, PORT, SITE } from './tests/e2e/sites';
+import { BASE_PATH, BASE_PORT, BASE_SITE, ONE_PDF_PORT, ONE_PDF_SITE, PORT, SITE } from './tests/e2e/sites';
 
 /**
  * Tests for the book theme: a static build of the fixture book
@@ -9,9 +9,9 @@ import { BASE_PATH, BASE_PORT, BASE_SITE, PORT, SITE } from './tests/e2e/sites';
  * default and a clean hydration) and full-page pixel snapshots of each page
  * type (tests/e2e/snapshots.spec.ts).
  *
- * Two fixture servers (tests/e2e/sites.ts): the fixture built for the host's
- * root, and the fixture built for a base URL and served under it, for the
- * link checks.
+ * Fixture servers (tests/e2e/sites.ts): the fixture built for the host's
+ * root; the fixture built for a base URL and served under it, for the link
+ * checks; and the fixture with one PDF, whose Download PDF is a direct link.
  *
  * The `harness` project tests the shared colour-scheme toggle with Auto on,
  * which no theme turns on yet, on a page of its own (tests/harness), served
@@ -67,6 +67,12 @@ export default defineConfig({
       url: `http://localhost:${HARNESS_PORT}/`,
       reuseExistingServer: !process.env.CI,
       timeout: 120 * 1000,
+    },
+    {
+      command: `PORT=${ONE_PDF_PORT} ONE_PDF=1 bash tests/serve.sh`,
+      url: `${ONE_PDF_SITE}/contents/`,
+      reuseExistingServer: !process.env.CI,
+      timeout,
     },
   ],
 });

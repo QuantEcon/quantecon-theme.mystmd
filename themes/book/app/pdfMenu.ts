@@ -5,10 +5,22 @@
  * runs it under `node --test` with type stripping.
  *
  * mystmd gives a download no language field and drops a key it does not
- * know, so the language comes from the file's name: a BCP 47 tag after the
- * last hyphen before `.pdf` (`economic-networks-zh.pdf` is Chinese,
- * `book-pt-BR.pdf` Brazilian Portuguese). A PDF whose name carries no tag is
- * in the book's own language, the page's `lang`.
+ * know, so the language comes from the file's name: a language code at the
+ * end of it, after a hyphen, such as `-zh` (`economic-networks-zh.pdf`) or
+ * `-pt-BR` (`book-pt-BR.pdf`). Three rules keep a word that happens to be a
+ * code from reading as a language:
+ *
+ * - the language subtag has two letters, optionally followed by a script
+ *   (`Hant`) or a region (`BR`, `419`), and `Intl.DisplayNames` names it;
+ * - it is written in its canonical form, case aside: `in`, `iw` and `sh`,
+ *   which stand for `id`, `he` and `sr-Latn`, do not count;
+ * - taking it off leaves a stem another of the book's PDFs shares, as its
+ *   whole name (`economic-networks.pdf`) or as the stem of its own code
+ *   (`book-en.pdf` beside `book-zh.pdf`). So `book-vol-i.pdf` and
+ *   `book-vol-ii.pdf`, whose stems differ, name no language.
+ *
+ * A PDF whose name carries no language is in the book's own language, the
+ * page's `lang`.
  */
 import type { Download } from './citation';
 
@@ -24,8 +36,8 @@ export type PdfItem = {
   label: string;
 };
 
-/** Language codes that name no one language (ISO 639-2): never a PDF's. */
-const NOT_A_LANGUAGE = new Set(['mis', 'mul', 'und', 'zxx']);
+/** A language code that a file name may end in, and the stem before it. */
+export type LanguageCandidate = { tag: string; stem: string };
 
 /** The name of a language in English, or undefined when the tag names none. */
 function languageName(tag: string): string | undefined {
@@ -36,7 +48,7 @@ function languageName(tag: string): string | undefined {
   }
 }
 
-/** The tag in canonical case (`zh-Hant`, `pt-BR`), or undefined if it is not well formed. */
+/** The tag in canonical form (`zh-Hant`, `pt-BR`), or undefined if it is not well formed. */
 function canonical(tag: string): string | undefined {
   try {
     return Intl.getCanonicalLocales(tag)[0];
@@ -45,98 +57,142 @@ function canonical(tag: string): string | undefined {
   }
 }
 
+/** A language tag in canonical form, English when it is empty or not well formed. */
+export function canonicalLang(tag?: string): string {
+  return (tag && canonical(tag)) || 'en';
+}
+
 /**
- * A language tag of the form the menu accepts, or undefined. The language
- * subtag is two or three letters and must be a language `Intl.DisplayNames`
- * knows; a second subtag, when given, is a script (`Hant`) or a region (`BR`,
- * `419`). So `zh`, `pt-BR` and `zh-Hant` are tags, and `2`, `final`, `print`
- * and `web` are not.
+ * A language tag as the menu accepts it, in canonical form, or undefined.
+ * The language subtag is two letters; a second subtag, when given, is a
+ * script (`Hant`) or a region (`BR`, `419`); `Intl.DisplayNames` names the
+ * whole; and the tag is already canonical, case aside, so a deprecated code
+ * that stands for another (`in`, `iw`, `sh`) is refused.
  */
 export function languageTag(language: string, sub?: string): string | undefined {
-  if (!/^[a-z]{2,3}$/i.test(language) || NOT_A_LANGUAGE.has(language.toLowerCase())) return undefined;
+  if (!/^[a-z]{2}$/i.test(language)) return undefined;
   if (sub !== undefined && !/^([a-z]{4}|[a-z]{2}|\d{3})$/i.test(sub)) return undefined;
-  const base = canonical(language);
-  if (!base || !languageName(base)) return undefined;
-  if (sub === undefined) return base;
-  const tag = canonical(`${language}-${sub}`);
-  return tag && languageName(tag) ? tag : undefined;
+  const written = sub === undefined ? language : `${language}-${sub}`;
+  const tag = canonical(written);
+  if (!tag || tag.toLowerCase() !== written.toLowerCase()) return undefined;
+  return languageName(tag) ? tag : undefined;
 }
 
 /**
- * The language a file name or URL names, or undefined: the BCP 47 tag after
- * the last hyphen before `.pdf`. A two-part tag (`pt-BR`, `zh-Hant`) is tried
- * before a one-part one, so `book-pt-BR.pdf` is `pt-BR`, not a region alone.
- * Only the last path segment counts, a query or fragment is ignored, and so
- * is the content hash mystmd adds to the name of a file it serves.
+ * A file name's stem: its last path segment, without a query or fragment,
+ * the content hash mystmd adds to a file it serves (`-` and 32 hex digits)
+ * or `.pdf`. Undefined for a name that is not a PDF's.
  */
-export function languageFromName(name?: string): string | undefined {
+export function pdfStem(name?: string): string | undefined {
   if (!name) return undefined;
   const file = name.split(/[?#]/)[0].split('/').pop() ?? '';
-  // mystmd serves a file as `<name>-<32 hex digits>.pdf`: the hash goes first.
-  const stem = /^(.*?)(-[0-9a-f]{32})?\.pdf$/i.exec(file)?.[1];
-  if (!stem) return undefined;
-  const parts = stem.split('-');
-  if (parts.length >= 3) {
-    const tag = languageTag(parts[parts.length - 2], parts[parts.length - 1]);
-    if (tag) return tag;
-  }
-  if (parts.length >= 2) return languageTag(parts[parts.length - 1]);
-  return undefined;
+  return /^(.*?)(-[0-9a-f]{32})?\.pdf$/i.exec(file)?.[1] || undefined;
 }
 
 /**
- * A PDF's language: the tag in its file name (`filename`, then its URL),
- * else the book's own language.
+ * The language codes a file name may end in, each with the stem before it:
+ * a two-part code (`pt-BR`, `zh-Hant`) first, then a one-part one. Whether
+ * one counts depends on the book's other PDFs (`pdfLanguages`).
  */
-export function pdfLanguage(pdf: Download, bookLang = 'en'): string {
-  return languageFromName(pdf.filename) ?? languageFromName(pdf.url) ?? (canonical(bookLang) || 'en');
+export function languageCandidates(name?: string): LanguageCandidate[] {
+  const stem = pdfStem(name);
+  if (!stem) return [];
+  const parts = stem.split('-');
+  const out: LanguageCandidate[] = [];
+  if (parts.length >= 3) {
+    const tag = languageTag(parts[parts.length - 2], parts[parts.length - 1]);
+    if (tag) out.push({ tag, stem: parts.slice(0, -2).join('-') });
+  }
+  if (parts.length >= 2) {
+    const tag = languageTag(parts[parts.length - 1]);
+    if (tag) out.push({ tag, stem: parts.slice(0, -1).join('-') });
+  }
+  return out;
 }
+
+/** The name a PDF's language is read from: its file name, else its URL. */
+function nameOf(pdf: Download): string | undefined {
+  return pdfStem(pdf.filename) ? pdf.filename : pdf.url;
+}
+
+/**
+ * Each PDF's language, in order: the code its name ends in when taking it
+ * off leaves a stem another PDF shares, as its whole stem or as the stem of
+ * its own code; else the book's own language.
+ */
+export function pdfLanguages(pdfs: Download[], bookLang = 'en'): string[] {
+  const own = canonicalLang(bookLang);
+  const names = pdfs.map(nameOf);
+  const stems = names.map((n) => pdfStem(n)?.toLowerCase());
+  const candidates = names.map(languageCandidates);
+  return pdfs.map((_, i) => {
+    const shared = (stem: string) =>
+      pdfs.some(
+        (__, j) => j !== i && (stems[j] === stem || candidates[j].some((c) => c.stem.toLowerCase() === stem)),
+      );
+    return candidates[i].find((c) => shared(c.stem.toLowerCase()))?.tag ?? own;
+  });
+}
+
+/** Scripts whose letters have case, so a language's own name takes a first capital. */
+const CASED_SCRIPTS = new Set(['Armn', 'Cyrl', 'Grek']);
 
 /**
  * The short tag that names a language in the menu: its code in capitals for
  * a language written in Latin script (`EN`, `FR`, `PT-BR`), else the
- * language's own name for itself (`中文`, `日本語`, `Русский`), from
- * `Intl.DisplayNames`, with a first capital where the script has one.
+ * language's own name for itself, from `Intl.DisplayNames` (`中文`, `日本語`,
+ * `Русский`): the language and any script, never the region, so `zh-CN` is
+ * `中文`. The code in capitals too when the runtime has no data for the
+ * language, so the server and a browser cannot disagree on it.
  */
 export function languageChip(tag: string): string {
+  const code = tag.toUpperCase();
+  let locale: Intl.Locale;
   let script: string | undefined;
   try {
-    script = new Intl.Locale(tag).maximize().script;
+    locale = new Intl.Locale(tag);
+    script = locale.maximize().script;
   } catch {
-    return tag.toUpperCase();
+    return code;
   }
-  if (!script || script === 'Latn') return tag.toUpperCase();
+  if (!script || script === 'Latn') return code;
+  const named = locale.script ? `${locale.language}-${locale.script}` : locale.language;
   let own: string | undefined;
   try {
-    own = new Intl.DisplayNames([tag], { type: 'language', fallback: 'none' }).of(tag);
+    const names = new Intl.DisplayNames([named], { type: 'language', fallback: 'none' });
+    if (new Intl.Locale(names.resolvedOptions().locale).language !== locale.language) return code;
+    own = names.of(named);
   } catch {
-    own = undefined;
+    return code;
   }
-  if (!own) return tag.toUpperCase();
-  return own.charAt(0).toLocaleUpperCase(tag) + own.slice(1);
+  if (!own) return code;
+  return CASED_SCRIPTS.has(script) ? own.charAt(0).toLocaleUpperCase(tag) + own.slice(1) : own;
 }
 
 /** The menu's rows: one per PDF, in the order of the project's `downloads`. */
 export function pdfItems(pdfs: Download[], bookLang = 'en'): PdfItem[] {
-  return pdfs.map((pdf) => {
-    const lang = pdfLanguage(pdf, bookLang);
-    return { pdf, lang, chip: languageChip(lang), label: pdf.title || pdf.filename || 'PDF' };
-  });
+  const langs = pdfLanguages(pdfs, bookLang);
+  return pdfs.map((pdf, i) => ({
+    pdf,
+    lang: langs[i],
+    chip: languageChip(langs[i]),
+    label: pdf.title || pdf.filename || 'PDF',
+  }));
 }
 
 /**
  * A file size as the menu prints it, in decimal units: `609 B`, `48 KB`,
- * `7.1 MB`. Undefined for a size that is not a positive number, and then the
- * row shows none.
+ * `7.1 MB`, `1.2 GB`. Undefined for a size that is not a positive number,
+ * and then the row shows none.
  */
 export function formatFileSize(bytes?: number): string | undefined {
   if (typeof bytes !== 'number' || !Number.isFinite(bytes) || bytes <= 0) return undefined;
   if (bytes < 1e3) return `${Math.round(bytes)} B`;
   const kb = Math.round(bytes / 1e3);
   if (kb < 1e3) return `${kb} KB`;
-  const one = (n: number) => String(Math.round(n * 10) / 10);
-  if (bytes < 1e9) return `${one(bytes / 1e6)} MB`;
-  return `${one(bytes / 1e9)} GB`;
+  const mb = Math.round(bytes / 1e5) / 10;
+  if (mb < 1e3) return `${mb} MB`;
+  return `${Math.round(bytes / 1e8) / 10} GB`;
 }
 
 /**
@@ -150,4 +206,17 @@ export function sizeFromHead(res: { ok: boolean; headers: { get(name: string): s
   if (encoding && encoding.toLowerCase() !== 'identity') return undefined;
   const length = Number(res.headers.get('content-length'));
   return Number.isFinite(length) && length > 0 ? length : undefined;
+}
+
+/**
+ * Whether a file's size may be asked for from this page: a URL on the page's
+ * own origin. A file on another (GitHub Releases, say) would need CORS, and
+ * the browser reports the refused request as an error, so it shows no size.
+ */
+export function sameOrigin(url: string, page: string): boolean {
+  try {
+    return new URL(url, page).origin === new URL(page).origin;
+  } catch {
+    return false;
+  }
 }
