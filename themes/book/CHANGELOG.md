@@ -42,7 +42,8 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   unset; and `citation_bib`, a BibTeX file of the book's own, which the
   BibTeX tab shows and *Download .bib* serves as it is, read when the page is
   rendered. A book without a title has no Cite control. Readers asked how to
-  cite the book (see QuantEcon/book-networks.myst#23).
+  cite the book (see QuantEcon/book-networks.myst#23;
+  [#451](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/451)).
 
 ## [0.1.2] - 2026-12-15
 
