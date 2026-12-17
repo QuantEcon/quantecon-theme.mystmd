@@ -2256,6 +2256,15 @@ html.qb-zoom-open {
   width: 14px;
   height: 14px;
 }
+/* Below 600px a masthead disclosure (the PDF and Cite icons) gives way to
+   the drawer, as the masthead's links do. `.qb-masthead__link`'s
+   `display: none` comes earlier in this file than `.qb-disclosure`'s
+   `display`, at the same specificity, so it is restated here. */
+@media (max-width: 599px) {
+  .qb-disclosure.qb-masthead__link {
+    display: none;
+  }
+}
 /* The drawer's "Cite this book", below 600px: a drawer row (a button drawn
    as the links are), and the panel in place under it, the drawer's width. */
 .qb-drawer__cite {
