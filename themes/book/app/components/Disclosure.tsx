@@ -24,7 +24,9 @@
  *   "start"`, the cover) or its end (`"end"`, the masthead): logical sides,
  *   so a right-to-left edition mirrors. When that would cross the viewport's
  *   edge, it is shifted back inside, 12px clear of the edge, and fitted again
- *   when the window or the panel's content changes size.
+ *   when the window or the panel's content changes size. A panel the
+ *   stylesheet puts in the flow (`position: static`, as the drawer's Cite
+ *   panel is) stays where its container puts it.
  *
  * Props:
  *   look        'button' | 'icon'. 'button': a cover button (`qb-btn
@@ -202,6 +204,10 @@ export function Disclosure({
     if (!open || !el) return;
     const fit = () => {
       el.style.translate = '';
+      // A panel the stylesheet puts in the flow (the drawer's Cite panel,
+      // under its row) sits inside its container, which may still be moving
+      // (the drawer sliding in): it is not fitted.
+      if (getComputedStyle(el).position === 'static') return;
       const box = el.getBoundingClientRect();
       const width = document.documentElement.clientWidth;
       let dx = 0;

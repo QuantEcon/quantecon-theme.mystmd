@@ -376,6 +376,8 @@ test.describe('the Cite menu', () => {
     await expect(mastheadButton(page)).toBeHidden();
     await page.locator('.qb-burger').click();
     await expect(drawer).toHaveAttribute('data-open', '');
+    // Once it has slid in, so the boxes below are where they stay.
+    await drawer.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
     await expect(item).toBeVisible();
     await expect(item).toHaveAttribute('aria-expanded', 'false');
     // After the PDFs and before the drawer's next row, whatever that is, a
@@ -425,6 +427,22 @@ test.describe('the Cite menu', () => {
     await expect(item).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(drawer).not.toHaveAttribute('data-open', '');
+
+    // Opened while the drawer is still sliding in, the panel ends up inside
+    // the drawer too: it moves with it, not pinned to the screen's edge.
+    await drawer.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+    await page.locator('.qb-burger').click();
+    await expect(drawer).toHaveAttribute('data-open', '');
+    await item.focus();
+    await expect(item).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(panel).toBeVisible();
+    await drawer.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+    const d2 = (await drawer.boundingBox())!;
+    const p2 = (await panel.boundingBox())!;
+    expect(d2.x).toBe(0);
+    expect(p2.x).toBeGreaterThanOrEqual(d2.x);
+    expect(p2.x + p2.width).toBeLessThanOrEqual(d2.x + d2.width);
     expect(errors).toEqual([]);
   });
 
