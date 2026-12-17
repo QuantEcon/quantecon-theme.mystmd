@@ -32,7 +32,7 @@ export type PdfItem = {
   lang: string;
   /** The tag the row shows: `EN`, `PT-BR`; `中文`, `日本語`. */
   chip: string;
-  /** The row's text: the download's `title`, else its file name. */
+  /** The row's text: the download's `title`, else its file name, else its URL's (`pdfLabel`). */
   label: string;
 };
 
@@ -143,7 +143,11 @@ const CASED_SCRIPTS = new Set(['Armn', 'Cyrl', 'Grek']);
  * language's own name for itself, from `Intl.DisplayNames` (`中文`, `日本語`,
  * `Русский`): the language and any script, never the region, so `zh-CN` is
  * `中文`. The code in capitals too when the runtime has no data for the
- * language, so the server and a browser cannot disagree on it.
+ * language. That does not keep the server and a browser from disagreeing:
+ * Node with full ICU data and a browser with a trimmed set can name a
+ * language differently (`bo` is བོད་སྐད་ on one and BO on the other), so the
+ * chips carry `suppressHydrationWarning` (app/components/PdfMenu.tsx) and
+ * keep the server's text.
  */
 export function languageChip(tag: string): string {
   const code = tag.toUpperCase();
@@ -169,6 +173,26 @@ export function languageChip(tag: string): string {
   return CASED_SCRIPTS.has(script) ? own.charAt(0).toLocaleUpperCase(tag) + own.slice(1) : own;
 }
 
+/**
+ * A row's text: the download's `title`, else its `filename`, else the name of
+ * the file its URL ends in, decoded, without mystmd's content hash or `.pdf`
+ * (`/_public/appendix-<hash>.pdf` is `appendix`), so two PDFs that carry
+ * neither still read apart; "PDF" only when the URL names no file.
+ */
+export function pdfLabel(pdf: Download): string {
+  if (pdf.title) return pdf.title;
+  if (pdf.filename) return pdf.filename;
+  const file = (pdf.url ?? '').split(/[?#]/)[0].split('/').pop() ?? '';
+  const stem = /^(.*?)(-[0-9a-f]{32})?(\.pdf)?$/i.exec(file)?.[1] ?? '';
+  let name = stem;
+  try {
+    name = decodeURIComponent(stem);
+  } catch {
+    // A malformed escape: the name as it is written.
+  }
+  return name.trim() || 'PDF';
+}
+
 /** The menu's rows: one per PDF, in the order of the project's `downloads`. */
 export function pdfItems(pdfs: Download[], bookLang = 'en'): PdfItem[] {
   const langs = pdfLanguages(pdfs, bookLang);
@@ -176,7 +200,7 @@ export function pdfItems(pdfs: Download[], bookLang = 'en'): PdfItem[] {
     pdf,
     lang: langs[i],
     chip: languageChip(langs[i]),
-    label: pdf.title || pdf.filename || 'PDF',
+    label: pdfLabel(pdf),
   }));
 }
 

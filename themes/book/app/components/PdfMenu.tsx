@@ -95,7 +95,9 @@ export function PdfMenu({ look, items }: { look: 'button' | 'icon'; items: PdfIt
           return (
             <li key={item.pdf.url ?? i}>
               <a className="qb-pdf-menu__item" href={item.pdf.url} download={item.pdf.filename} lang={item.lang}>
-                <span className="qb-chip">{item.chip}</span>
+                <span className="qb-chip" suppressHydrationWarning>
+                  {item.chip}
+                </span>
                 <span className="qb-pdf-menu__text">
                   <span className="qb-pdf-menu__title">{item.label}</span>
                   <span className="qb-pdf-menu__meta" lang={item.lang === bookLang ? undefined : bookLang}>
@@ -135,7 +137,9 @@ export function PdfDrawerLinks({ items }: { items: PdfItem[] }) {
             Download PDF:{' '}
           </span>
           <span className="qb-drawer__pdf-title">{item.label}</span>
-          <span className="qb-chip">{item.chip}</span>
+          <span className="qb-chip" suppressHydrationWarning>
+            {item.chip}
+          </span>
         </a>
       ))}
     </>
