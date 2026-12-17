@@ -7,6 +7,14 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-17
+
+> A feature release for a book that offers more than its pages: a PDF menu
+> by language, a Cite menu, a card for the printed book, a Code menu, and a
+> *Report an error* link. The PDF menu appears when a book has two or more
+> PDFs and the Cite menu whenever it has a title; the Code menu, the card and
+> the error link appear only when a book sets their site part or option.
+
 ### Added
 
 - A PDF menu, by language, for a book with two or more PDFs in `downloads`,
@@ -84,7 +92,6 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   notebooks and the package were reachable only from the book's own text (see
   QuantEcon/book-networks.myst#23;
   [#450](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/450)).
-
 - *Report an error*: with the new site option `report_error_url`, every
   chapter ends with a quiet box before the previous and next links: a flag,
   "Spotted an error on this page? Report it", and under it, smaller, "Opens a
@@ -446,7 +453,8 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   equations scrolled at 1360px, and none do
   ([#421](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/421)).
 
-[Unreleased]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/book-v0.1.2...HEAD
+[Unreleased]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/book-v0.2.0...HEAD
+[0.2.0]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/book-v0.1.2...book-v0.2.0
 [0.1.2]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/book-v0.1.1...book-v0.1.2
 [0.1.1]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/book-v0.1.0...book-v0.1.1
 [0.1.0]: https://github.com/QuantEcon/quantecon-theme.mystmd/releases/tag/book-v0.1.0
