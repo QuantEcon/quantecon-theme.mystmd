@@ -14,6 +14,11 @@ tags:
 parts:
   - id: footer
     description: The colophon at the foot of every page
+  - id: print_edition
+    description: >
+      The printed book, in a card under the cover's buttons: its prose as
+      written, and a list of links at its end as buy buttons, the first
+      filled. No part, no card.
   - id: code
     description: >
       The Code menu's links, on the cover and in the masthead: a markdown
@@ -54,6 +59,11 @@ options:
   - id: license_label
     type: string
     description: Licence shown on the cover when the project declares none.
+  - id: print_edition_label
+    type: string
+    description: >
+      The label above the cover's print-edition card (the `print_edition`
+      part). Defaults to "The printed book".
   - id: style
     type: file
     description: >

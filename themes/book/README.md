@@ -203,10 +203,10 @@ Declared in [`template.yml`](./template.yml) (the CLI drops anything else):
 `default_color_scheme`, `masthead_title`, `series`, `license_label`, `style`
 (a stylesheet of the book's own), `numbered_references`, the meta options
 `twitter`, `site_url`, `og_logo_url`, `twitter_logo_url`, `favicon` (QuantEcon's
-icon, built into the theme, when unset), the analytics keys, `hide_search`
-and `report_error_url` (below).
-Its site parts (`site.parts`, markdown): `footer`, the colophon, and `code`,
-the Code menu's links.
+icon, built into the theme, when unset), the analytics keys, `hide_search`,
+`report_error_url` and `print_edition_label` (below).
+Its site parts (`site.parts`, markdown): `footer`, the colophon, `code`, the
+Code menu's links, and `print_edition`, the printed book (below).
 
 `report_error_url` adds a "Report it" link for readers who find an error: a
 box at the end of every chapter (before previous / next) and of the contents
@@ -230,6 +230,29 @@ page's path with a trailing slash, whichever address the reader arrived at.
 The origin is `site_url`'s; a site without `site_url` takes the reader's
 browser's, so `{url}` is empty without JavaScript. The link opens the form in
 a new tab, and none of it prints. Unset, no page shows it.
+
+The site part `print_edition` is the printed book. A book that is also in
+print gets a card under the cover's buttons, labelled "The printed book" (or the
+`print_edition_label` option). The part's prose shows as written; a list at
+its end whose every item is a single link to an absolute `http://` or
+`https://` URL becomes buy buttons, the first filled, each opening in a new
+tab. Any other list stays a list, including one with a relative link or a
+link to a page of the book. Without the part there is no card. With it, the
+cover's strip of facts leaves out its "Print edition" cell (the project's
+`doi`), since the card carries the edition.
+
+```yaml
+# myst.yml
+site:
+  parts:
+    print_edition: |
+      **Cambridge University Press, 2024**
+
+      Structural Analysis in the Social Sciences · [doi:10.1017/9781009456340](https://doi.org/10.1017/9781009456340)
+
+      - [Buy from Cambridge](https://www.cambridge.org/core/books/economic-networks/2684D7986C7E48A82A762DFEEEA49B46)
+      - [Buy on Amazon](https://www.amazon.com/Economic-Networks-Theory-Computation-53/dp/1009456369/)
+```
 
 ## Design tokens
 

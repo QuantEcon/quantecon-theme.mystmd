@@ -31,6 +31,23 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   and is kept inside the screen. A second edition was reachable only from
   the book's own text (see QuantEcon/book-networks.myst#23;
   [#449](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/449)).
+- The printed book, on the cover: a card under the cover's buttons, labelled
+  "The printed book", for a book that is also in print. It shows the site
+  part `print_edition` as written, typically the publisher and year in bold
+  and the series and DOI, and a list of links at the part's end becomes buy
+  buttons, the first filled in ink and the rest outlined, each opening in a
+  new tab and saying so to a screen reader ("Buy from Cambridge (opens in a
+  new tab)"). Only links to absolute `http(s)` URLs become buttons; any other
+  list stays a list. The site option `print_edition_label` changes the label.
+  The card is on the raised paper, in light and dark, and its buttons wrap on
+  a phone. A book without the part shows no card. Where mystmd makes a link
+  to a DOI a citation, the card keeps it a link to the DOI: with the link's
+  own words, or, where the words were the DOI itself, `doi:` and the DOI.
+  With the card, the cover's strip of facts drops its "Print edition" cell
+  (the project's `doi`), which the card carries; the DOI stays in the
+  citation meta, and a book without the part keeps the cell (see
+  QuantEcon/book-networks.myst#23;
+  [#448](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/448)).
 - A Code menu, for a book whose code lives outside its website's repository:
   a `code` site part, a markdown list of links, each with a description after
   it, turns the cover's *Source* button into *Code* and the masthead's GitHub

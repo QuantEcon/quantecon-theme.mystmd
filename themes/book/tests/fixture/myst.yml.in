@@ -58,13 +58,19 @@ project:
         - file: notebook.ipynb
 site:
   template: __THEME__
-  options:
-    # The "Report it" box on every chapter and the contents page, and the
-    # cover's line (tests/e2e/report-error.spec.ts), as Economic Networks
-    # links its GitHub issue form.
-    report_error_url: https://github.com/example/fixture-book/issues/new?template=erratum.yml&page={url}&title=Error:%20{title}
-    site_url: https://example.org/fixture
   parts:
+    # The cover's print-edition card, as Economic Networks has it: a bold
+    # publisher and year, the series and the DOI, and two buy links
+    # (tests/e2e/print-edition.spec.ts). The DOI's link is not to doi.org,
+    # which mystmd would ask over the network to make it a citation; the unit
+    # test covers that case (tests/unit/print-edition.test.mjs).
+    print_edition: |
+      **Example University Press, 2024**
+
+      Examples in Theory and Practice · [doi:10.0000/fixture](https://example.org/doi/10.0000/fixture)
+
+      - [Buy from the publisher](https://example.org/buy/publisher)
+      - [Buy from a bookshop](https://example.org/buy/bookshop)
     # The Code menu's links, in place of the Source button and the GitHub
     # icon (tests/e2e: "the Code menu"). For a book without them
     # (NO_CODE_SITE), tests/serve.sh leaves out the lines from here to the
@@ -74,3 +80,9 @@ site:
       - [Jupyter notebooks](https://github.com/QuantEcon/book-networks.companion/tree/main/ipynb): The book's code, on GitHub
       - [Python package](https://pypi.org/project/quantecon-book-networks/): `quantecon-book-networks`
     # The end of the code part.
+  options:
+    # The "Report it" box on every chapter and the contents page, and the
+    # cover's line (tests/e2e/report-error.spec.ts), as Economic Networks
+    # links its GitHub issue form.
+    report_error_url: https://github.com/example/fixture-book/issues/new?template=erratum.yml&page={url}&title=Error:%20{title}
+    site_url: https://example.org/fixture
