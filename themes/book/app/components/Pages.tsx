@@ -26,7 +26,8 @@ import { CONTENTS_SLUG, hasContentsPage, locate, neighbours, type Book, type Boo
 import type { BookOptions } from '~/types';
 import { PrintEdition } from './PrintEdition';
 import { showsPrintEditionCell } from '~/printEdition';
-import { BookShell, Icon, PDF_ICON, SOURCE_ICON, useBook, useBookLinks, useContentsHref } from './BookShell';
+import { BookShell, useBook, useBookLinks, useContentsHref } from './BookShell';
+import { Icon, PDF_ICON, SOURCE_ICON } from './Icon';
 import { ReportErrorBox, ReportErrorLine } from './ReportError';
 import type { Section } from './Breadcrumbs';
 import { CodeMenu, useCodeLinks } from './CodeMenu';

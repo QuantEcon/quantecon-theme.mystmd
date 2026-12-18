@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { useSiteManifest } from '@myst-theme/providers';
 import { codeLinks, sourceLink, type CodeIcon, type CodeLink, type CodeText } from '~/codeMenu';
-import { Icon, SOURCE_ICON } from './BookShell';
+import { Icon, SOURCE_ICON } from './Icon';
 import { Disclosure } from './Disclosure';
 
 /** Angle brackets, `</>`, for the book's code: the menu's button and the website's source. */
@@ -14,10 +14,7 @@ const PACKAGE_ICON = 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4
 const LINK_ICON =
   'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71';
 
-/**
- * A row's icon path. A function, not a table: BookShell imports this module,
- * so SOURCE_ICON is not yet defined while this module first runs.
- */
+/** A row's icon path. */
 function iconPath(icon: CodeIcon): string {
   switch (icon) {
     case 'notebook':

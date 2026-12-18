@@ -13,7 +13,7 @@ import {
   type Run,
 } from '~/cite';
 import type { BookOptions, BookSiteLoader } from '~/types';
-import { Icon } from './BookShell';
+import { Icon } from './Icon';
 import { Disclosure } from './Disclosure';
 
 /** A pair of quotation marks, for the Cite menu. */

@@ -3,7 +3,7 @@ import { useBaseurl, useProjectManifest, useSiteManifest } from '@myst-theme/pro
 import { pageUrl, siteOrigin } from '@quantecon/theme-common/seo';
 import { pageUrlInput, reportErrorHref } from '~/reportError';
 import type { BookOptions } from '~/types';
-import { Icon } from './BookShell';
+import { Icon } from './Icon';
 
 /** A flag on its pole, for reporting an error. */
 const FLAG_ICON = 'M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7';
