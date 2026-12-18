@@ -28,21 +28,24 @@ use, and runs on any mystmd that runs the lecture theme.
 
 | Page | What it shows | Comes from |
 | ---- | ------------- | ---------- |
-| **Cover** | title and subtitle (split at the title's colon), authors with affiliations, *Read online* (to the contents page, or the first page without one) / *Download PDF* / *Source*, a drawn book (with the project's `thumbnail` as its cover art, when it has one), a strip of facts, the index page's text, and a card per chapter | the project's index page and `myst.yml` (`authors`, `downloads`, `github`, `doi`, `venue`, `thumbnail`) |
+| **Cover** | title and subtitle (split at the title's colon), authors with affiliations, *Read online* (to the contents page, or the first page without one) / *Download PDF* (*Download PDF ▾*, a menu, with two or more PDFs) / *Cite ▾* / *Source* (*Code ▾*, with a `code` part), the printed book's card under them (with a `print_edition` part), a drawn book (with the project's `thumbnail` as its cover art, when it has one), a strip of facts, the index page's text, a "Report it" line (with `report_error_url`), and a card per chapter | the project's index page, `myst.yml` (`title`, `subtitle`, `authors`, `date`, `downloads`, `github`, `doi`, `venue`, `thumbnail`), and the site options and parts (below) |
 | **Contents** | front matter in roman numerals, the parts and chapters with their one-line glosses, the appendices | the page with the slug `contents`, listed in the toc. mystmd takes a page's slug from its file name, so the file is `contents.md` (or `contents.ipynb`). Glosses are each page's `description`. Print page numbers are not shown |
 | **Chapter** | eyebrow (the part), chapter numeral, title, lede (`subtitle` or `description`), the text, previous / next | every other page |
 | **Chapter with code** | the same, with code cards: language, file name, copy button, highlighting in the Manuscript palette, which colours every kind of token the highlighter emits at WCAG AA contrast | `code` blocks, any language; Python, Julia, R, shell, JavaScript, JSON, YAML and LaTeX are highlighted |
 
 Around every page: a masthead with a burger for the contents drawer, the
 breadcrumb Part ▾ › Chapter ▾ › Section ▾ (each a menu of its siblings, the
-section crumb following the reading position), search, *Download PDF* and
-*Source* as icons (a download arrow and the GitHub mark, with tooltips), and
-the light/dark toggle. The PDF is the first PDF in the project's `downloads`
-and downloads under its own file name; Source opens the project's `github`
-in a new tab; a book without one shows nothing for it. The drawer opens with
-a link to the contents page (or, without one, the cover's list of chapters);
-below 600px the masthead drops the PDF and Source icons and the drawer lists
-them under that link instead. Search is a field, as the design draws it, with
+section crumb following the reading position), search, *Download PDF*,
+*Cite* and *Source* as icons (a download arrow, a quotation mark and the
+GitHub mark, with tooltips), and the light/dark toggle. The PDF is the first
+PDF in the project's `downloads` and downloads under its own file name;
+Source opens the project's `github` in a new tab; a book without one shows
+nothing for it. With two or more PDFs the PDF icon opens a menu of them, and
+with a `code` part a `</>` icon, the Code menu, takes Source's place; each
+is described below, with the Cite menu. The drawer opens with a link to the
+contents page (or, without one, the cover's list of chapters); below 600px
+the masthead drops the PDF, Cite and Source icons and the drawer lists them
+under that link instead. Search is a field, as the design draws it, with
 the shortcut that opens it: ⌘K on a Mac, Ctrl K elsewhere. The design's `/`
 key is not bound, because a single-key shortcut would need a reader setting to
 turn it off (WCAG 2.1.4). Below 980px search is an icon. On wide screens the
