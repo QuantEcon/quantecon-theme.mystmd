@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import type { GenericParent } from 'myst-common';
 import { MyST } from 'myst-to-react';
 import { printEditionLabel, splitPrintEdition } from '~/printEdition';
-import { Icon } from './BookShell';
+import { Icon } from './Icon';
 
 /** An arrow out of a box: a link that leaves the book. */
 export const EXTERNAL_ICON = 'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5';

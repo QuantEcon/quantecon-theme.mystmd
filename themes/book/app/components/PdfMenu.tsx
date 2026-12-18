@@ -3,7 +3,7 @@ import { useProjectManifest, useSiteManifest } from '@myst-theme/providers';
 import { htmlLang } from '@quantecon/theme-common/i18n';
 import { bookPdfs } from '~/citation';
 import { canonicalLang, formatFileSize, pdfItems, sameOrigin, sizeFromHead, type PdfItem } from '~/pdfMenu';
-import { Icon, PDF_ICON } from './BookShell';
+import { Icon, PDF_ICON } from './Icon';
 import { Disclosure } from './Disclosure';
 
 /** The book's own language: the page's `lang`, as app/root.tsx sets it, in canonical form. */

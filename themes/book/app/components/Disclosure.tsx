@@ -71,7 +71,7 @@
  * Styles: styles/book.css, "Disclosure menus" (`qb-disclosure*`).
  */
 import React, { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { Icon } from './BookShell';
+import { Icon } from './Icon';
 
 export type DisclosureProps = {
   look: 'button' | 'icon';
