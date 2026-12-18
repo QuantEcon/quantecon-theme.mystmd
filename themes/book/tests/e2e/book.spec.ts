@@ -759,18 +759,23 @@ test.describe('masthead search', () => {
  * The masthead between a phone and a wide screen. The fixture puts there
  * everything a book can: the burger, the title, the breadcrumb, search, the
  * PDF menu (two PDFs), Cite, the Code menu (a `code` part) and the theme
- * toggle. From 600px, where the icons come out of the drawer, to past the
- * widths where Economic Networks' crumbs once ran over the search field, and
- * at each edge where the masthead changes (640px: the title goes; 900px: the
- * part crumb; 980px: the search field), they sit in one row in the masthead
- * and inside the screen, none over the next, and the page does not scroll
- * sideways. With the fixture's chapter titles, and with Economic Networks'
- * longer ones.
+ * toggle. From 600px, where the icons come out of the drawer, to the end of
+ * the widths where Economic Networks' crumbs once ran over the search field,
+ * and at each edge where the masthead changes (640px: the title and the
+ * section crumb go; 900px: the part crumb; 980px: the search field), they sit
+ * in one row in the masthead and inside the screen, none over the next, each
+ * crumb's caret inside its button, and the page does not scroll sideways.
+ * With the fixture's chapter titles, and with Economic Networks' longer ones.
  */
 test.describe('the masthead from 600px to a wide screen', () => {
   const WIDTHS = [600, 640, 641, 700, 760, 800, 900, 901, 979, 980, 1000, 1130];
 
-  /** The masthead's visible controls in order, each with its box; the breadcrumb by its buttons. */
+  /**
+   * The masthead's visible controls in order, each with its box; the
+   * breadcrumb by its buttons, each with its caret's right edge (`caret`),
+   * since a squeezed button keeps its box in its slot while what it holds
+   * can run out of it, over the separator and the next crumb.
+   */
   const layout = (page: Page) =>
     page.evaluate(() => {
       const bar = document.querySelector('.qb-masthead')!;
@@ -778,17 +783,19 @@ test.describe('the masthead from 600px to a wide screen', () => {
         const r = el.getBoundingClientRect();
         return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden';
       };
-      const boxes: { name: string; left: number; right: number; top: number; bottom: number }[] = [];
-      const add = (name: string, el: Element) => {
+      const boxes: { name: string; left: number; right: number; top: number; bottom: number; caret?: number }[] = [];
+      const add = (name: string, el: Element, caret?: Element | null) => {
         const r = el.getBoundingClientRect();
-        boxes.push({ name, left: r.left, right: r.right, top: r.top, bottom: r.bottom });
+        const c = caret?.getBoundingClientRect().right;
+        boxes.push({ name, left: r.left, right: r.right, top: r.top, bottom: r.bottom, caret: c });
       };
       for (const el of Array.from(bar.children)) {
         if (el.classList.contains('qb-masthead__spacer') || !shown(el)) continue;
         if (el.classList.contains('qb-crumbs')) {
           for (const crumb of Array.from(el.querySelectorAll('.qb-crumb'))) {
             const button = crumb.querySelector('.qb-crumb__btn');
-            if (button && shown(button)) add(`crumb ${crumb.className.match(/qb-crumb--(\w+)/)?.[1]}`, button);
+            if (!button || !shown(button)) continue;
+            add(`crumb ${crumb.className.match(/qb-crumb--(\w+)/)?.[1]}`, button, button.querySelector('.qb-crumb__car'));
           }
         } else if (el.classList.contains('qb-burger')) add('burger', el);
         else if (el.classList.contains('qb-masthead__title')) add('title', el);
@@ -847,6 +854,7 @@ test.describe('the masthead from 600px to a wide screen', () => {
           expect(b.right, `${b.name} ${at}`).toBeLessThanOrEqual(width);
           expect(b.top, `${b.name} ${at}`).toBeGreaterThanOrEqual(top);
           expect(b.bottom, `${b.name} ${at}`).toBeLessThanOrEqual(bottom);
+          if (b.name.startsWith('crumb')) expect(b.caret, `${b.name}'s caret ${at}`).toBeLessThanOrEqual(b.right + 0.5);
         }
         // Half a pixel for sub-pixel layout.
         for (let i = 1; i < boxes.length; i++) {
@@ -855,6 +863,7 @@ test.describe('the masthead from 600px to a wide screen', () => {
           );
         }
       }
+      expect(errors).toEqual([]);
     });
   }
 });
