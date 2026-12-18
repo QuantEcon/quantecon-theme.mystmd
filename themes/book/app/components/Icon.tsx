@@ -1,8 +1,9 @@
 /**
- * The book's line icons. They live in their own module, which imports
- * nothing of the book's, so that BookShell and the menus it draws (PdfMenu,
- * CiteMenu, CodeMenu and their Disclosure) can each import them without
- * importing one another in a cycle.
+ * The book's line-icon component, and the icon paths several components
+ * share. They live in their own module, which imports nothing of the book's,
+ * so that BookShell and the menus it draws (PdfMenu, CiteMenu, CodeMenu and
+ * their Disclosure) can each import them without importing one another in a
+ * cycle. A path only one component draws stays in that component.
  */
 
 /** A 16px line icon, drawn from one path in a 24px box, in the text colour. */
