@@ -756,6 +756,110 @@ test.describe('masthead search', () => {
 });
 
 /**
+ * The masthead between a phone and a wide screen. The fixture puts there
+ * everything a book can: the burger, the title, the breadcrumb, search, the
+ * PDF menu (two PDFs), Cite, the Code menu (a `code` part) and the theme
+ * toggle. From 600px, where the icons come out of the drawer, to past the
+ * widths where Economic Networks' crumbs once ran over the search field, and
+ * at each edge where the masthead changes (640px: the title goes; 900px: the
+ * part crumb; 980px: the search field), they sit in one row in the masthead
+ * and inside the screen, none over the next, and the page does not scroll
+ * sideways. With the fixture's chapter titles, and with Economic Networks'
+ * longer ones.
+ */
+test.describe('the masthead from 600px to a wide screen', () => {
+  const WIDTHS = [600, 640, 641, 700, 760, 800, 900, 901, 979, 980, 1000, 1130];
+
+  /** The masthead's visible controls in order, each with its box; the breadcrumb by its buttons. */
+  const layout = (page: Page) =>
+    page.evaluate(() => {
+      const bar = document.querySelector('.qb-masthead')!;
+      const shown = (el: Element) => {
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden';
+      };
+      const boxes: { name: string; left: number; right: number; top: number; bottom: number }[] = [];
+      const add = (name: string, el: Element) => {
+        const r = el.getBoundingClientRect();
+        boxes.push({ name, left: r.left, right: r.right, top: r.top, bottom: r.bottom });
+      };
+      for (const el of Array.from(bar.children)) {
+        if (el.classList.contains('qb-masthead__spacer') || !shown(el)) continue;
+        if (el.classList.contains('qb-crumbs')) {
+          for (const crumb of Array.from(el.querySelectorAll('.qb-crumb'))) {
+            const button = crumb.querySelector('.qb-crumb__btn');
+            if (button && shown(button)) add(`crumb ${crumb.className.match(/qb-crumb--(\w+)/)?.[1]}`, button);
+          }
+        } else if (el.classList.contains('qb-burger')) add('burger', el);
+        else if (el.classList.contains('qb-masthead__title')) add('title', el);
+        else if (el.classList.contains('qb-masthead__search')) add('search', el);
+        // The icons and the toggle, by their tooltips.
+        else add(el.getAttribute('title') ?? el.querySelector('[title]')?.getAttribute('title') ?? el.className, el);
+      }
+      const r = bar.getBoundingClientRect();
+      return { boxes, top: r.top, bottom: r.bottom, sideways: document.documentElement.scrollWidth > innerWidth };
+    });
+
+  /** The crumbs a width shows: the part's goes at 900px, the section's at 640px. */
+  const crumbs = (width: number) =>
+    width > 900 ? ['crumb part', 'crumb chap', 'crumb sec'] : width > 640 ? ['crumb chap', 'crumb sec'] : ['crumb chap'];
+
+  for (const titles of ["the fixture's titles", "Economic Networks' titles"]) {
+    test(`one row, inside the screen, none over the next: ${titles}`, async ({ page }) => {
+      const errors = watchErrors(page);
+      await page.setViewportSize({ width: 1130, height: 900 });
+      await page.goto('/ch-one/');
+      await hydrated(page);
+      await expect(page.locator('.qb-crumb--sec')).toBeVisible();
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      expect(errors).toEqual([]);
+      for (const width of WIDTHS) {
+        await page.setViewportSize({ width, height: 900 });
+        if (titles !== "the fixture's titles") {
+          // Chapter 4 and section 4.1, as in the ellipsis test above.
+          await page.evaluate(() => {
+            const label = (crumb: string, text: string) => {
+              document.querySelector(`.qb-crumb--${crumb} .qb-crumb__lbl`)!.textContent = text;
+            };
+            label('chap', 'Markov Chains and Networks');
+            label('sec', 'Markov Chains as Digraphs');
+          });
+        }
+        const at = `at ${width}px`;
+        const { boxes, top, bottom, sideways } = await layout(page);
+        expect(sideways, at).toBe(false);
+        // Everything is there: only the title and the crumbs give way, at their widths.
+        expect(
+          boxes.map((b) => b.name),
+          at,
+        ).toEqual([
+          'burger',
+          ...(width > 640 ? ['title'] : []),
+          ...crumbs(width),
+          'search',
+          'Download PDF',
+          'Cite this book',
+          'Code',
+          'Toggle dark mode',
+        ]);
+        for (const b of boxes) {
+          expect(b.left, `${b.name} ${at}`).toBeGreaterThanOrEqual(0);
+          expect(b.right, `${b.name} ${at}`).toBeLessThanOrEqual(width);
+          expect(b.top, `${b.name} ${at}`).toBeGreaterThanOrEqual(top);
+          expect(b.bottom, `${b.name} ${at}`).toBeLessThanOrEqual(bottom);
+        }
+        // Half a pixel for sub-pixel layout.
+        for (let i = 1; i < boxes.length; i++) {
+          expect(boxes[i].left, `${boxes[i].name} after ${boxes[i - 1].name} ${at}`).toBeGreaterThanOrEqual(
+            boxes[i - 1].right - 0.5,
+          );
+        }
+      }
+    });
+  }
+});
+
+/**
  * The book's PDF and its source (`downloads` and `github` in myst.yml) on
  * every page, not only on the cover: two icons in the masthead, before the
  * theme toggle, each with a tooltip and a name; below 600px links in the
