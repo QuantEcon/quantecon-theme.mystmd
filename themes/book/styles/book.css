@@ -893,9 +893,19 @@ a.qb-icon:hover {
   font-weight: 400;
   color: var(--qb-ink-soft);
 }
-/* The body's first paragraph runs on from the label, as in print. */
+/* The label takes a line of its own over the body, with a header's space
+   below it, as an exercise's has. When the body opens with a paragraph the
+   renderer marks the environment `qb-env--runin`, and the paragraph runs on
+   from the label, as in print. A list, display maths or code never runs on:
+   a list's first marker would sit on the label. A dropdown's label is in its
+   summary, so neither rule reaches it. */
 .qb-env > .qb-env__label {
+  display: block;
+  margin-bottom: 0.3em;
+}
+.qb-env--runin > .qb-env__label {
   float: left;
+  margin-bottom: 0;
 }
 .qb-env__body > :first-child {
   margin-top: 0;

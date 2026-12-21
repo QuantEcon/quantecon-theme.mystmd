@@ -18,6 +18,19 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   (see QuantEcon/book-networks.myst#31;
   [#461](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/461)).
 
+### Fixed
+
+- A theorem environment's label runs on into its body only when the body
+  opens with a paragraph, as "Theorem 2.3.1 (Banach). A contraction …" does
+  in print. Over a list, display maths or code the label takes a line of its
+  own, with a header's space below it, and an algorithm always takes its
+  title on a line of its own, as an algorithm's caption does in print. The
+  label floated beside whatever the body opened with, so a list's first item
+  ran on from it: an algorithm's first step sat on the title's line, its
+  "1." over the end of the title. A dropdown environment keeps its summary as
+  before (see QuantEcon/book-networks.myst#33;
+  [#460](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/460)).
+
 ## [0.2.0] - 2026-12-17
 
 > A feature release for a book that offers more than its pages: a PDF menu

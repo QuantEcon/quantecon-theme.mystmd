@@ -4,6 +4,7 @@ import type { NodeRenderer, NodeRenderers } from '@myst-theme/providers';
 import { XRefProvider, useFrontmatter, useReferences, useXRefState } from '@myst-theme/providers';
 import { DEFAULT_RENDERERS, HashLink, HoverPopover, MyST } from 'myst-to-react';
 import { collect } from './mdast';
+import { labelRunsIn } from './environments';
 import { ZoomableImage } from './components/FigureZoom';
 import SyntaxHighlighter from 'react-syntax-highlighter/dist/esm/light';
 import python from 'react-syntax-highlighter/dist/esm/languages/hljs/python';
@@ -78,6 +79,11 @@ export function proofHue(kind?: string): 'theorem' | 'definition' | 'example' | 
  *   Theorem 2.3.1 (Banach).  …body…
  *   Proof.  …body…
  *
+ * An environment whose body opens with a paragraph is marked `qb-env--runin`,
+ * and its label runs on into the paragraph; otherwise, and always for an
+ * algorithm, the label takes a line of its own (labelRunsIn, in
+ * environments.ts). A dropdown's label stays in its summary.
+ *
  * `class: dropdown` folds the body into a native <details>.
  */
 const ProofRenderer: NodeRenderer = ({ node, className }) => {
@@ -107,7 +113,10 @@ const ProofRenderer: NodeRenderer = ({ node, className }) => {
       <span className="qb-env__stop">.</span>
     </span>
   );
-  const cls = ['qb-env', `qb-env--${hue}`, 'myst-proof', className].filter(Boolean).join(' ');
+  const runIn = !dropdown && labelRunsIn(kind, body);
+  const cls = ['qb-env', `qb-env--${hue}`, runIn && 'qb-env--runin', 'myst-proof', className]
+    .filter(Boolean)
+    .join(' ');
   if (dropdown) {
     return (
       <details id={id} className={cls} data-kind={kind}>
