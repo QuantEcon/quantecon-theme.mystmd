@@ -29,7 +29,7 @@
     "myst-config": "^1.13.0",
     "myst-frontmatter": "^1.11.0",
     "react": "^19.2.7",
-    "react-router": "^8.5.3",
+    "react-router": "^8.5.5",
     "yaml": "^2.9.1"
   },
   "devDependencies": {
