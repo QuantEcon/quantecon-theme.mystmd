@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 214" role="img" aria-label="A suggestion block before and after you edit it. Before: GitHub fills the comment box with the draft's line, between an opening marker line and a closing marker line. After: you have replaced the draft's line with your corrected line, and both marker lines are unchanged.">
+<defs>
+<marker id="rg-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="d-arrow-accent"/></marker>
+</defs>
+<text x="12" y="22" class="d-label">Before</text>
+<rect x="12" y="34" width="300" height="136" rx="10" class="d-node"/>
+<text x="32" y="70" class="d-mono">```suggestion</text>
+<text x="32" y="106" class="d-label">The draft's line</text>
+<text x="32" y="142" class="d-mono">```</text>
+<text x="12" y="198" class="d-sub">Added by GitHub</text>
+
+<line x1="320" y1="102" x2="398" y2="102" class="d-flow" marker-end="url(#rg-arrow)"/>
+<text x="359" y="90" text-anchor="middle" class="d-flow-label">You edit</text>
+
+<text x="408" y="22" class="d-label">After</text>
+<rect x="408" y="34" width="300" height="136" rx="10" class="d-node-accent"/>
+<text x="428" y="70" class="d-mono">```suggestion</text>
+<text x="428" y="106" class="d-label">Your corrected line</text>
+<text x="428" y="142" class="d-mono">```</text>
+<text x="408" y="198" class="d-sub">Markers unchanged</text>
+</svg>
