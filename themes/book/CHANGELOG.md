@@ -7,6 +7,13 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-21
+
+> A patch release that brings two details of the web edition in line with
+> the printed books: an environment's title takes a line of its own over a
+> list, display maths or code, so an algorithm's title no longer runs into
+> its first step; and a fourth-level heading is bold and upright.
+
 ### Changed
 
 - A fourth-level heading (`####`, LaTeX's `\subsubsection`) is bold and
@@ -22,13 +29,14 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 
 - A theorem environment's label runs on into its body only when the body
   opens with a paragraph, as "Theorem 2.3.1 (Banach). A contraction …" does
-  in print. Over a list, display maths or code the label takes a line of its
-  own, with a header's space below it, and an algorithm always takes its
-  title on a line of its own, as an algorithm's caption does in print. The
-  label floated beside whatever the body opened with, so a list's first item
-  ran on from it: an algorithm's first step sat on the title's line, its
-  "1." over the end of the title. A dropdown environment keeps its summary as
-  before (see QuantEcon/book-networks.myst#33;
+  in print. Over anything else, such as a list, display maths or code, the
+  label takes a line of its own, with a header's space below it, and an
+  algorithm always takes its title on a line of its own, as an algorithm's
+  caption does in print. The label floated beside whatever the body opened
+  with, so a list's first item ran on from it: an algorithm's first step sat
+  on the title's line, its "1." over the end of the title. A dropdown
+  environment keeps its summary as before (see
+  QuantEcon/book-networks.myst#33;
   [#460](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/460)).
 
 ## [0.2.0] - 2026-12-17
@@ -477,7 +485,8 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   equations scrolled at 1360px, and none do
   ([#421](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/421)).
 
-[Unreleased]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/book-v0.2.0...HEAD
+[Unreleased]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/book-v0.2.1...HEAD
+[0.2.1]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/book-v0.2.0...book-v0.2.1
 [0.2.0]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/book-v0.1.2...book-v0.2.0
 [0.1.2]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/book-v0.1.1...book-v0.1.2
 [0.1.1]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/book-v0.1.0...book-v0.1.1
