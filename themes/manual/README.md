@@ -940,7 +940,7 @@ named.
   frame says
   "This chart could not be drawn." A notebook draws it again once its figure
   uses `scattermap`, `densitymap` or `choroplethmap`
-  (`px.scatter_map` and the like in Plotly Express) ([#465]).
+  (`px.scatter_map` and the like in Plotly Express) ([#469]).
 - **Remote images in an output.** An image, audio or video an output's HTML
   names by URL, or an image a Plotly figure's layout names by URL
   (`layout.images[].source`), loads from the site that serves it, as an
@@ -1191,4 +1191,4 @@ element the theme styles, with the pull request's theme, at
 [#411]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/411
 [#413]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/413
 [#415]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/415
-[#465]: https://github.com/QuantEcon/quantecon-theme.mystmd/issues/465
+[#469]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/469

@@ -26,14 +26,14 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
   United Nations geodata, as plotly.js draws them from 3.1.0; lakes, rivers
   and subunits are still Natural Earth's. Antarctica and Oceania join the
   scopes a map can take
-  ([#465](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/465)).
+  ([#469](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/469)).
 - A map is framed as plotly.js 2 framed it, by the figure's own view and
   scope: plotly.js 4 would zoom it to its data by default (`fitbounds`), so
   the theme sets `fitbounds: false` as every geographic subplot's default,
   and a figure that sets its own keeps it. The chart's mode bar has no
   button that sends the chart to Plotly's servers, which plotly.js 4 shows
   by default, unless the figure asks for one (`showSendToCloud`)
-  ([#465](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/465)).
+  ([#469](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/469)).
 
 ### Removed
 
@@ -42,7 +42,7 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
   favour of `scattermap`, `densitymap` and `choroplethmap`; it would draw
   such a chart as empty axes. A chart with one of them is not drawn, and its
   frame says "This chart could not be drawn."
-  ([#465](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/465)).
+  ([#469](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/469)).
 
 ## [0.2.2] - 2026-12-15
 
