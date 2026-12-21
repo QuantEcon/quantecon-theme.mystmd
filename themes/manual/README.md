@@ -553,7 +553,7 @@ in its frame, and the page does not.
   JupyterLab sets them, its header row and index are bold, its header row is
   on the surface colour, and its rules are the page's.
 - **Plotly charts**, the width of the column at the figure's own height, in
-  its own colours, drawn with plotly.js 2.35 from the site's own files, which
+  its own colours, drawn with plotly.js 4.3.1 from the site's own files, which
   a page loads only when it has a chart. Both ways a notebook saves a chart
   are drawn: `fig.show()` saves Plotly's own output
   (`application/vnd.plotly.v1+json`), and `fig.show(renderer="notebook_connected")`
@@ -562,7 +562,13 @@ in its frame, and the page does not.
   draws it without them. A geographic chart's land, coasts and borders are
   plotly.js's topojson files, which the theme serves at `plotly-topojson/`
   under the site's base URL, where plotly.js would fetch them from
-  cdn.plot.ly. What a figure names by URL loads from that site: an image in
+  cdn.plot.ly. A map is framed as the figure's own view and scope say, as
+  plotly.js 2 and 3 frame it, not zoomed to its data as plotly.js 4 would by
+  default: the theme sets `fitbounds: false` as each geographic subplot's
+  default, and a figure that sets its own `fitbounds` keeps it. The chart's
+  mode bar has no button that sends the chart to Plotly's servers
+  (`showSendToCloud`), which plotly.js 4 shows by default, unless the figure
+  asks for one. What a figure names by URL loads from that site: an image in
   its layout (`layout.images[].source`), a geographic chart's GeoJSON given
   as a URL (the `geojson` of a `choropleth` or `scattergeo` trace), and a
   tile map's tiles. A chart is drawn by script, so without scripts its frame
@@ -924,10 +930,17 @@ named.
 - **Embedded pages in an output.** An `iframe`, as `YouTubeVideo`, `IFrame`
   and a folium map write, is removed ([#415]).
 - **A tile map without other sites.** A Plotly map drawn on tiles
-  (`scattermapbox`, `densitymapbox`, `choroplethmapbox` and the newer `map`
-  traces) loads its tiles from Carto, OpenStreetMap or Mapbox, which cannot
-  be served from the site. A geographic chart (`scattergeo`, `choropleth`)
-  needs nothing from another site, unless its `geojson` is a URL ([#415]).
+  (`scattermap`, `densitymap`, `choroplethmap`) loads its style and tiles
+  from Carto, OpenStreetMap or another tile server, which cannot be served
+  from the site. A geographic chart (`scattergeo`, `choropleth`) needs
+  nothing from another site, unless its `geojson` is a URL ([#415]).
+- **Maps on Mapbox.** plotly.js 4 no longer draws `scattermapbox`,
+  `densitymapbox` or `choroplethmapbox`, which plotly.js 3 deprecated in
+  favour of the tile maps above. A chart with one of them is not drawn: its
+  frame says
+  "This chart could not be drawn." A notebook draws it again once its figure
+  uses `scattermap`, `densitymap` or `choroplethmap`
+  (`px.scatter_map` and the like in Plotly Express) ([#465]).
 - **Remote images in an output.** An image, audio or video an output's HTML
   names by URL, or an image a Plotly figure's layout names by URL
   (`layout.images[].source`), loads from the site that serves it, as an
@@ -1109,7 +1122,9 @@ file a release will attach.
   script or load another site, what the page loader reads and prepares, a
   Plotly figure read from its HTML, a chart's config and name, alt text, the
   outputs' ANSI colours, and the renderers, loaders and execution scope the
-  theme registers), the
+  theme registers), the maps `scripts/topojson.mjs` writes from plotly.js
+  (`topojson.test.mjs`), the release dry run's plotly.js check
+  (`plotly-bundle.test.mjs`), the
   font files, QuantEcon's logo and the fixture's
   copies of it, the manual icon and the favicon, the logo options, contrast,
   the syntax
@@ -1152,8 +1167,9 @@ file a release will attach.
   commit that is not on `main`, a wrong tag, and a changelog section that is
   missing or not dated; that the release notes have one line per entry; that
   the zip the publish step would attach matches `make build-manual-zip`'s
-  byte for byte; and that the fixture builds with `myst build --html` from the
-  zip at a release URL.
+  byte for byte; that the zip's theme carries one plotly.js, the theme's own,
+  and no maplibre-gl 4 or mapbox-gl (`tests/plotly-bundle.mjs`); and that the
+  fixture builds with `myst build --html` from the zip at a release URL.
 
 CI runs the first three in the `manual` job ("Manual theme"), and the dry run
 in the `manual-release` job, on the runner the release builds on; both use the
@@ -1175,3 +1191,4 @@ element the theme styles, with the pull request's theme, at
 [#411]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/411
 [#413]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/413
 [#415]: https://github.com/QuantEcon/quantecon-theme.mystmd/pull/415
+[#465]: https://github.com/QuantEcon/quantecon-theme.mystmd/issues/465

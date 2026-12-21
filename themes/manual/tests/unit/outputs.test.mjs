@@ -13,7 +13,7 @@
  * tests/fixture/elements/outputs.ipynb, is read in that shape.
  */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
   OUTPUT_FIELD,
@@ -22,9 +22,11 @@ import {
   PLOTLY_MIME,
   SHARED_MIME_TYPES,
   TEXT_MAX_BYTES,
+  REMOVED_TRACE_TYPES,
   TOPOJSON_DIR,
   altText,
   chartConfig,
+  chartLayout,
   imageSrc,
   isBareRepr,
   isPlotlyHtml,
@@ -486,16 +488,60 @@ test("a chart's config: the figure's own, responsive, with its maps from the sit
     geo.data.some((trace) => trace.type === 'scattergeo'),
     'the fixture has a map',
   );
-  assert.deepEqual(chartConfig(geo.config, ''), { ...geo.config, responsive: true, topojsonURL: `/${TOPOJSON_DIR}/` });
+  assert.deepEqual(chartConfig(geo.config, ''), {
+    showSendToCloud: false,
+    ...geo.config,
+    responsive: true,
+    topojsonURL: `/${TOPOJSON_DIR}/`,
+  });
   assert.equal(chartConfig({}, '/some/base').topojsonURL, '/some/base/plotly-topojson/');
   assert.equal(chartConfig({}, '/some/base/').topojsonURL, '/some/base/plotly-topojson/');
   assert.equal(chartConfig({}).topojsonURL, '/plotly-topojson/');
   // An author's own topojsonURL, Plotly's CDN included, is replaced.
   const config = chartConfig({ topojsonURL: 'https://cdn.plot.ly/', displaylogo: false, responsive: false }, '');
-  assert.deepEqual(config, { topojsonURL: '/plotly-topojson/', displaylogo: false, responsive: true });
-  // The files are there to be served: scripts/topojson.mjs copies them from plotly.js.
+  assert.deepEqual(config, {
+    showSendToCloud: false,
+    topojsonURL: '/plotly-topojson/',
+    displaylogo: false,
+    responsive: true,
+  });
+  // The files are there to be served: scripts/topojson.mjs writes them from
+  // plotly.js (tests/unit/topojson.test.mjs).
   assert.match(read('package.json'), /"build:topojson": "node scripts\/topojson\.mjs \.\/public\/plotly-topojson"/);
   assert.match(read('package.json'), /"build:pre": "npm run build:topojson && /);
+  assert.match(read('package.json'), /"dev": "npm run build:topojson && /);
+});
+
+test("a chart's mode bar has no button that sends it to Plotly's servers, unless the figure asks for one", () => {
+  // plotly.py's figures name https://plot.ly as their plotlyServerURL; plotly.js 4 shows the button by default.
+  const geo = plotlyFigure(cellWith('scatter_geo').outputs[0].data[PLOTLY_MIME].content);
+  assert.equal(geo.config.plotlyServerURL, 'https://plot.ly');
+  assert.equal(chartConfig(geo.config, '').showSendToCloud, false);
+  assert.equal(chartConfig({ showSendToCloud: true }, '').showSendToCloud, true);
+});
+
+test("a chart's layout: a map is framed by its own view, as plotly.js 2 and 3 frame it, not fitted to its data", () => {
+  const geo = plotlyFigure(cellWith('scatter_geo').outputs[0].data[PLOTLY_MIME].content);
+  const before = JSON.stringify(geo.layout);
+  const layout = chartLayout(geo.layout);
+  assert.equal(JSON.stringify(geo.layout), before, "the figure's own layout is not changed");
+  // plotly.py's template is kept, with fitbounds: false as every geo subplot's default.
+  const { template, ...rest } = layout;
+  const { template: ownTemplate, ...ownRest } = geo.layout;
+  assert.deepEqual(rest, ownRest);
+  assert.deepEqual(template.data, ownTemplate.data);
+  assert.deepEqual(template.layout, {
+    ...ownTemplate.layout,
+    geo: { fitbounds: false, ...ownTemplate.layout.geo },
+  });
+  assert.equal(layout.geo.fitbounds, undefined, "the subplot's own fitbounds is left to the figure");
+  // A figure with no template gets one; a template's own fitbounds wins.
+  assert.deepEqual(chartLayout({}), { template: { layout: { geo: { fitbounds: false } } } });
+  assert.deepEqual(chartLayout({ template: 'plotly_white' }), { template: { layout: { geo: { fitbounds: false } } } });
+  const fitted = { template: { layout: { geo: { fitbounds: 'locations', showland: true } } } };
+  assert.deepEqual(chartLayout(fitted), fitted);
+  const own = { geo: { fitbounds: 'geojson' }, geo2: { fitbounds: 'locations' } };
+  assert.deepEqual(chartLayout(own), { ...own, template: { layout: { geo: { fitbounds: false } } } });
 });
 
 test("a chart's title, as plain text, names it", () => {
@@ -568,6 +614,29 @@ test("the loader reads a chart from Plotly's HTML or JSON, and notes a chart it 
   for (const node of [html, json, broken, badJson]) {
     for (const entry of Object.values(node.jupyter_data.data)) assert.equal(entry.content, undefined);
   }
+});
+
+test('a chart with a Mapbox tile map, which plotly.js 4 no longer draws, is noted as one that could not be drawn', async () => {
+  assert.deepEqual(REMOVED_TRACE_TYPES, ['scattermapbox', 'densitymapbox', 'choroplethmapbox']);
+  const figure = (type) =>
+    JSON.stringify({ data: [{ type: 'scatter', y: [1] }, { type, lat: [1], lon: [2] }], layout: { mapbox: {} } });
+  const nodes = REMOVED_TRACE_TYPES.map((type) => outputNode(display({ [PLOTLY_MIME]: figure(type) })));
+  // From Plotly's HTML too.
+  const html = outputNode(
+    display({
+      'text/html': CHART.replace(/"type":"scatter"/, '"type":"scattermapbox"'),
+    }),
+  );
+  assert.notEqual(html.jupyter_data.data['text/html'].content, CHART);
+  // Its replacement, on MapLibre, is drawn.
+  const map = outputNode(display({ [PLOTLY_MIME]: figure('scattermap') }));
+  await prepareOutputs(tree(...nodes, html, map), deps());
+  for (const node of [...nodes, html]) assert.deepEqual(node[OUTPUT_FIELD], { kind: 'failed' });
+  assert.equal(map[OUTPUT_FIELD].kind, 'plotly');
+  // The README says so.
+  const doesNotDo = read('README.md').split('## What the theme does not do')[1].split('\n## ')[0];
+  for (const type of REMOVED_TRACE_TYPES) assert.match(doesNotDo, new RegExp(`\`${type}\``));
+  assert.match(doesNotDo, /This chart could not be drawn\./);
 });
 
 test('HTML that shows nothing once sanitised falls back to its plain text, or to nothing', async () => {
@@ -853,7 +922,30 @@ test("a page's article is inside an execution scope with compute off, and thebe-
   assert.match(page, /<BusyScopeProvider>\s*<ExecuteScopeProvider enable=\{false\} contents=\{page\}>/);
   assert.match(
     read('vite.config.ts'),
-    /alias: \[\{ find: \/\^thebe-core\$\/, replacement: fileURLToPath\(new URL\('\.\/app\/thebe-core\.ts'/,
+    /alias: \[\s*\{ find: \/\^thebe-core\$\/, replacement: fileURLToPath\(new URL\('\.\/app\/thebe-core\.ts'/,
   );
   assert.match(read('app/thebe-core.ts'), /^export \{\};$/m);
+});
+
+test('jupyterlab-plotly is not bundled, so the build carries one plotly.js, the theme\'s own', () => {
+  const config = read('vite.config.ts');
+  const alias = /\{\s*find: \/(\^jupyterlab-plotly[^\n]*)\/,\s*replacement: fileURLToPath\(new URL\('\.\/app\/jupyterlab-plotly\.ts'/.exec(
+    config,
+  );
+  assert.ok(alias, 'vite.config.ts aliases jupyterlab-plotly to app/jupyterlab-plotly.ts');
+  assert.match(read('app/jupyterlab-plotly.ts'), /^export \{\};$/m);
+  // Every import of it in the shared renderer is aliased.
+  const find = new RegExp(alias[1]);
+  const jupyter = new URL('./', import.meta.resolve('@myst-theme/jupyter'));
+  const specifiers = readdirSync(jupyter)
+    .filter((file) => file.endsWith('.js'))
+    .flatMap((file) => [
+      ...readFileSync(new URL(file, jupyter), 'utf8').matchAll(/(?:import\(|from )\s*['"](jupyterlab-plotly[^'"]*)['"]/g),
+    ])
+    .map((m) => m[1]);
+  assert.ok(specifiers.length > 0, '@myst-theme/jupyter imports jupyterlab-plotly');
+  for (const specifier of specifiers) assert.match(specifier, find);
+  // The chart's own plotly.js is the theme's, not jupyterlab-plotly's.
+  assert.match(read('package.json'), /"plotly\.js": "\^4\./);
+  assert.match(read('app/components/Output.tsx'), /import\('plotly\.js\/dist\/plotly'\)/);
 });

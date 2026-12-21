@@ -5,6 +5,7 @@ import { OUTPUT_RENDERERS } from '@myst-theme/jupyter';
 import { fromOtherSite } from '~/diagrams';
 import {
   chartConfig,
+  chartLayout,
   imageSrc,
   planOutput,
   plainText,
@@ -124,12 +125,12 @@ type PlotlyLibrary = {
 
 /**
  * A Plotly chart, drawn in the browser with plotly.js from the site's own
- * files: the copy the shared renderer bundles, which loads only on a page
- * with a chart, and, for a map, the topojson files the site serves
- * (chartConfig). It fills the column's width, resizing with the window, at
- * the figure's own height. The server draws its frame at that height, so
- * the page does not move when the chart appears. A chart with a title is an
- * image named by it.
+ * files: the theme's plotly.js, which loads only on a page with a chart,
+ * and, for a map, the topojson files the site serves (chartConfig), framed
+ * as plotly.js 2 and 3 frame it (chartLayout). It fills the column's width,
+ * resizing with the window, at the figure's own height. The server draws its
+ * frame at that height, so the page does not move when the chart appears. A
+ * chart with a title is an image named by it.
  *
  *   <div class="qm-output qm-output--plotly"><div class="qm-output__chart">…</div></div>
  */
@@ -147,7 +148,11 @@ function PlotlyChart({ figure, height }: { figure: PlotlyFigure; height: number 
         // plotly.js's dist bundle is CommonJS: Vite gives it as the default export.
         plotly = ((mod as { default?: PlotlyLibrary }).default ?? mod) as PlotlyLibrary;
         if (!live) return;
-        return plotly.newPlot(el, { ...figure, config: chartConfig(figure.config, baseurl) });
+        return plotly.newPlot(el, {
+          ...figure,
+          layout: chartLayout(figure.layout),
+          config: chartConfig(figure.config, baseurl),
+        });
       })
       .catch(() => live && setFailed(true));
     return () => {

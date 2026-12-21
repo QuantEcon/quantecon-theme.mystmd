@@ -81,10 +81,3 @@ updates:
       # migration lands.
       - dependency-name: tailwindcss
         update-types: ["version-update:semver-major"]
-      # From 3.5.1 the plotly.js npm package no longer ships dist/topojson/,
-      # which the manual theme's scripts/topojson.mjs copies so a page's maps
-      # are served from the site rather than cdn.plot.ly (#415); without them
-      # the manual theme's build fails. #465 moves the manual theme to
-      # plotly.js 4.
-      - dependency-name: plotly.js
-        update-types: ["version-update:semver-major"]
