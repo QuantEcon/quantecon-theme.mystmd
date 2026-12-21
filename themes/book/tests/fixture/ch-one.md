@@ -99,6 +99,17 @@ An orbit of the iteration.
 An aside, set in the gutter like a margin note.
 ```
 
+% A numbered subsection holding a numbered sub-subsection, the level the
+% books' PDFs set bold and upright (tests/e2e: "house style").
+### Rates of convergence
+
+Iteration's rate comes from the contraction itself.
+
+#### The geometric rate
+
+After $n$ steps the distance to the fixed point is at most $\beta^n$ times
+the first distance.
+
 [^a]: The footnote.
 [^b]: A second footnote, with a [link](https://quantecon.org).
 
