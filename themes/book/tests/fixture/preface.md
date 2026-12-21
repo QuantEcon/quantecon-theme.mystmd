@@ -44,3 +44,26 @@ The square again, after [the chain of maps](#img-chain), as an image directive w
 :alt: The commutative square, in the margin
 :class: col-margin
 ```
+
+% Theorem environments whose body opens with something other than a
+% paragraph, so their label takes a line of its own rather than running on as
+% ch-one's theorem's does (tests/e2e: "house style"): an algorithm, its steps
+% a numbered list with one nested in it, as the LaTeX converter writes one,
+% and an assumption over a bulleted list.
+
+```{prf:algorithm} Least of a list
+:label: alg-least
+
+1. set $m = +\infty$
+2. for $i = 1, \ldots, n$:
+   1. read $x_i$
+   2. if $x_i < m$, set $m = x_i$
+3. return $m$
+```
+
+```{prf:assumption}
+:label: asm-space
+
+- the space $(X, d)$ is complete;
+- the map $T$ sends $X$ into itself.
+```

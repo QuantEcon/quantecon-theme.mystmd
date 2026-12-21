@@ -2,11 +2,14 @@ import { test, expect, type Page, type Locator } from '@playwright/test';
 
 /**
  * House defaults for QuantEcon's books: centred figure and table captions,
- * as in the books' PDFs, and an epigraph style after LaTeX's package.
+ * as in the books' PDFs, an epigraph style after LaTeX's package, and a
+ * theorem environment's label run on into its first paragraph, as in print,
+ * but set on a line of its own over anything else.
  * The fixture's preface opens with a plain epigraph, which takes the rule by
- * default, and ends with a captioned code block; its second chapter opens
- * with an epigraph that opts out of the rule (`no-rule`), then a captioned
- * figure and table.
+ * default, and has a captioned code block; it ends with an algorithm over a
+ * numbered list and an assumption over a bulleted one. Its first chapter's
+ * theorem opens with a paragraph. Its second chapter opens with an epigraph
+ * that opts out of the rule (`no-rule`), then a captioned figure and table.
  */
 
 function watchErrors(page: Page) {
@@ -42,6 +45,48 @@ function token(page: Page, name: string) {
     probe.remove();
     return value;
   }, name);
+}
+
+type Box = { left: number; right: number; top: number; bottom: number };
+
+/**
+ * A theorem environment's layout, read at once: whether the renderer marked
+ * it to run on, its label's box, and the box of the first character of its
+ * body's text (the first line's). When the body opens with a list, the first
+ * item's box too, and the first character's of the list's last item, whose
+ * line starts where every item's does that nothing pushes aside.
+ */
+function envLayout(page: Page, id: string) {
+  return page.evaluate((envId) => {
+    const box = (target: Element | Range): Box => {
+      const r = target.getBoundingClientRect();
+      return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+    };
+    /** A range over the first character of `root`'s text. */
+    const firstChar = (root: Element) => {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+        acceptNode: (n) => (n.textContent?.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP),
+      });
+      const text = walker.nextNode() as Text;
+      const at = text.data.search(/\S/);
+      const range = document.createRange();
+      range.setStart(text, at);
+      range.setEnd(text, at + 1);
+      return range;
+    };
+    const env = document.getElementById(envId)!;
+    const body = env.querySelector(':scope > .qb-env__body')!;
+    const list = body.firstElementChild?.matches('ol, ul') ? body.firstElementChild : null;
+    const items = list ? Array.from(list.querySelectorAll(':scope > li')) : [];
+    return {
+      runIn: env.classList.contains('qb-env--runin'),
+      nested: list ? list.querySelectorAll(':scope > li > ol').length : 0,
+      label: box(env.querySelector(':scope > .qb-env__label')!),
+      line: box(firstChar(body)),
+      item: items.length ? box(items[0]) : null,
+      lastLine: items.length ? box(firstChar(items[items.length - 1])) : null,
+    };
+  }, id);
 }
 
 test.describe('house style', () => {
@@ -126,6 +171,41 @@ test.describe('house style', () => {
     expect(await css(attribution, 'text-align')).toBe('end');
     expect(await css(attribution, 'font-style')).toBe('normal');
     expect(await css(attribution.locator('p'), 'content', '::before')).toBe('"—"');
+    expect(errors).toEqual([]);
+  });
+
+  test("an environment's label runs on into a first paragraph, and takes a line of its own over a list", async ({
+    page,
+  }) => {
+    const errors = watchErrors(page);
+    await page.goto('/ch-one/');
+    await hydrated(page);
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    // "Theorem … (Banach). A contraction on …": the paragraph's first
+    // line is the label's, and starts after it.
+    const theorem = await envLayout(page, 'thm-banach');
+    expect(theorem.runIn).toBe(true);
+    const middle = (theorem.line.top + theorem.line.bottom) / 2;
+    expect(middle, "the theorem's first line on the label's").toBeGreaterThan(theorem.label.top);
+    expect(middle, "the theorem's first line on the label's").toBeLessThan(theorem.label.bottom);
+    expect(theorem.line.left, "the theorem's first line after the label").toBeGreaterThanOrEqual(theorem.label.right);
+
+    await page.goto('/preface/');
+    await hydrated(page);
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    // An algorithm, its steps a numbered list with one nested in it, and an
+    // assumption over a bulleted list: the first item starts below the
+    // label, and its first line, and so its marker, starts where the last
+    // item's does, not pushed along the label's line onto the label.
+    for (const id of ['alg-least', 'asm-space']) {
+      const env = await envLayout(page, id);
+      expect(env.runIn, `${id} not marked to run on`).toBe(false);
+      expect(env.item, `${id} opens with a list`).not.toBeNull();
+      expect(env.item!.top, `${id}'s first item below its label`).toBeGreaterThanOrEqual(env.label.bottom);
+      expect(env.line.top, `${id}'s first line below its label`).toBeGreaterThanOrEqual(env.label.bottom);
+      expect(Math.abs(env.line.left - env.lastLine!.left), `${id}'s first line where its last item's starts`).toBeLessThanOrEqual(1);
+    }
+    expect((await envLayout(page, 'alg-least')).nested, 'the algorithm has a nested list').toBeGreaterThan(0);
     expect(errors).toEqual([]);
   });
 });
