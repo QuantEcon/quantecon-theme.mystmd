@@ -7,6 +7,17 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 
 ## [Unreleased]
 
+### Changed
+
+- A fourth-level heading (`####`, LaTeX's `\subsubsection`) is bold and
+  upright, as the books' PDFs set it. It was italic, which in this theme is
+  the style of a label (a theorem's, or an admonition's or aside's title),
+  and its number, in IBM Plex Mono, fell back to the 400 italic, the only
+  italic of the face the theme loads; the number now takes the 500 upright
+  of the h2 and h3 numbers. The heading's size and spacing are unchanged
+  (see QuantEcon/book-networks.myst#31;
+  [#461](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/461)).
+
 ## [0.2.0] - 2026-12-17
 
 > A feature release for a book that offers more than its pages: a PDF menu

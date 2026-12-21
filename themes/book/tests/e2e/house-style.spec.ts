@@ -6,7 +6,8 @@ import { test, expect, type Page, type Locator } from '@playwright/test';
  * The fixture's preface opens with a plain epigraph, which takes the rule by
  * default, and ends with a captioned code block; its second chapter opens
  * with an epigraph that opts out of the rule (`no-rule`), then a captioned
- * figure and table.
+ * figure and table. Its first chapter ends with a numbered sub-subsection,
+ * the level the books' PDFs set bold and upright.
  */
 
 function watchErrors(page: Page) {
@@ -126,6 +127,27 @@ test.describe('house style', () => {
     expect(await css(attribution, 'text-align')).toBe('end');
     expect(await css(attribution, 'font-style')).toBe('normal');
     expect(await css(attribution.locator('p'), 'content', '::before')).toBe('"—"');
+    expect(errors).toEqual([]);
+  });
+
+  test('a fourth-level heading is bold and upright, as the PDFs set it', async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto('/ch-one/');
+    await hydrated(page);
+    const heading = page.locator('.qb-article h4');
+    await expect(heading).toHaveCount(1);
+    await expect(heading.locator('.heading-text')).toHaveText('The geometric rate');
+    // LaTeX's \subsubsection: bold and upright. Italic at 600 is this theme's
+    // label style (theorem labels, admonition and aside titles).
+    expect(await css(heading, 'font-style')).toBe('normal');
+    expect(await css(heading, 'font-weight')).toBe('600');
+    // Numbered, as the books number it (`numbering: {headings: true}`), and
+    // the number upright too, in the 500 weight the h2 and h3 numbers take:
+    // IBM Plex Mono is loaded in no 500 italic (app/links.ts).
+    const num = heading.locator('.qb-secnum');
+    await expect(num).toHaveCount(1);
+    expect(await css(num, 'font-style')).toBe('normal');
+    expect(await css(num, 'font-weight')).toBe(await css(page.locator('.qb-article h3 .qb-secnum'), 'font-weight'));
     expect(errors).toEqual([]);
   });
 });
