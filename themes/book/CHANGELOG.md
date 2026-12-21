@@ -10,8 +10,9 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 ## [0.2.1] - 2026-12-21
 
 > A patch release that brings two details of the web edition in line with
-> the printed books: an algorithm's title sits on a line of its own above
-> its first step, and a fourth-level heading is bold and upright.
+> the printed books: an environment's title takes a line of its own over a
+> list, display maths or code, so an algorithm's title no longer runs into
+> its first step; and a fourth-level heading is bold and upright.
 
 ### Changed
 
@@ -34,7 +35,8 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   caption does in print. The label floated beside whatever the body opened
   with, so a list's first item ran on from it: an algorithm's first step sat
   on the title's line, its "1." over the end of the title. A dropdown
-  environment keeps its summary as before (see QuantEcon/book-networks.myst#33;
+  environment keeps its summary as before (see
+  QuantEcon/book-networks.myst#33;
   [#460](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/460)).
 
 ## [0.2.0] - 2026-12-17
