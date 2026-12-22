@@ -37,7 +37,9 @@
 #      notes step writes, as the artifact carries them from the build job,
 #      and that zip holds the same files, byte for byte, as
 #      `make build-manual-zip`'s, with the version stamped into template.yml
-#      and package.json;
+#      and package.json; and the zip's theme carries one plotly.js, the
+#      theme's own, in each of its builds, and no maplibre-gl 4 or mapbox-gl
+#      (tests/plotly-bundle.mjs);
 #   7. a site whose `site.template` is the zip's release URL builds with
 #      `myst build --html`. The fixture manual is built against the zip,
 #      served by a local server at the path GitHub serves release assets
@@ -345,6 +347,11 @@ done
 say "ok: the zip the publish step attaches and make build-manual-zip's hold the same $(grep -vc '/$' "$scratch/workflow.list") files, byte for byte, under $ASSET/; both stamp version $VERSION into template.yml and package.json"
 say "the zip's top level:"
 grep -E "^$ASSET/[^/]+/?$" "$scratch/workflow.list" | show
+plotly_version="$(cd "$repo/$MANUAL" && node -p "require('plotly.js/package.json').version")"
+node "$here/plotly-bundle.mjs" "$scratch/unzip/workflow/$ASSET" "$plotly_version" > "$scratch/plotly.log" 2>&1 ||
+  { cat "$scratch/plotly.log" >&2; fail "the zip's theme does not carry plotly.js $plotly_version alone"; }
+say "ok: the zip's theme carries one plotly.js, $plotly_version, in each build, and no maplibre-gl 4 or mapbox-gl:"
+show < "$scratch/plotly.log"
 
 # 7. A site whose site.template is the release URL builds. The local server
 #    answers GitHub's release path with a redirect to the file, as GitHub

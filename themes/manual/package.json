@@ -50,7 +50,7 @@
     "myst-config": "^1.13.0",
     "myst-migrate": "^1.15.0",
     "myst-to-react": "^2.1.1",
-    "plotly.js": "^2.35.2",
+    "plotly.js": "^4.3.1",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
     "react-router": "^8.5.5",

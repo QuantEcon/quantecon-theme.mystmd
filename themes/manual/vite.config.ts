@@ -26,7 +26,20 @@ export default defineConfig(({ mode }) => {
       // it has no compute, and draws the outputs that would need it itself
       // (app/components/Output.tsx). Bundled, it would add 2.7 MB of script
       // to every page, so the build takes an empty module in its place.
-      alias: [{ find: /^thebe-core$/, replacement: fileURLToPath(new URL('./app/thebe-core.ts', import.meta.url)) }],
+      //
+      // jupyterlab-plotly, the shared renderer's Plotly renderer, which
+      // @myst-theme/jupyter imports for a Plotly output it draws. The manual
+      // draws every Plotly output itself, with its own plotly.js, so it never
+      // loads it. Bundled, it would add a second plotly.js, the 2.35 that
+      // jupyterlab-plotly depends on, with maplibre-gl 4 and mapbox-gl, so it
+      // too takes an empty module.
+      alias: [
+        { find: /^thebe-core$/, replacement: fileURLToPath(new URL('./app/thebe-core.ts', import.meta.url)) },
+        {
+          find: /^jupyterlab-plotly(\/.*)?$/,
+          replacement: fileURLToPath(new URL('./app/jupyterlab-plotly.ts', import.meta.url)),
+        },
+      ],
     },
   };
   const overrideConfig: UserConfig =

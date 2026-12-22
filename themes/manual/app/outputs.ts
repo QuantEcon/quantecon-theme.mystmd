@@ -345,10 +345,50 @@ export const TOPOJSON_DIR = 'plotly-topojson';
 /**
  * A chart's config as the manual draws it: the figure's own, resizing with
  * the window, and with its maps from the site (`topojsonURL`), where
- * plotly.js would fetch them from https://cdn.plot.ly/.
+ * plotly.js would fetch them from https://cdn.plot.ly/. Unless the figure
+ * asks for it, the mode bar has no button that sends the chart to
+ * `plotlyServerURL` (`showSendToCloud`), which plotly.js 4 shows by default
+ * and plotly.js 2 did not.
  */
 export function chartConfig(config: Record<string, unknown>, baseurl = ''): Record<string, unknown> {
-  return { ...config, responsive: true, topojsonURL: `${baseurl.replace(/\/+$/, '')}/${TOPOJSON_DIR}/` };
+  return {
+    showSendToCloud: false,
+    ...config,
+    responsive: true,
+    topojsonURL: `${baseurl.replace(/\/+$/, '')}/${TOPOJSON_DIR}/`,
+  };
+}
+
+/**
+ * A chart's layout as the manual draws it: the figure's own, with its
+ * template's default for a geographic subplot's `fitbounds` set to `false`
+ * unless the template sets one. plotly.js 4 changed that default from
+ * `false` to `'locations'`, which zooms a map to its data; with `false` a
+ * map is framed as the figure's own view and scope say, as plotly.js 2 and
+ * 3 frame it. A template's `layout.geo` is the default for every geographic
+ * subplot (`geo`, `geo2`, …), and a subplot's own `fitbounds` still wins.
+ */
+export function chartLayout(layout: Record<string, unknown>): Record<string, unknown> {
+  const template = isRecord(layout.template) ? layout.template : {};
+  const templateLayout = isRecord(template.layout) ? template.layout : {};
+  const geo = isRecord(templateLayout.geo) ? templateLayout.geo : {};
+  return {
+    ...layout,
+    template: { ...template, layout: { ...templateLayout, geo: { fitbounds: false, ...geo } } },
+  };
+}
+
+/**
+ * The Plotly trace types that plotly.js 4 no longer draws: the tile maps on
+ * Mapbox, which plotly.js 3 deprecated for `scattermap`, `densitymap` and
+ * `choroplethmap`. plotly.js 4 would draw a figure with one as empty axes,
+ * so the loader notes that the chart could not be drawn instead.
+ */
+export const REMOVED_TRACE_TYPES = ['scattermapbox', 'densitymapbox', 'choroplethmapbox'];
+
+/** True for a figure with a trace that plotly.js 4 no longer draws (REMOVED_TRACE_TYPES). */
+export function hasRemovedTrace(figure: PlotlyFigure): boolean {
+  return figure.data.some((trace) => isRecord(trace) && REMOVED_TRACE_TYPES.includes(trace.type as string));
 }
 
 /** A chart's title, as text, for its accessible name: its layout's, else none. */
@@ -373,7 +413,8 @@ export const OUTPUT_FIELD = 'qmOutput';
  *   html    the output's HTML, sanitised
  *   plotly  the chart's figure, read from Plotly's JSON or its HTML, and the
  *           height it is drawn at
- *   failed  a chart whose figure could not be read
+ *   failed  a chart whose figure could not be read, or that plotly.js no
+ *           longer draws (REMOVED_TRACE_TYPES)
  *   empty   nothing to draw: HTML that shows nothing once sanitised, or
  *           content that could not be read; the output's plain text is drawn
  *           instead, if it has any
@@ -499,7 +540,7 @@ function prepareHtml(entry: MimeEntry, deps: OutputDeps): PreparedOutput {
   const html = textOf(entry);
   if (html === undefined) return { kind: 'empty' };
   const figure = plotlyFigureFromHtml(html);
-  if (figure) return { kind: 'plotly', figure, height: plotlyHeight(figure, html) };
+  if (figure) return prepareChart(figure, plotlyHeight(figure, html));
   if (isPlotlyHtml(html)) return { kind: 'failed' };
   let clean: string;
   try {
@@ -516,7 +557,12 @@ function prepareHtml(entry: MimeEntry, deps: OutputDeps): PreparedOutput {
 /** What Plotly's own output is drawn as: its chart, or a note that it could not be. */
 function preparePlotly(entry: MimeEntry): PreparedOutput {
   const figure = plotlyFigure(entry.content);
-  return figure ? { kind: 'plotly', figure, height: plotlyHeight(figure) } : { kind: 'failed' };
+  return figure ? prepareChart(figure, plotlyHeight(figure)) : { kind: 'failed' };
+}
+
+/** A figure's chart, at its height, or a note where plotly.js no longer draws one of its traces. */
+function prepareChart(figure: PlotlyFigure, height: number): PreparedOutput {
+  return hasRemovedTrace(figure) ? { kind: 'failed' } : { kind: 'plotly', figure, height };
 }
 
 function outputNodes(node: OutputNode, out: OutputNode[] = []): OutputNode[] {
