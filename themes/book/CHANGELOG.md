@@ -7,6 +7,15 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-22
+
+> A security release, and plotly.js 4, as in the lecture and manual themes.
+> It takes plotly.js 2.35's map libraries, and the critical maplibre-gl
+> advisory with them, out of the theme. A chart on Mapbox, which plotly.js 4
+> no longer draws, shows empty axes, hence the minor version. Code blocks
+> are coloured by react-syntax-highlighter 16, with the same highlight.js,
+> and sanitize-html 2.19.0 brings seven fixes.
+
 ### Changed
 
 - Plotly charts are drawn with plotly.js 4.3.1, as in the lecture and manual
@@ -23,8 +32,21 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   gains a stored Plotly chart, and its tests check that it is drawn
   ([#471](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/471), [#472](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/472)).
 
+### Removed
+
+- Charts on Mapbox. plotly.js 4 no longer draws `scattermapbox`,
+  `densitymapbox` or `choroplethmapbox`, which plotly.js 2.35 deprecated in
+  favour of `scattermap`, `densitymap` and `choroplethmap`; a chart with one
+  of them shows empty axes
+  ([#472](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/472)).
+
 ### Dependencies
 
+- `react-syntax-highlighter` 15.6.6 → 16.1.2, which colours the book's code
+  blocks (`app/renderers.tsx`, its light build with highlight.js grammars).
+  It brings refractor 5, which that build doesn't load; highlight.js stays
+  10.7.3, so the colouring is the same, and no visual snapshot changed
+  ([#468](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/468)).
 - `sanitize-html` 2.18.2 → 2.19.0
   ([#463](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/463)),
   with the root `overrides` floor now `^2.19.0`
@@ -520,7 +542,8 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   equations scrolled at 1360px, and none do
   ([#421](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/421)).
 
-[Unreleased]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/book-v0.2.1...HEAD
+[Unreleased]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/book-v0.3.0...HEAD
+[0.3.0]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/book-v0.2.1...book-v0.3.0
 [0.2.1]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/book-v0.2.0...book-v0.2.1
 [0.2.0]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/book-v0.1.2...book-v0.2.0
 [0.1.2]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/book-v0.1.1...book-v0.1.2
