@@ -38,7 +38,7 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
 ### Removed
 
 - Maps on Mapbox. plotly.js 4 no longer draws `scattermapbox`,
-  `densitymapbox` or `choroplethmapbox`, which plotly.js 3 deprecated in
+  `densitymapbox` or `choroplethmapbox`, which plotly.js 2.35 deprecated in
   favour of `scattermap`, `densitymap` and `choroplethmap`; it would draw
   such a chart as empty axes. A chart with one of them is not drawn, and its
   frame says "This chart could not be drawn."

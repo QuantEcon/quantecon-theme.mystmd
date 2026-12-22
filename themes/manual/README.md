@@ -553,7 +553,7 @@ in its frame, and the page does not.
   JupyterLab sets them, its header row and index are bold, its header row is
   on the surface colour, and its rules are the page's.
 - **Plotly charts**, the width of the column at the figure's own height, in
-  its own colours, drawn with plotly.js 4.3.1 from the site's own files, which
+  its own colours, drawn with plotly.js 4 from the site's own files, which
   a page loads only when it has a chart. Both ways a notebook saves a chart
   are drawn: `fig.show()` saves Plotly's own output
   (`application/vnd.plotly.v1+json`), and `fig.show(renderer="notebook_connected")`
@@ -935,7 +935,7 @@ named.
   from the site. A geographic chart (`scattergeo`, `choropleth`) needs
   nothing from another site, unless its `geojson` is a URL ([#415]).
 - **Maps on Mapbox.** plotly.js 4 no longer draws `scattermapbox`,
-  `densitymapbox` or `choroplethmapbox`, which plotly.js 3 deprecated in
+  `densitymapbox` or `choroplethmapbox`, which plotly.js 2.35 deprecated in
   favour of the tile maps above. A chart with one of them is not drawn: its
   frame says
   "This chart could not be drawn." A notebook draws it again once its figure

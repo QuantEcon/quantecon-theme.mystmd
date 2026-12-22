@@ -45,15 +45,17 @@ const topology = (name) => ({ type: 'Topology', objects: { land: { type: 'Geomet
  * `window.Plotly`, so a plain require() of it would throw; or, with
  * `topojsonDir`, a dist/topojson/ folder of those maps.
  */
-function fakePlotly({ version = '9.9.9', assets = version, maps = MAPS, geoAssets = true, topojsonDir = false } = {}) {
+function fakePlotly({ version = '9.9.9', assets = version, maps = MAPS, geoAssets = true, topojsonDir = false, notTopology = [], exportsNothing = false } = {}) {
   const root = dir('plotly');
   mkdirSync(join(root, 'dist'), { recursive: true });
   writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'plotly.js', version }));
   if (geoAssets) {
-    const topojson = Object.fromEntries(maps.map((name) => [name, topology(name)]));
+    const topojson = Object.fromEntries(maps.map((name) => [name, notTopology.includes(name) ? name : topology(name)]));
     writeFileSync(
       join(root, 'dist', 'plotly-geo-assets.js'),
-      `(function (root, factory) {
+      exportsNothing
+        ? 'window.Plotly = {};\n'
+        : `(function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.moduleName = factory();
 })(typeof self !== "undefined" ? self : this, () => {
@@ -124,6 +126,18 @@ test('the build fails unless all 18 maps are written', () => {
   const folder = run(fakePlotly({ geoAssets: false, topojsonDir: true, maps: MAPS.slice(1) }));
   assert.equal(folder.status, 1);
   assert.match(folder.stderr, new RegExp(`dist/topojson/ has no ${MAPS[0]}\\.json`));
+});
+
+test('the build fails when the geo-assets file exports no maps', () => {
+  const { status, stderr } = run(fakePlotly({ exportsNothing: true }));
+  assert.equal(status, 1);
+  assert.match(stderr, /topojson: .*plotly-geo-assets\.js exports no topojson/);
+});
+
+test('the build fails when a map is not a TopoJSON topology', () => {
+  const { status, stderr } = run(fakePlotly({ notTopology: ['world_110m', 'usa_50m'] }));
+  assert.equal(status, 1);
+  assert.match(stderr, /topojson: plotly\.js 9\.9\.9's dist\/plotly-geo-assets\.js gives world_110m\.json, usa_50m\.json not as a TopoJSON topology/);
 });
 
 test('the build fails when plotly.js ships neither, or is not there', () => {

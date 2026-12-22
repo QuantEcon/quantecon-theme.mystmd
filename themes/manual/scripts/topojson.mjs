@@ -19,8 +19,8 @@
  *
  * It fails, so a release never goes out without them, when plotly.js does
  * not resolve, when the geo-assets file's version is not the installed
- * plotly.js's, or unless all 18 maps are written: world, usa and the six
- * continents and Antarctica, each at 1:110m and 1:50m.
+ * plotly.js's, or unless all 18 maps are written, each a TopoJSON topology:
+ * world, usa and the six continents and Antarctica, each at 1:110m and 1:50m.
  *
  * Licences: the files are plotly.js's, under its MIT licence. Countries,
  * coastlines, land and ocean are made from United Nations geodata, which
@@ -86,10 +86,10 @@ if (files.length > 0) {
     fail(`${assets} did not run: ${error instanceof Error ? error.message : String(error)}`);
   }
   const { topojson, version: assetsVersion } = sandbox.module.exports ?? {};
+  if (!topojson || typeof topojson !== 'object') fail(`${assets} exports no topojson`);
   if (assetsVersion !== version) {
     fail(`${assets} is from plotly.js ${assetsVersion}, but the installed plotly.js is ${version}`);
   }
-  if (!topojson || typeof topojson !== 'object') fail(`${assets} exports no topojson`);
   for (const [name, map] of Object.entries(topojson)) writeFileSync(join(out, `${name}.json`), JSON.stringify(map));
   source = 'dist/plotly-geo-assets.js';
 }
@@ -97,4 +97,15 @@ if (files.length > 0) {
 const written = new Set(readdirSync(out));
 const missing = EXPECTED.filter((file) => !written.has(file));
 if (missing.length > 0) fail(`plotly.js ${version}'s ${source} has no ${missing.join(', ')}`);
+// Each file must be a TopoJSON topology, as plotly.js's geo subplot reads it,
+// so a change to the maps' format fails here rather than as a blank map.
+const isTopology = (file) => {
+  try {
+    return JSON.parse(readFileSync(join(out, file), 'utf8'))?.type === 'Topology';
+  } catch {
+    return false;
+  }
+};
+const broken = EXPECTED.filter((file) => !isTopology(file));
+if (broken.length > 0) fail(`plotly.js ${version}'s ${source} gives ${broken.join(', ')} not as a TopoJSON topology`);
 console.log(`Wrote ${written.size} topojson files from plotly.js ${version}'s ${source} to ${out}`);

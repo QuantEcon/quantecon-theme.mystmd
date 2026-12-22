@@ -948,4 +948,6 @@ test('jupyterlab-plotly is not bundled, so the build carries one plotly.js, the 
   // The chart's own plotly.js is the theme's, not jupyterlab-plotly's.
   assert.match(read('package.json'), /"plotly\.js": "\^4\./);
   assert.match(read('app/components/Output.tsx'), /import\('plotly\.js\/dist\/plotly'\)/);
+  // The chart is drawn with the theme's layout defaults (the 2.35 map framing).
+  assert.match(read('app/components/Output.tsx'), /layout: chartLayout\(figure\.layout\)/);
 });
