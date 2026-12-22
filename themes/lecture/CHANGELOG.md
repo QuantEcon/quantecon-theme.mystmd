@@ -45,6 +45,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ([#471](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/471), [#472](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/472)).
 
 ### Dependencies
+- `sanitize-html` 2.18.2 → 2.19.0, which a Dependabot group update brought in
+  without an entry here
+  ([#463](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/463)).
+  The root `overrides` floor is now `^2.19.0` too, so a later lockfile cannot
+  fall back below it
+  ([#474](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/474)).
+  It reaches the bundle through the Jupyter output renderers. 2.19.0 fixes
+  seven advisories, listed in sanitize-html's own changelog:
+  GHSA-w6cg-jj4j-v96r, GHSA-6378-xpwf-68gg, GHSA-4m5f-qw5x-r9c8,
+  GHSA-8mgp-5mfc-m69w, GHSA-c66r-83j7-mw2j, GHSA-2pw5-vc84-pwrf and
+  GHSA-cf69-6xgm-vvhf.
 - `nanoid` 4.0.2 → 5.1.16, by a root `overrides` entry for `nanoid@^4.0.0`:
   `@myst-theme/jupyter` and `myst-to-react` ask for 4.x but never import it,
   and the 4.x line has no fix. The copies under `myst-common` (5.1.16) and

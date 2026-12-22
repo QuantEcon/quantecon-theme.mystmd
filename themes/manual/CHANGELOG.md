@@ -46,6 +46,13 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
 
 ### Dependencies
 
+- `sanitize-html` 2.18.2 → 2.19.0
+  ([#463](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/463)),
+  with the root `overrides` floor now `^2.19.0`
+  ([#474](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/474)).
+  The theme's server uses it to clean a notebook's HTML outputs
+  (`app/outputHtml.server.ts`); the browser bundle doesn't carry it. 2.19.0
+  fixes seven advisories; the lecture theme's changelog lists them.
 - `nanoid` 4.0.2 → 5.1.16, with the copy under `myst-directives` (5.1.11)
   merged into it, by a root `overrides` entry for `nanoid@^4.0.0`. It reaches
   the bundle through `myst-common` and through the MyST demo's parser, which
