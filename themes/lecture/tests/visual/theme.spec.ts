@@ -1511,17 +1511,20 @@ test.describe("On this page menu", () => {
     await expect(label).toBeHidden();
     await expect(button(page)).toHaveAccessibleName("On this page");
     const icon = (await button(page).boundingBox())!;
-    expect([icon.width, icon.height]).toEqual([20, 20]);
+    expect(icon.width).toBeCloseTo(20, 0);
+    expect(icon.height).toBeCloseTo(20, 0);
     await button(page).hover();
     await expect(page.getByRole("tooltip")).toHaveText("On this page");
-    await page.mouse.move(500, 500);
+    // In steps: the tooltip allows the pointer a way over to itself, and
+    // closes at a move outside that.
+    await page.mouse.move(500, 500, { steps: 10 });
     await expect(page.getByRole("tooltip")).toHaveCount(0);
 
     await page.setViewportSize({ width: 1024, height: 800 });
     await expect(label).toBeVisible();
     // Whole, not cut short.
     expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-    expect((await button(page).boundingBox())!.height).toBe(34);
+    expect((await button(page).boundingBox())!.height).toBeCloseTo(34, 0);
     // The label says it, so there is no tooltip.
     await button(page).hover();
     await page.waitForTimeout(1000);

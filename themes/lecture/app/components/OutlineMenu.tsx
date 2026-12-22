@@ -55,7 +55,10 @@ function ButtonAndMenu({ children }: { children: React.ReactNode }) {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLElement>(null);
   // Follows the popover, which owns the state: for `aria-expanded`, and so
-  // that the list is in the page only while it shows.
+  // that the list is in the page only while it shows. Set as the menu is about
+  // to open, and cleared once it has closed: on Escape the browser returns
+  // focus to the button only if focus is still in the menu as it hides, which
+  // it is not if the focused entry has been taken out of the page by then.
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
 
@@ -107,23 +110,18 @@ function ButtonAndMenu({ children }: { children: React.ReactNode }) {
     event.currentTarget.hidePopover();
   };
 
-  // Set where the button is about to be focused for the reader, by a click or
-  // by the closing menu: the tooltip is for a reader who tabs to it.
-  const ignoreFocusRef = useRef(false);
-
   const onBeforeToggle = (event: React.ToggleEvent<HTMLElement>) => {
-    setOpen(event.newState === 'open');
-    ignoreFocusRef.current =
-      event.newState === 'closed' && event.currentTarget.contains(document.activeElement);
+    if (event.newState === 'open') setOpen(true);
   };
 
   const onToggle = (event: React.ToggleEvent<HTMLElement>) => {
-    ignoreFocusRef.current = false;
     if (event.newState === 'open') revealCurrent(event.currentTarget);
+    else setOpen(false);
   };
 
   // Safari does not focus a button that is clicked, and Escape returns focus
-  // to whatever held it when the menu opened.
+  // to whatever held it when the menu opened. No tooltip for that focus.
+  const ignoreFocusRef = useRef(false);
   const focusOnClick = (event: React.MouseEvent<HTMLButtonElement>) => {
     if (document.activeElement === event.currentTarget) return;
     ignoreFocusRef.current = true;
@@ -169,7 +167,10 @@ function ButtonAndMenu({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Only while the label is hidden, and not over the open menu. */
+/**
+ * Only while the label is hidden, and not over the open menu, nor as the
+ * closing menu returns focus to the button, which is still expanded then.
+ */
 function needsTooltip(button: HTMLElement): boolean {
   const label = button.querySelector('.qe-outline-button__label');
   return button.getAttribute('aria-expanded') !== 'true' && label?.getClientRects().length === 0;
