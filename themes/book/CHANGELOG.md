@@ -7,6 +7,22 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 
 ## [Unreleased]
 
+### Changed
+
+- Plotly charts are drawn with plotly.js 4.3.1, as in the lecture and manual
+  themes, up from 2.35.3. The theme no longer ships plotly.js 2.35's map
+  libraries, maplibre-gl 4.5.2 and mapbox-gl 1.13.4, which write attribution
+  HTML into the page unsanitised (Dependabot alert 305,
+  GHSA-jrc7-96c5-q579), or the old probe-image-size inlined beside them (the
+  code behind alert 334). A chart should look the same or very nearly so; the
+  lecture theme's changelog lists what can differ, such as LaTeX in a chart's
+  labels showing as raw TeX. The mode bar has no button that sends the chart
+  to Plotly's servers, which plotly.js 4 shows by default ("Share chart..."),
+  unless the figure asks for one (`showSendToCloud`). The plotly chunk,
+  loaded only on a page with a Plotly chart, grows by about 3%. The test book
+  gains a stored Plotly chart, and its tests check that it is drawn
+  ([#471](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/471), [#472](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/472)).
+
 ## [0.2.1] - 2026-12-21
 
 > A patch release that brings two details of the web edition in line with

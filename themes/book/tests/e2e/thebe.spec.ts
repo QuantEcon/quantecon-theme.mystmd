@@ -7,7 +7,8 @@ import { dirname, resolve } from 'node:path';
  * Thebe's assets ship with the book theme (`npm run build:thebe`, as in the
  * lecture theme's build), with their licence notices, so no page asks for a
  * file the site does not have, and a stored HTML output is drawn, in
- * JupyterLab's styles (thebe-core.css), legibly in either scheme.
+ * JupyterLab's styles (thebe-core.css), legibly in either scheme. A stored
+ * Plotly chart is drawn by the plotly.js the theme bundles.
  *
  * `@myst-theme/jupyter` 2.1.1 asks Thebe's loader for thebe-core.min.js on
  * every page that renders an article. The article's `ExecuteScopeProvider`
@@ -29,6 +30,9 @@ const FETCH_THEBE = ['/', '/preface/', '/ch-one/', '/ch-two/', '/notebook/'];
 
 /** The stored outputs of the fixture's `sim-table` cell. */
 const SIM_TABLE = '#sim-table [data-name="outputs-container"]';
+
+/** The stored outputs of the fixture's `sim-chart` cell, a Plotly chart. */
+const SIM_CHART = '#sim-chart [data-name="outputs-container"]';
 
 /** The licence notices in Thebe's packages, beside the bundles that point to them. */
 function notices() {
@@ -167,4 +171,44 @@ test.describe('Thebe assets', () => {
       }
     });
   }
+
+  test('a stored Plotly chart is drawn', async ({ page }) => {
+    // The fixture's `sim-chart` cell stores a `px.line` chart of two paths as
+    // plotly.py 6 stores `fig.show()` in a notebook: Plotly's JSON
+    // (`application/vnd.plotly.v1+json`), its arrays packed as `bdata`, with
+    // the figure's template and no PNG. `@myst-theme/jupyter` hands it to
+    // jupyterlab-plotly's renderer, which loads the plotly.js chunk the theme
+    // bundles and draws the chart as the page loads (given a PNG too, it
+    // would show that and draw only on mouseenter). Live compute's Run
+    // registers the same renderer and loads the same chunk.
+    const errors = watchErrors(page);
+    await page.goto('/notebook/');
+    await hydrated(page);
+    const output = page.locator(SIM_CHART);
+    await expect(output).toHaveCount(1);
+    const chart = output.locator('.js-plotly-plot');
+    // The chunk is several megabytes, loaded only once the output asks for it.
+    await expect(chart.locator('.main-svg').first()).toBeVisible({ timeout: 30_000 });
+    // One trace per path, each with its line drawn.
+    const traces = chart.locator('.scatterlayer .trace');
+    await expect(traces).toHaveCount(2);
+    const lines = await traces.evaluateAll((els) =>
+      els.map((el) => el.querySelector('path.js-line')?.getAttribute('d') ?? ''),
+    );
+    for (const d of lines) expect(d, 'each line is drawn').toMatch(/^M[^L]+L/);
+    // The mode bar has its buttons, and none that sends the chart to the
+    // figure's `plotlyServerURL` (https://plot.ly, as plotly.py sets it):
+    // "Share chart..." in plotly.js 4, which shows it unless `showSendToCloud`
+    // is false, or "Edit in Chart Studio" in plotly.js 2, which did not.
+    expect(await chart.locator('.modebar .modebar-btn').count(), 'the mode bar has its buttons').toBeGreaterThan(0);
+    for (const title of ['Share chart...', 'Edit in Chart Studio']) {
+      await expect(chart.locator(`.modebar-btn[data-title="${title}"]`), title).toHaveCount(0);
+    }
+    // thebe-core's output area catches a renderer's failure and prints it in
+    // the output as "Javascript Error", not to the console. The renderer's
+    // last steps run once the chart is drawn: give a failure there a moment.
+    await page.waitForTimeout(1000);
+    await expect(output).not.toContainText('Javascript Error');
+    expect(errors).toEqual([]);
+  });
 });

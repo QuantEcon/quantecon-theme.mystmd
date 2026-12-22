@@ -35,7 +35,10 @@
     "js-yaml@^3.0.0": "^3.15.0",
     "js-yaml@^4.0.0": "^4.3.0",
     "sanitize-html": "^2.18.2",
-    "@babel/core": "^7.29.6"
+    "@babel/core": "^7.29.6",
+    "jupyterlab-plotly": {
+      "plotly.js": "^4.3.1"
+    }
   },
   "engines": {
     "node": ">=22.22.0"

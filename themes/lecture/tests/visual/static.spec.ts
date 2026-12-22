@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { expectKatexDelivered } from "./katex-delivery";
+import { expectPlotlyDrawn } from "./plotly-chart";
 
 /**
  * Static-build guard -- runs in the `static-chrome` project only,
@@ -175,6 +176,15 @@ test.describe("Static build -- in-page anchors", () => {
 test.describe("Static build -- maths", () => {
   test("KaTeX's stylesheet and fonts are delivered", async ({ page }) => {
     await expectKatexDelivered(page, "/features/");
+  });
+});
+
+// A Plotly chart stored in a notebook is drawn on the static build, the shape
+// a lecture site deploys in, where the plotly.js chunk is a file the host
+// serves; see tests/visual/plotly-chart.ts.
+test.describe("Static build -- Plotly", () => {
+  test("a stored Plotly chart is drawn", async ({ page }) => {
+    await expectPlotlyDrawn(page, "/plotly/");
   });
 });
 
