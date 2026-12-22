@@ -1019,9 +1019,10 @@
 
   /* The toolbar's "On this page" button (app/components/OutlineMenu.tsx),
      shown while the panel above is not. A bare icon like its neighbours, and
-     from `lg` a labelled button: below that the full icon set leaves the
-     label no room. Its text is 16px, not rem, so that the toolbar's A+ does
-     not widen the label. */
+     from `md` a labelled button. The label fits beside every control the
+     toolbar can carry; with larger text or a connected kernel as well, it can
+     end in an ellipsis below about 830px. Its text is 16px, not rem, so that
+     the toolbar's A+ does not widen the label. */
   .qe-outline-button {
     display: flex;
     align-items: center;
@@ -1056,7 +1057,7 @@
     outline-offset: 3px;
     border-radius: 2px;
   }
-  @media (min-width: theme(screens.lg)) {
+  @media (min-width: theme(screens.md)) {
     .qe-outline-button {
       gap: 6px;
       min-width: 0;

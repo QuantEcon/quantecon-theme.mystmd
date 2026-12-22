@@ -96,26 +96,28 @@ by fragment.
 Below 1280px, where there is no margin column, the outline is a button on the
 toolbar instead, straight after the logo: one or the other at every width,
 never both. It opens the same list as a menu under the toolbar, with the same
-entry marked and the same sub-lists open. From 1024px the button is labelled
-"On this page"; below that it is an icon with that name, as the toolbar's full
-set of controls leaves the label no room. The menu is 380px wide, or on a phone
-the screen's width less 12px a side with taller rows, and scrolls inside itself
-when the list is longer than the window. Choosing an entry goes to the section,
-moves keyboard focus there and closes the menu; Escape, a click outside it, the
-contents drawer, search, another page and a window widened to 1280px close it
-too. There is no button on a page with no headings to list, nor in a browser
-without JavaScript, which builds the list, or without the Popover API.
+entry marked and the same sub-lists open. From 768px the button is labelled
+"On this page"; below that, as on a phone, it is an icon with that name. The
+label fits beside the toolbar's full set of controls; with larger text or a
+connected kernel as well, it can end in an ellipsis below about 830px. The menu
+is 380px wide, or on a phone the screen's width less 12px a side with taller
+rows, and scrolls inside itself when the list is longer than the window.
+Choosing an entry goes to the section, moves keyboard focus there and closes the
+menu; Escape, a click outside it, the contents drawer, search, another page and
+a window widened to 1280px close it too. There is no button on a page with no
+headings to list, nor in a browser without JavaScript, which builds the list, or
+without the Popover API.
 
 Each entry of the panel, at every level, has a "Copy link to section" button at
 the end of its row, like the clipboard icon in the Sphinx panel. It appears
 while the entry is hovered and while it has keyboard focus; unlike the Sphinx
-icon, it is reached with Tab from the entry's link. It copies the address the reader is on
-with that entry's `#anchor` in place of any fragment, so a base path and the
-trailing slash a static host adds are kept; a query string is dropped, as the
-Sphinx icon drops it. For 1.5 seconds afterwards the icon
-shows a tick, or a cross if the browser refused the copy, and screen readers
-announce either outcome. Copying does not scroll the page, change the address
-or change the marked entry. The button sits over the end of the entry's last
+icon, it is reached with Tab from the entry's link. It copies the address the
+reader is on with that entry's `#anchor` in place of any fragment, so a base
+path and the trailing slash a static host adds are kept; a query string is
+dropped, as the Sphinx icon drops it. For 1.5 seconds afterwards the icon shows
+a tick, or a cross if the browser refused the copy, and screen readers announce
+either outcome. Copying does not scroll the page, change the address or change
+the marked entry. The button sits over the end of the entry's last
 line and takes no room, so no entry moves; where that line runs to the edge of
 the panel, its last few characters are hidden while the button shows. Like the
 panel, the button is shown only from 1280px (the toolbar's menu holds links

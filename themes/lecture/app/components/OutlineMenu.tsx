@@ -15,7 +15,7 @@ const LABEL = 'On this page';
 /**
  * The "On this page" outline below `xl`, where the margin column that holds
  * the panel is hidden: a toolbar button that opens the same list, `children`,
- * as a menu.
+ * as a menu. Each entry carries its heading's id in `data-heading`.
  *
  * `Outline` renders this beside its panel, so one read of the page's headings
  * and one current entry serve both. The button reaches the toolbar, which is
@@ -101,7 +101,7 @@ function ButtonAndMenu({ children }: { children: React.ReactNode }) {
     if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     // Focus goes to the section, so that Tab carries on from there, and goes
     // first: hiding a popover that holds focus hands it back to the button.
-    const heading = document.getElementById(decodeURIComponent(link.hash.slice(1)));
+    const heading = document.getElementById(link.dataset.heading ?? '');
     if (heading) {
       heading.tabIndex = -1;
       heading.addEventListener('blur', () => heading.removeAttribute('tabindex'), { once: true });
@@ -154,6 +154,9 @@ function ButtonAndMenu({ children }: { children: React.ReactNode }) {
       <nav
         ref={menuRef}
         id={MENU_ID}
+        // A click between the entries focuses the menu, not the page behind
+        // it, so Escape still finds focus in the menu to return to the button.
+        tabIndex={-1}
         popover="auto"
         aria-label={LABEL}
         className="qe-outline-menu"

@@ -1394,6 +1394,12 @@ test.describe("On this page menu", () => {
     await button(page).click();
     await expect(menu(page).locator('a[aria-current="location"]')).toHaveCount(1);
     await expect(entry(page, "second-section")).toHaveAttribute("aria-current", "location");
+
+    // An address that does not decode, as a bare % leaves it, still closes it.
+    await entry(page, "last-section").evaluate((a) => a.setAttribute("href", "#50%"));
+    await menu(page).locator("a").last().click();
+    await expect(menu(page)).toBeHidden();
+    await expect(page.locator("#last-section")).toBeFocused();
   });
 
   test("outline-menu-follows-the-reader", async ({ page }) => {
@@ -1431,6 +1437,14 @@ test.describe("On this page menu", () => {
     // Focus handed back is not a reader asking what the button is.
     await expect(page.getByRole("tooltip")).toHaveCount(0);
 
+    // Escape after a click on the menu's own padding.
+    await button(page).click();
+    await menu(page).click({ position: { x: 3, y: 3 } });
+    await expect(menu(page)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(menu(page)).toBeHidden();
+    await expect(button(page)).toBeFocused();
+
     // A click on the page, below the menu.
     await button(page).click();
     await expect(menu(page)).toBeVisible();
@@ -1449,6 +1463,21 @@ test.describe("On this page menu", () => {
     await page.getByRole("button", { name: "Table of contents" }).click();
     await expect(page.locator(".qe-toc")).toBeVisible();
     await expect(menu(page)).toBeHidden();
+  });
+
+  // Safari does not focus a button that is clicked; Chromium does not where
+  // `mousedown` is cancelled. At icon width, where the button has a tooltip.
+  test("outline-menu-dismiss-without-click-focus", async ({ page }) => {
+    await visit(page, `${noThebeBase}/outline`, 767);
+    await button(page).evaluate((el) => el.addEventListener("mousedown", (e) => e.preventDefault()));
+    await button(page).click();
+    await expect(menu(page)).toBeVisible();
+    await expect(button(page)).toBeFocused();
+    await page.waitForTimeout(1000);
+    await expect(page.getByRole("tooltip")).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(menu(page)).toBeHidden();
+    await expect(button(page)).toBeFocused();
   });
 
   test("outline-menu-keyboard", async ({ page }, testInfo) => {
@@ -1502,11 +1531,11 @@ test.describe("On this page menu", () => {
     await expect(page.locator("html")).toHaveAttribute("data-same-document", "");
   });
 
-  // Label or icon: 1024px is where the label is sure to fit beside every
-  // control the toolbar can carry (toolbar-fits, below).
+  // An icon on phones and the label from 768px, where it fits beside every
+  // control the toolbar can carry: hence the page that has them all.
   test("outline-menu-button-label", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop-chrome", "sets its own widths");
-    await visit(page, `${noThebeBase}/outline`, 1023);
+    await visit(page, "/toolbar-full", 767);
     const label = button(page).locator(".qe-outline-button__label");
     await expect(label).toBeHidden();
     await expect(button(page)).toHaveAccessibleName("On this page");
@@ -1520,7 +1549,8 @@ test.describe("On this page menu", () => {
     await page.mouse.move(500, 500, { steps: 10 });
     await expect(page.getByRole("tooltip")).toHaveCount(0);
 
-    await page.setViewportSize({ width: 1024, height: 800 });
+    await page.setViewportSize({ width: 768, height: 800 });
+    await expect(page.locator("#qe-compute-slot")).toBeVisible();
     await expect(label).toBeVisible();
     // Whole, not cut short.
     expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
@@ -1566,6 +1596,41 @@ test.describe("On this page menu", () => {
     await expect(entry(page, "last-section")).toBeInViewport({ ratio: 0.9 });
     const box = (await menu(page).boundingBox())!;
     expect(box.y + box.height).toBeLessThanOrEqual(150);
+  });
+
+  // The theme's dark surfaces and light blue, not the light mode's.
+  test("outline-menu-dark", async ({ page }, testInfo) => {
+    await page.addInitScript(() => localStorage.setItem("myst:theme", "dark"));
+    await visit(page, `${noThebeBase}/outline`);
+    await expect(page.locator("html")).toHaveClass(/dark/);
+    const [white, ground, lightBlue] = ["rgb(255, 255, 255)", "rgb(34, 34, 34)", "rgb(108, 182, 255)"];
+    await expect(button(page)).toHaveCSS("color", white);
+    const labelled = testInfo.project.name === "desktop-chrome";
+    if (labelled) {
+      await expect(button(page)).toHaveCSS("background-color", ground);
+      await expect(button(page)).toHaveCSS("border-top-color", "rgb(166, 166, 166)");
+    }
+    await button(page).click();
+    await expect(button(page)).toHaveCSS("color", lightBlue);
+    if (labelled) await expect(button(page)).toHaveCSS("border-top-color", lightBlue);
+    await expect(menu(page)).toHaveCSS("background-color", ground);
+    await expect(menu(page)).toHaveCSS("border-top-color", "rgb(68, 68, 68)");
+    await expect(entry(page, "second-section")).toHaveCSS("color", white);
+    await page.keyboard.press("Escape");
+    await scrollTo(page, "second-section");
+    await button(page).click();
+    await expect(entry(page, "second-section")).toHaveCSS("color", lightBlue);
+  });
+
+  test("outline-menu-absent-without-popover", async ({ page }) => {
+    await page.addInitScript(() => {
+      delete (HTMLElement.prototype as Partial<HTMLElement>).popover;
+    });
+    await visit(page, `${noThebeBase}/outline`);
+    // The outline is built, so the button would be too.
+    await expect(panel(page).locator("a")).not.toHaveCount(0);
+    await expect(page.locator(".qe-outline-button")).toHaveCount(0);
+    await expect(page.locator("#qe-outline-slot")).toBeHidden();
   });
 
   test("outline-menu-absent-without-sections", async ({ page }) => {
@@ -1618,8 +1683,10 @@ test.describe("On this page menu", () => {
           for (const slot of ["#qe-compute-slot", ".qe-downloads-slot", ".qe-launch-slot", ".qe-language-slot"]) {
             await expect(page.locator(`.qe-toolbar ${slot}`), slot).toBeVisible();
           }
+          // As wide as with a kernel connected: three buttons in place of one.
+          await page.locator("#qe-compute-slot").evaluate((el) => (el.style.minWidth = "4.25rem"));
         }
-        for (const width of [360, 390, 768, 1024, 1279]) {
+        for (const width of [360, 390, 767, 768, 1024, 1279]) {
           await page.setViewportSize({ width, height: 800 });
           await expect(button(page)).toBeVisible();
           const where = `${url} at ${width}px${large ? ", larger text" : ""}`;

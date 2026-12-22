@@ -82,10 +82,10 @@ export function Toolbar({
             the widths where the outline's margin column is hidden: that column
             is `hidden xl:block` in styles/app.css, so keep `xl` in step.
             `empty:hidden` keeps it from adding a gap on a page with no
-            sections. `min-w-0` from `lg`, where the button has its label: if
+            sections. `min-w-0` from `md`, where the button has its label: if
             the row runs out of room, the label is cut short rather than the
             icons at the far end pushed off. */}
-        <li id={OUTLINE_SLOT_ID} className="flex items-center lg:min-w-0 empty:hidden xl:hidden" />
+        <li id={OUTLINE_SLOT_ID} className="flex items-center md:min-w-0 empty:hidden xl:hidden" />
         <li className="flex-grow" />
         {!hideSearch && (
           <li>

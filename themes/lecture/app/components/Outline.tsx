@@ -156,6 +156,7 @@ export function Outline({
             renderEntry={(heading) => (
               <Link
                 to={`#${heading.id}`}
+                data-heading={heading.id}
                 aria-current={heading.id === currentId ? 'location' : undefined}
               >
                 {entryLabel(heading)}
