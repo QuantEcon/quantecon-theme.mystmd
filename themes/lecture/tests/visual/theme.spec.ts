@@ -1,5 +1,6 @@
 import { test, expect, Locator, Page } from "@playwright/test";
 import { expectKatexDelivered } from "./katex-delivery";
+import { expectPlotlyDrawn } from "./plotly-chart";
 
 /**
  * Full-page visual snapshots of the fixture, one per rendering surface.
@@ -1547,6 +1548,16 @@ test.describe("Meta/SEO and notebook output", () => {
         pre.closest('[data-name="outputs-container"]')!.getBoundingClientRect().left
     );
     expect(Math.abs(offset)).toBeLessThanOrEqual(1);
+  });
+});
+
+// A Plotly chart stored in a notebook is drawn under `myst start`, on the
+// fixture's hidden plotly.ipynb page; see tests/visual/plotly-chart.ts.
+// static.spec.ts checks the static build.
+test.describe("Plotly output", () => {
+  test("plotly-chart-drawn", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chrome", "not viewport-dependent");
+    await expectPlotlyDrawn(page, "/plotly");
   });
 });
 

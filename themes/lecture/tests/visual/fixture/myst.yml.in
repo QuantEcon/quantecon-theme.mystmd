@@ -24,6 +24,10 @@ project:
       hidden: true
     - file: more-actions-launch.md
       hidden: true
+    # Hidden too: a Plotly chart stored as plotly.py's `fig.show()` stores
+    # it, drawn by the theme's plotly.js (tests/visual/plotly-chart.ts).
+    - file: plotly.ipynb
+      hidden: true
 site:
   title: QE Theme Visual Fixture
   template: __THEME__
