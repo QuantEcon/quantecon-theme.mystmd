@@ -8,16 +8,26 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-22
+
+> A security release, and plotly.js 4. Charts are drawn with plotly.js
+> 4.3.1, which takes plotly.js 2.35's map libraries, and the critical
+> maplibre-gl advisory with them, out of the theme. Maps on Mapbox, which
+> plotly.js 4 no longer draws, are removed, hence the minor version; other
+> maps are still served from the site and framed as before. sanitize-html
+> 2.19.0 brings seven fixes to the server's cleaning of notebook outputs.
+
 ### Changed
 
 - Plotly charts are drawn with plotly.js 4.3.1, up from 2.35. The theme no
   longer ships plotly.js 2.35's map libraries, maplibre-gl 4.5.2 and
   mapbox-gl 1.13.4, which write attribution HTML into the page unsanitised
-  (Dependabot alert 305, GHSA-jrc7-96c5-q579): plotly.js 4 brings
+  (Dependabot alert 305, GHSA-jrc7-96c5-q579), or the old probe-image-size
+  inlined beside them (the code behind alert 334): plotly.js 4 brings
   maplibre-gl 6.20.0 and no mapbox-gl. The build carries one plotly.js, the
   theme's own: the shared renderer's Plotly renderer, jupyterlab-plotly,
-  which would bundle plotly.js 2.35 as well, takes an empty module, as
-  thebe-core does, and the release dry run fails a zip with a second copy.
+  takes an empty module, as thebe-core does, and the release dry run fails
+  a zip with a second copy.
   A geographic chart's maps are still served from the site, at
   `plotly-topojson/`: from plotly.js 3.5.1 its npm package leaves out
   `dist/topojson/`, so `scripts/topojson.mjs` now writes the 18 maps from
@@ -339,7 +349,8 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
   element, its design tokens, and its accessibility
   ([#360](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/360)).
 
-[Unreleased]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/manual-v0.2.2...HEAD
+[Unreleased]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/manual-v0.3.0...HEAD
+[0.3.0]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/manual-v0.2.2...manual-v0.3.0
 [0.2.2]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/manual-v0.2.1...manual-v0.2.2
 [0.2.1]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/manual-v0.2.0...manual-v0.2.1
 [0.2.0]: https://github.com/QuantEcon/quantecon-theme.mystmd/compare/manual-v0.1.0...manual-v0.2.0
