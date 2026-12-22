@@ -51,7 +51,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `myst-directives` (5.1.11) merge into it, and `docx`'s 3.3.12 → 3.3.20. It
   reaches the bundle through `myst-common` and through the MyST demo's parser
   (`myst-directives`), which loads only on a page with a `{myst}` demo; the
-  build now carries one copy of nanoid, 5.1.16, where it carried two (5.1.16
+  build now carries one copy of nanoid 5 (5.1.16) where it carried two (5.1.16
   and 5.1.11), and nothing else in it changes. Every call passes the default
   size or a fixed one, so the sizes the advisories need never arise.
   Advisories: GHSA-xwg4-73v4-xw9w, GHSA-2v37-7h3g-55p8 and GHSA-28wg-ghj8-5hjv
