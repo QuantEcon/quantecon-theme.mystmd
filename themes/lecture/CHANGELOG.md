@@ -44,6 +44,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   plotly.js, 4.3.1, and no maplibre-gl 4 or mapbox-gl
   ([#471](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/471), [#472](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/472)).
 
+### Dependencies
+- `nanoid` 4.0.2 → 5.1.16, by a root `overrides` entry for `nanoid@^4.0.0`:
+  `@myst-theme/jupyter` and `myst-to-react` ask for 4.x but never import it,
+  and the 4.x line has no fix. The copies under `myst-common` (5.1.16) and
+  `myst-directives` (5.1.11) merge into it, and `docx`'s 3.3.12 → 3.3.20. It
+  reaches the bundle through `myst-common` and through the MyST demo's parser
+  (`myst-directives`), which loads only on a page with a `{myst}` demo; the
+  build now carries one copy of nanoid, 5.1.16, where it carried two (5.1.16
+  and 5.1.11), and nothing else in it changes. Every call passes the default
+  size or a fixed one, so the sizes the advisories need never arise.
+  Advisories: GHSA-xwg4-73v4-xw9w, GHSA-2v37-7h3g-55p8 and GHSA-28wg-ghj8-5hjv
+  (high), GHSA-mwcw-c2x4-8c55 (medium)
+  ([#473](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/473)).
+- `postcss-selector-parser` 6.0.10 and 6.1.2 → 6.1.6, one copy where there
+  were three. `@tailwindcss/typography` 0.5.20, the latest, pins 6.0.10
+  exactly, so a root `overrides` entry under it lifts that copy; the 6.1.2
+  copies under `tailwindcss` and `postcss-nested` move within their ranges.
+  6.1.6 no longer needs `cssesc`, which leaves the tree. Build time only
+  (Tailwind and its typography plugin): the built CSS is byte for byte the
+  same. Advisories: GHSA-rj75-hqrm-r3gf (medium), GHSA-w9m9-85wc-3x92 (low)
+  ([#473](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/473)).
+
 ## [4.0.0-rc.1] - 2026-12-15
 
 > **A release candidate for 4.0.0.** It is published as a GitHub pre-release,
