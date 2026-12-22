@@ -20,6 +20,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Plotly charts are drawn with plotly.js 4.3.1, the manual theme's, up from
+  2.35.3. The theme no longer ships plotly.js 2.35's map libraries,
+  maplibre-gl 4.5.2 and mapbox-gl 1.13.4, which write attribution HTML into
+  the page unsanitised (Dependabot alert 305, GHSA-jrc7-96c5-q579), or the
+  old probe-image-size inlined beside them (the code behind alert 334). The
+  shared renderer draws a chart with jupyterlab-plotly 5.24.1, the last on
+  npm, which asks for plotly.js 2.35; a root `overrides` entry gives it 4.3.1
+  instead. A chart should look the same or very nearly so. What can differ:
+  LaTeX in a chart's title, axes or legend shows as raw TeX, since plotly.js 4
+  typesets only with MathJax 3 or 4 and the only MathJax the theme can load is
+  thebe-core's 2.7.5; a geographic chart (`scattergeo`, `choropleth`) draws
+  United Nations geodata from `cdn.plot.ly/un/` and zooms to its data by
+  default; a Mapbox trace, which plotly.js 4 no longer draws, shows empty
+  axes; a hover label's text colour is picked by contrast and can flip; the
+  mode bar's buttons can be reached with Tab; and "Download plot" names the
+  file after the chart's title. The mode bar has no button that sends the
+  chart to Plotly's servers, which plotly.js 4 shows by default ("Share
+  chart..."), unless the figure asks for one (`showSendToCloud`). The plotly
+  chunk, loaded only on a page with a Plotly chart, grows by about 3%. CI
+  checks that a stored Plotly chart is drawn, and that the build carries one
+  plotly.js, 4.3.1, and no maplibre-gl 4 or mapbox-gl
+  ([#471](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/471), [#472](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/472)).
+
 ## [4.0.0-rc.1] - 2026-12-15
 
 > **A release candidate for 4.0.0.** It is published as a GitHub pre-release,

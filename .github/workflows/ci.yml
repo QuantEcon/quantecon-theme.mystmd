@@ -80,6 +80,11 @@ jobs:
       # Builds the candidate theme from this branch into .deploy/quantecon-theme.
       - name: Build theme template
         run: make build-theme
+      # One plotly.js in the build, 4.3.1 (the root override gives it to
+      # jupyterlab-plotly), and no maplibre-gl 4 or mapbox-gl: a lockfile
+      # regenerated without the override would bring back plotly.js 2.35.
+      - name: Check the plotly.js bundle
+        run: node themes/manual/tests/plotly-bundle.mjs .deploy/quantecon-theme 4.3.1
       # Node-level e2e of the build-time plugin: builds a throwaway MyST
       # project with the CLI installed above and asserts the git history
       # injected into the page AST.
@@ -188,6 +193,9 @@ jobs:
         run: bash .github/mystmd/install.sh
       - name: Build the book theme
         run: make build-book
+      # As in the visual job: one plotly.js, 4.3.1, and no old map libraries.
+      - name: Check the plotly.js bundle
+        run: node themes/manual/tests/plotly-bundle.mjs .deploy/quantecon-theme-book 4.3.1
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
       - name: Run the book theme's tests
