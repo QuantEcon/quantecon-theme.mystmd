@@ -35,7 +35,7 @@
     "js-yaml@^3.0.0": "^3.15.0",
     "js-yaml@^4.0.0": "^4.3.0",
     "nanoid@^4.0.0": "^5.1.16",
-    "sanitize-html": "^2.18.2",
+    "sanitize-html": "^2.19.0",
     "@babel/core": "^7.29.6",
     "jupyterlab-plotly": {
       "plotly.js": "^4.3.1"
