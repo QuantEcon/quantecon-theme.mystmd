@@ -23,11 +23,12 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
   longer ships plotly.js 2.35's map libraries, maplibre-gl 4.5.2 and
   mapbox-gl 1.13.4, which write attribution HTML into the page unsanitised
   (Dependabot alert 305, GHSA-jrc7-96c5-q579), or the old probe-image-size
-  inlined beside them (the code behind alert 334): plotly.js 4 brings
+  inlined beside them (the code behind alert 334). plotly.js 4 brings
   maplibre-gl 6.20.0 and no mapbox-gl. The build carries one plotly.js, the
-  theme's own: the shared renderer's Plotly renderer, jupyterlab-plotly,
-  takes an empty module, as thebe-core does, and the release dry run fails
-  a zip with a second copy.
+  theme's own, and the release dry run fails a zip with a second copy. The
+  shared renderer's Plotly renderer, jupyterlab-plotly, takes an empty
+  module, as thebe-core does, so its renderer and Lumino code (about
+  280 KB), which the manual never calls, stay out.
   A geographic chart's maps are still served from the site, at
   `plotly-topojson/`: from plotly.js 3.5.1 its npm package leaves out
   `dist/topojson/`, so `scripts/topojson.mjs` now writes the 18 maps from
