@@ -1017,6 +1017,140 @@
     color: #6cb6ff;
   }
 
+  /* The toolbar's "On this page" button (app/components/OutlineMenu.tsx),
+     shown while the panel above is not. A bare icon like its neighbours, and
+     from `lg` a labelled button: below that the full icon set leaves the
+     label no room. Its text is 16px, not rem, so that the toolbar's A+ does
+     not widen the label. */
+  .qe-outline-button {
+    display: flex;
+    align-items: center;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .qe-outline-button__icon {
+    flex: none;
+    opacity: 0.9;
+  }
+  .qe-outline-button__icon:hover {
+    transform: scale(1.1);
+  }
+  .qe-outline-button__label,
+  .qe-outline-button__chevron {
+    display: none;
+  }
+  /* While the menu is open: the link blue, and in dark mode the light blue of
+     the panel's active entry, for the same reason. */
+  .qe-outline-button[aria-expanded='true'] {
+    color: var(--qe-link-color);
+  }
+  .dark .qe-outline-button[aria-expanded='true'] {
+    color: #6cb6ff;
+  }
+  /* The contents-drawer toggle's ring (styles/app.css). */
+  .qe-outline-button:focus-visible {
+    outline: 2px solid theme(colors.qeborder-blue);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+  @media (min-width: theme(screens.lg)) {
+    .qe-outline-button {
+      gap: 6px;
+      min-width: 0;
+      height: 34px;
+      padding-inline: 10px;
+      border: 1px solid #8a8a8a;
+      border-radius: 4px;
+      background-color: #fff;
+    }
+    .qe-outline-button:hover,
+    .qe-outline-button[aria-expanded='true'] {
+      border-color: currentcolor;
+    }
+    .qe-outline-button:focus-visible {
+      border-radius: 4px;
+    }
+    .qe-outline-button__icon:hover {
+      transform: none;
+    }
+    .qe-outline-button__label {
+      display: block;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .qe-outline-button__chevron {
+      display: block;
+      flex: none;
+    }
+    .dark .qe-outline-button {
+      border-color: theme(colors.qetext-dark-muted);
+      background-color: theme(colors.qepage-dark);
+    }
+    .dark .qe-outline-button:hover,
+    .dark .qe-outline-button[aria-expanded='true'] {
+      border-color: currentcolor;
+    }
+  }
+
+  /* Its menu, a popover: the panel's list, with the panel's look for the
+     current entry and its sub-lists. No `display` here, which would show the
+     popover while it is closed. Below `sm` it is the screen's width less 12px
+     a side; from there it is 380px wide and starts where the button does,
+     which the component measures, or as far back as keeps it 12px clear of
+     the far edge. The 56px is the 50px toolbar and a gap. */
+  .qe-outline-menu {
+    --qe-outline-menu-width: calc(100% - 24px);
+    position: fixed;
+    inset: 56px auto auto;
+    inset-inline-start: min(
+      var(--qe-outline-menu-start, 12px),
+      100% - 12px - var(--qe-outline-menu-width)
+    );
+    width: var(--qe-outline-menu-width);
+    max-height: calc(100dvh - 68px);
+    margin: 0;
+    padding: 8px 12px 8px 8px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid theme(colors.qetoolbar-border);
+    border-radius: 4px;
+    background-color: #fff;
+    color: theme(colors.qetext-light);
+    box-shadow: 0 4px 16px rgb(0 0 0 / 0.18);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .dark .qe-outline-menu {
+    border-color: theme(colors.qetoolbar-dark);
+    background-color: theme(colors.qepage-dark);
+    color: theme(colors.qetext-dark);
+  }
+  /* Rows are 44px on a phone, which a finger can hit, and 34px from `sm`;
+     taller where a title wraps. */
+  .qe-outline-menu .qe-outline__list a {
+    padding-block: calc((44px - 1.5em) / 2);
+  }
+  .qe-outline-menu .qe-outline__list a:focus-visible {
+    outline: 2px solid theme(colors.qeborder-blue);
+    outline-offset: -2px;
+  }
+  .dark .qe-outline-menu .qe-outline__list a:focus-visible {
+    outline-color: #6cb6ff;
+  }
+  @media (min-width: theme(screens.sm)) {
+    .qe-outline-menu {
+      --qe-outline-menu-width: 380px;
+    }
+    .qe-outline-menu .qe-outline__list a {
+      padding-block: calc((34px - 1.5em) / 2);
+    }
+  }
+
   /* Collapsible stderr: a stderr stream folded in a native <details>,
      closed by default. Amber #ffc107 border and icon, #856404 label (5.5:1
      on white). */
