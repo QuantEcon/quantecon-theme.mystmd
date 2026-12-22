@@ -20,6 +20,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The "On this page" outline is on the toolbar where the margin column does
+  not show.** Below 1280px the outline was not to be found. A button after the
+  QuantEcon logo now opens the same list as a menu, with the section being read
+  marked; choosing an entry goes to it. It is labelled "On this page" from
+  1024px and an icon below that, on phones included. From 1280px the panel is
+  in the margin as before and there is no button; nor is there one on a page
+  with no sections. The menu is keyboard-operable, mirrored in right-to-left
+  editions and left out of print. Below 390px the toolbar's icons sit 8px
+  apart rather than 12px, to make room
+  ([#476](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/476),
+  [#477](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/477)).
+
 ## [4.0.0-rc.2] - 2026-12-22
 
 > **A second release candidate for 4.0.0.** Like rc.1 it is published as a
