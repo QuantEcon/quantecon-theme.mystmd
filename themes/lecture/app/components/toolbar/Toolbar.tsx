@@ -12,6 +12,7 @@ import { LaunchButton } from './LaunchButton';
 import { FullScreenButton } from './FullscreenButton';
 import { FontScaleListItems } from './FontScaleListItems';
 import { Tooltip } from '@quantecon/theme-common/components/Tooltip';
+import { OUTLINE_SLOT_ID } from '../OutlineMenu';
 import { MobileActionsMenu } from './MobileActionsMenu';
 import { LanguageSwitcher } from '@quantecon/theme-common/components/LanguageSwitcher';
 import { useLinkProvider } from '@myst-theme/providers';
@@ -45,6 +46,9 @@ export function Toolbar({
         control set switches on at `md`, and at 20px spacing it does not fit
         between 768px and ~856px — the last icons get pushed off the right
         edge. Keep the tighter spacing for that band when adding controls here.
+        On the narrowest phones it tightens again: below 390px a 12px gap
+        leaves no room for every phone control at the larger font size, which
+        scales the gaps.
 
         `gap-x-*`, not `space-x-*`: the latter is a physical `margin-left` on
         every item after the first, which a right-to-left edition does not
@@ -52,7 +56,7 @@ export function Toolbar({
         outer edge. `gap` is direction-neutral. An empty <li> still takes a
         gap, hence the `empty:hidden` on the slots that may render nothing.
       */}
-      <ul className="flex items-center w-full gap-x-3 lg:gap-x-5 text-qetext-light dark:text-qetext-dark">
+      <ul className="flex items-center w-full gap-x-2 min-[390px]:gap-x-3 lg:gap-x-5 text-qetext-light dark:text-qetext-dark">
         {!hideToc && (
           <li>
             <SidebarToggle />
@@ -74,6 +78,14 @@ export function Toolbar({
         <li className="shrink-0">
           <QuantEconButton />
         </li>
+        {/* Portal target for the "On this page" button (see OutlineMenu), for
+            the widths where the outline's margin column is hidden: that column
+            is `hidden xl:block` in styles/app.css, so keep `xl` in step.
+            `empty:hidden` keeps it from adding a gap on a page with no
+            sections. `min-w-0` from `md`, where the button has its label: if
+            the row runs out of room, the label is cut short rather than the
+            icons at the far end pushed off. */}
+        <li id={OUTLINE_SLOT_ID} className="flex items-center md:min-w-0 empty:hidden xl:hidden" />
         <li className="flex-grow" />
         {!hideSearch && (
           <li>

@@ -28,6 +28,9 @@ project:
     # it, drawn by the theme's plotly.js (tests/visual/plotly-chart.ts).
     - file: plotly.ipynb
       hidden: true
+    # Hidden too: the one page with every toolbar control, for toolbar-fits.
+    - file: toolbar-full.ipynb
+      hidden: true
 site:
   title: QE Theme Visual Fixture
   template: __THEME__

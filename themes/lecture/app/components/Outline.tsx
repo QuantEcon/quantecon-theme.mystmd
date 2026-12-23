@@ -4,6 +4,7 @@ import classNames from 'classnames';
 import { Clipboard, ClipboardCheck, ClipboardX } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import useScroll from '~/hooks/useScroll';
+import { OutlineMenu } from './OutlineMenu';
 
 export function BackToTop() {
   const isScrolled = useScroll(80);
@@ -68,6 +69,8 @@ export function BackToTop() {
  *    outcomes; see `Entry`. One polite live region, in the panel from the
  *    server render on, announces them.
  *  - The logo sits below the list and above "Powered by".
+ *  - Below `xl` the panel's column is hidden, and `OutlineMenu` offers the
+ *    same list, without the copy buttons, from a button on the toolbar.
  */
 export function Outline({
   containerClassName,
@@ -103,46 +106,66 @@ export function Outline({
     );
   }, []);
   return (
-    <div className={classNames('relative self-start', containerClassName)}>
-      <nav
-        aria-label="On this page"
-        className={classNames('qe-outline not-prose', innerClassName)}
-      >
-        {headings.length > 0 && (
-          <>
-            <p className="qe-outline__title">On this page</p>
-            <Branches
-              nodes={tree}
-              depth={0}
-              currentId={currentId}
-              open={open}
-              Link={Link}
-              announce={announce}
+    <>
+      <div className={classNames('relative self-start', containerClassName)}>
+        <nav
+          aria-label="On this page"
+          className={classNames('qe-outline not-prose', innerClassName)}
+        >
+          {headings.length > 0 && (
+            <>
+              <p className="qe-outline__title">On this page</p>
+              <Branches
+                nodes={tree}
+                depth={0}
+                open={open}
+                renderEntry={(heading) => (
+                  <Entry heading={heading} currentId={currentId} Link={Link} announce={announce} />
+                )}
+              />
+            </>
+          )}
+          <div className="qe-outline__logo">
+            <img
+              className="dark:hidden"
+              src={withBaseurl('/logos/qe-logo.png', baseurl)}
+              alt="QuantEcon Logo"
+              width={100}
             />
-          </>
-        )}
-        <div className="qe-outline__logo">
-          <img
-            className="dark:hidden"
-            src={withBaseurl('/logos/qe-logo.png', baseurl)}
-            alt="QuantEcon Logo"
-            width={100}
+            <img
+              className="hidden dark:block"
+              src={withBaseurl('/logos/quantecon-logo-transparent.png', baseurl)}
+              alt="QuantEcon Logo (dark-mode)"
+              width={100}
+            />
+          </div>
+          <p className="qe-outline__powered">
+            Powered by <a href="https://mystmd.org">MyST Markdown</a>
+          </p>
+          <p className="sr-only" role="status">
+            {status.text && <span key={status.count}>{status.text}</span>}
+          </p>
+        </nav>
+      </div>
+      {headings.length > 0 && (
+        <OutlineMenu>
+          <Branches
+            nodes={tree}
+            depth={0}
+            open={open}
+            renderEntry={(heading) => (
+              <Link
+                to={`#${heading.id}`}
+                data-heading={heading.id}
+                aria-current={heading.id === currentId ? 'location' : undefined}
+              >
+                {entryLabel(heading)}
+              </Link>
+            )}
           />
-          <img
-            className="hidden dark:block"
-            src={withBaseurl('/logos/quantecon-logo-transparent.png', baseurl)}
-            alt="QuantEcon Logo (dark-mode)"
-            width={100}
-          />
-        </div>
-        <p className="qe-outline__powered">
-          Powered by <a href="https://mystmd.org">MyST Markdown</a>
-        </p>
-        <p className="sr-only" role="status">
-          {status.text && <span key={status.count}>{status.text}</span>}
-        </p>
-      </nav>
-    </div>
+        </OutlineMenu>
+      )}
+    </>
   );
 }
 
@@ -189,21 +212,30 @@ function openBranches(tree: Branch[], currentId?: string): Set<string> {
   return open;
 }
 
-/** One level of the outline; renders its children recursively. */
+/**
+ * What an entry shows: the heading's own enumerator ("3.1"), plus the period
+ * the h1 uses, then its title; the bare title when the project sets no
+ * numbering.
+ */
+function entryLabel(heading: OutlineHeading): string {
+  const enumerator = heading.element.querySelector('span.select-none')?.textContent?.trim();
+  return enumerator ? `${enumerator}. ${heading.title}` : heading.title;
+}
+
+/**
+ * One level of the outline; renders its children recursively. The panel and
+ * the toolbar's menu differ only in what `renderEntry` makes of a heading.
+ */
 function Branches({
   nodes,
   depth,
-  currentId,
   open,
-  Link,
-  announce,
+  renderEntry,
 }: {
   nodes: Branch[];
   depth: number;
-  currentId?: string;
   open: Set<string>;
-  Link: ReturnType<typeof useLinkProvider>;
-  announce: (text: string) => void;
+  renderEntry: (heading: OutlineHeading) => React.ReactNode;
 }) {
   return (
     <ul className={depth === 0 ? 'qe-outline__list' : undefined}>
@@ -215,15 +247,13 @@ function Branches({
             'qe-outline__expanded': node.children.length > 0 && open.has(node.id),
           })}
         >
-          <Entry heading={node} currentId={currentId} Link={Link} announce={announce} />
+          {renderEntry(node)}
           {node.children.length > 0 && (
             <Branches
               nodes={node.children}
               depth={depth + 1}
-              currentId={currentId}
               open={open}
-              Link={Link}
-              announce={announce}
+              renderEntry={renderEntry}
             />
           )}
         </li>
@@ -262,10 +292,7 @@ function Entry({
   Link: ReturnType<typeof useLinkProvider>;
   announce: (text: string) => void;
 }) {
-  // The heading's own enumerator ("3.1"), plus the period the h1 uses; the
-  // bare title when the project sets no numbering.
-  const enumerator = heading.element.querySelector('span.select-none')?.textContent?.trim();
-  const label = enumerator ? `${enumerator}. ${heading.title}` : heading.title;
+  const label = entryLabel(heading);
   const [copied, setCopied] = useState<'copied' | 'failed' | undefined>(undefined);
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
