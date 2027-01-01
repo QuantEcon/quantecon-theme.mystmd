@@ -1,0 +1,1 @@
+import{o as e}from"./jsx-runtime-CHpq11Yg.js";import{t}from"./revalidate-BgkYJh4C.js";import{n,t as r}from"./ManualPage-Di-o9OZe.js";function i({loaderData:e,location:t,matches:r}){return n(e,t.pathname,r)}var a=e(r);export{a as default,i as meta,t as shouldRevalidate};

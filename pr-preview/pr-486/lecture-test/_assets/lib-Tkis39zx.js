@@ -1,0 +1,1 @@
+import{t}from"./lib-DrO9xS1J.js";var e=[],n=(function(n,r,i){let a=t(i||r),o=!r||r.cascade===void 0||r.cascade===null||r.cascade;return s(n);function s(t,n,r){let i=t.children||e,c=-1,l=0;if(a(t,n,r))return null;if(i.length>0){for(;++c<i.length;)s(i[c],c,t)&&(i[l++]=i[c]);if(o&&!l)return null;i.length=l}return t}});export{n as t};

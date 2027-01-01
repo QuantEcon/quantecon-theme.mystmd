@@ -1,0 +1,1 @@
+import{n}from"./rolldown-runtime-6O7EAMPj.js";import{a,i,n as e,o,r,t}from"./isArray-Babrn0pE.js";function s(n){return typeof n==`string`||!e(n)&&i(n)&&a(n)==c}var c,l=n((()=>{o(),t(),r(),c=`[object String]`}));export{s as n,l as t};

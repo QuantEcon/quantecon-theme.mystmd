@@ -1,0 +1,1 @@
+import{n}from"./rolldown-runtime-6O7EAMPj.js";var t,e;n((()=>{t={"+":`inserted`,"-":`deleted`,"@":`meta`},e={name:`diff`,token:function(n){var e=n.string.search(/[\t ]+?$/);if(!n.sol()||e===0)return n.skipToEnd(),(`error `+(t[n.string.charAt(0)]||``)).replace(/ $/,``);var r=t[n.peek()]||n.skipToEnd();return e===-1?n.skipToEnd():n.pos=e,r}}}))();export{e as diff};

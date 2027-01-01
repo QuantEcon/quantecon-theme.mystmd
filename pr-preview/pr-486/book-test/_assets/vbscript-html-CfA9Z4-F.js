@@ -1,0 +1,1 @@
+import{t}from"./rolldown-runtime-6O7EAMPj.js";var e=t(((t,e)=>{e.exports=function(t){return{name:`VBScript in HTML`,subLanguage:`xml`,contains:[{begin:`<%`,end:`%>`,subLanguage:`vbscript`}]}}}));export default e();

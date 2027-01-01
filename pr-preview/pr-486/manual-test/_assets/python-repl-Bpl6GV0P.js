@@ -1,0 +1,1 @@
+import{t}from"./rolldown-runtime-6O7EAMPj.js";var e=t(((t,e)=>{e.exports=function(t){return{aliases:[`pycon`],contains:[{className:`meta`,starts:{end:/ |$/,starts:{end:`$`,subLanguage:`python`}},variants:[{begin:/^>>>(?=[ ]|$)/},{begin:/^\.\.\.(?=[ ]|$)/}]}]}}}));export default e();
