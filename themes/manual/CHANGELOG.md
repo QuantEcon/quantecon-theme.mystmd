@@ -8,6 +8,23 @@ themes keep their own changelogs in `themes/lecture/CHANGELOG.md` and
 
 ## [Unreleased]
 
+### Added
+
+- The class `dark-light`, for a figure drawn for both modes. On an image, a
+  figure or a code cell, it takes away the white that figures now sit on in
+  dark mode. The
+  [dark mode page](https://github.com/QuantEcon/quantecon-theme.mystmd/blob/main/docs/dark-mode.md#images)
+  says when to use it
+  ([#485](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/485)).
+
+### Fixed
+
+- In dark mode every image in a page sits on white, with 2px corners: a
+  figure's, an `{image}`'s and a code cell's plot. One with black lines on a
+  transparent background could not be read before. Diagrams drawn into the
+  page still take its colours, and light mode does not change
+  ([#485](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/485)).
+
 ## [0.3.0] - 2026-12-22
 
 > A security release, and plotly.js 4. Charts are drawn with plotly.js
