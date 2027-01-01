@@ -55,6 +55,11 @@ mid-tones, which show on white and on near-black. A transparent background
 alone is not enough: a plot's axes and labels are black unless you say
 otherwise, and black is lost on the dark page.
 
+Small text is the limit. It needs a contrast of 4.5:1, and no one colour has
+that on both pages: grey is about 4:1 on each, enough for lines and for labels
+of 18 points or more. Keep the class for figures with labels that large, and
+leave a figure with smaller ones on white.
+
 On a figure or an image, `dark-light` is a class like any other:
 
 ````markdown
@@ -72,9 +77,12 @@ Supply and demand.
 ````
 
 An image written `![](supply-demand.svg)` takes no class, so write it as an
-`{image}`.
+`{image}`. For a figure made of subfigures, put the class on the outer one, as
+mystmd drops it from a subfigure. The card that previews a single subfigure
+still shows it on white.
 
-On a code cell, the class covers every plot the cell draws. In a Markdown page
+On a code cell, the class covers every plot the cell draws. A `{figure}` that
+shows one of them by the cell's label needs the class too. In a Markdown page
 it is an option of the cell:
 
 ````markdown
@@ -83,7 +91,7 @@ it is an option of the cell:
 
 fig, ax = plt.subplots(facecolor="none")
 ax.set_facecolor("none")
-ax.tick_params(colors="grey")
+ax.tick_params(colors="grey", labelsize=18)
 ax.spines[:].set_color("grey")
 ax.plot(x, y)
 plt.show()
