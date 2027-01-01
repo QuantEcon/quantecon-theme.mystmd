@@ -16,8 +16,19 @@ const PAD_Y = 88;
 /** Below this gain the enlarged view is hardly larger, so no magnifier is offered. */
 const MIN_GAIN = 1.25;
 
-/** What the enlarged view shows: the image, and its figure's captions as the page renders them. */
-type Zoom = { src: string; alt: string; captions: string[]; vector: boolean; size: { width: number; height: number } };
+/**
+ * What the enlarged view shows: the image, whether it has the class
+ * `dark-light` (packages/common/styles/figures.css), on itself or on anything
+ * around it, and its figure's captions as the page renders them.
+ */
+type Zoom = {
+  src: string;
+  alt: string;
+  darkLight: boolean;
+  captions: string[];
+  vector: boolean;
+  size: { width: number; height: number };
+};
 
 function Magnifier() {
   return (
@@ -103,7 +114,7 @@ function ZoomDialog({ zoom, onClose }: { zoom: Zoom; onClose: () => void }) {
       </button>
       <img
         ref={image}
-        className="qb-zoom-dialog__img"
+        className={zoom.darkLight ? 'qb-zoom-dialog__img dark-light' : 'qb-zoom-dialog__img'}
         src={zoom.src}
         alt={zoom.alt}
         onLoad={fit}
@@ -191,7 +202,14 @@ export const ZoomableImage: NodeRenderer = (props) => {
     const captions = figuresOf(box)
       .map((f) => f.querySelector(':scope > figcaption')?.innerHTML)
       .filter((html): html is string => !!html);
-    setZoom({ src: img.currentSrc || img.src, alt: img.alt, captions, vector, size: { width: img.clientWidth, height: img.clientHeight } });
+    setZoom({
+      src: img.currentSrc || img.src,
+      alt: img.alt,
+      darkLight: !!img.closest('.dark-light'),
+      captions,
+      vector,
+      size: { width: img.clientWidth, height: img.clientHeight },
+    });
   };
 
   return (

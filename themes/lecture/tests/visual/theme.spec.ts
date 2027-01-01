@@ -3754,6 +3754,74 @@ test.describe("Colour scheme", () => {
     await expect(badge).toHaveCount(1);
     expect(await background(badge), "the footer's licence badge").toBe(none);
   });
+
+  /**
+   * The class `dark-light` takes the white away in dark mode, on a figure
+   * drawn for both modes (docs/dark-mode.md, "Images"). mystmd puts it on the
+   * image or on something around it, so the fixture's page has it on a figure,
+   * on an image and on a code cell, with a figure and a plot without it.
+   */
+  test("dark-light-figures", async ({ page }) => {
+    const ground = (locator: Locator) =>
+      locator.evaluate((el) => {
+        const s = getComputedStyle(el);
+        return { background: s.backgroundColor, corners: s.borderRadius, padding: s.padding };
+      });
+    const none = "rgba(0, 0, 0, 0)";
+    const onWhite = { background: "rgb(255, 255, 255)", corners: "2px", padding: "0px" };
+    const onThePage = { ...onWhite, background: none };
+    const unclassed = ["A figure drawn for a white page", "A plot drawn for a white page"];
+    const classed = [
+      "A figure drawn for both modes",
+      "An image drawn for both modes",
+      "A plot drawn for both modes",
+    ];
+    const image = (alt: string) => page.locator(".article").getByAltText(alt, { exact: true });
+
+    await page.goto(`${noThebeBase}/figures`, { waitUntil: "domcontentloaded" });
+    await settle(page);
+    for (const alt of [...unclassed, ...classed]) {
+      expect((await ground(image(alt))).background, `${alt}, in light mode`).toBe(none);
+    }
+
+    await toggle(page).click();
+    await expect.poll(() => scheme(page)).toBe("dark");
+    for (const alt of unclassed) expect(await ground(image(alt)), alt).toEqual(onWhite);
+    for (const alt of classed) expect(await ground(image(alt)), alt).toEqual(onThePage);
+
+    // The card that previews each figure, which is outside the article.
+    for (const [id, alt, expected] of [
+      ["fig-white", unclassed[0], onWhite],
+      ["fig-both", classed[0], onThePage],
+    ] as const) {
+      await page.locator(`.article a.hover-link[href$="#${id}"]`).first().hover();
+      const previewed = page.locator(".hover-card-content").getByAltText(alt, { exact: true });
+      await expect(previewed).toBeVisible();
+      expect(await ground(previewed), `${alt}, in its card`).toEqual(expected);
+      await page.mouse.move(2, 2);
+      await expect(previewed).toHaveCount(0);
+    }
+
+    // JupyterLab's own rule for a plot on a dark page, which is in the bundle,
+    // on the markup it applies to. It gives an image outside the article a
+    // background; in the article, neither plot takes it.
+    const jupyter = await page.evaluate((alts) => {
+      const wrap = (img: Element) => {
+        const outer = document.createElement("div");
+        outer.setAttribute("data-jp-theme-light", "false");
+        outer.innerHTML = '<div class="jp-RenderedImage"></div>';
+        img.replaceWith(outer);
+        outer.firstElementChild!.append(img);
+        img.classList.add("jp-needs-light-background");
+        return getComputedStyle(img).backgroundColor;
+      };
+      const outside = document.body.appendChild(document.createElement("img"));
+      const plots = alts.map((alt) => document.querySelector(`.article img[alt="${alt}"]`)!);
+      return [outside, ...plots].map(wrap);
+    }, [unclassed[1], classed[2]]);
+    expect(jupyter[0], "JupyterLab's rule is in the bundle").not.toBe(none);
+    expect(jupyter.slice(1), "the plots, under JupyterLab's rule").toEqual([onWhite.background, none]);
+  });
 });
 
 test.describe("Landing-page table of contents", () => {

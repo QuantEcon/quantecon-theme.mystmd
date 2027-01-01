@@ -273,6 +273,88 @@ test.describe('furniture', () => {
     expect(await ground(plotOutput(page))).toBe(NONE);
   });
 
+  // The class `dark-light` takes the white away in dark mode, on a figure
+  // drawn for both modes (docs/dark-mode.md, "Images"). mystmd puts it on the
+  // image or on something around it, so the fixture's page (figures.ipynb) has
+  // it on a figure, on an image and on a code cell, with a figure and a plot
+  // without it.
+  const UNCLASSED = { figure: 'A figure drawn for a white page', plot: 'A plot drawn for a white page' };
+  const CLASSED = {
+    figure: 'A figure drawn for both modes',
+    image: 'An image drawn for both modes',
+    plot: 'A plot drawn for both modes',
+  };
+  const drawn = (within: Locator, alt: string) => within.getByAltText(alt, { exact: true });
+
+  test('figures with the class dark-light lose the white in dark mode', async ({ page }) => {
+    const errors = watchErrors(page);
+    const article = page.locator('.qb-article');
+    await page.goto('/figures/');
+    await page.evaluate(() => localStorage.setItem('myst:theme', 'light'));
+    await page.reload();
+    await expect(page.locator('html')).toHaveClass(/\blight\b/);
+    for (const alt of [...Object.values(UNCLASSED), ...Object.values(CLASSED)]) {
+      expect(await ground(drawn(article, alt)), `${alt}, in light mode`).toBe(NONE);
+    }
+
+    await page.evaluate(() => localStorage.setItem('myst:theme', 'dark'));
+    await page.reload();
+    await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+    for (const alt of Object.values(UNCLASSED)) expect(await ground(drawn(article, alt)), alt).toBe(WHITE);
+    for (const alt of Object.values(CLASSED)) expect(await ground(drawn(article, alt)), alt).toBe(NONE);
+    for (const alt of [...Object.values(UNCLASSED), ...Object.values(CLASSED)]) {
+      expect(await css(drawn(article, alt), 'border-radius'), alt).toBe('2px');
+      expect(await css(drawn(article, alt), 'padding'), alt).toBe('0px');
+    }
+
+    for (const [id, alt, expected] of [
+      ['fig-white', UNCLASSED.figure, WHITE],
+      ['fig-both', CLASSED.figure, NONE],
+    ]) {
+      // Enlarged, where the image is outside its figure.
+      const figure = page.locator(`#${id}`);
+      await expect(figure.locator('.qb-zoom')).toHaveAttribute('data-ready', '');
+      await figure.locator('img').first().click();
+      const dialog = page.locator('dialog.qb-zoom-dialog');
+      await expect(dialog).toHaveAttribute('open');
+      expect(await ground(drawn(dialog, alt)), `${alt}, enlarged`).toBe(expected);
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+
+      // In the card that previews it.
+      const card = await openCard(page, article.locator(`p a.hover-link[href$="#${id}"]`).first());
+      await expect(drawn(card, alt)).toBeVisible();
+      expect(await ground(drawn(card, alt)), `${alt}, in its card`).toBe(expected);
+      await page.mouse.move(5, 5);
+      await expect(card).toHaveCount(0);
+    }
+    expect(errors).toEqual([]);
+  });
+
+  test('JupyterLab’s own rule for a plot leaves the figures’ background alone', async ({ page }) => {
+    // The rule is in the bundle, for a plot on a dark page. On the markup it
+    // applies to, it gives an image outside the article a background; in the
+    // article, neither plot takes it.
+    await page.addInitScript(() => localStorage.setItem('myst:theme', 'dark'));
+    await page.goto('/figures/');
+    await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+    const [outside, ...plots] = await page.evaluate((alts) => {
+      const wrap = (img: Element) => {
+        const outer = document.createElement('div');
+        outer.setAttribute('data-jp-theme-light', 'false');
+        outer.innerHTML = '<div class="jp-RenderedImage"></div>';
+        img.replaceWith(outer);
+        outer.firstElementChild!.append(img);
+        img.classList.add('jp-needs-light-background');
+        return getComputedStyle(img).backgroundColor;
+      };
+      const probe = document.body.appendChild(document.createElement('img'));
+      return [probe, ...alts.map((alt) => document.querySelector(`.qb-article img[alt="${alt}"]`)!)].map(wrap);
+    }, [UNCLASSED.plot, CLASSED.plot]);
+    expect(outside, 'the rule is in the bundle').not.toBe(NONE);
+    expect(plots).toEqual([WHITE, NONE]);
+  });
+
   test('standalone images take the text column under the paragraph before them, or their col-* column', async ({
     page,
   }) => {

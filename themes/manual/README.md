@@ -251,7 +251,9 @@ so a local build of the fixture shows how it is drawn. The element pages are
 `elements/callouts.md`, `elements/steps.md`, `elements/reference.md`,
 `elements/diagrams.md` and `elements/cards.md`, and a notebook,
 `elements/outputs.ipynb`, saved with its outputs
-([Cell outputs](#cell-outputs)).
+([Cell outputs](#cell-outputs)). One more notebook, `elements/figures.ipynb`,
+is at `/figures/` but not in the contents
+([Images in dark mode](#images-in-dark-mode)).
 
 ### Page frontmatter
 
@@ -546,7 +548,8 @@ in its frame, and the page does not.
   blue and magenta `--qm-accent-strong`, cyan the string blue, and white and
   grey `--qm-muted`, each 4.5:1 or more on its frame.
 - **Images**: a PNG, JPEG, GIF or BMP image, and an SVG, each as an `<img>`
-  scaled down to the column, never up, in its own colours. An SVG drawn as
+  scaled down to the column, never up, in its own colours, and on white in
+  dark mode ([Images in dark mode](#images-in-dark-mode)). An SVG drawn as
   an image runs no script and loads nothing.
 - **HTML**, such as a pandas DataFrame, sanitised on the server (below), in
   the text face at the small size. A table's cells are right-aligned, as
@@ -739,7 +742,8 @@ A diagram is drawn into the page when its SVG file:
 - has no `<style>` element, whose rules would reach the whole page.
 
 Any other diagram is shown as an ordinary image, in the colours it was drawn
-in, inside the same frame, and the build logs one warning for it, such as
+in and on white in dark mode, inside the same frame, and the build logs one
+warning for it, such as
 `The diagram diagrams/x.svg is shown as an image: it is larger than 256 KiB.`
 A link preview of another project's page, which the browser fetches from that
 project's site, shows its diagrams as images too: their markup has not been
@@ -767,6 +771,16 @@ it scales. A diagram fills the column and is at least 600px wide: on a narrow
 screen it scrolls inside its frame, which is then a region named "Scrollable
 diagram". `:width:` and `:align:` are ignored. A figure without the class
 `diagram` is an ordinary image.
+
+### Images in dark mode
+
+In dark mode an image sits on white, as figures are drawn for a white page: a
+figure's, an `{image}`'s and a code cell's plot. Authors need do nothing. The
+class `dark-light`, on the figure, the image or the code cell, takes the white
+away, for a figure drawn to be read on both pages. The rule is the lecture and
+book themes' too, and [Images](../../docs/dark-mode.md#images) in the shared
+guide says when to use the class and how to write it. A diagram drawn into the
+page is not an image: it takes the page's colours.
 
 ### The home page's cards
 
@@ -907,7 +921,9 @@ named.
 - **Exercise, solution and proof blocks** in the callouts' style: they keep
   stock MyST's look, as decided ([#347]).
 - **A dark-mode file for a diagram** that cannot be drawn into the page: it is
-  shown as a plain image, in its own colours ([#354]).
+  shown as a plain image, in its own colours, and on white in dark mode
+  ([#354]). Nor is there one for any other figure
+  ([Images in dark mode](#images-in-dark-mode)).
 - **Dates from `myst.yml` or from git history.** A `date` set for the whole
   project is not shown on pages, and dates from git history need a build step
   that writes each page's `date` ([#356]).
@@ -966,11 +982,14 @@ stylesheet that draws them. The light values are on `:root` and the dark ones
 on `:root.dark`, the class the shared `Document` puts on `<html>` before the
 first paint. With no class, as with scripts off, the light values apply.
 Stock MyST's `--myst-color-*` properties point at the tokens, so stock
-components and the shared search follow both modes. QuantEcon's logo in the
-footer's credit is the one exception: its four colours are the brand's, the
+components and the shared search follow both modes. There are two exceptions.
+QuantEcon's logo in the footer's credit has four colours, the brand's, the
 same in both modes, so they are the SVG's own fills, in
 the shared [`packages/common/logo.ts`](../../packages/common/logo.ts),
-rather than tokens. A site's own logo, at the
+rather than tokens. The white behind an image in dark mode is the lecture and
+book themes' too, so it is set, with the corners and the padding, in the
+shared [`packages/common/styles/figures.css`](../../packages/common/styles/figures.css).
+A site's own logo, at the
 foot of the contents, is an image in its own colours, and so is the theme's
 favicon, whose tile is the light `--qm-accent` in both modes, as a browser's
 tab bar is light or dark whatever the page's scheme.
@@ -1156,7 +1175,7 @@ file a release will attach.
   at 390, 768 and 1280px and the header's brand at 360 and 600px, each
   element in both modes, the colour scheme, page dates, the edit link, the
   logo at the foot of the contents, a cell's outputs (the fixture's
-  notebook), the requests a page makes, links and the
+  notebook), images in dark mode, the requests a page makes, links and the
   icon under a base URL, the favicon, and `noindex` and the chip. The
   `noindex` static export sets a `favicon` of its own, and the others none.
 - **The release dry run** (`tests/release-dry-run.sh`, needs `myst` on

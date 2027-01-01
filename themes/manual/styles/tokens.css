@@ -3,7 +3,8 @@
    and font stack the theme uses, the type scale of its text and headings,
    and its main measures. No other stylesheet writes a colour or a font
    stack of its own; smaller sizes and layout widths are set in the
-   stylesheet that draws them.
+   stylesheet that draws them. The white behind images in dark mode is the
+   three themes' own, in packages/common/styles/figures.css.
 
    Ported from the QuantEcon Translation Manual's stylesheet
    (project-translation, manual/site/assets/manual.css, `:root`). Its

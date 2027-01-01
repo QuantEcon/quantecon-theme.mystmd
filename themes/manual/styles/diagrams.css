@@ -7,7 +7,9 @@
    Ported from the QuantEcon Translation Manual's stylesheet
    (project-translation, manual/site/assets/manual.css, "figures and
    diagrams" and "diagram vocabulary"), onto the tokens in
-   styles/tokens.css. Other figures keep the stock styles.
+   styles/tokens.css. Other figures keep the stock styles, their images on
+   white in dark mode (packages/common/styles/figures.css), as is the image
+   of a diagram that cannot be placed inline.
 
    Contrast: tests/diagram-colours.ts lists what each text class is drawn
    in and on, which tests/unit/contrast.test.mjs checks in both modes.

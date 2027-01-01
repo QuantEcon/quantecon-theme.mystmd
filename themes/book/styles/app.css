@@ -3,6 +3,9 @@
 @import '@myst-theme/styles';
 /* Fancy ordered-list markers, shared with the lecture theme. */
 @import '../../../packages/common/styles/lists.css';
+/* The white background behind figures in dark mode, and the `dark-light` class
+   that removes it, shared with the lecture and manual themes. */
+@import '../../../packages/common/styles/figures.css';
 /* The design direction: every token the components below use. */
 @import './manuscript.css';
 /* Layout and components, written against the tokens only. */
