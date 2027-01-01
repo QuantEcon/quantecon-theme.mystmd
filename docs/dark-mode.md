@@ -57,7 +57,8 @@ otherwise, and black is lost on the dark page.
 
 Small text is the limit. It needs a contrast of 4.5:1, and no one colour has
 that on both pages: grey is about 4:1 on each, enough for lines and for labels
-of 18 points or more. Keep the class for figures with labels that large, and
+that show at 18 points or more. A wide figure is scaled down to fit the page,
+and its labels with it. Keep the class for figures with labels that large, and
 leave a figure with smaller ones on white.
 
 On a figure or an image, `dark-light` is a class like any other:
