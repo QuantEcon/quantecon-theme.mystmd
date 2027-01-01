@@ -28,6 +28,8 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   was pale grey.
 - The masthead and the previous and next links stay off paper, and a heading is
   no longer left alone at the foot of a page.
+- A tall equation, such as one with a fraction or a matrix, keeps its top and
+  bottom edges. Up to a pixel of them was cut off.
 
 ## [0.3.0] - 2026-12-22
 

@@ -811,12 +811,18 @@ a.qb-icon:hover {
 }
 /* The inline padding gives KaTeX's ink, which can reach a pixel or two past
    the box it measures, room inside the scroller: without it a wide block
-   sized to fit (Wide blocks, above) scrolls by those two pixels. */
+   sized to fit (Wide blocks, above) scrolls by those two pixels. The block
+   padding does the same above and below, where a tall fraction or matrix
+   lost up to a pixel. Upstream's box around the equation hides what sticks
+   out of it too, so the padding goes inside, and a negative margin on that
+   box takes the room back: the spacing around an equation is as it was. */
 .qb-article .katex-display {
-  margin: 1.2em 0;
-  padding-inline: 0.25em;
+  padding: 0.2em 0.25em;
   overflow-x: auto;
   overflow-y: hidden;
+}
+.qb-article .qb-math > div:has(> .katex-display) {
+  margin-block: -0.2em;
 }
 .qb-article :not(pre) > code {
   font-family: var(--qb-font-mono);

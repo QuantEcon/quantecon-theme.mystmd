@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { test, expect, type Locator, type Page } from '@playwright/test';
+import katex from 'katex';
 import { NO_CODE_SITE, ONE_PDF_SITE } from './sites';
 
 /** Fails the test on any uncaught error, including React hydration errors (#418/#423). */
@@ -266,6 +267,33 @@ test.describe('skip link', () => {
       expect(errors).toEqual([]);
     });
   }
+});
+
+test.describe('equations', () => {
+  // The boxes that let a wide equation scroll hide what sticks out of them
+  // above and below. Ink can stick out where KaTeX's own measure says it does
+  // not, so the test compares pictures, with the hiding and without it.
+  test.use({ deviceScaleFactor: 2 });
+  test('a tall equation keeps its top and bottom', async ({ page }) => {
+    await page.goto('/ch-one/');
+    await hydrated(page);
+    const box = page.locator('.qb-math > div').first();
+    const equation = katex.renderToString(String.raw`\mathbb{P}(A) := \frac{|A|}{6}`, {
+      displayMode: true,
+    });
+    await box.evaluate((div, html) => {
+      div.innerHTML = html;
+    }, equation);
+    await box.scrollIntoViewIfNeeded();
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    const { x, y, width, height } = (await box.boundingBox())!;
+    const picture = () => page.screenshot({ clip: { x, y: y - 6, width, height: height + 12 } });
+    const shown = await picture();
+    await page.addStyleTag({
+      content: '.qb-math > div, .qb-math .katex-display { overflow: visible !important; }',
+    });
+    expect(shown.equals(await picture()), 'nothing of the equation is hidden').toBe(true);
+  });
 });
 
 test.describe('paper', () => {
