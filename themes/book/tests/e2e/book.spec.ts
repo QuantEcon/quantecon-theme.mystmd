@@ -237,6 +237,62 @@ test.describe('chapter', () => {
   });
 });
 
+test.describe('skip link', () => {
+  // It opened under the masthead, where only its lower edge showed.
+  test('the first Tab stop is above the masthead', async ({ page }) => {
+    await page.goto('/ch-one/');
+    await hydrated(page);
+    await page.keyboard.press('Tab');
+    const skip = page.getByRole('link', { name: 'Skip to the text' });
+    await expect(skip).toBeFocused();
+    const onTop = await skip.evaluate((link) => {
+      const { x, y, width, height } = link.getBoundingClientRect();
+      return link.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+    });
+    expect(onTop).toBe(true);
+  });
+
+  // The click threw an error, and the next Tab went to the masthead.
+  for (const at of ['/', '/contents/', '/ch-one/']) {
+    test(`goes to the text at ${at}`, async ({ page }) => {
+      const errors = watchErrors(page);
+      await page.goto(at);
+      await hydrated(page);
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(page.locator('#skip-to-article')).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(page.locator('main :focus')).toHaveCount(1);
+      expect(errors).toEqual([]);
+    });
+  }
+});
+
+test.describe('paper', () => {
+  test('the masthead and the previous and next links do not print', async ({ page }) => {
+    await page.goto('/ch-one/');
+    await expect(page.locator('.qb-chap-nav')).toBeVisible();
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('.qb-masthead')).toBeHidden();
+    await expect(page.locator('.qb-chap-nav')).toBeHidden();
+    await expect(page.locator('.qb-article h1')).toBeVisible();
+  });
+
+  // Paper is white: a reader in dark mode prints in the light scheme, and is
+  // back in the dark after.
+  test('a page prints in the light scheme', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('myst:theme', 'dark'));
+    await page.goto('/ch-one/');
+    await hydrated(page);
+    const html = page.locator('html');
+    await expect(html).toHaveClass(/\bdark\b/);
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+    await expect(html).toHaveClass(/\blight\b/);
+    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+    await expect(html).toHaveClass(/\bdark\b/);
+  });
+});
+
 test.describe('wide blocks', () => {
   /** An element's box, and whether it or anything in it scrolls sideways. */
   const look = (el: Element) => {

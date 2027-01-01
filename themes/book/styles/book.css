@@ -68,6 +68,15 @@ body.qb-body {
   margin: 0 0 10px;
 }
 
+/* ---------- Skip link ---------- */
+/* Upstream shows its skip link at z-index 40, which is under the masthead
+   (50), so a keyboard reader's first stop could not be seen. Tailwind's
+   utilities come after this file, so the element is in the selector to
+   outweigh upstream's `focus-within:z-40`. */
+div.myst-skip-to-article:focus-within {
+  z-index: 90;
+}
+
 /* ---------- Masthead ---------- */
 .qb-masthead {
   position: sticky;
@@ -680,6 +689,20 @@ a.qb-icon:hover {
 }
 .qb-article div:has(> table) > table {
   margin-bottom: 0;
+}
+
+/* ---------- Paper ---------- */
+/* What only works on screen stays off paper: the masthead and its menus, the
+   contents drawer, and the previous and next links. `html` lifts the rule
+   over each element's own, wherever that is in the file. */
+@media print {
+  html :is(.qb-masthead, .qb-drawer, .qb-scrim, .qb-chap-nav) {
+    display: none;
+  }
+  /* A heading goes to the next page with its text. */
+  .qb-article :is(h1, h2, h3, h4, h5, h6) {
+    break-after: avoid;
+  }
 }
 
 /* ---------- Article typography ---------- */

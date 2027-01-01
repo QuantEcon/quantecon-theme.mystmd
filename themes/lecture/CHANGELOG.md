@@ -46,6 +46,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   them is now one the three themes share. Light mode does not change
   ([#485](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/485)).
 
+### Fixed
+
+- **A printed lecture has all its references.** A list of more than 15 stopped
+  at the fifteenth, with a "Show all" button under it, in the browser's print
+  and in "Download PDF" alike.
+
 ## [4.0.0-rc.2] - 2026-12-22
 
 > **A second release candidate for 4.0.0.** Like rc.1 it is published as a

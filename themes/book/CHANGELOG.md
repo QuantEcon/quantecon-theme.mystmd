@@ -17,6 +17,18 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   says when to use it. Figures without the class look as they did
   ([#485](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/485)).
 
+### Fixed
+
+- "Skip to the text", the first stop for a reader who uses the keyboard, can
+  be seen, and goes there. It opened behind the masthead, and following it
+  did nothing.
+- A printed page has all its references. A list of more than 15 stopped at the
+  fifteenth, with a "Show all" button under it.
+- A page printed from dark mode is black on white, as from light mode. Its text
+  was pale grey.
+- The masthead and the previous and next links stay off paper, and a heading is
+  no longer left alone at the foot of a page.
+
 ## [0.3.0] - 2026-12-22
 
 > A security release, and plotly.js 4, as in the lecture and manual themes.
