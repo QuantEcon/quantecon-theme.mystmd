@@ -26,8 +26,8 @@
     "test:fouc": "playwright test --project=webkit-fouc"
   },
   "dependencies": {
-    "@fontsource-variable/source-sans-3": "^5.3.2",
-    "@fontsource/pt-serif": "^5.3.1",
+    "@fontsource-variable/source-sans-3": "^6.0.1",
+    "@fontsource/pt-serif": "^6.0.0",
     "@heroicons/react": "^2.2.0",
     "@myst-theme/common": "^2.1.1",
     "@myst-theme/frontmatter": "^2.1.1",
