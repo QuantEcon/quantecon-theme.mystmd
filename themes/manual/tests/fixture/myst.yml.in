@@ -50,6 +50,11 @@ project:
         # A notebook saved with its outputs, so that it shows them without
         # being run.
         - file: elements/outputs.ipynb
+    # Figures and plots with and without the class `dark-light`
+    # (tests/e2e/figures.spec.ts). Hidden, so built and served at /figures/
+    # but not in the contents.
+    - file: elements/figures.ipynb
+      hidden: true
 # Keep `site` the last block, and `options` its last key: tests/serve.sh
 # appends site options to it, and drops some of these for some test sites.
 site:

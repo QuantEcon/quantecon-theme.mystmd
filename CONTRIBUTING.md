@@ -106,7 +106,8 @@ packages/
     components/      #   Document, Search, LanguageSwitcher, Tooltip, ProjectFrontmatter,
                      #   PageHeaderHistory, PageProvider, LongCell, ColorSchemeToggle
     renderers/       #   lists.tsx (fancy ordered lists)
-    styles/          #   lists.css, rtl.css, code-palette.css, color-scheme.css
+    styles/          #   lists.css, rtl.css, code-palette.css, color-scheme.css,
+                     #   figures.css (figures in dark mode)
     katex.ts         #   the self-hosted KaTeX stylesheet, imported by each theme (see Maths below)
     i18n.ts seo.ts longCell.ts revalidate.ts colorScheme.tsx colorSchemeCore.ts
     copyMath.ts copyMathFormat.ts

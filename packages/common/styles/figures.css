@@ -1,0 +1,56 @@
+/* Figures in dark mode, for the lecture, book and manual themes. For authors,
+ * see docs/dark-mode.md, "Images".
+ *
+ * Every image in the content sits on white. Figures are drawn for a white
+ * page, and one with a transparent background, such as a TikZ drawing or a
+ * plot saved with `transparent=True`, would lose its black lines and labels
+ * on the dark page.
+ *
+ * The class `dark-light`, on an image or on anything around it, takes the
+ * white away, for a figure drawn to be read on white and on near-black. Where
+ * mystmd puts the class depends on what it is written on: an `{image}`'s is
+ * on the <img>, or on the <picture> around it where there is an optimised
+ * copy; a `{figure}`'s is on the <figure>; a `{code-cell}`'s is on the cell's
+ * <div>. A custom property is inherited, so one rule here covers them all.
+ *
+ * Each value is set here and nowhere else.
+ */
+:root {
+  /* The background: none in light mode, white in dark. */
+  --qe-figure-bg: transparent;
+  /* The corners, in dark mode. The book theme has them in light mode too
+     (themes/book/styles/book.css). */
+  --qe-figure-radius: 2px;
+  /* The space between an image and the edge of its background, in dark mode. */
+  --qe-figure-padding: 0;
+}
+:root.dark {
+  --qe-figure-bg: #fff;
+}
+.dark-light {
+  --qe-figure-bg: transparent;
+}
+
+/* The content is `.article` in the lecture theme, `.qb-article` and its
+ * enlarged view in the book theme, and `.qm-doc` in the manual theme, and in
+ * each `.hover-document`, the card that previews a cross-reference, a footnote
+ * or a citation, which is outside them. A code cell's plot is an <img> in the
+ * content like any other. A link card's thumbnail is not in a
+ * `.hover-document`, so it is left alone.
+ *
+ * Two of the lecture theme's own images are inside `.article` and are left
+ * out: the "On this page" panel's logo and the site footer's licence badge.
+ * Inline SVG, as the manual theme draws a diagram, is not an <img>, so it
+ * keeps its own rules.
+ *
+ * At (0,4,2) this outranks JupyterLab's rule for a live plot,
+ * `[data-jp-theme-light='false'] .jp-RenderedImage
+ * img.jp-needs-light-background`, at (0,3,1), which would otherwise put a
+ * background behind a plot with `dark-light`. */
+:root.dark
+  :is(.article, .qb-article, .qb-zoom-dialog, .qm-doc, .hover-document)
+  img:not(.qe-outline img, .qe-site-footer img) {
+  background-color: var(--qe-figure-bg);
+  border-radius: var(--qe-figure-radius);
+  padding: var(--qe-figure-padding);
+}

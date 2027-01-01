@@ -60,6 +60,11 @@ project:
       children:
         - file: ch-two.md
         - file: notebook.ipynb
+    # Figures and plots with and without the class `dark-light` (tests/e2e:
+    # "figures with the class dark-light"). Hidden, so built and served but
+    # not in the contents, which has pixel baselines.
+    - file: figures.ipynb
+      hidden: true
 site:
   template: __THEME__
   options:

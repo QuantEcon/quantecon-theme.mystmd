@@ -47,6 +47,10 @@ project:
       hidden: true
     - file: more-actions-downloads.md
       hidden: true
+    # Hidden for the same reason: figures and plots with and without the class
+    # `dark-light`, for dark-light-figures in theme.spec.ts.
+    - file: figures.ipynb
+      hidden: true
 site:
   title: QE Theme No-Thebe Fixture
   template: __THEME__

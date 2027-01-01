@@ -33,6 +33,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   than 12px, to make room
   ([#476](https://github.com/QuantEcon/quantecon-theme.mystmd/issues/476),
   [#477](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/477)).
+- **The class `dark-light`, for a figure drawn for both modes.** In dark mode
+  every figure sits on white. On an image, a figure or a code cell, the class
+  takes the white away, in the page and in the card that previews the figure.
+  The [dark mode page](https://github.com/QuantEcon/quantecon-theme.mystmd/blob/main/docs/dark-mode.md#images)
+  says when to use it
+  ([#485](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/485)).
+
+### Changed
+
+- **Figures in dark mode have 2px corners.** The rule for the white behind
+  them is now one the three themes share. Light mode does not change
+  ([#485](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/485)).
 
 ## [4.0.0-rc.2] - 2026-12-22
 

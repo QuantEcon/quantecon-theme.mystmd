@@ -120,9 +120,9 @@
 }
 
 /* ---------- images: a raster image or an SVG ----------
-   Scaled down to the frame, never up. The image keeps its own colours,
-   and its alignment follows the cell's `align`, left unless it says
-   otherwise. */
+   Scaled down to the frame, never up. The image keeps its own colours, on
+   white in dark mode (packages/common/styles/figures.css), and its alignment
+   follows the cell's `align`, left unless it says otherwise. */
 .qm-doc .qm-output:is(.qm-output--image, .qm-output--svg) {
   padding: 0.75rem 1.1rem;
 }

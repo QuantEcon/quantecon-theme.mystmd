@@ -84,8 +84,6 @@
   --qb-code-meta: #66625c;
   --qb-code-clay: #a24737;
   --qb-shadow: 0 1px 2px rgba(40, 34, 20, 0.05), 0 8px 30px rgba(40, 34, 20, 0.06);
-  /* Figures are drawn for white paper; dark mode keeps them on this. */
-  --qb-figure-bg: transparent;
 }
 
 .dark {
@@ -117,5 +115,4 @@
   --qb-c-example: #5ec095;
   --qb-c-remark: #d6a55e;
   --qb-c-danger: #e5786a;
-  --qb-figure-bg: #fff;
 }

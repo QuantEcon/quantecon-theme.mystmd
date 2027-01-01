@@ -3,6 +3,9 @@
    font paths would resolve relative to this file's *output* and 404. */
 @import '@myst-theme/styles';
 @import '../../../packages/common/styles/lists.css';
+/* The white background behind figures in dark mode, and the `dark-light` class
+   that removes it. */
+@import '../../../packages/common/styles/figures.css';
 @import './front-toc.css';
 @import './mpl-widget.css';
 /* QuantEcon content styles. Last, so it has the final say among the

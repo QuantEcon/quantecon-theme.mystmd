@@ -7,6 +7,16 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 
 ## [Unreleased]
 
+### Added
+
+- The class `dark-light`, for a figure drawn for both modes. In dark mode
+  every figure sits on white. On an image, a figure or a code cell, the class
+  takes the white away, in the page, in the card that previews the figure and
+  in the enlarged view. The
+  [dark mode page](https://github.com/QuantEcon/quantecon-theme.mystmd/blob/main/docs/dark-mode.md#images)
+  says when to use it. Figures without the class look as they did
+  ([#485](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/485)).
+
 ## [0.3.0] - 2026-12-22
 
 > A security release, and plotly.js 4, as in the lecture and manual themes.

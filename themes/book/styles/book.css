@@ -2,7 +2,9 @@
    The book theme's layout and components.
 
    Written against the tokens in manuscript.css (`--qb-*`) and nothing else,
-   so a different direction changes the look without touching this file.
+   so a different direction changes the look without touching this file. The
+   one exception is the figures' corners (`--qe-figure-radius`), which the
+   three themes share (packages/common/styles/figures.css).
    Class names are `qb-` (QuantEcon book); MyST's own `myst-*` classes are
    restyled where the renderers emit them.
 
@@ -1364,18 +1366,17 @@ details.qb-env[open] > summary::after {
   max-width: 100%;
   height: auto;
 }
-/* Every image in the content sits on the figure ground, white in dark mode:
-   a figure's, the bare <img> of an `{image}` directive or a markdown image,
-   and a notebook's plot outputs (an SVG output is drawn as an <img> too).
-   They are drawn for a white page, and one with a transparent background, a
-   tikzcd diagram or a plot saved with `transparent=True`, loses its black
-   lines on the dark paper. Each <img> in the article is content: the theme's
-   own images (the masthead logo, the cover art, the colophon's QuantEcon
-   logo) are outside it, and its icons, the magnifier among them, are inline
-   SVG. The hover cards' images are below ("Hover cards"). */
+/* Every image in the content has the figures' corners, in light mode as in
+   dark: a figure's, the bare <img> of an `{image}` directive or a markdown
+   image, and a notebook's plot outputs (an SVG output is drawn as an <img>
+   too). Dark mode's white background, the class `dark-light` that removes it
+   and the corners' size are in packages/common/styles/figures.css, for the
+   three themes. Each <img> in the article is content: the theme's own images
+   (the masthead logo, the cover art, the colophon's QuantEcon logo) are
+   outside it, and its icons, the magnifier among them, are inline SVG. The
+   hover cards' images are below ("Hover cards"). */
 .qb-article img {
-  background: var(--qb-figure-bg);
-  border-radius: 2px;
+  border-radius: var(--qe-figure-radius);
 }
 /* ---------- Enlarging a figure (app/components/FigureZoom.tsx) ----------
    The image keeps upstream's layout: outside a figure its wrapper has no box
@@ -1456,8 +1457,7 @@ html.qb-zoom-open {
 }
 .qb-zoom-dialog__img {
   flex: none;
-  background: var(--qb-figure-bg);
-  border-radius: 2px;
+  border-radius: var(--qe-figure-radius);
   cursor: zoom-out;
 }
 .qb-zoom-dialog__caption {
@@ -3088,12 +3088,11 @@ html.qb-zoom-open {
   max-width: 100%;
   margin-inline: auto;
 }
-/* Any image a card previews is content, on the figure ground as in the
+/* Any image a card previews is content, with the figures' corners as in the
    article ("Figures"). A link's card, which shows the linked page's
    thumbnail, is not a `.hover-document`, so its image keeps its own. */
 .qb-body .hover-document img {
-  background: var(--qb-figure-bg);
-  border-radius: 2px;
+  border-radius: var(--qe-figure-radius);
 }
 .qb-body .hover-document figcaption {
   margin-top: 8px;
