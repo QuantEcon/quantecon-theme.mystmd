@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-Cuj8YDsq.js";var t=e();function n({error:e}){return e instanceof Error?t.jsxs(t.Fragment,{children:[t.jsx(`h1`,{children:`Unexpected Error Occurred`}),t.jsx(`p`,{children:e.message}),!1]}):t.jsx(`h1`,{children:`Unknown Error`})}export{n as t};

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 344" role="img" aria-label="The two phases of an edition. Initial translation: @mmcky drafts a lecture with the latest engine release, you review it by hand and approve it, and after the merge @mmcky improves the engine from your review before the next lecture is drafted. When every lecture has been merged, the edition moves to sync: a change to an English lecture is merged upstream, the engine opens a sync pull request, and the review of sync pull requests is still being designed.">
+<defs>
+<marker id="hw-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="d-arrow-accent"/></marker>
+</defs>
+
+<rect x="8" y="8" width="744" height="164" rx="12" class="d-band"/>
+<text x="28" y="34" class="d-band-label">INITIAL TRANSLATION</text>
+
+<line x1="236" y1="82" x2="270" y2="82" class="d-flow" marker-end="url(#hw-arrow)"/>
+<line x1="484" y1="82" x2="518" y2="82" class="d-flow" marker-end="url(#hw-arrow)"/>
+<path d="M628 114 V140 H132 V120" class="d-flow" marker-end="url(#hw-arrow)"/>
+<text x="380" y="158" text-anchor="middle" class="d-flow-label">next lecture</text>
+
+<rect x="28" y="50" width="208" height="64" rx="10" class="d-node"/>
+<text x="48" y="78" class="d-label">Draft a lecture</text>
+<text x="48" y="98" class="d-sub">@mmcky, latest engine</text>
+
+<rect x="276" y="50" width="208" height="64" rx="10" class="d-node-accent"/>
+<text x="296" y="78" class="d-label">Review and approve</text>
+<text x="296" y="98" class="d-sub">You, by hand</text>
+
+<rect x="524" y="50" width="208" height="64" rx="10" class="d-node"/>
+<text x="544" y="78" class="d-label">Improve the engine</text>
+<text x="544" y="98" class="d-sub">@mmcky, after the merge</text>
+
+<line x1="380" y1="172" x2="380" y2="208" class="d-flow" marker-end="url(#hw-arrow)"/>
+<text x="392" y="196" class="d-flow-label">every lecture merged</text>
+
+<rect x="8" y="214" width="744" height="122" rx="12" class="d-band"/>
+<text x="28" y="240" class="d-band-label">SYNC</text>
+
+<line x1="236" y1="288" x2="270" y2="288" class="d-flow" marker-end="url(#hw-arrow)"/>
+<line x1="484" y1="288" x2="518" y2="288" class="d-flow-dash" marker-end="url(#hw-arrow)"/>
+
+<rect x="28" y="256" width="208" height="64" rx="10" class="d-node"/>
+<text x="48" y="284" class="d-label">English change</text>
+<text x="48" y="304" class="d-sub">Merged upstream</text>
+
+<rect x="276" y="256" width="208" height="64" rx="10" class="d-node"/>
+<text x="296" y="284" class="d-label">Sync pull request</text>
+<text x="296" y="304" class="d-sub">Opened by the engine</text>
+
+<rect x="524" y="256" width="208" height="64" rx="10" class="d-node-quiet" stroke-dasharray="5 4"/>
+<text x="544" y="284" class="d-label">Sync review</text>
+<text x="544" y="304" class="d-sub">Being designed</text>
+</svg>
