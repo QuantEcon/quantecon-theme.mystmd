@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="120" viewBox="0 0 240 120">
+  <!-- Black on a transparent background, like a TikZ drawing: legible on
+       white, lost on a dark page unless the image is given a white ground. -->
+  <defs>
+    <marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 10 5 0 10z" fill="#000"/>
+    </marker>
+  </defs>
+  <g fill="none" stroke="#000" stroke-width="2">
+    <circle cx="40" cy="60" r="22"/>
+    <circle cx="200" cy="60" r="22"/>
+    <path d="M64 60h110" marker-end="url(#head)"/>
+  </g>
+  <g font-family="serif" font-size="22" font-style="italic" text-anchor="middle">
+    <text x="40" y="67">X</text>
+    <text x="200" y="67">Y</text>
+    <text x="120" y="48">f</text>
+  </g>
+</svg>

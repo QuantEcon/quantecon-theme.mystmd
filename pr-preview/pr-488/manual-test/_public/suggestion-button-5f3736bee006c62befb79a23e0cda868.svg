@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 56" width="320" height="56" role="img" aria-label="GitHub's Insert a suggestion button: a square with a plus and a minus sign, in the comment box's toolbar.">
+<rect x="0.5" y="0.5" width="319" height="55" rx="8" fill="#f6f8fa" stroke="#d1d9e0"/>
+<rect x="12.5" y="12.5" width="31" height="31" rx="6" fill="#ffffff" stroke="#d1d9e0"/>
+<path d="M22 22 h12 M28 16 v12 M22 36 h12" stroke="#59636e" stroke-width="2" fill="none"/>
+<text x="58" y="34" font-family="system-ui, sans-serif" font-size="15" fill="#1f2328">Insert a suggestion</text>
+</svg>

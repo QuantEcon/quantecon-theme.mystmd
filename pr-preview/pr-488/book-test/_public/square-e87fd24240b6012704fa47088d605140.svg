@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="140" viewBox="0 0 200 140" font-family="serif" font-size="16" font-style="italic">
+  <!-- A commutative square, black on a transparent ground as a tikzcd
+       drawing is: legible on white paper, lost on the dark paper unless the
+       image is given a white ground (tests/e2e: "content images"). -->
+  <defs>
+    <marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 10 5 0 10z" fill="#000"/>
+    </marker>
+  </defs>
+  <g fill="none" stroke="#000" stroke-width="1.4" marker-end="url(#head)">
+    <path d="M52 30H146"/>
+    <path d="M52 112H146"/>
+    <path d="M32 44V96"/>
+    <path d="M168 44V96"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="32" y="36">X</text>
+    <text x="168" y="36">Y</text>
+    <text x="32" y="118">Z</text>
+    <text x="168" y="118">W</text>
+    <text x="100" y="22">f</text>
+    <text x="100" y="132">h</text>
+    <text x="18" y="74">g</text>
+    <text x="182" y="74">k</text>
+  </g>
+</svg>
