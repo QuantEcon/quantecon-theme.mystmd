@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 96" role="img" aria-label="Exported with a stylesheet: Draft, then Review, in the drawing's own colours.">
+<style>
+  .st0 { fill: #ffffff; }
+  .st1 { fill: #ffffff; stroke: #8c959f; }
+  .st2 { fill: #ddf4ff; stroke: #0969da; }
+  .st3 { font-family: system-ui, sans-serif; font-size: 16px; fill: #1f2328; }
+  .st4 { stroke: #0969da; stroke-width: 2; }
+  .st5 { fill: #0969da; }
+</style>
+<rect width="480" height="96" rx="8" class="st0"/>
+<rect x="16" y="20" width="176" height="56" rx="8" class="st1"/>
+<text x="36" y="54" class="st3">Draft</text>
+<line x1="192" y1="48" x2="284" y2="48" class="st4"/>
+<path d="M276 42 L288 48 L276 54 z" class="st5"/>
+<rect x="288" y="20" width="176" height="56" rx="8" class="st2"/>
+<text x="308" y="54" class="st3">Review</text>
+</svg>
