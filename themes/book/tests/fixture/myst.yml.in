@@ -34,6 +34,7 @@ project:
   # Cited in ch-one (tests/e2e: "citations").
   bibliography:
     - references.bib
+    - many-references.bib
   # Stamps `(a)` markers on the list in ch-one's third note (tests/e2e:
   # "block content in a note"), which stock mystmd does not parse. The
   # lecture fixture's plugin, reached from tests/.fixture-build, where
@@ -64,6 +65,13 @@ project:
     # "figures with the class dark-light"). Hidden, so built and served but
     # not in the contents, which has pixel baselines.
     - file: figures.ipynb
+      hidden: true
+    # Hidden for the same reason: folded blocks that end in an equation
+    # (tests/e2e: "equations"), and a list of references long enough to be cut
+    # short on screen (tests/e2e: "paper").
+    - file: folds.md
+      hidden: true
+    - file: many-references.md
       hidden: true
 site:
   template: __THEME__

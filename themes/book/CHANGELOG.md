@@ -21,15 +21,24 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
 
 - "Skip to the text", the first stop for a reader who uses the keyboard, can
   be seen, and goes there. It opened behind the masthead, and following it
-  did nothing.
+  did nothing
+  ([#488](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/488)).
 - A printed page has all its references. A list of more than 15 stopped at the
-  fifteenth, with a "Show all" button under it.
+  fifteenth, with a "Show all" button under it
+  ([#488](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/488)).
 - A page printed from dark mode is black on white, as from light mode. Its text
-  was pale grey.
+  was pale grey
+  ([#488](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/488)).
 - The masthead and the previous and next links stay off paper, and a heading is
-  no longer left alone at the foot of a page.
+  less often left alone at the foot of a page
+  ([#488](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/488)).
 - A tall equation, such as one with a fraction or a matrix, keeps its top and
-  bottom edges. Up to a pixel of them was cut off.
+  bottom edges. Up to a pixel of them was cut off
+  ([#488](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/488)).
+- A wide equation, table or code block in a folded note or solution grows into
+  the margin, as it does outside one. It was cut off at the fold's edge, its
+  number too, and the whole fold scrolled sideways
+  ([#488](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/488)).
 
 ## [0.3.0] - 2026-12-22
 

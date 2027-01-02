@@ -76,6 +76,11 @@ body.qb-body {
 div.myst-skip-to-article:focus-within {
   z-index: 90;
 }
+/* Where it goes is an empty mark (SkipTarget.tsx), which has the focus then:
+   a ring around it would be a bar across the page. */
+.qb-body #skip-to-article:focus-visible {
+  outline: none;
+}
 
 /* ---------- Masthead ---------- */
 .qb-masthead {
@@ -699,7 +704,8 @@ a.qb-icon:hover {
   html :is(.qb-masthead, .qb-drawer, .qb-scrim, .qb-chap-nav) {
     display: none;
   }
-  /* A heading goes to the next page with its text. */
+  /* A heading goes to the next page with its text. Chromium doesn't always
+     keep to this for the items of a grid, as the article's blocks are. */
   .qb-article :is(h1, h2, h3, h4, h5, h6) {
     break-after: avoid;
   }
@@ -823,6 +829,15 @@ a.qb-icon:hover {
 }
 .qb-article .qb-math > div:has(> .katex-display) {
   margin-block: -0.2em;
+}
+/* Upstream makes a folded block's body a scroller, to keep its children's
+   margins inside it. A last equation then gave the fold a scroll bar, for the
+   margin above, and a wide block was cut off at the fold's edge. `flow-root`
+   keeps the margins in without a scroller, so a wide block grows into the
+   room beside the text as it does outside a fold. */
+.qb-article .details-body {
+  display: flow-root;
+  overflow: visible;
 }
 .qb-article :not(pre) > code {
   font-family: var(--qb-font-mono);

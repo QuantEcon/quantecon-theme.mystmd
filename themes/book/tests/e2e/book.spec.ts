@@ -294,6 +294,27 @@ test.describe('equations', () => {
     });
     expect(shown.equals(await picture()), 'nothing of the equation is hidden').toBe(true);
   });
+
+  // Upstream makes a fold's body a scroller. The room for a tall equation at
+  // its end gave it a scroll bar, and a wide one was cut off at its edge.
+  test('a fold that ends in an equation does not scroll', async ({ page }) => {
+    await page.goto('/folds/');
+    await hydrated(page);
+    const folds = page.locator('.qb-article details');
+    await expect(folds).toHaveCount(2);
+    const scrolled = await folds.evaluateAll((all) =>
+      all.map((fold) => {
+        (fold as HTMLDetailsElement).open = true;
+        const body = fold.querySelector('.details-body')!;
+        body.scrollTo({ left: 50, top: 50, behavior: 'instant' });
+        return [body.scrollLeft, body.scrollTop];
+      }),
+    );
+    expect(scrolled).toEqual([
+      [0, 0],
+      [0, 0],
+    ]);
+  });
 });
 
 test.describe('paper', () => {
@@ -304,6 +325,23 @@ test.describe('paper', () => {
     await expect(page.locator('.qb-masthead')).toBeHidden();
     await expect(page.locator('.qb-chap-nav')).toBeHidden();
     await expect(page.locator('.qb-article h1')).toBeVisible();
+  });
+
+  // On screen a list of more than fifteen stops there, with a "Show all"
+  // button. The browser takes the page as it is when `beforeprint` returns,
+  // so the entries are counted in the same step.
+  test('every reference prints', async ({ page }) => {
+    await page.goto('/many-references/');
+    await hydrated(page);
+    const entries = page.locator('.myst-bibliography-item');
+    await expect(entries).toHaveCount(15);
+    const printed = await page.evaluate(() => {
+      window.dispatchEvent(new Event('beforeprint'));
+      return document.querySelectorAll('.myst-bibliography-item').length;
+    });
+    expect(printed).toBe(16);
+    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+    await expect(entries).toHaveCount(15);
   });
 
   // Paper is white: a reader in dark mode prints in the light scheme, and is

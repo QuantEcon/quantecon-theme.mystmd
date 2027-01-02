@@ -50,7 +50,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **A printed lecture has all its references.** A list of more than 15 stopped
   at the fifteenth, with a "Show all" button under it, in the browser's print
-  and in "Download PDF" alike.
+  and in "Download PDF" alike
+  ([#488](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/488)).
 
 ## [4.0.0-rc.2] - 2026-12-22
 
