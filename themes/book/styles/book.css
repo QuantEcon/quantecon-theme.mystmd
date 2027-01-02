@@ -704,9 +704,10 @@ a.qb-icon:hover {
   html :is(.qb-masthead, .qb-drawer, .qb-scrim, .qb-chap-nav) {
     display: none;
   }
-  /* A heading goes to the next page with its text. Chromium doesn't always
-     keep to this for the items of a grid, as the article's blocks are. */
-  .qb-article :is(h1, h2, h3, h4, h5, h6) {
+  /* A heading goes to the next page with its text, as do those of the notes
+     and the references, which are headers. Chromium doesn't always keep to
+     this for the items of a grid, as the article's blocks are. */
+  .qb-article :is(h1, h2, h3, h4, h5, h6, header) {
     break-after: avoid;
   }
 }
@@ -834,10 +835,12 @@ a.qb-icon:hover {
    margins inside it. A last equation then gave the fold a scroll bar, for the
    margin above, and a wide block was cut off at the fold's edge. `flow-root`
    keeps the margins in without a scroller, so a wide block grows into the
-   room beside the text as it does outside a fold. */
+   room beside the text as it does outside a fold. A name in code or an address
+   longer than a phone's line breaks, or it would make the page scroll. */
 .qb-article .details-body {
   display: flow-root;
   overflow: visible;
+  overflow-wrap: break-word;
 }
 .qb-article :not(pre) > code {
   font-family: var(--qb-font-mono);

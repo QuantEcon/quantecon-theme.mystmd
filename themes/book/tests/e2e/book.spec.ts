@@ -315,6 +315,19 @@ test.describe('equations', () => {
       [0, 0],
     ]);
   });
+
+  // With no scroller to hold it, a long name in a fold made the page scroll
+  test('a long name in a fold breaks on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto('/folds/');
+    await hydrated(page);
+    const past = await page.locator('.qb-article details').evaluateAll((all) => {
+      for (const fold of all) (fold as HTMLDetailsElement).open = true;
+      const { scrollWidth, clientWidth } = document.documentElement;
+      return scrollWidth - clientWidth;
+    });
+    expect(past).toBe(0);
+  });
 });
 
 test.describe('paper', () => {
@@ -352,7 +365,11 @@ test.describe('paper', () => {
     await hydrated(page);
     const html = page.locator('html');
     await expect(html).toHaveClass(/\bdark\b/);
-    await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+    // Two in a row still come back to the dark scheme
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event('beforeprint'));
+      window.dispatchEvent(new Event('beforeprint'));
+    });
     await expect(html).toHaveClass(/\blight\b/);
     await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
     await expect(html).toHaveClass(/\bdark\b/);

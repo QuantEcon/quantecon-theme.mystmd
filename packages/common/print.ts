@@ -14,7 +14,8 @@ export function usePrintInLight() {
     const root = document.documentElement;
     let restore = false;
     const before = () => {
-      restore = root.classList.contains('dark');
+      // A second `beforeprint` finds the light scheme that the first one set
+      restore ||= root.classList.contains('dark');
       if (restore) root.classList.replace('dark', 'light');
     };
     const after = () => {

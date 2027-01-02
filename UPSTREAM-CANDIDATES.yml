@@ -262,3 +262,37 @@ upstream_candidates:
       renderer), or myst-to-react's `Cite` linking to the node's `url` when
       it has no reference for the label. The theme's helper can go once
       either lands. No upstream issue filed at the time of writing.
+
+  - id: skip-link-last-target
+    title: A skip link to a target with nothing after it throws
+    description: |
+      myst-theme's `makeSkipClickHandler` (site, SkipToArticle.tsx) calls
+      `focus()` on the target's next sibling before it gives the target the
+      focus. A target with nothing after it, such as `<main>`, throws an error
+      and leaves the reader at the link. The book theme goes to an empty mark
+      at the start of the text instead
+      (themes/book/app/components/SkipTarget.tsx).
+    status: pending
+    target: jupyter-book/myst-theme
+    provenance:
+      - local_pr: 488
+        note: The mark in the book theme, and browser tests.
+    upstream:
+      pr: null
+
+  - id: fold-body-not-a-scroller
+    title: A folded block's body is not a scroller
+    description: |
+      The styles of a folded block (@myst-theme/styles, details.css) make its
+      body a scroller, which keeps its children's margins inside but cuts a
+      wide equation, table or code block off at the fold's edge. `display:
+      flow-root` keeps the margins in without a scroller, with `overflow-wrap:
+      break-word` for long words (themes/book/styles/book.css,
+      `.details-body`).
+    status: pending
+    target: jupyter-book/myst-theme (styles)
+    provenance:
+      - local_pr: 488
+        note: Styles in the book theme, and browser tests.
+    upstream:
+      pr: null

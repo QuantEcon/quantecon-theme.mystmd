@@ -37,7 +37,8 @@ keeps its own changelog in `themes/lecture/CHANGELOG.md`.
   ([#488](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/488)).
 - A wide equation, table or code block in a folded note or solution grows into
   the margin, as it does outside one. It was cut off at the fold's edge, its
-  number too, and the whole fold scrolled sideways
+  number too, and the whole fold scrolled sideways. A name in code or an
+  address too long for a phone's line breaks there
   ([#488](https://github.com/QuantEcon/quantecon-theme.mystmd/pull/488)).
 
 ## [0.3.0] - 2026-12-22

@@ -6,6 +6,8 @@ Folded blocks that end in an equation (tests/e2e: "equations").
 
 :::{note} A folded note
 :class: dropdown
+The name `quantecon.markov.ddp.DiscreteDP.solve` and the address
+<https://python.quantecon.org/a_long_name.html> are longer than a phone's line.
 It ends in a tall equation:
 
 $$
