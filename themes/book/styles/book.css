@@ -68,6 +68,20 @@ body.qb-body {
   margin: 0 0 10px;
 }
 
+/* ---------- Skip link ---------- */
+/* Upstream shows its skip link at z-index 40, which is under the masthead
+   (50), so a keyboard reader's first stop could not be seen. Tailwind's
+   utilities come after this file, so the element is in the selector to
+   outweigh upstream's `focus-within:z-40`. */
+div.myst-skip-to-article:focus-within {
+  z-index: 90;
+}
+/* Where it goes is an empty mark (SkipTarget.tsx), which has the focus then:
+   a ring around it would be a bar across the page. */
+.qb-body #skip-to-article:focus-visible {
+  outline: none;
+}
+
 /* ---------- Masthead ---------- */
 .qb-masthead {
   position: sticky;
@@ -682,6 +696,22 @@ a.qb-icon:hover {
   margin-bottom: 0;
 }
 
+/* ---------- Paper ---------- */
+/* What only works on screen stays off paper: the masthead and its menus, the
+   contents drawer, and the previous and next links. `html` lifts the rule
+   over each element's own, wherever that is in the file. */
+@media print {
+  html :is(.qb-masthead, .qb-drawer, .qb-scrim, .qb-chap-nav) {
+    display: none;
+  }
+  /* A heading goes to the next page with its text, as do those of the notes
+     and the references, which are headers. Chromium doesn't always keep to
+     this for the items of a grid, as the article's blocks are. */
+  .qb-article :is(h1, h2, h3, h4, h5, h6, header) {
+    break-after: avoid;
+  }
+}
+
 /* ---------- Article typography ---------- */
 /* Thebe's stylesheet (app/root.tsx) sets every `pre`, `code`, `kbd`, `samp`
    and `tt` from JupyterLab's code variables (13px, in its own monospace
@@ -788,12 +818,29 @@ a.qb-icon:hover {
 }
 /* The inline padding gives KaTeX's ink, which can reach a pixel or two past
    the box it measures, room inside the scroller: without it a wide block
-   sized to fit (Wide blocks, above) scrolls by those two pixels. */
+   sized to fit (Wide blocks, above) scrolls by those two pixels. The block
+   padding does the same above and below, where a tall fraction or matrix
+   lost up to a pixel. Upstream's box around the equation hides what sticks
+   out of it too, so the padding goes inside, and a negative margin on that
+   box takes the room back: the spacing around an equation is as it was. */
 .qb-article .katex-display {
-  margin: 1.2em 0;
-  padding-inline: 0.25em;
+  padding: 0.2em 0.25em;
   overflow-x: auto;
   overflow-y: hidden;
+}
+.qb-article .qb-math > div:has(> .katex-display) {
+  margin-block: -0.2em;
+}
+/* Upstream makes a folded block's body a scroller, to keep its children's
+   margins inside it. A last equation then gave the fold a scroll bar, for the
+   margin above, and a wide block was cut off at the fold's edge. `flow-root`
+   keeps the margins in without a scroller, so a wide block grows into the
+   room beside the text as it does outside a fold. A name in code or an address
+   longer than a phone's line breaks, or it would make the page scroll. */
+.qb-article .details-body {
+  display: flow-root;
+  overflow: visible;
+  overflow-wrap: break-word;
 }
 .qb-article :not(pre) > code {
   font-family: var(--qb-font-mono);

@@ -2765,6 +2765,28 @@ test.describe("Download PDF", () => {
     await expect(html).not.toHaveClass(/\blight\b/);
   });
 
+  // On screen a list of more than fifteen references stops there, with a
+  // "Show all" button. `window.print()` sends `beforeprint` and takes the page
+  // as it is when that returns; the stand-in here does the same, and counts.
+  test("print-every-reference", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chrome", "one viewport is enough");
+    await page.goto(`${noThebeBase}/many-references`, { waitUntil: "domcontentloaded" });
+    await settle(page);
+    const entries = page.locator(".myst-bibliography-item");
+    await expect(entries).toHaveCount(15);
+    await page.evaluate(() => {
+      window.print = () => {
+        window.dispatchEvent(new Event("beforeprint"));
+        const printed = document.querySelectorAll(".myst-bibliography-item").length;
+        document.documentElement.dataset.printed = String(printed);
+        window.dispatchEvent(new Event("afterprint"));
+      };
+    });
+    await page.getByRole("button", { name: "Download PDF" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-printed", "16");
+    await expect(entries).toHaveCount(15);
+  });
+
   test("print-is-the-content", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop-chrome", "print media; one viewport is enough");
     await page.goto("/features", { waitUntil: "domcontentloaded" });

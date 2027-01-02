@@ -22,6 +22,7 @@ import { Notes } from './Notes';
 import { MyST } from 'myst-to-react';
 import { copyNode, slugToUrl, toText, type GenericNode, type GenericParent } from 'myst-common';
 import { PageProvider } from '@quantecon/theme-common/components/PageProvider';
+import { usePrinting } from '@quantecon/theme-common/print';
 import { CONTENTS_SLUG, hasContentsPage, locate, neighbours, type Book, type BookChapter } from '~/bookNav';
 import type { BookOptions } from '~/types';
 import { PrintEdition } from './PrintEdition';
@@ -33,6 +34,7 @@ import type { Section } from './Breadcrumbs';
 import { CodeMenu, useCodeLinks } from './CodeMenu';
 import { PdfMenu, usePdfItems } from './PdfMenu';
 import { CiteMenu } from './CiteMenu';
+import { SkipTarget } from './SkipTarget';
 
 type ManifestProject = Required<SiteManifest>['projects'][0];
 type LoaderData = { page: PageLoader; project: ManifestProject; config: SiteManifest };
@@ -115,13 +117,21 @@ function ChapterNav({ book, slug }: { book: Book; slug?: string }) {
 /**
  * Upstream's references under the theme's notes rules. With
  * `numbered_references` on, a citation prints its entry's number, so the
- * list is numbered too (styles/book.css `.qb-bibliography--numbered`).
+ * list is numbered too (styles/book.css `.qb-bibliography--numbered`). A
+ * list over 15 entries is cut short behind "Show all" on screen; paper gets
+ * all of it.
  */
 function References() {
   const config = useSiteManifest();
   const options = ((config as any)?.options ?? {}) as BookOptions;
   const numbered = options.numbered_references ? ' qb-bibliography--numbered' : '';
-  return <Bibliography containerClassName={`qb-notes qb-bibliography${numbered}`} />;
+  const printing = usePrinting();
+  return (
+    <Bibliography
+      containerClassName={`qb-notes qb-bibliography${numbered}`}
+      hideLongBibliography={printing ? false : undefined}
+    />
+  );
 }
 
 /* ------------------------------------------------------------------ chapter */
@@ -136,7 +146,8 @@ function Chapter({ page }: { page: PageLoader }) {
   const eyebrow = group ? [group.label, group.title].filter(Boolean).join(' · ') : undefined;
   return (
     <BookShell type="chapter" slug={page.slug} sections={sections}>
-      <main className="qb-reading" id="skip-to-article">
+      <main className="qb-reading">
+        <SkipTarget />
         <Article page={page}>
           <article className={`qb-article ${GRID}`}>
             <header className="qb-chapter-head">
@@ -209,7 +220,8 @@ function Contents({ page }: { page: PageLoader }) {
   const hasBody = (tree.children ?? []).length > 0;
   return (
     <BookShell type="contents" slug={page.slug}>
-      <main className="qb-wrap" id="skip-to-article">
+      <main className="qb-wrap">
+        <SkipTarget />
         <header className="qb-toc-head">
           <p className="qb-eyebrow">Table of Contents</p>
           <h1>{project?.title}</h1>
@@ -270,7 +282,8 @@ function Cover({ page }: { page: PageLoader }) {
 
   return (
     <BookShell type="cover" slug={page.slug}>
-      <main className="qb-wrap" id="skip-to-article">
+      <main className="qb-wrap">
+        <SkipTarget />
         <section className="qb-hero">
           <div className="qb-hero__meta">
             <p className="qb-hero__series">

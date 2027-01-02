@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { test, expect, type Locator, type Page } from '@playwright/test';
+import katex from 'katex';
 import { NO_CODE_SITE, ONE_PDF_SITE } from './sites';
 
 /** Fails the test on any uncaught error, including React hydration errors (#418/#423). */
@@ -234,6 +235,144 @@ test.describe('chapter', () => {
     await expect(drawer).not.toHaveAttribute('data-open', '');
     await expect(page.locator('.qb-chap-nav__prev')).toContainText('Preface');
     await expect(page.locator('.qb-chap-nav__next')).toContainText('Computation');
+  });
+});
+
+test.describe('skip link', () => {
+  // It opened under the masthead, where only its lower edge showed.
+  test('the first Tab stop is above the masthead', async ({ page }) => {
+    await page.goto('/ch-one/');
+    await hydrated(page);
+    await page.keyboard.press('Tab');
+    const skip = page.getByRole('link', { name: 'Skip to the text' });
+    await expect(skip).toBeFocused();
+    const onTop = await skip.evaluate((link) => {
+      const { x, y, width, height } = link.getBoundingClientRect();
+      return link.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+    });
+    expect(onTop).toBe(true);
+  });
+
+  // The click threw an error, and the next Tab went to the masthead.
+  for (const at of ['/', '/contents/', '/ch-one/']) {
+    test(`goes to the text at ${at}`, async ({ page }) => {
+      const errors = watchErrors(page);
+      await page.goto(at);
+      await hydrated(page);
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(page.locator('#skip-to-article')).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(page.locator('main :focus')).toHaveCount(1);
+      expect(errors).toEqual([]);
+    });
+  }
+});
+
+test.describe('equations', () => {
+  // The boxes that let a wide equation scroll hide what sticks out of them
+  // above and below. Ink can stick out where KaTeX's own measure says it does
+  // not, so the test compares pictures, with the hiding and without it.
+  test.use({ deviceScaleFactor: 2 });
+  test('a tall equation keeps its top and bottom', async ({ page }) => {
+    await page.goto('/ch-one/');
+    await hydrated(page);
+    const box = page.locator('.qb-math > div').first();
+    const equation = katex.renderToString(String.raw`\mathbb{P}(A) := \frac{|A|}{6}`, {
+      displayMode: true,
+    });
+    await box.evaluate((div, html) => {
+      div.innerHTML = html;
+    }, equation);
+    await box.scrollIntoViewIfNeeded();
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    const { x, y, width, height } = (await box.boundingBox())!;
+    const picture = () => page.screenshot({ clip: { x, y: y - 6, width, height: height + 12 } });
+    const shown = await picture();
+    await page.addStyleTag({
+      content: '.qb-math > div, .qb-math .katex-display { overflow: visible !important; }',
+    });
+    expect(shown.equals(await picture()), 'nothing of the equation is hidden').toBe(true);
+  });
+
+  // Upstream makes a fold's body a scroller. The room for a tall equation at
+  // its end gave it a scroll bar, and a wide one was cut off at its edge.
+  test('a fold that ends in an equation does not scroll', async ({ page }) => {
+    await page.goto('/folds/');
+    await hydrated(page);
+    const folds = page.locator('.qb-article details');
+    await expect(folds).toHaveCount(2);
+    const scrolled = await folds.evaluateAll((all) =>
+      all.map((fold) => {
+        (fold as HTMLDetailsElement).open = true;
+        const body = fold.querySelector('.details-body')!;
+        body.scrollTo({ left: 50, top: 50, behavior: 'instant' });
+        return [body.scrollLeft, body.scrollTop];
+      }),
+    );
+    expect(scrolled).toEqual([
+      [0, 0],
+      [0, 0],
+    ]);
+  });
+
+  // With no scroller to hold it, a long name in a fold made the page scroll
+  test('a long name in a fold breaks on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto('/folds/');
+    await hydrated(page);
+    const past = await page.locator('.qb-article details').evaluateAll((all) => {
+      for (const fold of all) (fold as HTMLDetailsElement).open = true;
+      const { scrollWidth, clientWidth } = document.documentElement;
+      return scrollWidth - clientWidth;
+    });
+    expect(past).toBe(0);
+  });
+});
+
+test.describe('paper', () => {
+  test('the masthead and the previous and next links do not print', async ({ page }) => {
+    await page.goto('/ch-one/');
+    await expect(page.locator('.qb-chap-nav')).toBeVisible();
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('.qb-masthead')).toBeHidden();
+    await expect(page.locator('.qb-chap-nav')).toBeHidden();
+    await expect(page.locator('.qb-article h1')).toBeVisible();
+  });
+
+  // On screen a list of more than fifteen stops there, with a "Show all"
+  // button. The browser takes the page as it is when `beforeprint` returns,
+  // so the entries are counted in the same step.
+  test('every reference prints', async ({ page }) => {
+    await page.goto('/many-references/');
+    await hydrated(page);
+    const entries = page.locator('.myst-bibliography-item');
+    await expect(entries).toHaveCount(15);
+    const printed = await page.evaluate(() => {
+      window.dispatchEvent(new Event('beforeprint'));
+      return document.querySelectorAll('.myst-bibliography-item').length;
+    });
+    expect(printed).toBe(16);
+    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+    await expect(entries).toHaveCount(15);
+  });
+
+  // Paper is white: a reader in dark mode prints in the light scheme, and is
+  // back in the dark after.
+  test('a page prints in the light scheme', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('myst:theme', 'dark'));
+    await page.goto('/ch-one/');
+    await hydrated(page);
+    const html = page.locator('html');
+    await expect(html).toHaveClass(/\bdark\b/);
+    // Two in a row still come back to the dark scheme
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event('beforeprint'));
+      window.dispatchEvent(new Event('beforeprint'));
+    });
+    await expect(html).toHaveClass(/\blight\b/);
+    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+    await expect(html).toHaveClass(/\bdark\b/);
   });
 });
 

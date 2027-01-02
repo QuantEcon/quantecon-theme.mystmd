@@ -51,6 +51,10 @@ project:
     # `dark-light`, for dark-light-figures in theme.spec.ts.
     - file: figures.ipynb
       hidden: true
+    # Hidden for the same reason: a list of references long enough to be cut
+    # short on screen, for print-every-reference in theme.spec.ts.
+    - file: many-references.md
+      hidden: true
 site:
   title: QE Theme No-Thebe Fixture
   template: __THEME__

@@ -6,6 +6,7 @@ import { MyST } from 'myst-to-react';
 import { Search } from '@quantecon/theme-common/components/Search';
 import { MadeWithMyst } from '@quantecon/theme-common/components/MadeWithMyst';
 import { QuantEconLogo } from '@quantecon/theme-common/components/QuantEconLogo';
+import { usePrintInLight } from '@quantecon/theme-common/print';
 import { buildBook, hasContentsPage, CONTENTS_SLUG, type Book } from '~/bookNav';
 import { bookPdf, type Download } from '~/citation';
 import type { BookOptions } from '~/types';
@@ -252,6 +253,8 @@ export function BookShell({
   const Link = useLinkProvider();
   const location = useLocation();
   const [open, setOpen] = useState(false);
+
+  usePrintInLight();
 
   // Close the drawer on navigation and on Escape. An Escape in an open menu
   // in the drawer (the Cite panel) closes that menu alone.

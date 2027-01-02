@@ -28,6 +28,19 @@ import { BackToTop, Outline } from './Outline.js';
 import { SiteFooter } from './SiteFooter.js';
 import { ComputeToolbarSlot } from './ComputeToolbarSlot.js';
 import { DEFAULT_TRANSLATORS_LABEL, resolveLabel, resolvePeople } from '@quantecon/theme-common/i18n';
+import { usePrinting } from '@quantecon/theme-common/print';
+
+/**
+ * Upstream's references. A list over 15 entries is cut short behind "Show
+ * all" on screen; paper gets all of it. Its own component, so that printing
+ * renders the list again and not the lecture.
+ */
+function References() {
+  const printing = usePrinting();
+  return (
+    <Bibliography innerClassName="col-body" hideLongBibliography={printing ? false : undefined} />
+  );
+}
 
 export const PageContent = React.memo(function ({ article }: { article: PageLoader }) {
   const config = useSiteManifest();
@@ -100,7 +113,7 @@ export const PageContent = React.memo(function ({ article }: { article: PageLoad
               />
               <BackmatterParts containerClassName="col-body" parts={parts} />
               <Footnotes innerClassName="col-body" />
-              <Bibliography innerClassName="col-body" />
+              <References />
               <ConnectionStatusTray />
               <SiteFooter content={projectParts?.footer?.mdast} />
               <BackToTop />
